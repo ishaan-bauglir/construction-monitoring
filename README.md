@@ -93,6 +93,31 @@ CLI: `--profile structure|all`, `--groups columns,walls,slabs`,
 | `<stem>\masks\<i>__<class>.png` | individual binary masks |
 | `<stem>_instances.json` | class, score, matched prompt, SigLIP2 verify verdict, iou, box, area, centroid, mask path; plus taxonomy metadata |
 
+## Progress UI (counts vs previous capture)
+
+Counts element groups per capture, diffs each capture against the previous
+one, and serves an OpenSpace-styled static dashboard (dark, single panel):
+headline count cards with delta badges, annotated image viewer with layer
+toggles + mask opacity slider, per-capture charts, delta table, timeline.
+
+```powershell
+# rebuilds ui/data.json + outputs/progress_counts.csv, then serves http://localhost:8000/ui/
+.\.venv\Scripts\python.exe tools\serve_ui.py
+```
+
+* `scripts/progress_counts.py` — stdlib only (works even with SAC blocking
+  torch/Pillow): counts per class/group, distinct level bands from `centroid.y`
+  ("floors"), frame coverage from `area_px`, deltas vs previous capture,
+  `pct_relative` (count ÷ best-observed) and `pct_plan` (count ÷ expected).
+* `config/captures.json` — per-image `{date, label, zone, storey}`; empty
+  fields fall back to file mtime, so ordering always works.
+* `config/plan.json` — **optional** expected totals, e.g.
+  `{"Columns": 40, "Walls": 60, "Floors": 8}`. Empty `{}` = relative-only mode
+  (the default); any value present switches that group to a true % complete.
+* `config/class_labels.json` — maps detection class names (old 19-class or new
+  3-class taxonomy) to headline groups + colors; the UI reads whatever the
+  newest `*_instances.json` contains, so no UI changes when detection changes.
+
 ## Tuning (`config/classes.json`)
 
 * per class: `prompts` (variants — more variants = better recall but longer

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Progress — construction-monitoring</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> Site Progress</div>
+  <div class="project">construction-monitoring</div>
+  <div id="modeBadge" class="mode"></div>
+</header>
+<div class="layout">
+  <aside class="rail">
+    <h2>Captures</h2>
+    <div id="captureList"></div>
+    <h2>Layers</h2>
+    <div id="layerBox" class="layers"></div>
+    <div class="slider-row"><label>Mask opacity <span id="alphaVal">45%</span></label>
+      <input id="alpha" type="range" min="0" max="100" value="45"></div>
+  </aside>
+  <main>
+    <section id="cards" class="cards"></section>
+    <section class="viewer-wrap">
+      <div id="viewer" class="viewer"></div>
+      <div id="legend" class="legend"></div>
+    </section>
+    <section class="charts">
+      <div class="chart"><h3>Elements per capture</h3><svg id="chartCounts" viewBox="0 0 640 240"></svg></div>
+      <div class="chart"><h3>Progress % per capture</h3><svg id="chartPct" viewBox="0 0 640 240"></svg></div>
+    </section>
+    <section class="table-wrap">
+      <h3>Delta vs previous capture</h3>
+      <table id="deltaTable"><thead><tr><th>Group</th><th id="thPrev">Prev</th><th id="thCur">Current</th><th>Δ</th><th>%</th></tr></thead><tbody></tbody></table>
+    </section>
+  </main>
+</div>
+<div class="timeline" id="timeline"></div>
+<script src="app.js"></script>
+</body>
+</html>

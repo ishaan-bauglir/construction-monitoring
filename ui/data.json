@@ -1,0 +1,732 @@
+{
+ "project": "construction-monitoring",
+ "mode": "relative",
+ "n_captures": 3,
+ "groups": [
+  "columns",
+  "walls",
+  "floors",
+  "frame",
+  "temporary",
+  "materials",
+  "mep",
+  "masonry"
+ ],
+ "group_meta": {
+  "columns": {
+   "label": "Columns",
+   "color": "#FF3B30"
+  },
+  "walls": {
+   "label": "Walls",
+   "color": "#FF9500"
+  },
+  "floors": {
+   "label": "Floors & Ceilings",
+   "color": "#0A84FF"
+  },
+  "frame": {
+   "label": "Frame (other)",
+   "color": "#30B0FF"
+  },
+  "temporary": {
+   "label": "Temporary works",
+   "color": "#BF5AF2"
+  },
+  "materials": {
+   "label": "Materials",
+   "color": "#FFD60A"
+  },
+  "mep": {
+   "label": "MEP",
+   "color": "#64D2FF"
+  },
+  "masonry": {
+   "label": "Masonry (other)",
+   "color": "#AC8E68"
+  }
+ },
+ "classes": [
+  "beam",
+  "block stack",
+  "brick stack",
+  "cement bags",
+  "column",
+  "concrete wall",
+  "conduit pipe",
+  "curing sheet",
+  "formwork",
+  "foundation",
+  "hvac duct",
+  "masonry wall",
+  "material pile",
+  "opening",
+  "plaster render",
+  "precast panel",
+  "rebar",
+  "rebar bundle",
+  "scaffolding",
+  "shoring props",
+  "slab",
+  "staircase"
+ ],
+ "best_observed": {
+  "columns": 3,
+  "walls": 14,
+  "floors": 3,
+  "frame": 12,
+  "temporary": 15,
+  "materials": 7,
+  "mep": 1,
+  "masonry": 1
+ },
+ "plan_expected": {},
+ "captures": [
+  {
+   "stem": "site-image1",
+   "image": "sample_images\\site-image1.jpg",
+   "width": 866,
+   "height": 1390,
+   "label": "Capture A",
+   "date": "2026-09-16",
+   "zone": "",
+   "storey": "",
+   "files": {
+    "original": "../sample_images/site-image1.jpg",
+    "annotated": "../outputs/site-image1_annotated.png",
+    "boxes": "../outputs/site-image1_boxes.png",
+    "masks": "../outputs/site-image1_masks.png"
+   },
+   "taxonomy": {
+    "column": {
+     "group": "frame",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "beam": {
+     "group": "frame",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "slab": {
+     "group": "frame",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    },
+    "concrete wall": {
+     "group": "frame",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "staircase": {
+     "group": "frame",
+     "ifc": "IfcStair",
+     "metric": "count"
+    },
+    "foundation": {
+     "group": "frame",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "masonry wall": {
+     "group": "masonry",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "opening": {
+     "group": "masonry",
+     "ifc": "IfcOpeningElement",
+     "metric": "count"
+    },
+    "plaster render": {
+     "group": "masonry",
+     "ifc": "IfcCovering",
+     "metric": "area"
+    },
+    "facade panel": {
+     "group": "masonry",
+     "ifc": "IfcCurtainWall",
+     "metric": "area"
+    },
+    "precast panel": {
+     "group": "masonry",
+     "ifc": "IfcBuildingElementPart",
+     "metric": "count"
+    },
+    "formwork": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "shoring props": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "count"
+    },
+    "rebar": {
+     "group": "temporary",
+     "ifc": "IfcReinforcingBar",
+     "metric": "area"
+    },
+    "curing sheet": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "scaffolding": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "conduit pipe": {
+     "group": "mep",
+     "ifc": "IfcPipeSegment",
+     "metric": "count"
+    },
+    "hvac duct": {
+     "group": "mep",
+     "ifc": "IfcDuctSegment",
+     "metric": "count"
+    },
+    "brick stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "block stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "rebar bundle": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "cement bags": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "timber stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "material pile": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    }
+   },
+   "n_detections": 41,
+   "by_class": {
+    "masonry wall": 13,
+    "staircase": 4,
+    "slab": 3,
+    "block stack": 3,
+    "formwork": 2,
+    "opening": 2,
+    "rebar": 2,
+    "brick stack": 2,
+    "curing sheet": 2,
+    "hvac duct": 1,
+    "concrete wall": 1,
+    "beam": 1,
+    "column": 1,
+    "shoring props": 1,
+    "rebar bundle": 1,
+    "foundation": 1,
+    "material pile": 1
+   },
+   "by_group": {
+    "walls": 14,
+    "frame": 8,
+    "temporary": 7,
+    "materials": 7,
+    "floors": 3,
+    "mep": 1,
+    "columns": 1
+   },
+   "coverage_total": 1.0,
+   "coverage_by_group": {
+    "floors": 0.233,
+    "mep": 0.426,
+    "frame": 0.4702,
+    "walls": 0.176,
+    "columns": 0.0034,
+    "temporary": 0.0444,
+    "materials": 0.0955
+   },
+   "levels": 2,
+   "band_sizes": [
+    1,
+    40
+   ],
+   "mean_score": 0.2898,
+   "delta": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_relative": {
+    "columns": 33.3,
+    "walls": 100.0,
+    "floors": 100.0,
+    "frame": 66.7,
+    "temporary": 46.7,
+    "materials": 100.0,
+    "mep": 100.0,
+    "masonry": 0.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "delta_total": null,
+   "delta_levels": null
+  },
+  {
+   "stem": "site-image2-1200x562",
+   "image": "sample_images\\site-image2-1200x562.jpg",
+   "width": 1200,
+   "height": 564,
+   "label": "Capture B",
+   "date": "2026-09-16",
+   "zone": "",
+   "storey": "",
+   "files": {
+    "original": "../sample_images/site-image2-1200x562.jpg",
+    "annotated": "../outputs/site-image2-1200x562_annotated.png",
+    "boxes": "../outputs/site-image2-1200x562_boxes.png",
+    "masks": "../outputs/site-image2-1200x562_masks.png"
+   },
+   "taxonomy": {
+    "column": {
+     "group": "frame",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "beam": {
+     "group": "frame",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "slab": {
+     "group": "frame",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    },
+    "concrete wall": {
+     "group": "frame",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "staircase": {
+     "group": "frame",
+     "ifc": "IfcStair",
+     "metric": "count"
+    },
+    "foundation": {
+     "group": "frame",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "masonry wall": {
+     "group": "masonry",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "opening": {
+     "group": "masonry",
+     "ifc": "IfcOpeningElement",
+     "metric": "count"
+    },
+    "plaster render": {
+     "group": "masonry",
+     "ifc": "IfcCovering",
+     "metric": "area"
+    },
+    "facade panel": {
+     "group": "masonry",
+     "ifc": "IfcCurtainWall",
+     "metric": "area"
+    },
+    "precast panel": {
+     "group": "masonry",
+     "ifc": "IfcBuildingElementPart",
+     "metric": "count"
+    },
+    "formwork": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "shoring props": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "count"
+    },
+    "rebar": {
+     "group": "temporary",
+     "ifc": "IfcReinforcingBar",
+     "metric": "area"
+    },
+    "curing sheet": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "scaffolding": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "conduit pipe": {
+     "group": "mep",
+     "ifc": "IfcPipeSegment",
+     "metric": "count"
+    },
+    "hvac duct": {
+     "group": "mep",
+     "ifc": "IfcDuctSegment",
+     "metric": "count"
+    },
+    "brick stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "block stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "rebar bundle": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "cement bags": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "timber stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "material pile": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    }
+   },
+   "n_detections": 25,
+   "by_class": {
+    "opening": 4,
+    "rebar": 4,
+    "column": 3,
+    "slab": 2,
+    "staircase": 2,
+    "shoring props": 2,
+    "formwork": 2,
+    "beam": 2,
+    "conduit pipe": 1,
+    "block stack": 1,
+    "masonry wall": 1,
+    "precast panel": 1
+   },
+   "by_group": {
+    "frame": 8,
+    "temporary": 8,
+    "columns": 3,
+    "floors": 2,
+    "walls": 2,
+    "mep": 1,
+    "materials": 1
+   },
+   "coverage_total": 1.0,
+   "coverage_by_group": {
+    "floors": 0.0425,
+    "mep": 0.1076,
+    "columns": 0.08,
+    "frame": 0.1958,
+    "temporary": 1.0,
+    "materials": 0.0111,
+    "walls": 0.0509
+   },
+   "levels": 3,
+   "band_sizes": [
+    5,
+    11,
+    9
+   ],
+   "mean_score": 0.284,
+   "delta": {
+    "columns": 2,
+    "walls": -12,
+    "floors": -1,
+    "frame": 0,
+    "temporary": 1,
+    "materials": -6,
+    "mep": 0,
+    "masonry": 0
+   },
+   "pct_relative": {
+    "columns": 100.0,
+    "walls": 14.3,
+    "floors": 66.7,
+    "frame": 66.7,
+    "temporary": 53.3,
+    "materials": 14.3,
+    "mep": 100.0,
+    "masonry": 0.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "delta_total": -16,
+   "delta_levels": 1
+  },
+  {
+   "stem": "site-image2-2000x900",
+   "image": "sample_images\\site-image2-2000x900.png",
+   "width": 2000,
+   "height": 900,
+   "label": "Capture C",
+   "date": "2026-09-16",
+   "zone": "",
+   "storey": "",
+   "files": {
+    "original": "../sample_images/site-image2-2000x900.png",
+    "annotated": "../outputs/site-image2-2000x900_annotated.png",
+    "boxes": "../outputs/site-image2-2000x900_boxes.png",
+    "masks": "../outputs/site-image2-2000x900_masks.png"
+   },
+   "taxonomy": {
+    "column": {
+     "group": "frame",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "beam": {
+     "group": "frame",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "slab": {
+     "group": "frame",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    },
+    "concrete wall": {
+     "group": "frame",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "staircase": {
+     "group": "frame",
+     "ifc": "IfcStair",
+     "metric": "count"
+    },
+    "foundation": {
+     "group": "frame",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "masonry wall": {
+     "group": "masonry",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "opening": {
+     "group": "masonry",
+     "ifc": "IfcOpeningElement",
+     "metric": "count"
+    },
+    "plaster render": {
+     "group": "masonry",
+     "ifc": "IfcCovering",
+     "metric": "area"
+    },
+    "facade panel": {
+     "group": "masonry",
+     "ifc": "IfcCurtainWall",
+     "metric": "area"
+    },
+    "precast panel": {
+     "group": "masonry",
+     "ifc": "IfcBuildingElementPart",
+     "metric": "count"
+    },
+    "formwork": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "shoring props": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "count"
+    },
+    "rebar": {
+     "group": "temporary",
+     "ifc": "IfcReinforcingBar",
+     "metric": "area"
+    },
+    "curing sheet": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "scaffolding": {
+     "group": "temporary",
+     "ifc": "IfcBuildingElementProxy",
+     "metric": "area"
+    },
+    "conduit pipe": {
+     "group": "mep",
+     "ifc": "IfcPipeSegment",
+     "metric": "count"
+    },
+    "hvac duct": {
+     "group": "mep",
+     "ifc": "IfcDuctSegment",
+     "metric": "count"
+    },
+    "brick stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "block stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "rebar bundle": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "cement bags": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "timber stack": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    },
+    "material pile": {
+     "group": "materials",
+     "ifc": "IfcElementAssembly",
+     "metric": "count"
+    }
+   },
+   "n_detections": 48,
+   "by_class": {
+    "formwork": 5,
+    "scaffolding": 4,
+    "masonry wall": 4,
+    "block stack": 4,
+    "staircase": 4,
+    "opening": 4,
+    "rebar": 4,
+    "slab": 3,
+    "beam": 3,
+    "column": 3,
+    "curing sheet": 2,
+    "hvac duct": 1,
+    "precast panel": 1,
+    "concrete wall": 1,
+    "rebar bundle": 1,
+    "cement bags": 1,
+    "foundation": 1,
+    "plaster render": 1,
+    "brick stack": 1
+   },
+   "by_group": {
+    "temporary": 15,
+    "frame": 12,
+    "materials": 7,
+    "walls": 6,
+    "floors": 3,
+    "columns": 3,
+    "mep": 1,
+    "masonry": 1
+   },
+   "coverage_total": 1.0,
+   "coverage_by_group": {
+    "floors": 0.385,
+    "temporary": 0.0702,
+    "walls": 0.1261,
+    "frame": 0.1331,
+    "mep": 0.0053,
+    "columns": 0.0677,
+    "materials": 0.2152,
+    "masonry": 0.0067
+   },
+   "levels": 3,
+   "band_sizes": [
+    16,
+    8,
+    24
+   ],
+   "mean_score": 0.2979,
+   "delta": {
+    "columns": 0,
+    "walls": 4,
+    "floors": 1,
+    "frame": 4,
+    "temporary": 7,
+    "materials": 6,
+    "mep": 0,
+    "masonry": 1
+   },
+   "pct_relative": {
+    "columns": 100.0,
+    "walls": 42.9,
+    "floors": 100.0,
+    "frame": 100.0,
+    "temporary": 100.0,
+    "materials": 100.0,
+    "mep": 100.0,
+    "masonry": 100.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "delta_total": 23,
+   "delta_levels": 0
+  }
+ ]
+}

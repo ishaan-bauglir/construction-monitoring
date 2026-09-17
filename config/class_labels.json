@@ -1,0 +1,43 @@
+{
+  "_comment": "Class aliasing for the progress UI. 'groups': headline groups with friendly names and a color each; 'mapping': class name (as stored in *_instances.json `class` field) -> headline group or null (keep as its own group), matched case-insensitively.",
+  "groups": {
+    "columns": {"label": "Columns", "color": "#FF3B30"},
+    "walls": {"label": "Walls", "color": "#FF9500"},
+    "floors": {"label": "Floors & Ceilings", "color": "#0A84FF"},
+    "frame": {"label": "Frame (other)", "color": "#30B0FF"},
+    "temporary": {"label": "Temporary works", "color": "#BF5AF2"},
+    "materials": {"label": "Materials", "color": "#FFD60A"},
+    "mep": {"label": "MEP", "color": "#64D2FF"},
+    "masonry": {"label": "Masonry (other)", "color": "#AC8E68"}
+  },
+  "mapping": {
+    "column": "columns",
+    "wall": "walls",
+    "slab": "floors",
+    "concrete wall": "walls",
+    "masonry wall": "walls",
+    "precast panel": "walls",
+    "facade panel": "walls",
+    "beam": "frame",
+    "staircase": "frame",
+    "foundation": "frame",
+    "opening": "frame",
+    "formwork": "temporary",
+    "shoring props": "temporary",
+    "rebar": "temporary",
+    "curing sheet": "temporary",
+    "scaffolding": "temporary",
+    "brick stack": "materials",
+    "block stack": "materials",
+    "rebar bundle": "materials",
+    "cement bags": "materials",
+    "timber stack": "materials",
+    "material pile": "materials",
+    "conduit pipe": "mep",
+    "hvac duct": "mep",
+    "plaster render": "masonry",
+    "roof": "floors",
+    "floor screed": "floors",
+    "waterproofing": "floors"
+  }
+}
