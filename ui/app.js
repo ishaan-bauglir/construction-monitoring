@@ -18,6 +18,17 @@ function pctOf(cap, g) {
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m])); }
 
+let PENDING = [];
+let HEALTH = null;
+let POLL = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const t = await r.text();
+  try { return { status: r.status, body: JSON.parse(t) }; }
+  catch (e) { return { status: r.status, body: { error: t.slice(0, 200) } }; }
+}
+
 async function boot() {
   const res = await fetch("data.json");
   DATA = await res.json();
@@ -25,19 +36,23 @@ async function boot() {
   $("modeBadge").textContent = DATA.mode === "plan"
     ? "% vs plan (expected totals)" : "% vs best-observed capture";
   renderRail(); renderAll();
+  wireUpload(); checkHealth(); loadPending();
 }
 
 function renderRail() {
   const list = $("captureList");
   list.innerHTML = "";
+  const staged = PENDING.filter(p => !p.analyzed);
+  $("pendCount").textContent = staged.length ? `· ${staged.length} staged` : "";
+  staged.forEach(p => list.appendChild(pendRow(p)));
   DATA.captures.forEach((c, i) => {
     const d = document.createElement("div");
     d.className = "cap" + (i === sel ? " active" : "");
     const tot = i === 0 ? "baseline"
       : ((c.delta_total >= 0 ? "+" : "") + (c.delta_total ?? 0) + " vs prev");
-    d.innerHTML = `<div class="t">${esc(c.label)}</div>
+    d.innerHTML = `<div class="body"><div class="t">${esc(c.label)}</div>
       <div class="s">${esc(c.date)} · ${c.n_detections} elements · ${c.levels} levels</div>
-      <span class="b">${tot}</span>`;
+      <span class="b">${tot}</span></div>`;
     d.onclick = () => { sel = i; renderRail(); renderAll(); };
     list.appendChild(d);
   });
@@ -204,4 +219,64 @@ function drawTimeline() {
     t.appendChild(d);
   });
 }
+
+/* ---------------- upload + analyze ---------------- */
+
+function wireUpload() {
+  const dz = $("dropZone"), fp = $("filePick");
+  dz.onclick = e => { if (e.target !== fp) fp.click(); };
+  fp.onchange = () => { sendFiles(fp.files); fp.value = ""; };
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.add("over");
+  }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.remove("over");
+  }));
+  dz.addEventListener("drop", e => {
+    const fs = [...(e.dataTransfer.files || [])].filter(f =>
+      /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    sendFiles(fs);
+  });
+  $("analyzeBtn").onclick = startAnalyze;
+  $("cancelBtn").onclick = async () => { await api("/api/cancel", { method: "POST" }); };
+}
+
+async function sendFiles(fs) {
+  for (const f of fs) {
+    const url = "/api/upload?name=" + encodeURIComponent(f.name);
+    try {
+      const r = await api(url, { method: "POST", body: f });
+      if (r.status !== 200) { toast(`upload failed for ${f.name}: ${(r.body || {}).error || r.status}`); }
+    } catch (e) { toast(`upload failed for ${f.name}: network`); }
+  }
+  await loadPending();
+}
+
+function pendRow(p) {
+  const d = document.createElement("div");
+  d.className = "pend";
+  const st = (window.__jobItems && window.__jobItems[p.stem]) || p.status;
+  d.innerHTML = `<img alt=""><div class="meta"><div class="t">${esc(p.label || p.stem)}</div>
+    <input data-k="date" value="${esc(p.date || "")}" placeholder="YYYY-MM-DD" title="capture date">
+    <input data-k="label" value="${esc(p.label || "")}" placeholder="label" title="label"></div>
+    <span class="pill ${esc(st)}">${esc(st)}</span>`;
+  const img = d.querySelector("img");
+  img.src = p.src === "uploads" ? `../uploads/${p.stem}${p.ext}` : `../sample_images/${p.stem}${p.ext}`;
+  d.querySelectorAll("input").forEach(inp => {
+    inp.onchange = async () => {
+      const date = encodeURIComponent(d.querySelector('[data-k=date]').value.trim());
+      const label = encodeURIComponent(d.querySelector('[data-k=label]').value.trim());
+      await api(`/api/upload?name=${encodeURIComponent(p.stem + p.ext)}&date=${date}&label=${label}&meta=1`,
+        { method: "POST", body: new Blob(["x"]) }).catch(() => {});
+      await loadPending();
+    };
+  });
+  return d;
+}
+
+function toast(msg) {
+  $("jobText").textContent = msg;
+  $("jobBar").classList.remove("hidden");
+}
+
 document.addEventListener("DOMContentLoaded", boot);

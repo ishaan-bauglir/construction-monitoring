@@ -34,6 +34,8 @@ ARTICLES = ("a ", "an ", "the ")
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Grounding DINO + SAM2 site-monitoring pipeline")
     ap.add_argument("--images", default=str(ROOT / "sample_images"), help="image file or folder")
+    ap.add_argument("--manifest", help="JSON array of image paths, in capture order")
+    ap.add_argument("--threads", type=int, default=0, help="CPU threads (0 = existing default)")
     ap.add_argument("--out", default=str(ROOT / "outputs"), help="output directory")
     ap.add_argument("--classes", default=str(ROOT / "config" / "classes.json"))
     ap.add_argument("--profile", default=None,
@@ -678,15 +680,18 @@ def main() -> int:
 
     use_verify = bool(args.verify or (cfg.get("verification", {}) or {}).get("enabled", False))
 
-    src = Path(args.images)
-    if src.is_dir():
-        files = [p for p in sorted(src.iterdir()) if p.suffix.lower() in IMG_EXTS]
+    if args.manifest:
+        files = [Path(p) for p in load_config(args.manifest)]
     else:
-        files = [src]
+        src = Path(args.images)
+        if src.is_dir():
+            files = [p for p in sorted(src.iterdir()) if p.suffix.lower() in IMG_EXTS]
+        else:
+            files = [src]
     if args.limit > 0:
         files = files[: args.limit]
     if not files:
-        print(f"No images found in {src}")
+        print("No images found")
         return 1
 
     out_dir = Path(args.out)
@@ -694,16 +699,30 @@ def main() -> int:
     print(f"profile: {profile_name} ({len(classes)} classes)")
     models = load_models(cfg, args.device, use_verify=use_verify)
 
+    if args.threads > 0:
+        import torch
+        torch.set_num_threads(args.threads)
     reports = []
+    failures = 0
     for p in files:
-        reports.append(process_image(p, out_dir, cfg, models, args))
+        args._current_file = p.name
+        started = time.perf_counter()
+        try:
+            print(f"[[stage]] file={p.name} step=loading", flush=True)
+            reports.append(process_image(p, out_dir, cfg, models, args))
+            print(f"[[done]] file={p.name} elapsed={time.perf_counter()-started:.2f}", flush=True)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            print(f"[[fail]] file={p.name}", flush=True)
+            failures += 1
 
     total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
     n_det = sum(len(r["detections"]) for r in reports)
     print("\n=== SUMMARY ===")
     print(f"images: {len(reports)} | elements: {n_det} | model time: {total:.1f}s")
     print(f"outputs in: {out_dir}")
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

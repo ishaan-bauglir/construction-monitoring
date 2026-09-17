@@ -10,11 +10,27 @@
 <header class="topbar">
   <div class="brand"><span class="dot"></span> Site Progress</div>
   <div class="project">construction-monitoring</div>
+  <div id="engineBadge" class="mode" title="Detection engine status">engine: …</div>
   <div id="modeBadge" class="mode"></div>
 </header>
+<div id="engineBanner" class="banner hidden"></div>
 <div class="layout">
   <aside class="rail">
-    <h2>Captures</h2>
+    <div id="dropZone" class="drop">
+      <b>Drop site photos here</b><span>or click to browse — dates are read from filenames, labels editable below</span>
+      <input id="filePick" type="file" accept="image/*" multiple hidden>
+    </div>
+    <div id="analyzeBox" class="analyze">
+      <div class="mode-row">
+        <label><input type="radio" name="amode" value="thorough" checked> Thorough <small>tiled + verify</small></label>
+        <label><input type="radio" name="amode" value="fast"> Fast <small>single pass</small></label>
+      </div>
+      <button id="analyzeBtn" class="go">Analyze</button>
+      <button id="cancelBtn" class="ghost hidden">Cancel</button>
+      <div id="jobBar" class="job hidden"><div class="bar"><i id="jobFill" style="width:0%"></i></div>
+        <div id="jobText" class="s"></div><div id="jobLog" class="log"></div></div>
+    </div>
+    <h2>Captures <span id="pendCount" class="cnt"></span></h2>
     <div id="captureList"></div>
     <h2>Layers</h2>
     <div id="layerBox" class="layers"></div>

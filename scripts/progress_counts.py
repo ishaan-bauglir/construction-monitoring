@@ -126,6 +126,14 @@ def _orig_suffix(image_field: str) -> str:
     return ".jpg"
 
 
+def orig_path(stem: str, suffix: str) -> str:
+    """Original photo location: sample_images/ for built-ins, uploads/ for dropped ones."""
+    for d in ("sample_images", "uploads"):
+        if (ROOT / d / f"{stem}{suffix}").exists():
+            return f"../{d}/{stem}{suffix}"
+    return f"../sample_images/{stem}{suffix}"
+
+
 def main() -> int:
     labels = load_json(ROOT / "config" / "class_labels.json", {})
     captures_meta = load_json(ROOT / "config" / "captures.json", {})
@@ -159,7 +167,7 @@ def main() -> int:
             "zone": str(m.get("zone") or ""),
             "storey": str(m.get("storey") or ""),
             "files": {
-                "original": f"../sample_images/{stem}{_orig_suffix(rep.get('image', ''))}",
+                "original": orig_path(stem, _orig_suffix(rep.get("image", ""))),
                 "annotated": f"../outputs/{stem}_annotated.png",
                 "boxes": f"../outputs/{stem}_boxes.png",
                 "masks": f"../outputs/{stem}_masks.png",
