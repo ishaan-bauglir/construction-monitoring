@@ -1,0 +1,36 @@
+{
+  "_comment": "Curated candidates for the 3-element taxonomy (column / wall / slab). 'expect' = class name in config/classes.json. Probe ONE phrase per GDINO pass so scores are not cannibalized by near-duplicate phrases: tools/probe_prompts.py --chunk 1 --threshold 0.12 --text-threshold 0.10. Keep only phrases that fire on the right element (check the crop sheet), then mirror them into the class 'prompts' arrays.",
+  "distractors": [
+    "the open sky", "the ground", "a paved road", "green vegetation",
+    "a construction site", "a pile of rubble", "a concrete pavement"
+  ],
+  "phrases": [
+    { "phrase": "a reinforced concrete column", "expect": "column" },
+    { "phrase": "a concrete column", "expect": "column" },
+    { "phrase": "a concrete pillar", "expect": "column" },
+    { "phrase": "a square concrete column", "expect": "column" },
+    { "phrase": "a column under construction", "expect": "column" },
+    { "phrase": "a concrete column with formwork", "expect": "column" },
+    { "phrase": "a concrete column with rebar", "expect": "column" },
+    { "phrase": "an rcc column", "expect": "column" },
+
+    { "phrase": "a vertical concrete wall", "expect": "wall" },
+    { "phrase": "a concrete wall", "expect": "wall" },
+    { "phrase": "a shear wall", "expect": "wall" },
+    { "phrase": "a concrete block wall", "expect": "wall" },
+    { "phrase": "a red brick wall", "expect": "wall" },
+    { "phrase": "a brick wall", "expect": "wall" },
+    { "phrase": "a brick masonry wall", "expect": "wall" },
+    { "phrase": "an unfinished concrete block wall", "expect": "wall" },
+    { "phrase": "a concrete wall under construction", "expect": "wall" },
+
+    { "phrase": "a concrete ceiling", "expect": "slab" },
+    { "phrase": "a concrete floor plate", "expect": "slab" },
+    { "phrase": "a suspended concrete slab", "expect": "slab" },
+    { "phrase": "a concrete slab", "expect": "slab" },
+    { "phrase": "a concrete roof slab", "expect": "slab" },
+    { "phrase": "the underside of a concrete slab", "expect": "slab" },
+    { "phrase": "a concrete slab under construction", "expect": "slab" },
+    { "phrase": "a concrete deck", "expect": "slab" }
+  ]
+}

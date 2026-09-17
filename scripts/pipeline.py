@@ -1,0 +1,675 @@
+"""Grounding DINO + SAM2 construction-site element detector/segmenter (v2).
+
+CPU-native pipeline for Windows-on-ARM64 (Snapdragon X, no CUDA):
+  1. Grounding DINO (Hugging Face port, no custom CUDA ops) finds text-prompted
+     elements -> colored bounding boxes.
+  2. SAM2 (HF port) segments each box in one batched forward pass.
+  3. Pillow renders class-colored masks + boxes + labels + legend.
+  4. Artifacts: annotated PNG, boxes-only PNG, index-mask PNG, per-instance
+     binary masks and instances.json (feed for the website phase).
+
+Run:
+  .venv\\Scripts\\python.exe scripts\\pipeline.py --images sample_images --out outputs
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+ARTICLES = ("a ", "an ", "the ")
+
+
+def parse_args() -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description="Grounding DINO + SAM2 site-monitoring pipeline")
+    ap.add_argument("--images", default=str(ROOT / "sample_images"), help="image file or folder")
+    ap.add_argument("--out", default=str(ROOT / "outputs"), help="output directory")
+    ap.add_argument("--classes", default=str(ROOT / "config" / "classes.json"))
+    ap.add_argument("--profile", default=None,
+                    help="class profile: structure (default from config)")
+    ap.add_argument("--groups", default=None,
+                    help="comma-separated groups for multi-pass, e.g. columns,walls,slabs")
+    ap.add_argument("--pass-mode", choices=["single", "groups"], default=None,
+                    help="one GDINO pass for all classes, or one pass per group")
+    ap.add_argument("--tile", type=int, default=None,
+                    help="tile size in px for tiled detection, 0 = off (helps thin elements)")
+    ap.add_argument("--tile-overlap", type=float, default=None)
+    ap.add_argument("--verify", action="store_true", help="enable SigLIP2 crop verification")
+    ap.add_argument("--fast", action="store_true",
+                    help="single pass, no tiling, no verification (quick iteration)")
+    ap.add_argument("--limit", type=int, default=0, help="process only first N images (0 = all)")
+    ap.add_argument("--box-threshold", type=float, default=None,
+                    help="override box threshold (also overrides per-class values)")
+    ap.add_argument("--text-threshold", type=float, default=None,
+                    help="override text threshold (also overrides per-class values)")
+    ap.add_argument("--max-side", type=int, default=None, help="override detection max side")
+    ap.add_argument("--gdino", default=None, help="override grounding dino checkpoint")
+    ap.add_argument("--sam2", default=None, help="override sam2 checkpoint (e.g. facebook/sam2.1-hiera-large)")
+    ap.add_argument("--no-masks", action="store_true", help="skip SAM2, boxes only")
+    ap.add_argument("--device", default="cpu")
+    return ap.parse_args()
+
+
+def load_config(path: str) -> dict:
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def class_prompts(cls: dict) -> list[str]:
+    """All text prompt variants for a class ('prompts' list or legacy 'prompt')."""
+    ps = cls.get("prompts")
+    if not ps:
+        ps = [cls.get("prompt") or cls["name"]]
+    out: list[str] = []
+    for p in ps:
+        p = str(p).strip().rstrip(".")
+        if p and p not in out:
+            out.append(p)
+    return out
+
+
+def build_text_prompt(classes: list[dict]) -> str:
+    """Grounding DINO expects classes separated by periods."""
+    prompts: list[str] = []
+    for c in classes:
+        for p in class_prompts(c):
+            if p not in prompts:
+                prompts.append(p)
+    return ". ".join(prompts) + "."
+
+
+def _norm(s: str) -> str:
+    s = s.lower().strip().rstrip(".")
+    for art in ARTICLES:
+        if s.startswith(art):
+            s = s[len(art):]
+            break
+    return s
+
+
+def build_prompt_map(classes: list[dict]) -> dict:
+    """norm(prompt variant) -> class entry, for exact-then-fuzzy label matching."""
+    m: dict = {}
+    for c in classes:
+        for p in class_prompts(c):
+            m.setdefault(_norm(p), c)
+        m.setdefault(_norm(c["name"]), c)
+    return m
+
+
+def match_class(label_text: str, classes: list[dict], prompt_map: dict | None = None):
+    """Map a detected text label back to our class entry (lenient matching)."""
+    lab = _norm(label_text)
+    if not lab:
+        return None
+    if prompt_map is None:
+        prompt_map = build_prompt_map(classes)
+    if lab in prompt_map:
+        return prompt_map[lab]
+    best, best_len = None, 0
+    for p, c in prompt_map.items():
+        if p and (p in lab or lab in p) and len(p) > best_len:
+            best, best_len = c, len(p)
+    return best
+
+
+def class_thresholds(cls: dict, det_cfg: dict) -> tuple[float, float]:
+    box = cls.get("box_threshold", det_cfg.get("box_threshold", 0.30))
+    text = cls.get("text_threshold", det_cfg.get("text_threshold", 0.25))
+    return float(box), float(text)
+
+
+def geometry_ok(cls: dict, bw: float, bh: float, area_img: float) -> bool:
+    """Optional per-class shape/area sanity filters (see docs/taxonomy.md)."""
+    ratio = max(bw / max(bh, 1e-6), bh / max(bw, 1e-6))
+    min_ratio = cls.get("min_ratio")
+    if min_ratio and ratio < float(min_ratio):
+        return False
+    max_ratio = cls.get("max_ratio")
+    if max_ratio and ratio > float(max_ratio):
+        return False
+    area = bw * bh
+    min_frac = cls.get("min_area_frac")
+    if min_frac and area < float(min_frac) * area_img:
+        return False
+    max_frac = cls.get("max_area_frac")
+    if max_frac and area > float(max_frac) * area_img:
+        return False
+    return True
+
+
+def iou_xyxy(a, b) -> float:
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    iw, ih = max(0.0, ix2 - ix1), max(0.0, iy2 - iy1)
+    inter = iw * ih
+    if inter <= 0:
+        return 0.0
+    area_a = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+    area_b = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+    return inter / max(1e-6, area_a + area_b - inter)
+
+
+def clip_box(box, w: int, h: int):
+    x1, y1, x2, y2 = box
+    return [
+        float(min(max(x1, 0.0), w - 1)),
+        float(min(max(y1, 0.0), h - 1)),
+        float(min(max(x2, 1.0), w)),
+        float(min(max(y2, 1.0), h)),
+    ]
+
+
+def resize_keep_ratio(img: Image.Image, max_side: int):
+    """Return (maybe-resized image, scale factor det->orig)."""
+    if max_side <= 0:
+        return img, 1.0
+    w, h = img.size
+    scale = min(1.0, float(max_side) / float(max(w, h)))
+    if scale >= 1.0:
+        return img, 1.0
+    return img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.BILINEAR), scale
+
+
+def load_models(cfg: dict, device: str, use_verify: bool = False):
+    # Models are pre-fetched with tools/download_models.py. Avoid HF-Hub network
+    # stalls by defaulting to offline mode (override with HF_HUB_OFFLINE=0).
+    os.environ.setdefault("HF_HOME", str(ROOT / "models"))
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    import torch
+    from transformers import (
+        AutoModelForZeroShotObjectDetection,
+        AutoProcessor,
+        Sam2Model,
+        Sam2Processor,
+    )
+
+    torch.set_num_threads(min(os.cpu_count() or 8, 12))
+    torch.set_grad_enabled(False)
+
+    gd_id = cfg["detection"]["model_id"]
+    sam_id = cfg["segmentation"]["model_id"]
+
+    print(f"[models] grounding dino: {gd_id}")
+    gd_proc = AutoProcessor.from_pretrained(gd_id)
+    gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(device).eval()
+
+    print(f"[models] sam2         : {sam_id}")
+    try:
+        sam = Sam2Model.from_pretrained(sam_id).to(device).eval()
+    except Exception as exc:  # noqa: BLE001 - video-config fallback
+        print(f"[models] Sam2Model direct load failed ({exc}); retrying with Sam2Config")
+        from transformers import Sam2Config
+
+        sam_cfg = Sam2Config.from_pretrained(sam_id)
+        sam = Sam2Model.from_pretrained(sam_id, config=sam_cfg).to(device).eval()
+    sam_proc = Sam2Processor.from_pretrained(sam_id)
+
+    verifier = None
+    if use_verify:
+        try:
+            from verify import CropVerifier  # local module (scripts/)
+
+            v_cfg = cfg.get("verification", {}) or {}
+            verifier = CropVerifier(
+                v_cfg.get("model_id", "google/siglip2-base-patch16-224"),
+                device=device,
+                batch_size=int(v_cfg.get("batch_size", 16)),
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[models] verifier unavailable ({exc}); continuing without")
+
+    return gd_proc, gd, sam_proc, sam, verifier
+
+
+
+def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_thr: float):
+    """Run Grounding DINO; returns [(box_xyxy, score, label_text), ...]."""
+    inputs = gd_proc(images=image_det, text=text, return_tensors="pt")
+    outputs = gd(**inputs)
+    try:
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            input_ids=inputs.input_ids,
+            threshold=box_thr,
+            text_threshold=text_thr,
+            target_sizes=[image_det.size[::-1]],
+        )
+    except TypeError:  # older signature
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            inputs.input_ids,
+            box_threshold=box_thr,
+            text_threshold=text_thr,
+            target_sizes=[image_det.size[::-1]],
+        )
+    res = results[0]
+    boxes = res["boxes"]
+    boxes = boxes.tolist() if hasattr(boxes, "tolist") else [list(b) for b in boxes]
+    scores = [float(s) for s in res["scores"]]
+    labels = res.get("text_labels") or res.get("labels") or [""] * len(boxes)
+    labels = [str(l) for l in labels]
+    return list(zip(boxes, scores, labels))
+
+
+def group_classes(classes: list[dict]) -> dict:
+    groups: dict = {}
+    for c in classes:
+        groups.setdefault(c.get("group") or "other", []).append(c)
+    return groups
+
+
+def iter_tiles(image: Image.Image, tile_size: int, overlap: float):
+    """Yield (crop, x_offset, y_offset) tiles covering the image (0 = single tile)."""
+    w, h = image.size
+    if tile_size <= 0 or (w <= tile_size and h <= tile_size):
+        yield image, 0.0, 0.0
+        return
+    ov = min(max(float(overlap), 0.05), 0.6)
+    step = max(64, int(tile_size * (1.0 - ov)))
+    xs: list[int] = []
+    x = 0
+    while True:
+        xs.append(min(x, max(0, w - tile_size)))
+        if x + tile_size >= w:
+            break
+        x += step
+    ys: list[int] = []
+    y = 0
+    while True:
+        ys.append(min(y, max(0, h - tile_size)))
+        if y + tile_size >= h:
+            break
+        y += step
+    for y0 in ys:
+        for x0 in xs:
+            x1, y1 = min(w, x0 + tile_size), min(h, y0 + tile_size)
+            yield image.crop((x0, y0, x1, y1)), float(x0), float(y0)
+
+
+def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg: dict, args):
+    """Run GDINO in one or several grouped passes, optionally tiled.
+
+    Returns raw detections [(box_xyxy in ORIGINAL image coords, score, label)].
+    Per-pass thresholds are the most lenient among the classes in that pass;
+    per-class thresholds are enforced later in collect_detections().
+    """
+    max_side = getattr(args, "max_side", None) or det_cfg.get("max_side", 1024)
+    tile_cfg = det_cfg.get("tile", {}) or {}
+    tile_size = getattr(args, "tile", None)
+    if tile_size is None:
+        tile_size = int(tile_cfg.get("size", 0)) if tile_cfg.get("enabled") else 0
+    tile_overlap = getattr(args, "tile_overlap", None)
+    if tile_overlap is None:
+        tile_overlap = float(tile_cfg.get("overlap", 0.25))
+
+    mode = getattr(args, "pass_mode", None) or det_cfg.get("pass_mode", "single")
+    requested = getattr(args, "groups", None)
+    if requested:
+        wanted = [g.strip() for g in str(requested).split(",") if g.strip()]
+        passes = {g: cs for g, cs in group_classes(classes).items() if g in wanted}
+    elif mode == "groups":
+        passes = group_classes(classes)
+    else:
+        passes = {"all": list(classes)}
+
+    tiles = list(iter_tiles(image, int(tile_size), tile_overlap))
+
+    raw_all: list = []
+    for _gname, cls_list in passes.items():
+        text = build_text_prompt(cls_list)
+        box_thr = min(class_thresholds(c, det_cfg)[0] for c in cls_list)
+        text_thr = min(class_thresholds(c, det_cfg)[1] for c in cls_list)
+        for crop, x0, y0 in tiles:
+            det_img, scale = resize_keep_ratio(crop, max_side)
+            for box, score, label in detect(gd, gd_proc, det_img, text, box_thr, text_thr):
+                bx1, by1, bx2, by2 = [v / scale for v in box]
+                raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, label))
+    return raw_all
+
+
+def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool):
+    """One batched SAM2 forward for all boxes. Returns [(bool mask HxW, iou), ...]."""
+    if not boxes_xyxy:
+        return []
+    input_boxes = [[[float(v) for v in b] for b in boxes_xyxy]]
+    inputs = sam_proc(images=image_orig, input_boxes=input_boxes, return_tensors="pt")
+    outputs = sam(**inputs, multimask_output=multimask)
+
+    try:
+        masks_pp = sam_proc.post_process_masks(
+            outputs.pred_masks.cpu(), inputs["original_sizes"]
+        )
+    except TypeError:  # needs reshaped sizes
+        masks_pp = sam_proc.post_process_masks(
+            outputs.pred_masks.cpu(),
+            inputs["original_sizes"],
+            inputs.get("reshaped_input_sizes"),
+        )
+
+    m = np.asarray(masks_pp[0])
+    if m.ndim == 3:
+        m = m[:, None, :, :]  # (K, 1, H, W)
+    iou = outputs.iou_scores.detach().cpu().numpy()
+    iou = np.squeeze(iou)
+    if iou.ndim == 1:
+        iou = iou[:, None]
+
+    results = []
+    for i in range(m.shape[0]):
+        per_box = m[i]  # (M, H, W)
+        n_masks = per_box.shape[0]
+        if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
+            k = min(n_masks, iou.shape[1])
+            best = int(np.argmax(iou[i][:k]))
+            best_iou = float(iou[i][best])
+        else:
+            best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
+        mk = per_box[best]
+        mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
+        results.append((mask, best_iou))
+    return results
+
+
+def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=None):
+    """Map raw GDINO output to original-image coords, match classes, filter, dedupe."""
+    w, h = orig_size
+    area_img = float(w * h)
+    default_cap = int(det_cfg.get("max_per_class", 30))
+    cap_by_name = {c["name"]: int(c.get("max_per_class", default_cap)) for c in classes}
+    dets = []
+    for box, score, label in raw:
+        cls = match_class(label, classes, prompt_map)
+        if cls is None:
+            continue
+        thr_box, _thr_text = class_thresholds(cls, det_cfg)
+        if float(score) < thr_box:
+            continue
+        x1, y1, x2, y2 = [v * scale_inv for v in box]
+        box_orig = clip_box([x1, y1, x2, y2], w, h)
+        bw = box_orig[2] - box_orig[0]
+        bh = box_orig[3] - box_orig[1]
+        if bw < 4 or bh < 4:
+            continue
+        if not geometry_ok(cls, bw, bh, area_img):
+            continue
+        dets.append(
+            {
+                "class": cls["name"],
+                "prompt": _norm(label) or (class_prompts(cls) or [cls["name"]])[0],
+                "score": float(score),
+                "box_xyxy": box_orig,
+            }
+        )
+    # greedy per-class IoU dedupe, highest score first
+    iou_thr = det_cfg.get("iou_dedupe", 0.55)
+    dets.sort(key=lambda d: -d["score"])
+    kept = []
+    counts: dict = {}
+    for d in dets:
+        if counts.get(d["class"], 0) >= cap_by_name.get(d["class"], default_cap):
+            continue
+        if any(d["class"] == k["class"] and iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > iou_thr
+               for k in kept):
+            continue
+        kept.append(d)
+        counts[d["class"]] = counts.get(d["class"], 0) + 1
+    # containment dedupe: drop a box that sits mostly inside a higher-scoring
+    # same-class box (kills wall strips detected inside whole-wall boxes)
+    contain_thr = float(det_cfg.get("containment_dedupe", 0.0) or 0.0)
+    if contain_thr > 0:
+        pruned = []
+        for d in kept:
+            a = d["box_xyxy"]
+            area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+            if area_a <= 0:
+                continue
+            inside = False
+            for k in pruned:
+                if k["class"] != d["class"]:
+                    continue
+                b = k["box_xyxy"]
+                iw = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+                ih = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+                if (iw * ih) / area_a >= contain_thr:
+                    inside = True
+                    break
+            if not inside:
+                pruned.append(d)
+        kept = pruned
+    kept.sort(key=lambda d: (d["box_xyxy"][1], d["box_xyxy"][0]))
+    return kept
+
+
+def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
+    import render as R
+
+    gd_proc, gd, sam_proc, sam, verifier = models
+    seg_cfg = cfg["segmentation"]
+    det_cfg = cfg["detection"]
+    classes = cfg.get("_active_classes") or cfg["classes"]
+    color_map = {c["name"]: R.hex_to_rgb(c["color"]) for c in classes}
+
+    t0 = time.perf_counter()
+    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    w, h = img.size
+
+    t1 = time.perf_counter()
+    raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args)
+    t2 = time.perf_counter()
+
+    dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg, build_prompt_map(classes))
+
+    if verifier is not None and dets:
+        from verify import build_class_captions  # local module (scripts/)
+
+        v_cfg = cfg.get("verification", {}) or {}
+        dropped = verifier.verify(
+            img,
+            dets,
+            build_class_captions(classes),
+            min_class_score=float(v_cfg.get("min_class_score", 0.08)),
+            action=str(v_cfg.get("action", "flag")),
+        )
+        if dropped:
+            print(f"     verify: dropped {dropped} low-confidence crop(s)")
+        dets = [d for d in dets if not d.get("_drop")]
+
+    if not args.no_masks and dets:
+        seg_side = seg_cfg.get("max_side", 1024)
+        seg_img, seg_scale = resize_keep_ratio(img, seg_side)
+        boxes_for_sam = [[v * seg_scale for v in d["box_xyxy"]] for d in dets]
+        masks_info = segment(
+            sam, sam_proc, seg_img, boxes_for_sam,
+            bool(seg_cfg.get("multimask_output", True)),
+        )
+        min_frac = seg_cfg.get("min_mask_area_frac", 0.0)
+        keep = []
+        for det, (mask, iou) in zip(dets, masks_info):
+            if seg_scale != 1.0:
+                m_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").resize((w, h), Image.NEAREST)
+                mask = np.asarray(m_img) > 127
+            area = float(mask.sum())
+            if area <= 0 or area < min_frac * w * h:
+                continue
+            det["mask"] = mask
+            det["iou"] = iou
+            ys, xs = np.nonzero(mask)
+            det["centroid"] = [float(xs.mean()), float(ys.mean())]
+            det["area_px"] = area
+            keep.append(det)
+        dets = keep
+    t3 = time.perf_counter()
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = path.stem
+
+    import render as R2  # noqa: F401  (same module as R; kept for clarity)
+    annotated = R.render_annotated(
+        img, dets, color_map,
+        mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
+        draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
+    )
+    annotated.save(out_dir / f"{stem}_annotated.png")
+
+    from PIL import ImageDraw
+
+    boxes_img = img.copy()
+    draw = ImageDraw.Draw(boxes_img, "RGBA")
+    R.draw_boxes(draw, dets, R.load_font(16), color_map)
+    counts: dict = {}
+    for d in dets:
+        counts[d["class"]] = counts.get(d["class"], 0) + 1
+    if cfg.get("output", {}).get("draw_legend", True):
+        R.draw_legend(draw, counts, color_map, R.load_font(16))
+    boxes_img.save(out_dir / f"{stem}_boxes.png")
+
+    if dets and cfg.get("output", {}).get("save_masks", True):
+        R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
+        R.save_binary_masks(dets, out_dir / stem / "masks", stem)
+
+    t4 = time.perf_counter()
+    report = {
+        "image": str(path),
+        "width": w,
+        "height": h,
+        "profile": cfg.get("_profile_name"),
+        "model_detection": det_cfg["model_id"],
+        "model_segmentation": None if args.no_masks else seg_cfg["model_id"],
+        "detection_config": {
+            "pass_mode": getattr(args, "pass_mode", None) or det_cfg.get("pass_mode", "single"),
+            "groups": getattr(args, "groups", None),
+            "tile": getattr(args, "tile", None) if getattr(args, "tile", None) is not None else (
+                int((det_cfg.get("tile", {}) or {}).get("size", 0))
+                if (det_cfg.get("tile", {}) or {}).get("enabled") else 0),
+            "max_side": getattr(args, "max_side", None) or det_cfg.get("max_side", 1024),
+            "verified": verifier is not None,
+        },
+        "taxonomy": {
+            c["name"]: {"group": c.get("group"), "ifc": c.get("ifc"),
+                        "metric": c.get("metric", "count")}
+            for c in classes
+        },
+        "timings_s": {
+            "load": round(t1 - t0, 2),
+            "detection": round(t2 - t1, 2),
+            "segmentation": round(t3 - t2, 2),
+            "render": round(t4 - t3, 2),
+        },
+        "detections": [
+            {
+                "class": d["class"],
+                "score": round(d["score"], 4),
+                "iou": round(d.get("iou", 0.0), 4),
+                "box_xywh": [
+                    round(d["box_xyxy"][0], 1),
+                    round(d["box_xyxy"][1], 1),
+                    round(d["box_xyxy"][2] - d["box_xyxy"][0], 1),
+                    round(d["box_xyxy"][3] - d["box_xyxy"][1], 1),
+                ],
+                "area_px": int(d.get("area_px", 0)),
+                "centroid": [round(v, 1) for v in d.get("centroid", [])],
+                "prompt": d.get("prompt"),
+                "verify": d.get("verify"),
+                "mask_file": d.get("mask_file"),
+            }
+            for d in dets
+        ],
+    }
+    if cfg.get("output", {}).get("save_json", True):
+        with open(out_dir / f"{stem}_instances.json", "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2, ensure_ascii=False)
+
+    print(f"\n[ok] {path.name}  ({w}x{h})")
+    print(f"     detect {report['timings_s']['detection']}s | "
+          f"segment {report['timings_s']['segmentation']}s | "
+          f"render {report['timings_s']['render']}s | "
+          f"{len(dets)} element(s)")
+    for name, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+        print(f"       - {name}: {n}")
+    return report
+
+
+def resolve_profile(cfg: dict, profile_arg: str | None):
+    """Return (profile_name, active classes). 'all' or unknown name -> every class."""
+    profiles = cfg.get("profiles", {}) or {}
+    name = profile_arg or cfg.get("default_profile", "all")
+    classes = cfg["classes"]
+    allowed = profiles.get(name)
+    if not allowed:
+        return name, list(classes)
+    allowed_set = set(allowed)
+    return name, [c for c in classes if c["name"] in allowed_set]
+
+
+def main() -> int:
+    args = parse_args()
+    cfg = load_config(args.classes)
+    if args.gdino:
+        cfg["detection"]["model_id"] = args.gdino
+    if args.sam2:
+        cfg["segmentation"]["model_id"] = args.sam2
+
+    if args.fast:
+        args.pass_mode = "single"
+        args.tile = 0
+        args.verify = False
+
+    profile_name, classes = resolve_profile(cfg, args.profile)
+    cfg["_profile_name"] = profile_name
+    cfg["_active_classes"] = classes
+
+    if args.box_threshold is not None:
+        for c in classes:
+            c["box_threshold"] = float(args.box_threshold)
+    if args.text_threshold is not None:
+        for c in classes:
+            c["text_threshold"] = float(args.text_threshold)
+
+    use_verify = bool(args.verify or (cfg.get("verification", {}) or {}).get("enabled", False))
+
+    src = Path(args.images)
+    if src.is_dir():
+        files = [p for p in sorted(src.iterdir()) if p.suffix.lower() in IMG_EXTS]
+    else:
+        files = [src]
+    if args.limit > 0:
+        files = files[: args.limit]
+    if not files:
+        print(f"No images found in {src}")
+        return 1
+
+    out_dir = Path(args.out)
+    print(f"images: {len(files)} -> {out_dir}")
+    print(f"profile: {profile_name} ({len(classes)} classes)")
+    models = load_models(cfg, args.device, use_verify=use_verify)
+
+    reports = []
+    for p in files:
+        reports.append(process_image(p, out_dir, cfg, models, args))
+
+    total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
+    n_det = sum(len(r["detections"]) for r in reports)
+    print("\n=== SUMMARY ===")
+    print(f"images: {len(reports)} | elements: {n_det} | model time: {total:.1f}s")
+    print(f"outputs in: {out_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+

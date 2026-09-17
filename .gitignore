@@ -1,0 +1,27 @@
+# Python virtual environment (local only, ~650 MB)
+.venv/
+
+# Model weights (3.6 GB) - re-fetched per machine via:
+#   python tools/download_models.py
+# Never commit; exceeds GitHub's 100 MB file limit.
+models/
+
+# Run artifacts (annotated images, masks, instances.json, probe sheets)
+outputs/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Scratch logs from early setup/debug sessions (top-level *.log debug files)
+*.out.log
+*.err.log
+retry_dl.ps1
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# OS cruft
+Thumbs.db
+Desktop.ini

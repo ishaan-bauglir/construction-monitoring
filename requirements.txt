@@ -1,0 +1,20 @@
+# Construction Site Monitoring - CPU pipeline for Windows-on-ARM64 (Snapdragon X)
+#
+# IMPORTANT: torch/torchvision have NO win_arm64 wheels on PyPI. Install them from
+# the PyTorch index FIRST (SAM2's image processor needs torchvision):
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu torchvision==0.29.0a0+cpu
+# Everything below installs from PyPI (all ship win_arm64 wheels or are pure Python).
+#
+# Install order matters:
+#   1) python -m pip install -U pip setuptools wheel
+#   2) python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu torchvision==0.29.0a0+cpu
+#   3) python -m pip install -r requirements.txt
+
+transformers==5.17.0
+pillow>=11.0
+numpy>=2.0
+safetensors>=0.5
+tokenizers>=0.20
+huggingface-hub>=0.30
+requests
+tqdm
