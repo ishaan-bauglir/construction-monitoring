@@ -236,14 +236,50 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
 
 
 
+def _model_device(model):
+    """Device the model actually lives on (bulletproof vs. a stale --device flag)."""
+    try:
+        import torch  # noqa: F401
+
+        return next(model.parameters()).device
+    except Exception:  # noqa: BLE001
+        import torch
+
+        return torch.device("cpu")
+
+
+def _move_to_device(batch, device):
+    """Move every tensor in a HF processor BatchEncoding to device, in place.
+
+    The processors return CPU tensors; on the CPU-only laptop the model is
+    also on CPU so this never mattered. On CUDA the forward explodes with
+    'Expected all tensors to be on the same device' unless inputs follow.
+    Non-tensor entries are left untouched.
+    """
+    try:
+        for k in list(batch.keys()):
+            v = batch[k]
+            if hasattr(v, "to"):
+                try:
+                    batch[k] = v.to(device)
+                except Exception:  # noqa: BLE001
+                    pass
+    except Exception:  # noqa: BLE001
+        pass
+    return batch
+
+
 def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_thr: float):
     """Run Grounding DINO; returns [(box_xyxy, score, label_text), ...]."""
     inputs = gd_proc(images=image_det, text=text, return_tensors="pt")
+    # Keep a CPU copy of input_ids for the text-label mapping in post-processing.
+    input_ids_cpu = inputs["input_ids"]
+    _move_to_device(inputs, _model_device(gd))
     outputs = gd(**inputs)
     try:
         results = gd_proc.post_process_grounded_object_detection(
             outputs,
-            input_ids=inputs.input_ids,
+            input_ids=input_ids_cpu,
             threshold=box_thr,
             text_threshold=text_thr,
             target_sizes=[image_det.size[::-1]],
@@ -251,7 +287,7 @@ def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_
     except TypeError:  # older signature
         results = gd_proc.post_process_grounded_object_detection(
             outputs,
-            inputs.input_ids,
+            input_ids_cpu,
             box_threshold=box_thr,
             text_threshold=text_thr,
             target_sizes=[image_det.size[::-1]],
@@ -347,6 +383,7 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
         return []
     input_boxes = [[[float(v) for v in b] for b in boxes_xyxy]]
     inputs = sam_proc(images=image_orig, input_boxes=input_boxes, return_tensors="pt")
+    _move_to_device(inputs, _model_device(sam))
     outputs = sam(**inputs, multimask_output=multimask)
 
     try:
