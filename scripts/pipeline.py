@@ -56,6 +56,15 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--text-threshold", type=float, default=None,
                     help="override text threshold (also overrides per-class values)")
     ap.add_argument("--max-side", type=int, default=None, help="override detection max side")
+    ap.add_argument("--gdino-shortest-edge", type=int, default=None,
+                    help="override the GDINO processor's shortest_edge. The processor rescales every "
+                         "input to this size (default 800) and will UPSCALE smaller inputs, so "
+                         "--max-side below 800 is a no-op. This is the real detection-resolution lever.")
+    ap.add_argument("--sam-size", type=int, default=None,
+                    help="override the SAM2 processor's square input size (default 1024). "
+                         "segmentation.max_side is a no-op: the processor resizes to a fixed square.")
+    ap.add_argument("--batch", type=int, default=None,
+                    help="tiles per GDINO forward (batched inference; 1 = one tile per forward)")
     ap.add_argument("--gdino", default=None, help="override grounding dino checkpoint")
     ap.add_argument("--sam2", default=None, help="override sam2 checkpoint (e.g. facebook/sam2.1-hiera-large)")
     ap.add_argument("--no-masks", action="store_true", help="skip SAM2, boxes only")
@@ -186,6 +195,40 @@ def resize_keep_ratio(img: Image.Image, max_side: int):
     return img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.BILINEAR), scale
 
 
+def apply_processor_sizes(cfg: dict, gd_proc, sam_proc) -> None:
+    """Resolution overrides on the HF processors - the *real* speed levers.
+
+    Both processors rescale every input to their own fixed size and will
+    UPSCALE anything smaller:
+      GDINO : size = {shortest_edge: 800, longest_edge: 1333}
+      SAM2  : size = {1024, 1024}
+    So the pipeline's own resize_keep_ratio()/max_side only caps, never
+    reduces below those sizes - and max_side below 800 is a no-op. These
+    overrides change the model's actual input resolution, which cuts compute
+    quadratically. They must be A/B'd against detection counts (tools/bench.py)
+    before being adopted: lower resolution costs recall on thin elements.
+    """
+    det = cfg.get("detection", {}) or {}
+    se = int(det.get("shortest_edge", 0) or 0)
+    if se > 0:
+        le = int(det.get("longest_edge", 0) or 0)
+        if le < se:
+            le = max(se, int(round(se * 1333.0 / 800.0)))
+        try:
+            gd_proc.image_processor.size = {"shortest_edge": se, "longest_edge": le}
+            print(f"[models] gdino processor override: shortest_edge={se} longest_edge={le}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[models] gdino size override failed ({exc})")
+    seg = cfg.get("segmentation", {}) or {}
+    ss = int(seg.get("processor_size", 0) or 0)
+    if ss > 0:
+        try:
+            sam_proc.image_processor.size = {"height": ss, "width": ss}
+            print(f"[models] sam2 processor override: size={ss}x{ss}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[models] sam2 size override failed ({exc})")
+
+
 def load_models(cfg: dict, device: str, use_verify: bool = False):
     # Models are pre-fetched with tools/download_models.py. Avoid HF-Hub network
     # stalls by defaulting to offline mode (override with HF_HUB_OFFLINE=0).
@@ -303,6 +346,41 @@ def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_
     return list(zip(boxes, scores, labels))
 
 
+def detect_batch(gd, gd_proc, images, text: str, box_thr: float, text_thr: float):
+    """Batched detect(): one forward for several tiles. Returns a list of
+    per-image [(box_xyxy, score, label), ...] in the same order as `images`."""
+    texts = [text] * len(images)
+    inputs = gd_proc(images=images, text=texts, return_tensors="pt")
+    input_ids_cpu = inputs["input_ids"]
+    _move_to_device(inputs, _model_device(gd))
+    outputs = gd(**inputs)
+    sizes = [im.size[::-1] for im in images]
+    try:
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            input_ids=input_ids_cpu,
+            threshold=box_thr,
+            text_threshold=text_thr,
+            target_sizes=sizes,
+        )
+    except TypeError:  # older signature
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            input_ids_cpu,
+            box_threshold=box_thr,
+            text_threshold=text_thr,
+            target_sizes=sizes,
+        )
+    out = []
+    for res in results:
+        boxes = res["boxes"]
+        boxes = boxes.tolist() if hasattr(boxes, "tolist") else [list(b) for b in boxes]
+        scores = [float(s) for s in res["scores"]]
+        labels = res.get("text_labels") or res.get("labels") or [""] * len(boxes)
+        out.append(list(zip(boxes, scores, [str(l) for l in labels])))
+    return out
+
+
 def group_classes(classes: list[dict]) -> dict:
     groups: dict = {}
     for c in classes:
@@ -367,15 +445,28 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     tiles = list(iter_tiles(image, int(tile_size), tile_overlap))
 
     raw_all: list = []
+    batch_cfg = getattr(args, "batch", None)
+    batch = int(batch_cfg) if batch_cfg else int(det_cfg.get("batch", 1) or 1)
+    batch = max(1, batch)
     for _gname, cls_list in passes.items():
         text = build_text_prompt(cls_list)
         box_thr = min(class_thresholds(c, det_cfg)[0] for c in cls_list)
         text_thr = min(class_thresholds(c, det_cfg)[1] for c in cls_list)
-        for crop, x0, y0 in tiles:
-            det_img, scale = resize_keep_ratio(crop, max_side)
-            for box, score, label in detect(gd, gd_proc, det_img, text, box_thr, text_thr):
-                bx1, by1, bx2, by2 = [v / scale for v in box]
-                raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, label))
+        for i in range(0, len(tiles), batch):
+            chunk = tiles[i: i + batch]
+            imgs, placed = [], []
+            for crop, x0, y0 in chunk:
+                det_img, scale = resize_keep_ratio(crop, max_side)
+                imgs.append(det_img)
+                placed.append((scale, x0, y0))
+            if len(imgs) > 1:
+                results = detect_batch(gd, gd_proc, imgs, text, box_thr, text_thr)
+            else:
+                results = [detect(gd, gd_proc, imgs[0], text, box_thr, text_thr)]
+            for (scale, x0, y0), raw_i in zip(placed, results):
+                for box, score, label in raw_i:
+                    bx1, by1, bx2, by2 = [v / scale for v in box]
+                    raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, label))
     return raw_all
 
 
@@ -595,6 +686,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                 int((det_cfg.get("tile", {}) or {}).get("size", 0))
                 if (det_cfg.get("tile", {}) or {}).get("enabled") else 0),
             "max_side": getattr(args, "max_side", None) or det_cfg.get("max_side", 1024),
+            "shortest_edge": int(det_cfg.get("shortest_edge", 0) or 0) or None,
+            "sam_processor_size": int(seg_cfg.get("processor_size", 0) or 0) or None,
+            "batch": int(det_cfg.get("batch", 1) or 1),
             "verified": verifier is not None,
         },
         "taxonomy": {
@@ -661,6 +755,12 @@ def main() -> int:
         cfg["detection"]["model_id"] = args.gdino
     if args.sam2:
         cfg["segmentation"]["model_id"] = args.sam2
+    if args.gdino_shortest_edge is not None:
+        cfg["detection"]["shortest_edge"] = int(args.gdino_shortest_edge)
+    if args.sam_size is not None:
+        cfg["segmentation"]["processor_size"] = int(args.sam_size)
+    if args.batch is not None:
+        cfg["detection"]["batch"] = int(args.batch)
 
     if args.fast:
         args.pass_mode = "single"

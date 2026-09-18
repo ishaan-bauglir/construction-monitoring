@@ -48,6 +48,49 @@ UPLOAD_DIR = ROOT / "uploads"
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 TS_FMT = "%Y-%m-%d"
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import projects_store as PS  # noqa: E402  (scripts/ on the path above)
+
+
+def _ctx(project_id: str | None):
+    """Resolve active storage: a project dir, or the legacy root layout.
+
+    Every route is written against this context so the same code serves
+    both. Home-page projects are the primary path; the legacy root keeps
+    working so today's data never breaks.
+    """
+    if project_id:
+        try:
+            d = PS.project_dir(project_id)
+        except ValueError:
+            return None
+        if not d.is_dir():
+            return None
+        return {
+            "id": project_id,
+            "dir": d,
+            "uploads": d / "uploads",
+            "outputs": d / "outputs",
+            "captures": d / "captures.json",
+            "plan": d / "plan.json",
+            "builtins": None,
+            "data": d / "data.json",
+            "csv": d / "progress_counts.csv",
+            "url_base": f"/projects/{project_id}",
+        }
+    return {
+        "id": "",
+        "dir": ROOT,
+        "uploads": UPLOAD_DIR,
+        "outputs": ROOT / "outputs",
+        "captures": ROOT / "config" / "captures.json",
+        "plan": ROOT / "config" / "plan.json",
+        "builtins": ROOT / "sample_images",
+        "data": ROOT / "ui" / "data.json",
+        "csv": ROOT / "outputs" / "progress_counts.csv",
+        "url_base": "..",
+    }
+
 # ---------------------------------------------------------------------------
 # filename -> date/label helpers (pure stdlib, no EXIF dependency)
 
@@ -178,46 +221,49 @@ def _log(line: str) -> None:
         _JOB["log"] = _JOB["log"][-60:]
 
 
-def _load_captures_meta() -> dict:
-    path = ROOT / "config" / "captures.json"
+def _load_captures_meta(ctx) -> dict:
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(ctx["captures"], "r", encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
-def _save_captures_meta(meta: dict) -> None:
-    path = ROOT / "config" / "captures.json"
+def _save_captures_meta(ctx, meta: dict) -> None:
     keep = {k: v for k, v in meta.items() if not str(k).startswith("_")}
-    header = {"_comment": "Capture metadata for the progress UI. date = YYYY-MM-DD; empty = file mtime. label = display name."}
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({**header, **keep}, f, indent=2, ensure_ascii=False)
+    if not ctx["id"]:
+        header = {"_comment": "Capture metadata for the progress UI. date = YYYY-MM-DD; empty = file mtime. label = display name."}
+        payload = {**header, **keep}
+    else:
+        payload = keep
+    ctx["captures"].parent.mkdir(parents=True, exist_ok=True)
+    with open(ctx["captures"], "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
 
 
-def pending_list() -> list:
-    """Staged uploads + already-analyzed outputs, newest knowledge first."""
-    meta = _load_captures_meta()
+def pending_list(ctx) -> list:
+    """Staged uploads + already-analyzed outputs, chronological (date, then name)."""
+    meta = _load_captures_meta(ctx)
     items = []
-    for d in (ROOT / "sample_images", UPLOAD_DIR):
-        if not d.is_dir():
-            continue
+    roots = [d for d in (ctx["builtins"], ctx["uploads"]) if d and d.is_dir()]
+    for d in roots:
         for p in sorted(d.iterdir()):
             if p.suffix.lower() not in IMG_EXTS or not p.is_file():
                 continue
             stem = p.stem
             m = meta.get(stem) or {}
-            done = (ROOT / "outputs" / f"{stem}_instances.json").exists()
+            done = (ctx["outputs"] / f"{stem}_instances.json").exists()
             items.append({
                 "stem": stem,
-                "src": "uploads" if d == UPLOAD_DIR else "sample_images",
+                "src": "uploads" if d == ctx["uploads"] else "sample_images",
                 "ext": p.suffix.lower(),
                 "size_kb": round(p.stat().st_size / 1024, 1),
                 "date": str(m.get("date") or ""),
                 "label": str(m.get("label") or stem),
                 "zone": str(m.get("zone") or ""),
                 "storey": str(m.get("storey") or ""),
+                "thumb": f"{ctx['url_base']}/{'uploads' if d == ctx['uploads'] else 'sample_images'}/{p.name}",
                 "analyzed": done,
                 "status": _JOB["items"].get(stem, "done" if done else "staged"),
             })
@@ -225,25 +271,25 @@ def pending_list() -> list:
     return items
 
 
-def _refresh_data() -> None:
+def _refresh_data(ctx) -> None:
     try:
         import progress_counts as PC
 
-        PC.main()
+        PC.main(ctx["dir"] if ctx["id"] else None)
     except Exception as exc:  # noqa: BLE001 - data refresh must not kill jobs
         _log(f"[data] refresh failed: {exc}")
 
 
-def _run_pipeline(stems: list, mode: str, files: dict) -> None:
+def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     py = str(ROOT / ".venv" / "Scripts" / "python.exe")
     if not os.path.exists(py):
         py = sys.executable
     paths = [files[s] for s in stems]
-    manifest = ROOT / "outputs" / "analysis_manifest.json"
+    manifest = ctx["outputs"] / "_analysis_manifest.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps(paths), encoding="utf-8")
     cmd = [py, "-u", str(ROOT / "scripts" / "pipeline.py"),
-           "--manifest", str(manifest), "--out", str(ROOT / "outputs"),
+           "--manifest", str(manifest), "--out", str(ctx["outputs"]),
            "--device", "cpu", "--threads", "8"]
     if mode == "fast":
         cmd += ["--fast"]
@@ -305,6 +351,11 @@ def _run_pipeline(stems: list, mode: str, files: dict) -> None:
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     server_version = "SiteProgress/1.0"
+    protocol_version = "HTTP/1.1"
+
+    def address_string(self):
+        # Cooper & Krug: Never block UI requests on reverse-DNS lookup latency
+        return self.client_address[0]
 
     def log_message(self, *a):  # quiet; job log carries the signal
         pass
@@ -336,7 +387,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
             return self._json(snap)
         if u.path == "/api/pending":
-            return self._json({"items": pending_list(), "job": _JOB["state"]})
+            return self._json({"items": pending_list(_ctx(None)), "job": _JOB["state"]})
+        if u.path == "/api/projects":
+            return self._json({"projects": PS.list_projects()})
+        m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})", u.path)
+        if m:
+            ctx = _ctx(m.group(1))
+            if not ctx:
+                return self._json({"error": "no such project"}, 404)
+            data = ctx["data"]
+            if not data.exists():
+                _refresh_data(ctx)
+            try:
+                with open(data, "r", encoding="utf-8") as f:
+                    payload = json.load(f)
+            except (FileNotFoundError, json.JSONDecodeError):
+                payload = {"project": m.group(1), "n_captures": 0, "captures": [],
+                           "groups": [], "group_meta": {}, "mode": "relative"}
+            return self._json({**payload, "captures_list": pending_list(ctx),
+                               "job": dict(_JOB)})
+        m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(pending|job)", u.path)
+        if m:
+            ctx = _ctx(m.group(1))
+            if not ctx:
+                return self._json({"error": "no such project"}, 404)
+            if m.group(2) == "pending":
+                return self._json({"items": pending_list(ctx), "job": _JOB["state"]})
+            with _LOCK:
+                snap = dict(_JOB)
+                snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            return self._json(snap)
         if u.path == "/":
             self.send_response(302)
             self.send_header("Location", "/ui/")
@@ -344,34 +424,102 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         return super().do_GET()
 
+    def do_PUT(self):  # noqa: N802
+        u = urllib.parse.urlsplit(self.path)
+        m = re.fullmatch(r"/api/captures/(.+)", u.path)
+        if m:
+            stem = m.group(1)
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", stem):
+                return self._json({"error": "bad stem"}, 400)
+            raw = self._body()
+            try:
+                patch = json.loads(raw.decode("utf-8")) if raw else {}
+            except (ValueError, AttributeError):
+                patch = {}
+            if not isinstance(patch, dict) or not patch:
+                return self._json({"error": "nothing to update"}, 400)
+            ctx = _ctx(None)
+            with _LOCK:
+                meta = _load_captures_meta(ctx)
+                if stem not in meta:
+                    return self._json({"error": "unknown capture"}, 404)
+                for k in ("date", "label", "zone", "storey"):
+                    if k in patch:
+                        meta[stem][k] = str(patch[k])[:120]
+                _save_captures_meta(ctx, meta)
+            return self._json({"ok": True, "stem": stem})
+        m_proj = re.fullmatch(r"/api/project(?:s)?/([a-z0-9][a-z0-9-]{0,63})", u.path)
+        if m_proj:
+            pid = m_proj.group(1)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            name = (body.get("name") or "").strip()
+            desc = (body.get("description") or "").strip()
+            res = PS.update_project(pid, name, desc)
+            if res:
+                return self._json(res)
+            return self._json({"error": "project not found"}, 404)
+        return self._json({"error": "not found"}, 404)
+
+    def do_DELETE(self):  # noqa: N802
+        u = urllib.parse.urlsplit(self.path)
+        m = re.fullmatch(r"/api/projects/(.+)", u.path)
+        if m:
+            pid = m.group(1)
+            if PS.delete_project(pid):
+                return self._json({"deleted": pid})
+            return self._json({"error": "not found"}, 404)
+        return self._json({"error": "not found"}, 404)
 
     def do_POST(self):  # noqa: N802
         u = urllib.parse.urlsplit(self.path)
-        if u.path == "/api/upload":
+        if u.path == "/api/project":
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            name = (body.get("name") or "Project").strip() or "Project"
+            desc = (body.get("description") or "").strip()[:300]
+            meta = PS.create_project(name, desc)
+            return self._json(meta)
+        # Match /api/upload or /api/projects/:id/upload
+        m_up = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?upload", u.path)
+        if m_up:
+            proj_id = m_up.group(1)
+            ctx = _ctx(proj_id) or _ctx(None)
+            target_upload_dir = ctx["uploads"]
             qs = urllib.parse.parse_qs(u.query or "")
+            if not proj_id:
+                proj_id = (qs.get("project") or [None])[0]
+                ctx = _ctx(proj_id) or _ctx(None)
+            target_upload_dir.mkdir(parents=True, exist_ok=True)
+
             name = (qs.get("name") or ["upload.jpg"])[0]
             stem = Path(name).stem[:80] or "upload"
             stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem)
             ext = Path(name).suffix.lower() or ".jpg"
             if ext not in IMG_EXTS:
                 return self._json({"error": f"unsupported type {ext}"}, 400)
-            UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
             cand, k = stem, 1
-            while (UPLOAD_DIR / f"{cand}{ext}").exists():
+            while (target_upload_dir / f"{cand}{ext}").exists():
                 k += 1
                 cand = f"{stem}-{k}"
             stem = cand
             raw = self._body()
             if raw is None:
                 return self._json({"error": "empty or oversize body"}, 400)
-            (UPLOAD_DIR / f"{stem}{ext}").write_bytes(raw)
+            (target_upload_dir / f"{stem}{ext}").write_bytes(raw)
             date = (qs.get("date") or [""])[0].strip()
             label = (qs.get("label") or [""])[0].strip()
             if not date or not label:
                 gd, gl = guess_date_label(name)
                 date = date or gd
                 label = label or gl
-            meta = _load_captures_meta()
+            meta = _load_captures_meta(ctx)
             if stem not in meta:
                 meta[stem] = {"date": date, "label": label, "zone": "", "storey": ""}
             else:
@@ -379,33 +527,41 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     meta[stem]["date"] = date
                 if label:
                     meta[stem]["label"] = label
-            _save_captures_meta(meta)
+            _save_captures_meta(ctx, meta)
             with _LOCK:
                 _JOB["items"].setdefault(stem, "staged")
             return self._json({"stem": stem, "date": date, "label": label,
-                               "size_kb": round(len(raw) / 1024, 1)})
+                               "size_kb": round(len(raw) / 1024, 1),
+                               "project": ctx["id"]})
 
-
-        if u.path == "/api/remove":
+        m_rm = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?remove", u.path)
+        if m_rm:
+            proj_id = m_rm.group(1)
+            ctx = _ctx(proj_id) or _ctx(None)
             raw = self._body(limit_mb=1) or b"{}"
             try:
                 stem = json.loads(raw.decode("utf-8")).get("stem", "")
             except (ValueError, AttributeError):
                 stem = ""
-            found = next((UPLOAD_DIR / f"{stem}{e}" for e in IMG_EXTS
-                          if (UPLOAD_DIR / f"{stem}{e}").exists()), None)
+            found = next((ctx["uploads"] / f"{stem}{e}" for e in IMG_EXTS
+                          if (ctx["uploads"] / f"{stem}{e}").exists()), None)
             if found:
                 found.unlink()
             with _LOCK:
                 _JOB["items"].pop(stem, None)
             return self._json({"removed": stem, "found": bool(found)})
 
-        if u.path == "/api/analyze":
+        m_an = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?analyze", u.path)
+        if m_an:
+            proj_id = m_an.group(1)
             raw = self._body(limit_mb=1) or b"{}"
             try:
                 body = json.loads(raw.decode("utf-8"))
             except (ValueError, AttributeError):
                 body = {}
+            if not proj_id:
+                proj_id = body.get("project")
+            ctx = _ctx(proj_id) or _ctx(None)
             mode = str(body.get("mode") or "thorough")
             if mode not in ("thorough", "fast"):
                 mode = "thorough"
@@ -421,26 +577,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                 "Windows Security > App & browser control > "
                                 "Smart App Control > Off, then retry.",
                     }, 503)
-                items = {i["stem"]: i for i in pending_list()}
+                items = {i["stem"]: i for i in pending_list(ctx)}
                 wanted = [str(s) for s in (body.get("stems") or []) if str(s) in items]
                 if not wanted:
-                    wanted = [i["stem"] for i in pending_list()
+                    wanted = [i["stem"] for i in pending_list(ctx)
                               if i["status"] in ("staged", "failed")]
                 if not wanted:
-                    return self._json({"error": "nothing to analyze"}, 400)
+                    return self._json({"error": "nothing to analyze in this project workspace"}, 400)
                 files = {}
                 for s in wanted:
                     it = items[s]
-                    base = UPLOAD_DIR if it["src"] == "uploads" else ROOT / "sample_images"
+                    base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
                     files[s] = str(base / f"{s}{it['ext']}")
                 _JOB.update(state="running", mode=mode, total=len(wanted), done=0,
                             current=None, stage="queued", started=time.time(),
                             finished=0.0, items={s: "queued" for s in wanted},
                             log=[], error="")
             t = threading.Thread(target=_run_pipeline,
-                                 args=(wanted, mode, files), daemon=True)
+                                 args=(ctx, wanted, mode, files), daemon=True)
             t.start()
-            return self._json({"job": "started", "total": len(wanted), "mode": mode})
+            return self._json({"job": "started", "total": len(wanted), "mode": mode, "project": ctx["id"]})
 
         if u.path == "/api/cancel":
             with _LOCK:
@@ -458,14 +614,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._json({"error": f"unknown route {u.path}"}, 404)
 
 
+class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, server_address, RequestHandlerClass):
+        import socket
+        try:
+            self.address_family = socket.AF_INET6
+            super().__init__(("", server_address[1]), RequestHandlerClass)
+            # Enable dual-stack: accepts both IPv4 (127.0.0.1) and IPv6 (::1 / localhost) instantly
+            try:
+                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            except (AttributeError, OSError):
+                pass
+        except OSError:
+            self.address_family = socket.AF_INET
+            super().__init__(("0.0.0.0", server_address[1]), RequestHandlerClass)
+
 def main() -> int:
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    _refresh_data()
+    _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("127.0.0.1", PORT), handler) as httpd:
-        print(f"serving {ROOT} at http://localhost:{PORT}/ui/")
+    with ThreadingServer(("", PORT), handler) as httpd:
+        print(f"serving {ROOT} at http://127.0.0.1:{PORT}/ui/")
         try:
             webbrowser.open(f"http://localhost:{PORT}/ui/")
         except Exception:  # noqa: BLE001 - headless is fine

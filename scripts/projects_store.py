@@ -1,0 +1,157 @@
+"""Multi-project store: every capture, output and analysis lives in its own project.
+
+Layout (per project):
+  projects/<slug>/project.json      name, created, description
+  projects/<slug>/captures.json     per-image metadata (date, label, zone, storey)
+  projects/<slug>/plan.json         optional expected totals
+  projects/<slug>/uploads/          the dropped site photos
+  projects/<slug>/outputs/          *_instances.json + pngs + masks
+  projects/<slug>/data.json         dashboard payload (built by progress_counts)
+  projects/<slug>/progress_counts.csv
+  projects/index.json               home-page list
+
+stdlib only. Dates are the UI's ordering key (Krug: the user should never
+have to think about order), so an empty date falls back to file mtime and
+still sorts sensibly.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECTS_DIR = ROOT / "projects"
+IMG_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+
+
+def load_json(path: Path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def save_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def slugify(name: str) -> str:
+    """Filesystem-safe project id from a human name (keeps URLs readable)."""
+    s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
+    s = re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
+    return s[:48] or "project"
+
+
+def unique_slug(name: str) -> str:
+    base = slugify(name)
+    if not (PROJECTS_DIR / base).exists():
+        return base
+    for i in range(2, 1000):
+        cand = f"{base}-{i}"
+        if not (PROJECTS_DIR / cand).exists():
+            return cand
+    return f"{base}-{int(time.time())}"
+
+
+def project_dir(pid: str) -> Path:
+    """Guard against traversal - only ids that are plain slugs are allowed."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", str(pid)):
+        raise ValueError("bad project id")
+    return PROJECTS_DIR / pid
+
+
+def create_project(name: str, description: str = "") -> dict:
+    pid = unique_slug(name)
+    d = project_dir(pid)
+    (d / "uploads").mkdir(parents=True, exist_ok=True)
+    (d / "outputs").mkdir(parents=True, exist_ok=True)
+    meta = {
+        "id": pid,
+        "name": str(name).strip() or "Untitled project",
+        "description": description,
+        "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "engine": {"mode": "thorough"},
+    }
+    save_json(d / "project.json", meta)
+    save_json(d / "captures.json", {})
+    save_json(d / "plan.json", {})
+    save_json(PROJECTS_DIR / "index.json", _refresh_index())
+    return meta
+
+
+def delete_project(pid: str) -> bool:
+    d = project_dir(pid)
+    if not d.is_dir():
+        return False
+    import shutil
+
+    shutil.rmtree(d, ignore_errors=True)
+    save_json(PROJECTS_DIR / "index.json", _refresh_index())
+    return True
+
+
+def update_project(pid: str, name: str, description: str = "") -> dict | None:
+    try:
+        d = project_dir(pid)
+    except ValueError:
+        return None
+    if not d.is_dir():
+        return None
+    p_file = d / "project.json"
+    meta = load_json(p_file, {})
+    if name:
+        meta["name"] = str(name).strip()
+    if description:
+        meta["description"] = str(description).strip()
+    save_json(p_file, meta)
+    save_json(PROJECTS_DIR / "index.json", _refresh_index())
+    return meta
+
+
+
+def _refresh_index() -> list:
+    """Home-page list: name, created, image count, last activity, thumbnail."""
+    out = []
+    if not PROJECTS_DIR.is_dir():
+        return out
+    for d in sorted(PROJECTS_DIR.iterdir()):
+        if not (d / "project.json").is_file():
+            continue
+        meta = load_json(d / "project.json", {})
+        n_images = sum(1 for p in (d / "uploads").glob("*") if p.suffix.lower() in IMG_EXTS)
+        n_analyzed = sum(1 for p in (d / "outputs").glob("*_instances.json"))
+        last = 0.0
+        for sub in ("outputs", "uploads"):
+            for p in (d / sub).glob("*"):
+                if p.is_file():
+                    last = max(last, p.stat().st_mtime)
+        thumb = ""
+        newest = ""
+        if n_analyzed:
+            cand = sorted((d / "outputs").glob("*_annotated.png"),
+                          key=lambda p: p.stat().st_mtime)
+            if cand:
+                thumb = f"/projects/{d.name}/outputs/{cand[-1].name}"
+                newest = cand[-1].name.replace("_annotated.png", "")
+        out.append({
+            "id": d.name,
+            "name": meta.get("name") or d.name,
+            "created": meta.get("created") or "",
+            "images": n_images,
+            "analyzed": n_analyzed,
+            "last_modified": datetime.fromtimestamp(last).strftime("%Y-%m-%d %H:%M") if last else "",
+            "thumb": thumb,
+        })
+    return out
+
+
+def list_projects() -> list:
+    return load_json(PROJECTS_DIR / "index.json", []) or _refresh_index()

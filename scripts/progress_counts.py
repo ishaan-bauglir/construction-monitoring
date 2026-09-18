@@ -127,23 +127,68 @@ def _orig_suffix(image_field: str) -> str:
 
 
 def orig_path(stem: str, suffix: str) -> str:
-    """Original photo location: sample_images/ for built-ins, uploads/ for dropped ones."""
-    for d in ("sample_images", "uploads"):
+    """Original photo location for the LEGACY (root) layout only."""
+    for d in ("uploads", "sample_images"):
         if (ROOT / d / f"{stem}{suffix}").exists():
             return f"../{d}/{stem}{suffix}"
     return f"../sample_images/{stem}{suffix}"
 
 
-def main() -> int:
+def main(project: Path | None = None) -> int:
+    """Build the dashboard payload. No project arg = legacy root layout."""
     labels = load_json(ROOT / "config" / "class_labels.json", {})
-    captures_meta = load_json(ROOT / "config" / "captures.json", {})
-    plan = load_json(ROOT / "config" / "plan.json", {})
+    if project is not None:
+        out_dir = project / "outputs"
+        captures_meta = load_json(project / "captures.json", {})
+        plan = load_json(project / "plan.json", {})
+        meta = load_json(project / "project.json", {}) or {}
+        proj_name = meta.get("name") or project.name
+        data_path = project / "data.json"
+        csv_path = project / "progress_counts.csv"
+        uploads_dir = project / "uploads"
+        url_base = f"/projects/{project.name}"
+    else:
+        out_dir = OUT_DIR
+        captures_meta = load_json(ROOT / "config" / "captures.json", {})
+        plan = load_json(ROOT / "config" / "plan.json", {})
+        proj_name = "construction-monitoring"
+        data_path = UI_DIR / "data.json"
+        csv_path = OUT_DIR / "progress_counts.csv"
+        uploads_dir = ROOT / "uploads"
+        url_base = ".."
     plan = {k: v for k, v in plan.items() if not str(k).startswith("_")}
 
-    files = sorted(OUT_DIR.glob("*_instances.json"))
+    files = sorted(out_dir.glob("*_instances.json"))
     if not files:
-        print(f"No inputs: {OUT_DIR}/*_instances.json not found")
-        return 1
+        # An empty project is a valid state, not an error: the UI renders its
+        # waiting-for-data layout from a zero-capture payload (Tidwell's Empty
+        # State - the screen must render from data, not from a special case).
+        g_list = list((labels.get("groups") or {}).keys())
+        gmeta = {}
+        for i, g in enumerate(g_list):
+            info = (labels.get("groups") or {}).get(g)
+            gmeta[g] = {
+                "label": info.get("label", g) if isinstance(info, dict) else g,
+                "color": (info.get("color") if isinstance(info, dict) and info.get("color")
+                          else PALETTE[i % len(PALETTE)]),
+            }
+        empty = {
+            "project": proj_name,
+            "project_id": project.name if project is not None else "",
+            "mode": "relative",
+            "n_captures": 0,
+            "groups": g_list,
+            "group_meta": gmeta,
+            "classes": [],
+            "best_observed": {},
+            "plan_expected": {},
+            "captures": [],
+        }
+        data_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(data_path, "w", encoding="utf-8") as f:
+            json.dump(empty, f, indent=1, ensure_ascii=False)
+        print(f"no captures yet -> wrote empty payload to {data_path.name}")
+        return 0
 
     rows = []
     for path in files:
@@ -158,6 +203,13 @@ def main() -> int:
         except OSError:
             mtime = 0.0
         sort_date = date if date else "9999-99-99"
+        suf = _orig_suffix(rep.get("image", ""))
+        if project is not None:
+            original = f"{url_base}/uploads/{stem}{suf}"
+            if not (uploads_dir / f"{stem}{suf}").exists():
+                original = orig_path(stem, suf)
+        else:
+            original = orig_path(stem, suf)
         rows.append({
             "stem": stem,
             "image": str(rep.get("image", "")),
@@ -167,10 +219,10 @@ def main() -> int:
             "zone": str(m.get("zone") or ""),
             "storey": str(m.get("storey") or ""),
             "files": {
-                "original": orig_path(stem, _orig_suffix(rep.get("image", ""))),
-                "annotated": f"../outputs/{stem}_annotated.png",
-                "boxes": f"../outputs/{stem}_boxes.png",
-                "masks": f"../outputs/{stem}_masks.png",
+                "original": original,
+                "annotated": f"{url_base}/outputs/{stem}_annotated.png",
+                "boxes": f"{url_base}/outputs/{stem}_boxes.png",
+                "masks": f"{url_base}/outputs/{stem}_masks.png",
             },
             "taxonomy": rep.get("taxonomy", {}),
             **agg,
@@ -220,7 +272,8 @@ def main() -> int:
 
     has_plan = any(v is not None for r in rows for v in r["pct_plan"].values())
     payload = {
-        "project": "construction-monitoring",
+        "project": proj_name,
+        "project_id": project.name if project is not None else "",
         "mode": "plan" if has_plan else "relative",
         "n_captures": len(rows),
         "groups": groups,
@@ -230,11 +283,11 @@ def main() -> int:
         "plan_expected": plan,
         "captures": rows,
     }
-    UI_DIR.mkdir(parents=True, exist_ok=True)
-    with open(UI_DIR / "data.json", "w", encoding="utf-8") as f:
+    data_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(data_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=1, ensure_ascii=False)
 
-    with open(OUT_DIR / "progress_counts.csv", "w", encoding="utf-8", newline="") as f:
+    with open(csv_path, "w", encoding="utf-8", newline="") as f:
         wri = csv.writer(f)
         wri.writerow(["capture", "date", "label", "group", "count",
                       "delta_vs_prev", "pct_relative", "pct_plan", "coverage",
@@ -259,10 +312,13 @@ def main() -> int:
             + ("" if r["delta"][g] is None else f" ({r['delta'][g]:+d})")
             for g in groups[:3])
         print(f"  {r['date']}  {r['label']:<12} levels={r['levels']}  {head}")
-    print(f"\nwrote ui/data.json ({len(rows)} captures) + outputs/progress_counts.csv "
-          f"[mode={payload['mode']}]")
+    print(f"\nwrote {data_path.relative_to(ROOT)} ({len(rows)} captures) "
+          f"+ {csv_path.relative_to(ROOT)} [mode={payload['mode']}]")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+
+    _p = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+    raise SystemExit(main(_p))

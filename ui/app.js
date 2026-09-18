@@ -2,7 +2,7 @@
 "use strict";
 let DATA = null, sel = 0;
 const SHOW = ["columns", "walls", "floors"];
-let layer = { annotated: true, boxes: false, masks: true };
+let layer = { original: false, annotated: true, boxes: false, masks: true };
 const $ = id => document.getElementById(id);
 
 function fmtDelta(d) {
@@ -29,14 +29,81 @@ async function api(path, opts) {
   catch (e) { return { status: r.status, body: { error: t.slice(0, 200) } }; }
 }
 
-async function boot() {
-  const res = await fetch("data.json");
-  DATA = await res.json();
-  sel = DATA.captures.length - 1;
-  $("modeBadge").textContent = DATA.mode === "plan"
-    ? "% vs plan (expected totals)" : "% vs best-observed capture";
-  renderRail(); renderAll();
-  wireUpload(); checkHealth(); loadPending();
+async function checkHealth() {
+  try {
+    const r = await api("/api/health");
+    const el = $("engineBadge");
+    const bn = $("engineBanner");
+    if (r.status === 200 && r.body && r.body.ok) {
+      el.textContent = "Engine ready (" + (r.body.device || "cpu") + ")";
+      el.className = "mode";
+      if (bn) bn.classList.add("hidden");
+    } else {
+      el.textContent = "Engine blocked";
+      el.className = "mode error";
+      if (bn) {
+        bn.textContent = (r.body && r.body.hint) || "Detection engine unavailable.";
+        bn.classList.remove("hidden");
+      }
+    }
+  } catch (e) {
+    const el = $("engineBadge");
+    el.textContent = "Engine unreachable";
+    el.className = "mode error";
+  }
+}
+
+async function loadPending() {
+  const url = ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}/pending?refresh=1` : "/api/pending?refresh=1";
+  const r = await api(url);
+  if (r.status !== 200) return;
+  window.PENDING = (r.body && r.body.items) || r.body || [];
+  renderRail();
+}
+
+function pollJob() {
+  if (POLL) clearInterval(POLL);
+  POLL = setInterval(async () => {
+    const r = await api("/api/job?refresh=1");
+    if (r.status !== 200) return;
+    const j = r.body || {};
+    if (j.state === "running" || j.state === "queued") {
+      $("jobBar").classList.remove("hidden");
+      $("jobText").textContent = j.stage || (j.current ? "Analyzing " + j.current : "Queued…");
+      if (j.total && j.done != null) {
+        $("jobFill").style.width = Math.max(5, Math.round((j.done / j.total) * 100)) + "%";
+      }
+      window.__jobItems = j.items || {};
+      renderRail();
+    } else {
+      $("jobBar").classList.add("hidden");
+      const ab = $("analyzeBtn");
+      if (ab) { ab.disabled = false; ab.textContent = "Run Detection"; }
+      $("cancelBtn")?.classList.add("hidden");
+      if (j.state === "completed" || j.state === "done" || j.state === "idle") {
+        clearInterval(POLL);
+        POLL = null;
+        refreshData();
+        loadPending();
+      }
+    }
+  }, 2000);
+}
+
+async function refreshData() {
+  try {
+    const url = ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}` : "data.json";
+    const r = await api(url, { cache: "no-store" });
+    if (r.status !== 200 && r.status !== 404) throw new Error("Results could not be loaded.");
+    const previous = DATA?.captures?.[sel]?.stem;
+    DATA = r.status === 404 ? { captures: [], groups: [], group_meta: {}, mode: "relative" } : r.body;
+    if (!Array.isArray(DATA.captures)) DATA.captures = [];
+    const index = DATA.captures.findIndex(c => c.stem === previous);
+    sel = index >= 0 ? index : Math.max(0, DATA.captures.length - 1);
+    $("modeBadge").textContent = DATA.mode === "plan"
+      ? "Detected counts vs expected totals" : "Relative counts · not completion %";
+    renderRail(); renderAll();
+  } catch (e) { toast(e.message); }
 }
 
 function renderRail() {
@@ -45,7 +112,7 @@ function renderRail() {
   const staged = PENDING.filter(p => !p.analyzed);
   $("pendCount").textContent = staged.length ? `· ${staged.length} staged` : "";
   staged.forEach(p => list.appendChild(pendRow(p)));
-  DATA.captures.forEach((c, i) => {
+  (DATA?.captures || []).forEach((c, i) => {
     const d = document.createElement("div");
     d.className = "cap" + (i === sel ? " active" : "");
     const tot = i === 0 ? "baseline"
@@ -58,7 +125,7 @@ function renderRail() {
   });
   const lb = $("layerBox");
   lb.innerHTML = "";
-  ["annotated", "boxes", "masks"].forEach(k => {
+  ["original", "annotated", "boxes", "masks"].forEach(k => {
     const lab = document.createElement("label");
     const cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = layer[k];
@@ -68,10 +135,50 @@ function renderRail() {
     lb.appendChild(lab);
   });
   $("alpha").oninput = e => { $("alphaVal").textContent = e.target.value + "%"; drawViewer(); };
+
+  // Krug: Synchronize top quick toggle pill buttons on viewer
+  const vt = $("viewerQuickToggles");
+  if (vt) {
+    vt.innerHTML = "";
+    ["original", "annotated", "boxes", "masks"].forEach(k => {
+      const b = document.createElement("button");
+      b.className = "ghost-sm" + (layer[k] ? " active-layer-btn" : "");
+      b.style.cssText = "padding:3px 8px;font-size:11px;margin-left:4px;" + (layer[k] ? "background:var(--amber);color:#0b0f15;font-weight:700;" : "");
+      b.textContent = k[0].toUpperCase() + k.slice(1);
+      b.onclick = () => {
+        layer[k] = !layer[k];
+        renderRail();
+        drawViewer();
+      };
+      vt.appendChild(b);
+    });
+  }
 }
 
 function renderAll() {
   const cap = DATA.captures[sel];
+  if (!cap) {
+    // Empty project: clear every panel and show a friendly onboarding state
+    $("cards").innerHTML = "";
+    $("legend").innerHTML = "";
+    $("deltaTable").querySelector("tbody").innerHTML = "";
+    $("chartCounts").innerHTML = "";
+    $("chartPct").innerHTML = "";
+    document.querySelectorAll(".slegend").forEach(el => el.remove());
+    drawTimeline();
+    const v = $("viewer");
+    if (v) {
+      v.style.aspectRatio = "";
+      v.innerHTML = `<div class="empty-state" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;min-height:220px;color:var(--muted)">
+        <div style="font-size:34px">🏗️</div>
+        <div style="font-weight:600">No captures in this job site yet</div>
+        <div style="font-size:13px">Drop site photos in the upload area, then run detection.</div>
+      </div>`;
+    }
+    const h = $("viewerHeading");
+    if (h) h.textContent = "Inspect Capture";
+    return;
+  }
   renderCards(cap); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
 }
@@ -80,29 +187,50 @@ function renderAll() {
 function renderCards(cap) {
   const box = $("cards");
   box.innerHTML = "";
-  const card = (label, n, d, pct, color) => `
+  const groupIcons = {
+    columns: "🏛️",
+    walls: "🧱",
+    floors: "📐",
+    levels: "🏢",
+    total: "⚡"
+  };
+  const card = (label, n, d, pct, color, icon) => `
     <div class="card" style="border-left-color:${color || "var(--accent)"}">
-      <div class="n">${n}</div><div class="l">${label}</div>
-      <div>${fmtDelta(d)}</div><div class="p">${pct}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="n">${n}</div>
+        <span style="font-size:18px;opacity:0.85">${icon || "📦"}</span>
+      </div>
+      <div class="l">${label}</div>
+      <div class="card-footer">
+        <div>${fmtDelta(d)}</div>
+        <div class="p">${pct}</div>
+      </div>
     </div>`;
   SHOW.filter(g => DATA.groups.includes(g)).forEach(g => {
     const n = cap.by_group[g] || 0;
     const p = pctOf(cap, g);
     box.innerHTML += card(
-      `${DATA.group_meta[g].label} <span style="color:var(--muted)">${p.tag === "plan" ? "(plan %)" : "(rel %)"}</span>`,
-      n, cap.delta[g], `${p.v}%`, DATA.group_meta[g].color);
+      `${DATA.group_meta[g].label} <span style="color:var(--muted)">${p.tag === "plan" ? "(plan)" : "(rel)"}</span>`,
+      n, cap.delta[g], `${p.v}%`, DATA.group_meta[g].color, groupIcons[g]);
   });
-  box.innerHTML += card("Levels (floors)", cap.levels, cap.delta_levels, "vertical bands", null);
+  box.innerHTML += card("Vertical Levels", cap.levels, cap.delta_levels, "bands", "#64748b", groupIcons.levels);
   const prev = sel > 0 ? DATA.captures[sel - 1].n_detections : null;
   const tot = prev === null ? "baseline"
     : `${cap.n_detections >= prev ? "+" : ""}${cap.n_detections - prev} vs prev`;
-  box.innerHTML += card("Total elements", cap.n_detections, cap.delta_total, tot, null);
+  box.innerHTML += card("Total Elements", cap.n_detections, cap.delta_total, tot, "var(--accent)", groupIcons.total);
 }
 
 function drawViewer() {
+  if (!DATA?.captures?.length || !DATA.captures[sel]) return;
   const cap = DATA.captures[sel];
   const v = $("viewer");
   v.innerHTML = "";
+  
+  const heading = $("viewerHeading");
+  if (heading) {
+    heading.textContent = `${cap.label || "Capture"} — ${cap.date || ""} (${cap.n_detections} elements)`;
+  }
+
   const mk = (src, on, op) => {
     const img = document.createElement("img");
     img.className = "layer" + (on ? " on" : "");
@@ -110,6 +238,7 @@ function drawViewer() {
     if (op !== undefined) img.style.opacity = op;
     v.appendChild(img);
   };
+  if (cap.files.original) mk(cap.files.original, layer.original);
   mk(cap.files.annotated, layer.annotated);
   mk(cap.files.boxes, layer.boxes);
   mk(cap.files.masks, layer.masks, document.getElementById("alpha").value / 100);
@@ -238,12 +367,52 @@ function wireUpload() {
     sendFiles(fs);
   });
   $("analyzeBtn").onclick = startAnalyze;
-  $("cancelBtn").onclick = async () => { await api("/api/cancel", { method: "POST" }); };
+  $("cancelBtn").onclick = async () => {
+    await api("/api/cancel", { method: "POST" });
+    $("cancelBtn").classList.add("hidden");
+    toast("Analysis cancelled.");
+  };
 }
 
+async function startAnalyze() {
+  const mode = document.querySelector('input[name="amode"]:checked')?.value || "thorough";
+  const btn = $("analyzeBtn");
+  const cancelBtn = $("cancelBtn");
+  btn.disabled = true;
+  btn.textContent = "Running...";
+  cancelBtn.classList.remove("hidden");
+
+  try {
+    const res = await api((ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}` : "") + "/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode })
+    });
+
+    if (res.status === 200) {
+      toast("Analysis pipeline started (" + mode + " mode)...");
+      pollJob();
+    } else {
+      const err = (res.body && res.body.error) || ("HTTP " + res.status);
+      const hint = (res.body && res.body.hint) ? `\n${res.body.hint}` : "";
+      alert("Cannot start analysis: " + err + hint);
+      btn.disabled = false;
+      btn.textContent = "Run Detection";
+      cancelBtn.classList.add("hidden");
+    }
+  } catch (err) {
+    alert("Network error starting analysis: " + err.message);
+    btn.disabled = false;
+    btn.textContent = "Run Detection";
+    cancelBtn.classList.add("hidden");
+  }
+}
+
+
 async function sendFiles(fs) {
+  const base = ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}` : "";
   for (const f of fs) {
-    const url = "/api/upload?name=" + encodeURIComponent(f.name);
+    const url = base + "/api/upload?name=" + encodeURIComponent(f.name);
     try {
       const r = await api(url, { method: "POST", body: f });
       if (r.status !== 200) { toast(`upload failed for ${f.name}: ${(r.body || {}).error || r.status}`); }
@@ -261,13 +430,25 @@ function pendRow(p) {
     <input data-k="label" value="${esc(p.label || "")}" placeholder="label" title="label"></div>
     <span class="pill ${esc(st)}">${esc(st)}</span>`;
   const img = d.querySelector("img");
-  img.src = p.src === "uploads" ? `../uploads/${p.stem}${p.ext}` : `../sample_images/${p.stem}${p.ext}`;
+  img.src = p.src === "uploads"
+    ? (ACTIVE_PROJECT_ID
+        ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${p.stem}${p.ext}`
+        : `../uploads/${p.stem}${p.ext}`)
+    : `../sample_images/${p.stem}${p.ext}`;
   d.querySelectorAll("input").forEach(inp => {
     inp.onchange = async () => {
-      const date = encodeURIComponent(d.querySelector('[data-k=date]').value.trim());
-      const label = encodeURIComponent(d.querySelector('[data-k=label]').value.trim());
-      await api(`/api/upload?name=${encodeURIComponent(p.stem + p.ext)}&date=${date}&label=${label}&meta=1`,
-        { method: "POST", body: new Blob(["x"]) }).catch(() => {});
+      const v_date = d.querySelector('[data-k=date]').value.trim();
+      const v_label = d.querySelector('[data-k=label]').value.trim();
+      const patch = {};
+      if (v_date) patch.date = v_date;
+      if (v_label) patch.label = v_label;
+      if (Object.keys(patch).length) {
+        await api(`/api/captures/${encodeURIComponent(p.stem)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch)
+        });
+      }
       await loadPending();
     };
   });
@@ -277,6 +458,379 @@ function pendRow(p) {
 function toast(msg) {
   $("jobText").textContent = msg;
   $("jobBar").classList.remove("hidden");
+}
+
+/* ---------------- Home / Projects Portal (Tidwell & Cooper) ---------------- */
+
+let ACTIVE_PROJECT_ID = null;
+
+async function loadProjects() {
+  const r = await api("/api/projects");
+  const list = (r.status === 200 && r.body && r.body.projects) || [];
+  renderProjectsGrid(list);
+  renderHomeGrid(list);
+}
+
+function renderProjectsGrid(projects) {
+  const grid = $("projectsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  // Always include the default legacy/root site if none or alongside
+  const all = [
+    {
+      id: "root",
+      name: "construction-monitoring (Main)",
+      images: DATA?.captures?.length || 0,
+      analyzed: DATA?.captures?.length || 0,
+      created: "Default site",
+      last_modified: DATA?.captures?.[0]?.date || "Active"
+    },
+    ...projects
+  ];
+
+  const siteIcons = ["🏗️", "🏢", "🏛️", "🔨", "📐", "🧱"];
+
+  all.forEach((p, idx) => {
+    const card = document.createElement("div");
+    const isActive = (ACTIVE_PROJECT_ID === null && p.id === "root") || ACTIVE_PROJECT_ID === p.id;
+    card.className = "project-card" + (isActive ? " active-site" : "");
+    const icon = siteIcons[idx % siteIcons.length];
+
+    // Build title element separately for event handling and optimistic rename
+    const titleHTML = `<h4 class="editable-title" contenteditable="true" data-id="${p.id}">${esc(p.name)}</h4>`;
+    card.innerHTML = `
+      <div>
+        <div class="project-card-header">
+          <div class="site-icon-avatar">${icon}</div>
+          <div class="project-card-meta">
+            ${titleHTML}
+            <p>${p.created ? `Created ${esc(p.created)}` : "Active job site"}</p>
+          </div>
+        </div>
+      </div>
+      <div class="project-card-footer">
+        <span>📸 ${p.analyzed ?? 0} captures analyzed</span>
+        ${isActive ? '<span class="active-pill">Current</span>' : ''}
+      </div>
+    `;
+
+    // Prevent click on title from selecting the project
+    const titleNode = card.querySelector('.editable-title');
+    if (titleNode) {
+      titleNode.addEventListener('click', e => e.stopPropagation());
+      titleNode.addEventListener('blur', async e => {
+        const newName = e.target.textContent.trim();
+        const id = e.target.dataset.id;
+        if (!newName) {
+          e.target.textContent = esc(p.name);
+          return;
+        }
+        const original = p.name;
+        p.name = newName; // optimistic UI
+        const resp = await api(`/api/project/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName })
+        });
+        if (resp.status !== 200) {
+          // revert on failure
+          p.name = original;
+          e.target.textContent = esc(original);
+          alert('Failed to rename project');
+        }
+      });
+    }
+
+    // Click on card selects project unless click originated from title
+    card.addEventListener('click', e => {
+      if (e.target.closest('.editable-title')) return;
+      selectProject(p);
+    });
+    grid.appendChild(card);
+  });
+}
+
+function renderHomeGrid(projects) {
+  const grid = $("homeProjectsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  const all = [
+    {
+      id: "root",
+      name: "construction-monitoring (Main)",
+      images: DATA?.captures?.length || 0,
+      analyzed: DATA?.captures?.length || 0,
+      created: "Default site",
+      last_modified: DATA?.captures?.[0]?.date || "Active"
+    },
+    ...projects
+  ];
+
+  const countEl = $("homeProjectCount");
+  if (countEl) countEl.textContent = all.length;
+
+  const siteIcons = ["🏗️", "🏢", "🏛️", "🔨", "📐", "🧱"];
+
+  all.forEach((p, idx) => {
+    const card = document.createElement("div");
+    const isActive = (ACTIVE_PROJECT_ID === null && p.id === "root") || ACTIVE_PROJECT_ID === p.id;
+    card.className = "project-card" + (isActive ? " active-site" : "");
+    const icon = siteIcons[idx % siteIcons.length];
+
+    const titleHTML = `<h4 class="editable-title" contenteditable="true" data-id="${p.id}">${esc(p.name)}</h4>`;
+
+    card.innerHTML = `
+      <div>
+        <div class="project-card-header">
+          <div class="site-icon-avatar">${icon}</div>
+          <div class="project-card-meta">
+            ${titleHTML}
+            <p>${p.created ? `Created ${esc(p.created)}` : "Active job site"}</p>
+          </div>
+        </div>
+      </div>
+      <div class="project-card-footer">
+        <span>📸 ${p.analyzed ?? 0} captures analyzed</span>
+        ${isActive ? '<span class="active-pill">Current</span>' : ''}
+      </div>
+    `;
+
+    const titleNode = card.querySelector('.editable-title');
+    if (titleNode) {
+      titleNode.addEventListener('click', e => e.stopPropagation());
+      titleNode.addEventListener('blur', async e => {
+        const newName = e.target.textContent.trim();
+        const id = e.target.dataset.id;
+        if (!newName) {
+          e.target.textContent = esc(p.name);
+          return;
+        }
+        const original = p.name;
+        p.name = newName;
+        const resp = await api(`/api/project/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName })
+        });
+        if (resp.status !== 200) {
+          p.name = original;
+          e.target.textContent = esc(original);
+          alert('Failed to rename project');
+        } else {
+          loadProjects();
+        }
+      });
+    }
+
+    card.addEventListener('click', e => {
+      if (e.target.closest('.editable-title')) return;
+      selectProject(p);
+      // Switch to Inspector view after selecting from Home
+      const homeBtn = $("navHomeBtn");
+      const inspectorBtn = $("navInspectorBtn");
+      const homeView = $("homeView");
+      const inspectorView = $("inspectorView");
+      if (inspectorBtn && homeBtn && homeView && inspectorView) {
+        inspectorBtn.classList.add("active");
+        inspectorBtn.setAttribute("aria-selected", "true");
+        homeBtn.classList.remove("active");
+        homeBtn.setAttribute("aria-selected", "false");
+        inspectorView.classList.remove("hidden");
+        homeView.classList.add("hidden");
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+
+function wireHomePage() {
+  const newBtn = $("homeNewProjectBtn");
+  const panel = $("homeNewProjectPanel");
+  const form = $("homeNewProjectForm");
+  const cancelBtn = $("homeCancelNewProject");
+
+  if (newBtn && panel) {
+    newBtn.onclick = () => {
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        $("homeProjName")?.focus();
+      }
+    };
+  }
+
+  if (cancelBtn && panel) {
+    cancelBtn.onclick = () => panel.classList.add("hidden");
+  }
+
+  if (form) {
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const name = $("homeProjName").value.trim();
+      const desc = $("homeProjDesc").value.trim();
+      if (!name) return;
+
+      // Optimistic placeholder
+      const grid = $("homeProjectsGrid");
+      const placeholder = document.createElement("div");
+      placeholder.className = "project-card placeholder-card";
+      placeholder.innerHTML = `
+        <div>
+          <div class="project-card-header">
+            <div class="site-icon-avatar">🚧</div>
+            <div class="project-card-meta">
+              <h4>${esc(name)}</h4>
+              <p>Creating workspace…</p>
+            </div>
+          </div>
+        </div>
+        <div class="project-card-footer">
+          <span>Setting up…</span>
+        </div>
+      `;
+      if (grid) grid.appendChild(placeholder);
+
+      const r = await api("/api/project", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, description: desc })
+      });
+
+      if (r.status === 200 && r.body && r.body.id) {
+        form.reset();
+        panel.classList.add("hidden");
+        await loadProjects();
+        selectProject(r.body);
+        // Switch to Inspector view
+        const homeBtn = $("navHomeBtn");
+        const inspectorBtn = $("navInspectorBtn");
+        const homeView = $("homeView");
+        const inspectorView = $("inspectorView");
+        if (inspectorBtn && homeBtn && homeView && inspectorView) {
+          inspectorBtn.classList.add("active");
+          inspectorBtn.setAttribute("aria-selected", "true");
+          homeBtn.classList.remove("active");
+          homeBtn.setAttribute("aria-selected", "false");
+          inspectorView.classList.remove("hidden");
+          homeView.classList.add("hidden");
+        }
+      } else {
+        placeholder.remove();
+        alert("Failed to create new job site: " + ((r.body && r.body.error) || r.status));
+      }
+    };
+  }
+}
+
+function initNav() {
+  const homeBtn = $("navHomeBtn");
+  const inspectorBtn = $("navInspectorBtn");
+  const homeView = $("homeView");
+  const inspectorView = $("inspectorView");
+
+  function setActive(tab) {
+    if (tab === "home") {
+      homeBtn?.classList.add("active");
+      homeBtn?.setAttribute("aria-selected", "true");
+      inspectorBtn?.classList.remove("active");
+      inspectorBtn?.setAttribute("aria-selected", "false");
+      homeView?.classList.remove("hidden");
+      inspectorView?.classList.add("hidden");
+    } else {
+      inspectorBtn?.classList.add("active");
+      inspectorBtn?.setAttribute("aria-selected", "true");
+      homeBtn?.classList.remove("active");
+      homeBtn?.setAttribute("aria-selected", "false");
+      inspectorView?.classList.remove("hidden");
+      homeView?.classList.add("hidden");
+    }
+  }
+
+  homeBtn?.addEventListener("click", () => setActive("home"));
+  inspectorBtn?.addEventListener("click", () => setActive("inspector"));
+}
+
+
+function selectProject(p) {
+  ACTIVE_PROJECT_ID = p.id === "root" ? null : p.id;
+  const labelEl = $("currentProjectLabel");
+  if (labelEl) labelEl.textContent = p.name;
+  closeProjectsModal();
+  refreshData();
+  loadPending();
+}
+
+function openProjectsModal() {
+  $("projectsModal").classList.remove("hidden");
+  loadProjects();
+}
+
+function closeProjectsModal() {
+  $("projectsModal").classList.add("hidden");
+  $("newProjectForm").classList.add("hidden");
+}
+
+function wireProjectsPortal() {
+  const btn = $("projectSelectorBtn");
+  if (btn) btn.onclick = openProjectsModal;
+
+  const closeBtn = $("closeProjectsModal");
+  if (closeBtn) closeBtn.onclick = closeProjectsModal;
+
+  const modal = $("projectsModal");
+  if (modal) {
+    modal.onclick = e => {
+      if (e.target === modal) closeProjectsModal();
+    };
+  }
+
+  const newBtn = $("newProjectBtn");
+  const form = $("newProjectForm");
+  const cancelBtn = $("cancelNewProject");
+
+  if (newBtn && form) {
+    newBtn.onclick = () => {
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden")) {
+        $("projNameInput")?.focus();
+      }
+    };
+  }
+  if (cancelBtn && form) {
+    cancelBtn.onclick = () => form.classList.add("hidden");
+  }
+
+  if (form) {
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const name = $("projNameInput").value.trim();
+      const desc = $("projDescInput").value.trim();
+      if (!name) return;
+      const r = await api("/api/project", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, description: desc })
+      });
+      if (r.status === 200 && r.body && r.body.id) {
+        form.reset();
+        form.classList.add("hidden");
+        await loadProjects();
+        selectProject(r.body);
+      } else {
+        alert("Failed to create new job site: " + ((r.body && r.body.error) || r.status));
+      }
+    };
+  }
+}
+
+async function boot() {
+  wireUpload();
+  wireProjectsPortal();
+  wireHomePage();
+  initNav();
+  await Promise.allSettled([refreshData(), checkHealth(), loadPending(), loadProjects()]);
+  pollJob();
 }
 
 document.addEventListener("DOMContentLoaded", boot);
