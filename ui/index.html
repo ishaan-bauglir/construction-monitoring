@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang=en>
 <head>
 <meta charset=utf-8>
@@ -63,11 +63,10 @@
     <div class=home-hero>
       <div class=hero-left>
         <div class=hero-eyebrow>
-          <span class=eyebrow-icon>⬡</span>
-          <span>Construction Intelligence Platform</span>
+          <span>AI Progress Monitoring</span>
         </div>
         <h1>Your Job Sites</h1>
-        <p class=hero-subtitle>Continuous AI-driven progress tracking. Select an active construction site or deploy a new workspace to ingest photo telemetry.</p>
+        <p class=hero-subtitle>Track construction progress from site photos. Select a job site to view its analysis, or create a new workspace.</p>
       </div>
       <div class=hero-right>
         <button id=homeNewProjectBtn class=hero-btn-primary>
@@ -82,7 +81,7 @@
       <div class=panel-content>
         <div class=form-title>
           <svg width=18 height=18 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2><path d=M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z/><polyline points=14 2 14 8 20 8/></svg>
-          <span>Initialize New Construction Site</span>
+          <span>New Job Site</span>
         </div>
         <form id=homeNewProjectForm class=home-proj-form>
           <div class=form-grid>
@@ -149,12 +148,30 @@
         </div>
         <button id=analyzeBtn class=go>Run Detection</button>
         <button id=cancelBtn class=ghost hidden>Cancel</button>
-        <div id=jobBar class=job hidden>
+        <div id=jobBar class="job hidden">
           <div class=bar><i id=jobFill style=width:0%></i></div>
           <div id=jobText class=s></div>
           <div id=jobLog class=log></div>
         </div>
       </div>
+    </div>
+
+    <div class=rail-section>
+      <div class=section-title><span>Find Anything</span></div>
+      <form id=nlSearchForm class=nl-search>
+        <input id=nlQuery type=text autocomplete=off spellcheck=false
+               placeholder="cracks, scaffolding, rebar…"
+               aria-label="Search this job site in plain language">
+        <div class=nl-actions>
+          <button type=submit id=nlSearchBtn class=go-sm>Search</button>
+          <label class=nl-quick title="Skip tiling: much faster, slightly lower recall">
+            <input type=checkbox id=nlFast> Quick
+          </label>
+          <button type=button id=nlClear class="ghost-sm hidden">Clear</button>
+        </div>
+      </form>
+      <div id=nlStatus class=nl-status role=status aria-live=polite></div>
+      <div id=nlResults class=nl-results></div>
     </div>
 
     <div class=rail-section>
@@ -186,10 +203,20 @@
         <div class=viewer-title>
           <svg width=18 height=18 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2><circle cx=11 cy=11 r=8/><path d=M21 21l-4.35-4.35/></svg>
           <span id=viewerHeading>Inspect Capture</span>
+          <button type=button id=reanalyzeBtn class=ghost-sm
+                  title="Re-run AI detection on the photo you are viewing (uses the selected Thorough/Fast mode)">Re-analyze</button>
         </div>
-        <div class=viewer-controls id=viewerQuickToggles></div>
       </div>
-      <div id=viewer class=viewer></div>
+      <div class=viewer-grid>
+        <div id=viewer class=viewer></div>
+        <aside id=elemPanel class="elem-panel hidden" aria-label="Element inspector">
+          <div class=elem-head>
+            <span id=elemTitle class=elem-title>Element</span>
+            <button type=button id=elemClose class=close-btn aria-label="Close element inspector">✕</button>
+          </div>
+          <div id=elemBody class=elem-body></div>
+        </aside>
+      </div>
       <div id=legend class=legend></div>
     </section>
 
@@ -211,9 +238,12 @@
     </section>
 
     <section class=table-wrap>
-      <div class=chart-hdr>
+                  <div class="chart-hdr">
         <svg width=16 height=16 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2><rect x=3 y=3 width=18 height=18 rx=2/><path d=M3 9h18M3 15h18M9 3v18/></svg>
         <h3>Delta vs previous capture</h3>
+        <button id=exportCsv type=button class=ghost-sm>Export CSV</button>
+        <button id=exportElementsCsv type=button class=ghost-sm
+                title="Every detected element with its note, AI read-out and web lookup">Export elements CSV</button>
       </div>
       <table id=deltaTable>
         <thead>
@@ -243,8 +273,8 @@
       <div class=modal-title>
         <svg width=20 height=20 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2><path d=M2 20h20/><path d=M5 20V8l7-5 7 5v12/></svg>
         <div>
-          <h3>Construction Sites & Projects</h3>
-          <p>Select a job site to monitor progress</p>
+          <h3>Job Sites</h3>
+          <p>Select the active job site</p>
         </div>
       </div>
       <button id=closeProjectsModal class=close-btn aria-label=Close>✕</button>
@@ -253,24 +283,8 @@
     <div class=modal-body>
       <div class=projects-list-header>
         <span>Active Workspaces</span>
-        <button id=newProjectBtn class=btn-primary-sm>+ New Job Site</button>
+        <button type=button id=modalNewSiteLink class=ghost-sm>Create new site</button>
       </div>
-
-      <form id=newProjectForm class=new-project-form hidden>
-        <div class=form-title>Initialize New Construction Site</div>
-        <div class=form-row>
-          <label>Site Name</label>
-          <input id=projNameInput type=text placeholder=e.g. Tower B - Horizon Heights required>
-        </div>
-        <div class=form-row>
-          <label>Description / Location</label>
-          <input id=projDescInput type=text placeholder=e.g. Sector 44 structural inspection>
-        </div>
-        <div class=form-actions>
-          <button type=submit class=go-sm>Create Workspace</button>
-          <button type=button id=cancelNewProject class=ghost-sm>Cancel</button>
-        </div>
-      </form>
 
       <div id=projectsGrid class=projects-grid>
         <!-- Injected via JavaScript -->
@@ -278,6 +292,9 @@
     </div>
   </div>
 </div>
+
+<div id=jsErrorBanner class="error-banner hidden" role=alert></div>
+<div id=toastBox class=toast-box aria-live=polite aria-atomic=false></div>
 
 <script src=app.js></script>
 </body>

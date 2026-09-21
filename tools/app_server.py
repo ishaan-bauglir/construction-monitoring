@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 PORT = 8000
+MAX_SEARCH_IMAGES = 20  # a search stays interactive even on a big site
 UPLOAD_DIR = ROOT / "uploads"
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 TS_FMT = "%Y-%m-%d"
@@ -76,6 +77,7 @@ def _ctx(project_id: str | None):
             "builtins": None,
             "data": d / "data.json",
             "csv": d / "progress_counts.csv",
+            "queries": d / "queries",
             "url_base": f"/projects/{project_id}",
         }
     return {
@@ -88,6 +90,7 @@ def _ctx(project_id: str | None):
         "builtins": ROOT / "sample_images",
         "data": ROOT / "ui" / "data.json",
         "csv": ROOT / "outputs" / "progress_counts.csv",
+        "queries": ROOT / "queries",
         "url_base": "..",
     }
 
@@ -201,18 +204,94 @@ def health(refresh: bool = False) -> dict:
 _LOCK = threading.RLock()
 _JOB = {
     "state": "idle",      # idle | running | done | error | cancelled
+    "kind": "analysis",   # analysis | query (free-text search)
+    "query": "",          # the phrase a query job is searching for
     "mode": None,
     "total": 0,
     "done": 0,
     "current": None,      # stem being processed
-    "stage": "",          # detect | segment | render | verify
+    "stage": "",          # models | loading | detecting | segmenting | rendering
     "started": 0.0,
     "finished": 0.0,
     "items": {},          # stem -> queued|analyzing|done|failed|cached
     "log": [],
     "error": "",
+    # live progress (fed by [[pass]] / [[pass_done]] pipeline markers)
+    "pct": 0.0,           # 0..100, computed on snapshot for running jobs
+    "eta_s": None,        # seconds remaining, computed on snapshot
+    "pass": "",           # current class/group being scanned
+    "pass_idx": 0,        # current pass number (1-based)
+    "pass_total": 0,      # total passes for the image
+    "pass_tile": 0,       # tiles completed in the current pass
+    "pass_tiles": 0,      # tiles in the current pass
+    "beats": [],          # [{"class","found","elapsed_s"}] per finished pass
+    "img_times": [],      # per-image [[done]] elapsed values, for ETA
 }
 _PROC = {"p": None}
+
+
+def _pair_kv(text: str) -> tuple[int, int]:
+    """'4/9' -> (4, 9); anything else -> (0, 0)."""
+    try:
+        a, b = str(text or "").split("/")
+        return max(0, int(a)), max(0, int(b))
+    except (ValueError, AttributeError):
+        return 0, 0
+
+
+def _num_kv(text, default: float = 0.0) -> float:
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return default
+
+
+def _job_progress(snap: dict) -> tuple[float, float | None]:
+    """(pct 0..100, eta_s) for a running job, from marker state.
+
+    Detection passes (with tile sub-progress) carry most of the wall clock;
+    model loading ramps 0-12% over its typical ~45s; segmentation/rendering
+    map to fixed fractions. ETA uses measured per-image elapsed when
+    available, else a rough per-pass budget.
+    """
+    total = max(1, int(snap.get("total") or 1))
+    done = int(snap.get("done") or 0)
+    started = float(snap.get("started") or 0.0)
+    elapsed = max(0.0, time.time() - started) if started else 0.0
+    stage = snap.get("stage") or ""
+    p_idx = int(snap.get("pass_idx") or 0)
+    p_total = int(snap.get("pass_total") or 0)
+    t_idx = int(snap.get("pass_tile") or 0)
+    t_total = int(snap.get("pass_tiles") or 0)
+
+    if p_total > 0:
+        pass_frac = ((p_idx - 1) + ((min(t_idx, t_total) / t_total) if t_total else 0.0)) / p_total
+        if stage == "segmenting":
+            pass_frac = max(pass_frac, 0.90)
+        elif stage == "rendering":
+            pass_frac = max(pass_frac, 0.95)
+        in_img = min(0.98, 0.05 + 0.90 * pass_frac)
+        pct = 100.0 * (done + in_img) / total
+    else:
+        in_img = 0.0
+        if stage in ("queued", "starting", "models", "loading", ""):
+            pct = min(12.0, elapsed / 45.0 * 12.0)
+        else:
+            pct = 100.0 * done / total
+    pct = max(2.0, min(99.0, pct))
+
+    times = [float(t) for t in (snap.get("img_times") or []) if float(t) > 0]
+    if times:
+        est = sum(times) / len(times)
+    elif p_total > 0:
+        est = 20.0 * p_total + 25.0
+    else:
+        est = 60.0
+    remaining_imgs = max(0, total - done - (1 if p_total > 0 else 0))
+    eta = est * (remaining_imgs + (1.0 - in_img if p_total > 0 else 1.0))
+    if p_total == 0:
+        eta += max(0.0, 45.0 - elapsed)
+    return round(pct, 1), (int(round(eta)) if eta >= 5 else None)
 
 
 def _log(line: str) -> None:
@@ -271,7 +350,369 @@ def pending_list(ctx) -> list:
     return items
 
 
-def _refresh_data(ctx) -> None:
+def _capture_source(ctx, stem: str):
+    """Absolute path of the source photo for `stem`, or None."""
+    for item in pending_list(ctx):
+        if item["stem"] != stem:
+            continue
+        base = ctx["uploads"] if item["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
+        cand = Path(base) / f"{stem}{item['ext']}"
+        return cand if cand.is_file() else None
+    return None
+
+
+def _load_instances(ctx, stem: str, qdir=None):
+    """Parsed <stem>_instances.json for a capture, or None.
+
+    When `qdir` is given (a queries/<slug>/ dir), reads that search's
+    instances instead of the structural analysis outputs.
+    """
+    f = (qdir / f"{stem}_instances.json") if qdir is not None else (ctx["outputs"] / f"{stem}_instances.json")
+    if not f.is_file():
+        return None
+    try:
+        with open(f, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _elements_dir(ctx, qdir=None) -> Path:
+    d = (qdir / "elements") if qdir is not None else (ctx["outputs"] / "elements")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+def _iou_xywh(a, b) -> float:
+    """Intersection-over-union of two [x, y, w, h] boxes (0.0 when unparsable)."""
+    try:
+        ax, ay, aw, ah = [float(v) for v in a]
+        bx, by, bw, bh = [float(v) for v in b]
+    except (TypeError, ValueError):
+        return 0.0
+    ix = max(0.0, min(ax + aw, bx + bw) - max(ax, bx))
+    iy = max(0.0, min(ay + ah, by + bh) - max(ay, by))
+    inter = ix * iy
+    if inter <= 0:
+        return 0.0
+    union = aw * ah + bw * bh - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _notes_file(ctx, qdir=None) -> Path:
+    """Sidecar with per-element user notes, AI results and web lookups.
+
+    Lives beside the crops (outputs/elements/ or <query>/elements/) so a
+    search's element data never mixes with the structural analysis.
+    """
+    return _elements_dir(ctx, qdir) / "notes.json"
+
+
+def _load_notes(ctx, qdir=None) -> dict:
+    """Parsed notes sidecar, or {} when missing/corrupt."""
+    f = _notes_file(ctx, qdir)
+    if not f.is_file():
+        return {}
+    try:
+        with open(f, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _save_notes(ctx, notes: dict, qdir=None) -> bool:
+    """Write the sidecar via a temp file so a crash never truncates notes."""
+    f = _notes_file(ctx, qdir)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(f.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(notes, fh, indent=1, ensure_ascii=False)
+        os.replace(tmp, f)
+        return True
+    except OSError as exc:
+        _log(f"[notes] save failed: {exc}")
+        return False
+
+
+def _notes_bucket(notes: dict, stem: str) -> list:
+    """Per-photo record list inside the sidecar, created on first use."""
+    per = notes.get(stem)
+    if not isinstance(per, list):
+        per = []
+        notes[stem] = per
+    return per
+
+
+def _match_note_record(per: list, det: dict, min_iou: float = 0.5):
+    """The saved record describing `det`, or None.
+
+    Matching is geometric, never by index: re-analysing a photo renumbers
+    detections (48 -> 36 -> 80 on this project), so index-keyed notes would
+    silently land on the wrong element after every run. Box overlap survives
+    that; a nearest-centroid fallback covers a detector that nudged the box.
+    """
+    cls = str(det.get("class") or "")
+    box = det.get("box_xywh") or [0, 0, 0, 0]
+    cx, cy = _centroid_of(det)
+    best, best_iou, near, near_d = None, 0.0, None, None
+    for rec in per:
+        if not isinstance(rec, dict) or str(rec.get("class") or "") != cls:
+            continue
+        iou = _iou_xywh(box, rec.get("box_xywh") or [0, 0, 0, 0])
+        if iou > best_iou:
+            best, best_iou = rec, iou
+        rx, ry = float(rec.get("centroid_x") or 0), float(rec.get("centroid_y") or 0)
+        if cx is None or not (rx or ry):
+            continue
+        d = ((cx - rx) ** 2 + (cy - ry) ** 2) ** 0.5
+        if near_d is None or d < near_d:
+            near, near_d = rec, d
+    if best is not None and best_iou >= min_iou:
+        return best
+    # Same element, shifted a little: tolerate a centroid move up to ~1/3 of
+    # the box diagonal before declaring the record orphaned.
+    diag = (float(box[2]) ** 2 + float(box[3]) ** 2) ** 0.5 if len(box) >= 4 else 0.0
+    if near is not None and diag and near_d is not None and near_d <= diag * 0.34:
+        return near
+    return None
+
+
+def _centroid_of(det: dict):
+    """(x, y) centroid for a detection, falling back to the box centre."""
+    cen = det.get("centroid") or []
+    try:
+        if len(cen) >= 2 and cen[0] is not None:
+            return float(cen[0]), float(cen[1])
+    except (TypeError, ValueError):
+        pass
+    box = det.get("box_xywh") or []
+    try:
+        return float(box[0]) + float(box[2]) / 2.0, float(box[1]) + float(box[3]) / 2.0
+    except (TypeError, ValueError, IndexError):
+        return None, None
+
+
+def _ensure_record(per: list, det: dict) -> dict:
+    """Record for `det`, created (and stamped with geometry) if new."""
+    rec = _match_note_record(per, det)
+    if rec is None:
+        rec = {}
+        per.append(rec)
+    cls = str(det.get("class") or "")
+    cx, cy = _centroid_of(det)
+    rec.update({"class": cls, "box_xywh": det.get("box_xywh"),
+                "centroid_x": cx, "centroid_y": cy,
+                "score": det.get("score")})
+    return rec
+
+
+ELEMENT_CSV_COLUMNS = [
+    "capture", "date", "label", "source", "element_index", "class", "score", "iou",
+    "box_x", "box_y", "box_w", "box_h", "area_px", "centroid_x", "centroid_y",
+    "prompt", "note", "note_updated_at",
+    "ai_summary", "ai_top_label", "ai_top_score", "ai_material", "ai_verdict",
+    "ai_texture", "ai_brightness", "ai_contrast", "ai_edge_density", "ai_ran_at",
+    "web_provider", "web_query", "web_url", "web_top_title", "web_top_link",
+]
+
+
+def _num(v, nd=4):
+    """Compact number for a CSV cell ('' when missing)."""
+    if v is None or v == "":
+        return ""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return f"{f:.{nd}f}".rstrip("0").rstrip(".") if nd else str(int(f))
+
+
+def _elements_csv(ctx, qdir=None, stem_filter=None) -> str:
+    """Per-element rows (detections + notes + AI + web lookups) as CSV text.
+
+    Uses the stdlib csv writer so a note containing commas, quotes or newlines
+    cannot corrupt the file. The browser-side exporter in ui/app.js strips
+    commas from every cell, which would silently mangle exactly this text.
+    """
+    import csv as _csv
+    import io as _io
+
+    meta_by_stem = {i["stem"]: i for i in pending_list(ctx)}
+    notes = _load_notes(ctx, qdir=qdir)
+    inst_files = sorted((qdir if qdir is not None else ctx["outputs"]).glob("*_instances.json"))
+    src = f"search:{qdir.name}" if qdir is not None else "analysis"
+    buf = _io.StringIO()
+    wri = _csv.writer(buf, lineterminator="\r\n")
+    wri.writerow(ELEMENT_CSV_COLUMNS)
+    for f in inst_files:
+        stem = f.name[: -len("_instances.json")]
+        if stem_filter and stem not in stem_filter:
+            continue
+        try:
+            with open(f, "r", encoding="utf-8") as fh:
+                inst = json.load(fh)
+        except (OSError, json.JSONDecodeError):
+            continue
+        per = notes.get(stem) if isinstance(notes.get(stem), list) else []
+        meta = meta_by_stem.get(stem) or {}
+        for i, d in enumerate(inst.get("detections") or []):
+            rec = _match_note_record(per, d) or {}
+            ai = rec.get("ai") if isinstance(rec.get("ai"), dict) else {}
+            st = ai.get("_st") if isinstance(ai.get("_st"), dict) else {}
+            web = rec.get("search") if isinstance(rec.get("search"), dict) else {}
+            box = list(d.get("box_xywh") or [None, None, None, None])
+            cen = list(d.get("centroid") or [None, None])
+            box += [None] * (4 - len(box))
+            cen += [None] * (2 - len(cen))
+            wri.writerow([
+                stem, meta.get("date") or "", meta.get("label") or stem, src, i,
+                d.get("class") or "", _num(d.get("score")), _num(d.get("iou")),
+                _num(box[0], 1), _num(box[1], 1), _num(box[2], 1), _num(box[3], 1),
+                _num(d.get("area_px"), 1), _num(cen[0], 1), _num(cen[1], 1),
+                d.get("prompt") or "", str(rec.get("note") or ""), rec.get("updated_at") or "",
+                ai.get("summary") or "", ai.get("top_label") or "", _num(ai.get("top_score")),
+                ai.get("material") or "", ai.get("verdict") or "",
+                st.get("texture") or "", _num(st.get("brightness")), _num(st.get("contrast")),
+                _num(st.get("edge_density")), ai.get("at") or "",
+                web.get("provider") or "", web.get("query") or "", web.get("url") or "",
+                web.get("top_title") or "", web.get("top_link") or "",
+            ])
+    return buf.getvalue()
+
+
+def _record_view(det: dict, rec) -> dict:
+    """The note/AI/search slice of a record, safe to hand to the UI."""
+    if not isinstance(rec, dict):
+        return {"note": "", "ai": None, "search": None, "updated_at": None}
+    return {
+        "note": str(rec.get("note") or ""),
+        "ai": rec.get("ai") if isinstance(rec.get("ai"), dict) else None,
+        "search": rec.get("search") if isinstance(rec.get("search"), dict) else None,
+        "updated_at": rec.get("updated_at"),
+    }
+
+
+def _resolve_qdir(ctx, raw_q):
+    """queries/<slug>/ dir for a raw `q` query-string value, or (None, error)."""
+    phrase = " ".join(str(raw_q or "").split())[:200]
+    if not phrase:
+        return None, "missing q"
+    qdir = _query_dir(ctx, phrase)
+    if not (qdir / "query.json").is_file():
+        return None, f"no saved search for {phrase!r}"
+    return qdir, phrase
+
+
+def _resolve_cutout_mask(ctx, stem: str, det: dict, qdir=None, image_size=None):
+    """Locate this detection's SAM mask PNG on disk, or None.
+
+    Written by save_binary_masks() as
+        <stem>/masks/<stem>_mask_<ii>_<class>.png        (structural analysis)
+    Free-text searches do not save per-instance masks, so they get None
+    (caller falls back to the padded box crop).
+    """
+    raw = det.get("mask_file") or ""
+    if not raw:
+        return None
+    name = str(raw).replace("\\", "/").split("/")[-1]
+    if not name.endswith(".png"):
+        return None
+    base = qdir if qdir is not None else ctx["outputs"]
+    cands = [base / stem / "masks" / name, base / name]
+    for c in cands:
+        try:
+            if c.is_file():
+                return c
+        except OSError:
+            continue
+    return None
+
+
+def _merge_settings(base: dict, over: dict) -> dict:
+    """Shallow-merge a settings override file onto the defaults."""
+    out = dict(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = {**out[k], **v}
+        else:
+            out[k] = v
+    return out
+
+
+def build_element_crop(ctx, stem: str, index: int, pad: float = 0.08, size: int = 768,
+                       qdir=None, shape: str = "box"):
+    """Crop one detection out of the source photo (cached on disk).
+
+    When `qdir` is given, the detection list comes from that saved NL search
+    and the crop cache lives under its own elements/ folder.
+
+    shape="box"    the usual padded-box crop.
+    shape="cutout" the element isolated on neutral grey using its SAM mask
+                   (tightly re-framed to the mask bbox, still padded by `pad`).
+                   Falls back to "box" when no mask PNG is on disk (e.g. a
+                   free-text search, which does not save per-instance masks).
+
+    Returns (path, meta_dict) or (None, error_string).
+    """
+    import element_analysis as EA
+
+    shape = "cutout" if str(shape or "").lower().strip() == "cutout" else "box"
+    inst = _load_instances(ctx, stem, qdir=qdir)
+    if not inst:
+        return None, "no analysis for this capture yet"
+    dets = inst.get("detections") or []
+    if not 0 <= index < len(dets):
+        return None, f"element {index} out of range (0..{len(dets) - 1})"
+    src = _capture_source(ctx, stem)
+    if src is None:
+        return None, "source photo missing"
+    det = dets[index]
+    box = det.get("box_xywh") or [0, 0, 0, 0]
+    cls = str(det.get("class") or "element")
+    mask_path = _resolve_cutout_mask(ctx, stem, det, qdir=qdir) if shape == "cutout" else None
+    shape = "cutout" if mask_path is not None else "box"
+    key = f"{stem}__{index:03d}__{cls}_{shape}_p{int(pad * 100)}s{int(size)}.png"
+    cache = _elements_dir(ctx, qdir) / key
+    if not cache.is_file():
+        from PIL import Image, ImageOps
+
+        try:
+            image = Image.open(src)
+            image = ImageOps.exif_transpose(image).convert("RGB")
+        except Exception as exc:  # noqa: BLE001
+            return None, f"{type(exc).__name__}: {exc}"
+        if shape == "cutout":
+            crop = EA.cutout_element(image, mask_path, box, pad_frac=pad)
+            used_shape = "cutout" if crop is not None else "box"
+            if crop is None:
+                crop = EA.crop_element(image, box, pad_frac=pad)
+                shape = "box"
+                key = f"{stem}__{index:03d}__{cls}_box_p{int(pad * 100)}s{int(size)}.png"
+                cache = _elements_dir(ctx, qdir) / key
+            else:
+                used_shape = "cutout"
+        else:
+            crop = EA.crop_element(image, box, pad_frac=pad)
+            used_shape = "box"
+        if crop is None:
+            return None, "box is empty or outside the image"
+        if max(crop.size) > size:
+            crop = crop.copy()
+            crop.thumbnail((size, size))
+        crop.convert("RGB").save(cache, format="PNG")
+    meta = {"box_xywh": box, "class": cls, "score": det.get("score"),
+            "iou": det.get("iou"), "prompt": det.get("prompt"),
+            "area_px": det.get("area_px"), "centroid": det.get("centroid"),
+            "image_size": [inst.get("width"), inst.get("height")],
+            "detections": len(dets), "shape": shape,
+            "cutout": shape == "cutout",
+            "cutout_available": _resolve_cutout_mask(ctx, stem, det, qdir=qdir) is not None}
+    return cache, meta
+
+
+def _refresh_data(ctx=None) -> None:
+    if ctx is None:  # defensive: a stale call must never kill a job thread
+        ctx = _ctx(None)
     try:
         import progress_counts as PC
 
@@ -280,22 +721,15 @@ def _refresh_data(ctx) -> None:
         _log(f"[data] refresh failed: {exc}")
 
 
-def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
+def _python_exe() -> str:
+    """The project venv when present, else whatever interpreter runs the server."""
     py = str(ROOT / ".venv" / "Scripts" / "python.exe")
-    if not os.path.exists(py):
-        py = sys.executable
-    paths = [files[s] for s in stems]
-    manifest = ctx["outputs"] / "_analysis_manifest.json"
-    manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text(json.dumps(paths), encoding="utf-8")
-    cmd = [py, "-u", str(ROOT / "scripts" / "pipeline.py"),
-           "--manifest", str(manifest), "--out", str(ctx["outputs"]),
-           "--device", "cpu", "--threads", "8"]
-    if mode == "fast":
-        cmd += ["--fast"]
-    else:
-        cmd += ["--verify"]
-    _log(f"[run] {len(stems)} image(s), {mode}; models loaded once for this batch")
+    return py if os.path.exists(py) else sys.executable
+
+
+def _spawn(cmd: list, label: str):
+    """Start one pipeline process and register it as the active job."""
+    _log(label)
     try:
         proc = subprocess.Popen(
             cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -304,22 +738,41 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     except Exception as exc:  # noqa: BLE001
         with _LOCK:
             _JOB.update(state="error", error=str(exc)[:300], finished=time.time())
-        return
+        return None
     with _LOCK:
         _PROC["p"] = proc
+    return proc
+
+
+def _image_paths(ctx, stems: list, files: dict) -> list:
+    """Absolute paths for the requested stems (files maps stem -> path)."""
+    return [files[s] for s in stems]
+
+
+def _consume(ctx, proc) -> None:
+    """Stream pipeline markers into the job, then ALWAYS finalise the job."""
     assert proc.stdout is not None
-    for line in proc.stdout:
-        line = line.rstrip()
-        if not line:
-            continue
-        _log(line)
+
+    def _mark(line):
         with _LOCK:
-            if line.startswith("[[stage]]"):
+            if line.startswith("[[pass]]"):
+                kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
+                _JOB["pass"] = kv.get("class", "")
+                _JOB["pass_idx"], _JOB["pass_total"] = _pair_kv(kv.get("index"))
+                _JOB["pass_tile"], _JOB["pass_tiles"] = _pair_kv(kv.get("tile"))
+            elif line.startswith("[[pass_done]]"):
+                kv = dict(part.split("=", 1) for part in line[13:].split() if "=" in part)
+                _JOB["beats"] = (_JOB["beats"] + [{
+                    "class": kv.get("class", ""),
+                    "found": int(_num_kv(kv.get("found"))),
+                    "elapsed_s": round(_num_kv(kv.get("elapsed_s")), 1),
+                }])[-24:]
+            elif line.startswith("[[stage]]"):
                 kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
                 stem = kv.get("file", "").rsplit(".", 1)[0]
+                _JOB["stage"] = kv.get("step", "")
                 if stem:
                     _JOB["current"] = stem
-                    _JOB["stage"] = kv.get("step", "")
                     _JOB["items"][stem] = "analyzing"
             elif line.startswith("[[done]]"):
                 kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
@@ -327,22 +780,154 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
                 if stem and stem in _JOB["items"]:
                     _JOB["items"][stem] = "done"
                     _JOB["done"] += 1
-                _refresh_data()
+                _JOB["img_times"] = (_JOB["img_times"] + [_num_kv(kv.get("elapsed"))])[-40:]
+                _refresh_data(ctx)
             elif line.startswith("[[fail]]"):
                 kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
                 stem = kv.get("file", "").rsplit(".", 1)[0]
                 if stem and stem in _JOB["items"]:
                     _JOB["items"][stem] = "failed"
                     _JOB["done"] += 1
-    proc.wait()
-    with _LOCK:
-        _PROC["p"] = None
-        if _JOB["state"] == "running":
-            failed = [s for s, st in _JOB["items"].items() if st == "failed"]
-            _JOB.update(state="done" if not failed else "error",
-                        finished=time.time(), current=None, stage="",
-                        error="" if not failed else f"{len(failed)} file(s) failed")
-        _refresh_data()
+
+    # Reader + finaliser MUST always complete: otherwise the job stays
+    # "running" forever and every later /api/analyze returns 409.
+    try:
+        for line in proc.stdout:
+            line = line.rstrip()
+            if not line:
+                continue
+            _log(line)
+            _mark(line)
+    except Exception as exc:  # noqa: BLE001 - job integrity beats clean logs
+        _log(f"[error] reader failed: {exc}")
+        with _LOCK:
+            _JOB["error"] = f"reader failed: {type(exc).__name__}: {exc}"[:300]
+    finally:
+        try:
+            proc.wait(timeout=120)
+        except Exception:  # noqa: BLE001
+            try:
+                proc.kill()
+            except Exception:  # noqa: BLE001
+                pass
+        with _LOCK:
+            _PROC["p"] = None
+            if _JOB["state"] == "running":
+                failed = [s for s, st in _JOB["items"].items() if st == "failed"]
+                _JOB.update(state="done" if not failed else "error",
+                            finished=time.time(), current=None, stage="",
+                            error="" if not failed else f"{len(failed)} file(s) failed")
+        _refresh_data(ctx)
+        _log("[job] finished, dashboard rebuilt")
+
+
+def _query_dir(ctx, query: str):
+    """One directory per phrase, so a search never overwrites the analysis."""
+    return ctx["queries"] / PS.slugify(query)
+
+
+def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
+    """Structural analysis into the project's own outputs/ (unchanged path)."""
+    paths = _image_paths(ctx, stems, files)
+    manifest = ctx["outputs"] / "_analysis_manifest.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(paths), encoding="utf-8")
+    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
+           "--manifest", str(manifest), "--out", str(ctx["outputs"]),
+           "--device", "cpu", "--threads", "8"]
+    cmd += ["--fast"] if mode == "fast" else ["--verify"]
+    proc = _spawn(cmd, f"[run] {len(stems)} image(s), {mode}; models loaded once for this batch")
+    if proc is not None:
+        _consume(ctx, proc)
+
+
+def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
+    """Free-text search: the identical detect+segment path, one ad-hoc class.
+
+    Writes to <project>/queries/<slug>/ so a search can never clobber the
+    structural analysis, and leaves a query.json summary behind for the UI.
+    """
+    qdir = _query_dir(ctx, query)
+    (qdir / "work").mkdir(parents=True, exist_ok=True)
+    paths = _image_paths(ctx, stems, files)
+    manifest = qdir / "work" / "_manifest.json"
+    manifest.write_text(json.dumps(paths), encoding="utf-8")
+    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
+           "--manifest", str(manifest), "--out", str(qdir),
+           "--query", query, "--device", "cpu", "--threads", "8"]
+    if fast:
+        cmd += ["--fast"]
+    proc = _spawn(cmd, f'[search] "{query}" over {len(stems)} image(s)')
+    try:
+        if proc is not None:
+            _consume(ctx, proc)  # may raise only on truly unexpected errors
+    except Exception as exc:  # noqa: BLE001 - a search must always settle
+        with _LOCK:
+            _JOB.update(state="error", finished=time.time(),
+                        current=None, stage="",
+                        error=f"search failed: {type(exc).__name__}: {exc}"[:300])
+        _log(f"[search] failed: {exc}")
+    finally:
+        # Guarantee the job leaves "running" even if the pipeline left no
+        # markers at all (e.g. every image crashed before [[done]]).
+        with _LOCK:
+            if _JOB["state"] == "running":
+                failed = [s for s, st in _JOB["items"].items() if st == "failed"]
+                if _JOB["done"] < len(stems):
+                    missing = [s for s in stems if s not in _JOB["items"]
+                               or _JOB["items"][s] not in ("done", "failed")]
+                    for s in missing:
+                        _JOB["items"][s] = "failed"
+                    failed = [s for s, st in _JOB["items"].items() if st == "failed"]
+                    _JOB["done"] = len(stems)
+                _JOB.update(state="done" if not failed else "error",
+                            finished=time.time(), current=None, stage="",
+                            error="" if not failed else f"{len(failed)} file(s) failed")
+        try:
+            _finalise_query(ctx, stems, query, qdir)
+        except Exception as exc:  # noqa: BLE001 - summary failure must not hang UI
+            _log(f"[search] summary failed: {exc}")
+        _log(f'[search] finished: "{query}"')
+
+
+def _finalise_query(ctx, stems: list, query: str, qdir) -> None:
+    """Summarise a finished search: per-image match counts -> query.json."""
+    images = []
+    for s in stems:
+        rep = qdir / f"{s}_instances.json"
+        if not rep.is_file():
+            continue
+        try:
+            with open(rep, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            continue
+        dets = payload.get("detections") or []
+        scores = [float(d.get("score") or 0.0) for d in dets]
+        images.append({
+            "stem": s,
+            "count": len(dets),
+            "width": payload.get("width"),
+            "height": payload.get("height"),
+            "top_score": round(max(scores), 3) if scores else 0.0,
+        })
+    images.sort(key=lambda r: (-r["count"], r["stem"]))
+    out = {
+        "query": query,
+        "project": ctx["id"],
+        "slug": qdir.name,
+        "created": time.strftime("%Y-%m-%d %H:%M"),
+        "total": sum(r["count"] for r in images),
+        "scanned": len(stems),
+        "images": images,
+    }
+    try:
+        (qdir / "query.json").write_text(
+            json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+
+
 
 
 
@@ -360,6 +945,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):  # quiet; job log carries the signal
         pass
 
+    def _fail(self, exc):
+        """Any unhandled route error becomes JSON, never an HTML traceback."""
+        import traceback
+        traceback.print_exc()
+        try:
+            self._json({"error": f"{type(exc).__name__}: {exc}"[:300]}, 500)
+        except Exception:  # noqa: BLE001 - response may be half-sent already
+            pass
+
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -367,6 +961,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_bytes(self, data: bytes, ctype: str, code: int = 200):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_csv(self, text: str, filename: str):
+        # utf-8-sig: the BOM makes Excel read non-ASCII notes correctly.
+        body = text.encode("utf-8-sig")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def end_headers(self):  # noqa: N802
+        # Never let the browser cache UI assets or API responses; stale JS
+        # has repeatedly caused "broken" features after deploys.
+        self.send_header("Cache-Control", "no-store, must-revalidate")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def _body(self, limit_mb=200):
         try:
@@ -378,16 +996,98 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self.rfile.read(n)
 
     def do_GET(self):  # noqa: N802
+        try:
+            self._do_get()
+        except Exception as exc:  # noqa: BLE001 - never emit a traceback
+            self._fail(exc)
+
+    def _do_get(self):
         u = urllib.parse.urlsplit(self.path)
         if u.path == "/api/health":
             return self._json(health(refresh="refresh" in (u.query or "")))
         if u.path == "/api/job":
             with _LOCK:
                 snap = dict(_JOB)
-                snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            if snap["state"] == "running":
+                try:
+                    snap["pct"], snap["eta_s"] = _job_progress(snap)
+                except Exception:  # noqa: BLE001 - progress must never 500 a poll
+                    snap["pct"], snap["eta_s"] = None, None
+            elif snap["state"] == "done":
+                snap["pct"], snap["eta_s"] = 100.0, None
             return self._json(snap)
         if u.path == "/api/pending":
             return self._json({"items": pending_list(_ctx(None)), "job": _JOB["state"]})
+        if u.path in ("/api/query/results", "/api/search/results"):
+            qs = urllib.parse.parse_qs(u.query or "")
+            phrase = " ".join((qs.get("q") or [""])[0].split())[:200]
+            ctx = _ctx((qs.get("project") or [None])[0])
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            if not phrase:
+                return self._json({"error": "missing q", "images": [], "total": 0}, 400)
+            qdir = _query_dir(ctx, phrase)
+            summary = qdir / "query.json"
+            if not summary.is_file():
+                return self._json({"query": phrase, "project": ctx["id"], "images": [],
+                                   "total": 0, "scanned": 0, "available": False})
+            try:
+                with open(summary, "r", encoding="utf-8") as f:
+                    payload = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                return self._json({"error": "query summary unreadable"}, 500)
+            base = ctx["url_base"].rstrip("/")
+            for row in payload.get("images", []):
+                row["image"] = f"{base}/queries/{qdir.name}/{row['stem']}_annotated.png"
+                row["boxes"] = f"{base}/queries/{qdir.name}/{row['stem']}_boxes.png"
+            payload["available"] = True
+            return self._json(payload)
+        m_qr = re.fullmatch(
+            r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(?:query/results|search/results)", u.path)
+        if m_qr:
+            # Project-scoped alias so the UI's apiUrl("/query/results") just works.
+            qs = urllib.parse.parse_qs(u.query or "")
+            phrase = " ".join((qs.get("q") or [""])[0].split())[:200]
+            ctx = _ctx(m_qr.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            if not phrase:
+                return self._json({"error": "missing q", "images": [], "total": 0}, 400)
+            qdir = _query_dir(ctx, phrase)
+            summary = qdir / "query.json"
+            if not summary.is_file():
+                return self._json({"query": phrase, "project": ctx["id"], "images": [],
+                                   "total": 0, "scanned": 0, "available": False})
+            try:
+                with open(summary, "r", encoding="utf-8") as f:
+                    payload = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                return self._json({"error": "query summary unreadable"}, 500)
+            base = ctx["url_base"].rstrip("/")
+            for row in payload.get("images", []):
+                row["image"] = f"{base}/queries/{qdir.name}/{row['stem']}_annotated.png"
+                row["boxes"] = f"{base}/queries/{qdir.name}/{row['stem']}_boxes.png"
+            payload["available"] = True
+            return self._json(payload)
+        if u.path in ("/api/queries", "/api/searches"):
+            qs = urllib.parse.parse_qs(u.query or "")
+            ctx = _ctx((qs.get("project") or [None])[0])
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            out = []
+            qd = ctx["queries"]
+            if qd.is_dir():
+                for d in sorted(qd.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+                    f = d / "query.json"
+                    if not f.is_file():
+                        continue
+                    try:
+                        with open(f, "r", encoding="utf-8") as fh:
+                            out.append(json.load(fh))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+            return self._json({"queries": out[:20]})
         if u.path == "/api/projects":
             return self._json({"projects": PS.list_projects()})
         m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})", u.path)
@@ -415,20 +1115,161 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json({"items": pending_list(ctx), "job": _JOB["state"]})
             with _LOCK:
                 snap = dict(_JOB)
-                snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            if snap["state"] == "running":
+                try:
+                    snap["pct"], snap["eta_s"] = _job_progress(snap)
+                except Exception:  # noqa: BLE001 - progress must never 500 a poll
+                    snap["pct"], snap["eta_s"] = None, None
+            elif snap["state"] == "done":
+                snap["pct"], snap["eta_s"] = 100.0, None
             return self._json(snap)
+        m_el = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements",
+            u.path)
+        if m_el:
+            ctx = _ctx(m_el.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            qs_el = urllib.parse.parse_qs(u.query or "")
+            qdir, phrase = None, ""
+            if (qs_el.get("q") or [""])[0].strip():
+                qdir, phrase = _resolve_qdir(ctx, (qs_el.get("q") or [""])[0])
+                if qdir is None:
+                    return self._json({"error": phrase}, 404)
+            inst = _load_instances(ctx, m_el.group(2), qdir=qdir)
+            if not inst:
+                msg = "no analysis for this capture yet" if qdir is None \
+                    else f"no search results for {phrase!r} on this photo yet"
+                return self._json({"error": msg}, 404)
+            dets = inst.get("detections") or []
+            notes = _load_notes(ctx, qdir=qdir)
+            per = _notes_bucket(notes, m_el.group(2))
+            matched = set()
+            base = f"/api/projects/{ctx['id']}/captures/{m_el.group(2)}" if ctx["id"] else \
+                f"/api/captures/{m_el.group(2)}"
+            items = []
+            for i, d in enumerate(dets):
+                rec = _match_note_record(per, d)
+                if rec is not None:
+                    matched.add(id(rec))
+                items.append({
+                    "i": i,
+                    "class": d.get("class"),
+                    "score": d.get("score"),
+                    "iou": d.get("iou"),
+                    "box_xywh": d.get("box_xywh"),
+                    "area_px": d.get("area_px"),
+                    "centroid": d.get("centroid"),
+                    "prompt": d.get("prompt"),
+                    "mask_file": d.get("mask_file"),
+                    "crop_url": f"{base}/crop?i={i}{('&q=' + urllib.parse.quote(phrase)) if qdir is not None else ''}",
+                    "analyze_url": f"{base}/elements/{i}/analyze",
+                    "note_url": f"{base}/elements/{i}/note",
+                    **_record_view(d, rec),
+                })
+            # Records whose element no longer exists (photo re-analysed, or the
+            # detector dropped it) are reported rather than deleted: silently
+            # throwing away the user's own notes would be worse than showing a
+            # count they can inspect.
+            orphans = [rec for rec in per if isinstance(rec, dict)
+                       and id(rec) not in matched and (rec.get("note") or rec.get("ai"))]
+            return self._json({
+                "stem": m_el.group(2), "project": ctx["id"],
+                "width": inst.get("width"), "height": inst.get("height"),
+                "count": len(items), "detections": items,
+                "profile": inst.get("profile"),
+                "model_detection": inst.get("model_detection"),
+                "query": phrase or None,
+                "orphan_notes": len(orphans),
+            })
+        m_crop = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/crop",
+            u.path)
+        if m_crop:
+            ctx = _ctx(m_crop.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            qs = urllib.parse.parse_qs(u.query or "")
+            try:
+                index = int((qs.get("i") or ["0"])[0])
+                pad = float((qs.get("pad") or ["0.08"])[0])
+                size = int((qs.get("size") or ["768"])[0])
+            except ValueError:
+                return self._json({"error": "bad i/pad/size"}, 400)
+            shape = (qs.get("shape") or ["box"])[0]
+            qdir, phrase = None, ""
+            if (qs.get("q") or [""])[0].strip():
+                qdir, phrase = _resolve_qdir(ctx, (qs.get("q") or [""])[0])
+                if qdir is None:
+                    return self._json({"error": phrase}, 404)
+            path, meta = build_element_crop(ctx, m_crop.group(2), index, pad=pad, size=size,
+                                            qdir=qdir, shape=shape)
+            if path is None:
+                return self._json({"error": meta}, 404)
+            return self._send_bytes(path.read_bytes(), "image/png")
+        # Per-element CSV: every detection plus the user's notes, the AI
+        # read-out and any web lookup recorded for it.
+        m_csv = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?elements\.csv", u.path)
+        if m_csv:
+            ctx = _ctx(m_csv.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            qs_csv = urllib.parse.parse_qs(u.query or "")
+            qdir = None
+            if (qs_csv.get("q") or [""])[0].strip():
+                qdir, q_err = _resolve_qdir(ctx, (qs_csv.get("q") or [""])[0])
+                if qdir is None:
+                    return self._json({"error": q_err}, 404)
+            stems = {s for s in str((qs_csv.get("stems") or [""])[0]).split(",") if s}
+            fname = "elements" + (f"-{qdir.name}" if qdir is not None else "") + ".csv"
+            return self._send_csv(_elements_csv(ctx, qdir=qdir, stem_filter=stems or None), fname)
+        if u.path == "/api/settings":
+            # UI capability switches kept in one place. `external_media_search`
+            # gates the "Find this product" reverse-image button (Element
+            # Inspector): it sends one cropped image to Google Lens, so an
+            # offline-only install can switch it off. Overridable per project
+            # via <project>/settings.json; the shipped default stays on.
+            s_qs = urllib.parse.parse_qs(u.query or "")
+            cfg = {"external_media_search": {"enabled": True, "provider": "google_lens"}}
+            try:
+                root = json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
+                if isinstance(root, dict):
+                    cfg = _merge_settings(cfg, root)
+            except (OSError, json.JSONDecodeError):
+                pass
+            proj = (s_qs.get("project") or [None])[0]
+            ctx_s = _ctx(proj) if proj else None
+            if ctx_s is not None and ctx_s["id"]:
+                try:
+                    over = json.loads((ctx_s["dir"] / "settings.json").read_text(encoding="utf-8"))
+                    if isinstance(over, dict):
+                        cfg = _merge_settings(cfg, over)
+                except (OSError, json.JSONDecodeError):
+                    pass
+            return self._json(cfg)
         if u.path == "/":
             self.send_response(302)
             self.send_header("Location", "/ui/")
             self.end_headers()
             return
+        if u.path.startswith("/api/"):
+            # an unknown API route is an API error, not a missing file
+            return self._json({"error": f"unknown route {u.path}"}, 404)
         return super().do_GET()
 
     def do_PUT(self):  # noqa: N802
+        try:
+            self._do_put()
+        except Exception as exc:  # noqa: BLE001 - never emit a traceback
+            self._fail(exc)
+
+    def _do_put(self):
         u = urllib.parse.urlsplit(self.path)
-        m = re.fullmatch(r"/api/captures/(.+)", u.path)
+        m = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/(.+)", u.path)
         if m:
-            stem = m.group(1)
+            proj_id, stem = m.group(1), m.group(2)
             if not re.fullmatch(r"[A-Za-z0-9._-]+", stem):
                 return self._json({"error": "bad stem"}, 400)
             raw = self._body()
@@ -438,7 +1279,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 patch = {}
             if not isinstance(patch, dict) or not patch:
                 return self._json({"error": "nothing to update"}, 400)
-            ctx = _ctx(None)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
             with _LOCK:
                 meta = _load_captures_meta(ctx)
                 if stem not in meta:
@@ -465,16 +1308,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._json({"error": "not found"}, 404)
 
     def do_DELETE(self):  # noqa: N802
+        try:
+            self._do_delete()
+        except Exception as exc:  # noqa: BLE001 - never emit a traceback
+            self._fail(exc)
+
+    def _do_delete(self):
         u = urllib.parse.urlsplit(self.path)
         m = re.fullmatch(r"/api/projects/(.+)", u.path)
         if m:
             pid = m.group(1)
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", pid):
+                return self._json({"error": "bad project id"}, 400)
             if PS.delete_project(pid):
                 return self._json({"deleted": pid})
             return self._json({"error": "not found"}, 404)
         return self._json({"error": "not found"}, 404)
 
     def do_POST(self):  # noqa: N802
+        try:
+            self._do_post()
+        except Exception as exc:  # noqa: BLE001 - never emit a traceback
+            self._fail(exc)
+
+    def _do_post(self):
         u = urllib.parse.urlsplit(self.path)
         if u.path == "/api/project":
             raw = self._body(limit_mb=1) or b"{}"
@@ -486,16 +1343,275 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             desc = (body.get("description") or "").strip()[:300]
             meta = PS.create_project(name, desc)
             return self._json(meta)
+        m_touch = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/touch", u.path)
+        if m_touch:
+            meta = PS.touch_project(m_touch.group(1))
+            return self._json(meta or {"error": "not found"}, 200 if meta else 404)
+        m_q = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?(?:query|search)", u.path)
+        if m_q:
+            proj_id = m_q.group(1)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            query = " ".join(str(body.get("query") or "").split())[:200]
+            if not query:
+                return self._json({"error": "type what you want to find"}, 400)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
+            items = {i["stem"]: i for i in pending_list(ctx)}
+            wanted = [str(s) for s in (body.get("stems") or []) if str(s) in items]
+            if not wanted:
+                single = str(body.get("stem") or body.get("image") or "").strip()
+                if single and single in items:
+                    wanted = [single]
+                elif single:
+                    return self._json(
+                        {"error": f"no such photo on this site: {single}"}, 400)
+            if not wanted:
+                # Default: the photo the user is actually viewing, not the
+                # whole site. The UI posts {stem}; explicit {all:true} or a
+                # stems list still opts into a multi-photo search.
+                current = str(body.get("current") or "").strip()
+                if current and current in items:
+                    wanted = [current]
+                elif bool(body.get("all")):
+                    wanted = [i["stem"] for i in pending_list(ctx)]
+                else:
+                    full = [i["stem"] for i in pending_list(ctx)]
+                    wanted = [current] if current in full else full[:1]
+            wanted = wanted[:MAX_SEARCH_IMAGES]
+            if not wanted:
+                return self._json({"error": "this job site has no photos to search yet"}, 400)
+            # A search always runs a bounded batch: dedupe + clamp to real
+            # image files, because _consume only counts markers for stems in
+            # _JOB["items"] — overcounting leaves the job spinning at 6/6
+            # forever while the summary also disagrees with the progress bar.
+            files = {}
+            for s in wanted:
+                it = items[s]
+                base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
+                cand = Path(base) / f"{s}{it['ext']}"
+                if cand.is_file():
+                    files[s] = str(cand)
+            wanted = [s for s in wanted if s in files]
+            if len(wanted) > MAX_SEARCH_IMAGES:
+                wanted = wanted[:MAX_SEARCH_IMAGES]
+                files = {s: files[s] for s in wanted}
+            if not wanted:
+                return self._json({"error": "this job site has no photos to search yet"}, 400)
+            with _LOCK:
+                if _JOB["state"] == "running":
+                    return self._json({"error": "a job is already running"}, 409)
+                _JOB.update(state="running", kind="query", query=query, mode="search",
+                            total=len(wanted), done=0, current=None, stage="starting",
+                            started=time.time(), finished=0.0,
+                            items={s: "queued" for s in wanted}, log=[], error="",
+                            pct=0.0, eta_s=None, beats=[], img_times=[],
+                            **{"pass": ""}, pass_idx=0, pass_total=0,
+                            pass_tile=0, pass_tiles=0)
+            threading.Thread(target=_run_query,
+                             args=(ctx, wanted, query, files, bool(body.get("fast"))),
+                             daemon=True).start()
+            return self._json({"job": "started", "query": query, "total": len(wanted),
+                               "project": ctx["id"]})
+
+        m_an = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/analyze",
+            u.path)
+        if m_an:
+            proj_id, stem, idx_s = m_an.group(1), m_an.group(2), m_an.group(3)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            mode = str(body.get("mode") or "all")
+            phrase = " ".join(str(body.get("phrase") or "").split())[:200]
+            refresh = bool(body.get("refresh"))
+            qdir, q_phrase = None, ""
+            if str(body.get("q") or "").strip():
+                qdir, q_phrase = _resolve_qdir(ctx, str(body.get("q") or ""))
+                if qdir is None:
+                    return self._json({"error": q_phrase}, 404)
+            try:
+                index = int(idx_s)
+            except ValueError:
+                return self._json({"error": "bad element index"}, 400)
+            path, meta = build_element_crop(ctx, stem, index, qdir=qdir)
+            if path is None:
+                return self._json({"error": meta}, 404)
+            base = f"/api/projects/{ctx['id']}/captures/{stem}" if ctx["id"] else \
+                f"/api/captures/{stem}"
+            cache_json = path.with_suffix(".analysis.json")
+            crop_param = f"?i={index}{('&q=' + urllib.parse.quote(q_phrase)) if qdir is not None else ''}"
+            if cache_json.is_file() and not refresh:
+                try:
+                    cached = json.loads(cache_json.read_text(encoding="utf-8"))
+                    cached["cached"] = True
+                    cached["meta"] = meta
+                    cached["crop_url"] = f"{base}/crop{crop_param}"
+                    return self._json(cached)
+                except (OSError, json.JSONDecodeError):
+                    pass  # recompute rather than serve a corrupt cache
+            if _JOB["state"] == "running":
+                return self._json({"error": "a detection job is running; element analysis would fight it for CPU"}, 409)
+            cmd = [
+                _python_exe(), str(ROOT / "scripts" / "element_analysis.py"),
+                "--image", str(_capture_source(ctx, stem) or ""),
+                "--box", ",".join(str(v) for v in (meta.get("box_xywh") or [])),
+                "--out", str(path),
+                "--mode", mode,
+                "--class", str(meta.get("class") or ""),
+                "--phrase", phrase,
+                "--json-out", str(cache_json),
+            ]
+            try:
+                proc = subprocess.run(
+                    cmd, cwd=str(ROOT), capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=600,
+                )
+            except subprocess.TimeoutExpired:
+                return self._json({"error": "element analysis timed out"}, 504)
+            if proc.returncode != 0 or not cache_json.is_file():
+                tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
+                return self._json({"error": f"element analysis failed: {' | '.join(tail)[:300]}"}, 500)
+            try:
+                payload = json.loads(cache_json.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                return self._json({"error": f"analysis result unreadable: {exc}"}, 500)
+            payload["meta"] = meta
+            payload["crop_url"] = f"{base}/crop{crop_param}"
+            # Keep the analysis with the element: re-clicking it renders the
+            # stored result instead of paying for another SigLIP2 load.
+            try:
+                notes = _load_notes(ctx, qdir=qdir)
+                per = _notes_bucket(notes, stem)
+                rec = _ensure_record(per, meta)
+                rec["ai"] = {
+                    "mode": mode,
+                    "summary": payload.get("summary"),
+                    "verdict": ((payload.get("modes") or {}).get("verify") or {}).get("verdict"),
+                    "top_label": ((payload.get("modes") or {}).get("labels") or {}).get("top"),
+                    "top_score": ((payload.get("modes") or {}).get("labels") or {}).get("top_score"),
+                    "material": (((payload.get("modes") or {}).get("stats") or {})
+                                 .get("material_guess") or {}).get("label"),
+                    "_st": (payload.get("modes") or {}).get("stats") or {},
+                    "elapsed_s": payload.get("elapsed_s"),
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                }
+                rec["updated_at"] = rec["ai"]["at"]
+                _save_notes(ctx, notes, qdir=qdir)
+                payload["saved"] = True
+                payload["note"] = _record_view(meta, rec)
+            except Exception as exc:  # noqa: BLE001 - saving must not 500 the call
+                _log(f"[notes] ai persist failed: {exc}")
+                payload["saved"] = False
+            return self._json(payload)
+
+        # Per-element user note: the human's own words, kept beside the crop.
+        m_note = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/note",
+            u.path)
+        if m_note:
+            ctx = _ctx(m_note.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            qdir = None
+            if str(body.get("q") or "").strip():
+                qdir, q_err = _resolve_qdir(ctx, str(body.get("q") or ""))
+                if qdir is None:
+                    return self._json({"error": q_err}, 404)
+            try:
+                index = int(m_note.group(3))
+            except ValueError:
+                return self._json({"error": "bad element index"}, 400)
+            inst = _load_instances(ctx, m_note.group(2), qdir=qdir)
+            dets = (inst or {}).get("detections") or []
+            if not 0 <= index < len(dets):
+                return self._json({"error": f"element {index} out of range"}, 404)
+            text = str(body.get("text") or "")
+            if len(text) > 4000:
+                return self._json({"error": "note is too long (4000 characters max)"}, 400)
+            notes = _load_notes(ctx, qdir=qdir)
+            per = _notes_bucket(notes, m_note.group(2))
+            rec = _ensure_record(per, dets[index])
+            rec["note"] = text
+            rec["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            if not _save_notes(ctx, notes, qdir=qdir):
+                return self._json({"error": "could not save the note to disk"}, 500)
+            return self._json({"ok": True, "index": index, **_record_view(dets[index], rec)})
+
+        # Which web page the user looked this element up on (recorded so it can
+        # travel with the element into the CSV export).
+        m_web = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/web",
+            u.path)
+        if m_web:
+            ctx = _ctx(m_web.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            qdir = None
+            if str(body.get("q") or "").strip():
+                qdir, q_err = _resolve_qdir(ctx, str(body.get("q") or ""))
+                if qdir is None:
+                    return self._json({"error": q_err}, 404)
+            try:
+                index = int(m_web.group(3))
+            except ValueError:
+                return self._json({"error": "bad element index"}, 400)
+            inst = _load_instances(ctx, m_web.group(2), qdir=qdir)
+            dets = (inst or {}).get("detections") or []
+            if not 0 <= index < len(dets):
+                return self._json({"error": f"element {index} out of range"}, 404)
+            notes = _load_notes(ctx, qdir=qdir)
+            per = _notes_bucket(notes, m_web.group(2))
+            rec = _ensure_record(per, dets[index])
+            rec["search"] = {
+                "provider": str(body.get("provider") or "web")[:40],
+                "query": str(body.get("query") or "")[:300],
+                "url": str(body.get("url") or "")[:600],
+                "top_title": str(body.get("top_title") or "")[:300],
+                "top_link": str(body.get("top_link") or "")[:600],
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }
+            rec["updated_at"] = rec["search"]["at"]
+            if not _save_notes(ctx, notes, qdir=qdir):
+                return self._json({"error": "could not save the lookup to disk"}, 500)
+            return self._json({"ok": True, "index": index, **_record_view(dets[index], rec)})
+
         # Match /api/upload or /api/projects/:id/upload
         m_up = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?upload", u.path)
         if m_up:
             proj_id = m_up.group(1)
-            ctx = _ctx(proj_id) or _ctx(None)
-            target_upload_dir = ctx["uploads"]
             qs = urllib.parse.parse_qs(u.query or "")
             if not proj_id:
                 proj_id = (qs.get("project") or [None])[0]
-                ctx = _ctx(proj_id) or _ctx(None)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
+            target_upload_dir = ctx["uploads"]
             target_upload_dir.mkdir(parents=True, exist_ok=True)
 
             name = (qs.get("name") or ["upload.jpg"])[0]
@@ -512,6 +1628,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             raw = self._body()
             if raw is None:
                 return self._json({"error": "empty or oversize body"}, 400)
+            # Reject undecodable / truncated images BEFORE they poison the
+            # project: a bad upload otherwise surfaces later as a cryptic
+            # "N file(s) failed" during analysis.
+            try:
+                import io as _io
+                from PIL import Image as _Image
+                with _Image.open(_io.BytesIO(raw)) as _im:
+                    _im.verify()
+                with _Image.open(_io.BytesIO(raw)) as _im2:
+                    _im2.load()
+            except Exception:  # noqa: BLE001 - any decode failure = bad file
+                return self._json({"error": f"{name}: not a valid, readable image"}, 400)
             (target_upload_dir / f"{stem}{ext}").write_bytes(raw)
             date = (qs.get("date") or [""])[0].strip()
             label = (qs.get("label") or [""])[0].strip()
@@ -537,19 +1665,39 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         m_rm = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?remove", u.path)
         if m_rm:
             proj_id = m_rm.group(1)
-            ctx = _ctx(proj_id) or _ctx(None)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
             raw = self._body(limit_mb=1) or b"{}"
             try:
-                stem = json.loads(raw.decode("utf-8")).get("stem", "")
+                stem = str(json.loads(raw.decode("utf-8")).get("stem", ""))
             except (ValueError, AttributeError):
                 stem = ""
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", stem):
+                return self._json({"error": "bad stem"}, 400)
+            removed = []
             found = next((ctx["uploads"] / f"{stem}{e}" for e in IMG_EXTS
                           if (ctx["uploads"] / f"{stem}{e}").exists()), None)
             if found:
                 found.unlink()
+                removed.append("uploads/" + found.name)
+            for p in sorted(ctx["outputs"].glob(f"{stem}_*")):
+                if p.is_file():
+                    p.unlink()
+                    removed.append("outputs/" + p.name)
+            for sub_dir in (ctx["outputs"] / stem, ctx["outputs"] / (stem + "_masks")):
+                if sub_dir.is_dir():
+                    import shutil
+                    shutil.rmtree(sub_dir, ignore_errors=True)
+                    removed.append("outputs/" + sub_dir.name + "/")
             with _LOCK:
                 _JOB["items"].pop(stem, None)
-            return self._json({"removed": stem, "found": bool(found)})
+            meta = _load_captures_meta(ctx)
+            if stem in meta:
+                meta.pop(stem, None)
+                _save_captures_meta(ctx, meta)
+            _refresh_data(ctx)
+            return self._json({"removed": stem, "found": bool(found), "files": removed})
 
         m_an = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?analyze", u.path)
         if m_an:
@@ -561,7 +1709,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = {}
             if not proj_id:
                 proj_id = body.get("project")
-            ctx = _ctx(proj_id) or _ctx(None)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
             mode = str(body.get("mode") or "thorough")
             if mode not in ("thorough", "fast"):
                 mode = "thorough"
@@ -589,10 +1739,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     it = items[s]
                     base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
                     files[s] = str(base / f"{s}{it['ext']}")
-                _JOB.update(state="running", mode=mode, total=len(wanted), done=0,
-                            current=None, stage="queued", started=time.time(),
-                            finished=0.0, items={s: "queued" for s in wanted},
-                            log=[], error="")
+                _JOB.update(state="running", kind="analysis", query="", mode=mode,
+                            total=len(wanted), done=0, current=None, stage="queued",
+                            started=time.time(), finished=0.0,
+                            items={s: "queued" for s in wanted}, log=[], error="",
+                            pct=0.0, eta_s=None, beats=[], img_times=[],
+                            **{"pass": ""}, pass_idx=0, pass_total=0,
+                            pass_tile=0, pass_tiles=0)
             t = threading.Thread(target=_run_pipeline,
                                  args=(ctx, wanted, mode, files), daemon=True)
             t.start()
@@ -618,31 +1771,58 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, server_address, RequestHandlerClass):
+    def server_bind(self):
+        """Widen to dual-stack BEFORE binding (that is the only time it works).
+
+        The previous version set IPV6_V6ONLY after bind(), which silently does
+        nothing: the socket stayed IPv6-only, so http://localhost:8000 answered
+        while http://127.0.0.1:8000 was refused. Anything that resolved
+        "localhost" to IPv4 saw a dead server.
+        """
         import socket
-        try:
-            self.address_family = socket.AF_INET6
-            super().__init__(("", server_address[1]), RequestHandlerClass)
-            # Enable dual-stack: accepts both IPv4 (127.0.0.1) and IPv6 (::1 / localhost) instantly
+        if self.address_family == socket.AF_INET6:
             try:
                 self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
             except (AttributeError, OSError):
                 pass
-        except OSError:
-            self.address_family = socket.AF_INET
-            super().__init__(("0.0.0.0", server_address[1]), RequestHandlerClass)
+        super().server_bind()
+
+
+def _cli_host_port() -> tuple:
+    """--host / --port overrides, or a bare positional port. Default localhost:8000."""
+    host, port = "127.0.0.1", PORT
+    argv = sys.argv[1:]
+    if argv and re.fullmatch(r"\d{1,5}", argv[0]):
+        port = int(argv[0])
+        argv = argv[1:]
+    for i, a in enumerate(argv):
+        if a == "--host" and i + 1 < len(argv):
+            host = argv[i + 1]
+        elif a == "--port" and i + 1 < len(argv):
+            try:
+                port = int(argv[i + 1])
+            except ValueError:
+                pass
+    return host, port
 
 def main() -> int:
+    no_browser = "--no-browser" in sys.argv
+    host, port = _cli_host_port()
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
-    with ThreadingServer(("", PORT), handler) as httpd:
-        print(f"serving {ROOT} at http://127.0.0.1:{PORT}/ui/")
-        try:
-            webbrowser.open(f"http://localhost:{PORT}/ui/")
-        except Exception:  # noqa: BLE001 - headless is fine
-            pass
+    with ThreadingServer((host, port), handler) as httpd:
+        shown = "localhost" if host in ("0.0.0.0", "::") else host
+        url = f"http://{shown}:{port}/ui/"
+        print(f"serving {ROOT}")
+        print(f"  bound   : {host}:{port} (IPv4)")
+        print(f"  open    : {url}")
+        if not no_browser:
+            try:
+                webbrowser.open(url)
+            except Exception:  # noqa: BLE001 - headless is fine
+                pass
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

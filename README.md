@@ -1,12 +1,52 @@
 # Construction Site Progress Monitoring (local, CPU, Windows-on-ARM64)
 
+# Verification
+
+End-to-end API smoke test (starts its own server on port 8137, exercises every
+route the UI uses, runs one real free-text search through Grounding DINO + SAM2,
+cleans up after itself; skips the slow model leg with `--no-search`):
+
+    .venv\Scripts\python.exe tools\smoke_api.py
+
+All checks must pass (exit code 0) before any deploy.
+
 
 Detects and segments **three structural elements** — columns, walls (concrete
 + masonry), slabs (floors + roofs) — the things that mark construction
 progress, using **Grounding DINO** (open-vocabulary text-prompt detection) +
 **SAM2** (box-prompted segmentation), rendered with distinct colors per
-element. Runs fully local on a Snapdragon X laptop (no CUDA) using native
-ARM64 PyTorch CPU wheels.
+element. Everything except the optional Yandex lookup buttons runs fully local on
+a Snapdragon X laptop (no CUDA) using native ARM64 PyTorch CPU wheels.
+
+**Per-element inspection** — click any box in the viewer and every element can
+carry your own working data. All of it travels into the CSV export:
+
+* **Your note** — free text stored beside the element (`notes.json`). Records are
+  matched by class + box overlap rather than by index, so a note survives a
+  re-analysis that renumbers every detection and nudges the boxes.
+* **Run AI analysis** — pixel profile + SigLIP2 zero-shot labels + class check in
+  one pass, plus a plain-language summary assembled from those numbers (no
+  language model, so the wording is reproducible and every claim is traceable).
+  The result is stored with the element and shown again on later clicks.
+* **🔎 Search Yandex for this** — opens Yandex Images for the best text evidence
+  available: SigLIP2's top label, else detector class + prompt. Text-based only —
+  your browser sends the phrase when the tab opens, the server never makes an
+  outbound request and records just the query/URL for the CSV, so no API key is
+  needed. Uploading the crop itself (image-based reverse search) is not enabled;
+  the earlier Google Lens attempt was removed because Google 403s the results
+  page for any session it does not treat as a real browser.
+* **Isolate object** — when a SAM mask exists, the element is composited on
+  neutral grey (mask bbox, tightly framed) instead of the padded box crop. Search
+  hits have no per-instance masks, so the toggle is disabled there.
+* **Crop tightness slider (0–20 %)** — narrows the inspected crop; cached per pad
+  value.
+* `GET /api/settings` (`config/settings.json`, per-project override) can switch
+  the lookup buttons off for a strict offline install.
+* **Export elements CSV** — one row per element with class, score, IoU, box, area,
+  centroid, prompt, your note, the AI read-out and the recorded lookup. Written
+  with the stdlib csv module on the server, so a note containing commas, quotes
+  or newlines stays intact (the older browser-side exporter strips commas from
+  every cell, which would mangle exactly that text).
 
 The taxonomy was deliberately collapsed from 24 classes to 3: GDINO returns
 only the highest-scoring span per box, so long prompt lists cannibalize each

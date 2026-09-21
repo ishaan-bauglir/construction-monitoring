@@ -87,6 +87,22 @@ def create_project(name: str, description: str = "") -> dict:
     return meta
 
 
+def touch_project(pid: str) -> dict | None:
+    """Record that the user opened this project (drives MRU ordering)."""
+    try:
+        d = project_dir(pid)
+    except ValueError:
+        return None
+    if not d.is_dir():
+        return None
+    p_file = d / "project.json"
+    meta = load_json(p_file, {})
+    meta["opened"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    save_json(p_file, meta)
+    save_json(PROJECTS_DIR / "index.json", _refresh_index())
+    return meta
+
+
 def delete_project(pid: str) -> bool:
     d = project_dir(pid)
     if not d.is_dir():
@@ -145,6 +161,7 @@ def _refresh_index() -> list:
             "id": d.name,
             "name": meta.get("name") or d.name,
             "created": meta.get("created") or "",
+            "opened": meta.get("opened") or "",
             "images": n_images,
             "analyzed": n_analyzed,
             "last_modified": datetime.fromtimestamp(last).strftime("%Y-%m-%d %H:%M") if last else "",
@@ -154,4 +171,10 @@ def _refresh_index() -> list:
 
 
 def list_projects() -> list:
-    return load_json(PROJECTS_DIR / "index.json", []) or _refresh_index()
+    lst = load_json(PROJECTS_DIR / "index.json", []) or _refresh_index()
+    # Most recently opened first; never-opened fall back to creation recency.
+    return sorted(
+        lst,
+        key=lambda p: (p.get("opened") or "", p.get("created") or ""),
+        reverse=True,
+    )

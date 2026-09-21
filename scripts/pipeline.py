@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -48,6 +49,9 @@ def parse_args() -> argparse.Namespace:
                     help="tile size in px for tiled detection, 0 = off (helps thin elements)")
     ap.add_argument("--tile-overlap", type=float, default=None)
     ap.add_argument("--verify", action="store_true", help="enable SigLIP2 crop verification")
+    ap.add_argument("--no-verify", action="store_true",
+                    help="disable SigLIP2 verification even where it is on by default "
+                         "(free-text queries verify by default)")
     ap.add_argument("--fast", action="store_true",
                     help="single pass, no tiling, no verification (quick iteration)")
     ap.add_argument("--limit", type=int, default=0, help="process only first N images (0 = all)")
@@ -68,6 +72,11 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--gdino", default=None, help="override grounding dino checkpoint")
     ap.add_argument("--sam2", default=None, help="override sam2 checkpoint (e.g. facebook/sam2.1-hiera-large)")
     ap.add_argument("--no-masks", action="store_true", help="skip SAM2, boxes only")
+    ap.add_argument("--query", default=None,
+                    help="free-text search phrase, e.g. \"cracks\" or \"scaffolding\". "
+                         "Runs the identical detect+segment path with a single ad-hoc "
+                         "class built from the phrase (no geometry filters, lower box "
+                         "threshold) and writes to --out. Comma-separated = prompt variants.")
     ap.add_argument("--device", default="cpu")
     return ap.parse_args()
 
@@ -437,6 +446,11 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     if requested:
         wanted = [g.strip() for g in str(requested).split(",") if g.strip()]
         passes = {g: cs for g, cs in group_classes(classes).items() if g in wanted}
+    elif mode == "per_class":
+        # One GDINO pass per class: prompts never compete across classes
+        # (no cannibalization) and each pass uses that class's own tuned
+        # thresholds. Slower (linear in #classes), more accurate.
+        passes = {c["name"]: [c] for c in classes}
     elif mode == "groups":
         passes = group_classes(classes)
     else:
@@ -448,12 +462,24 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     batch_cfg = getattr(args, "batch", None)
     batch = int(batch_cfg) if batch_cfg else int(det_cfg.get("batch", 1) or 1)
     batch = max(1, batch)
-    for _gname, cls_list in passes.items():
+    n_passes = max(1, len(passes))
+    for p_idx, (_gname, cls_list) in enumerate(passes.items(), 1):
         text = build_text_prompt(cls_list)
         box_thr = min(class_thresholds(c, det_cfg)[0] for c in cls_list)
         text_thr = min(class_thresholds(c, det_cfg)[1] for c in cls_list)
+        # A one-class pass reports under the class name (the UI's item-by-item
+        # beats: "column ✓ (12) → wall ✓ …"); grouped passes use the group name.
+        pass_label = cls_list[0]["name"] if len(cls_list) == 1 else _gname
+        pass_t0 = time.perf_counter()
+        found = 0
+        n_tiles = max(1, len(tiles))
+        print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} tiles={n_tiles}",
+              flush=True)
         for i in range(0, len(tiles), batch):
             chunk = tiles[i: i + batch]
+            done_tiles = min(i + batch, len(tiles))
+            print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} "
+                  f"tile={done_tiles}/{n_tiles}", flush=True)
             imgs, placed = [], []
             for crop, x0, y0 in chunk:
                 det_img, scale = resize_keep_ratio(crop, max_side)
@@ -464,9 +490,12 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
             else:
                 results = [detect(gd, gd_proc, imgs[0], text, box_thr, text_thr)]
             for (scale, x0, y0), raw_i in zip(placed, results):
-                for box, score, label in raw_i:
+                for box, score, lab in raw_i:
                     bx1, by1, bx2, by2 = [v / scale for v in box]
-                    raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, label))
+                    raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, lab))
+                    found += 1
+        print(f"[[pass_done]] class={pass_label} found={found} "
+              f"elapsed_s={time.perf_counter() - pass_t0:.1f}", flush=True)
     return raw_all
 
 
@@ -524,7 +553,12 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
     for box, score, label in raw:
         cls = match_class(label, classes, prompt_map)
         if cls is None:
-            continue
+            # Single-class free-text search: GDINO's returned label is often a
+            # paraphrase of the phrase, so an unmatched label is still a hit.
+            if det_cfg.get("_fallback_any") and len(classes) == 1:
+                cls = classes[0]
+            else:
+                continue
         thr_box, _thr_text = class_thresholds(cls, det_cfg)
         if float(score) < thr_box:
             continue
@@ -598,6 +632,7 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     w, h = img.size
 
     t1 = time.perf_counter()
+    print(f"[[stage]] file={path.name} step=detecting", flush=True)
     raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args)
     t2 = time.perf_counter()
 
@@ -622,6 +657,7 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         seg_side = seg_cfg.get("max_side", 1024)
         seg_img, seg_scale = resize_keep_ratio(img, seg_side)
         boxes_for_sam = [[v * seg_scale for v in d["box_xyxy"]] for d in dets]
+        print(f"[[stage]] file={path.name} step=segmenting", flush=True)
         masks_info = segment(
             sam, sam_proc, seg_img, boxes_for_sam,
             bool(seg_cfg.get("multimask_output", True)),
@@ -736,6 +772,51 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     return report
 
 
+# ---------------------------------------------------------------------------
+# natural-language search: one ad-hoc class from a free-text phrase
+
+QUERY_COLOR = "#22D3EE"
+
+
+def clean_query(raw) -> str:
+    """Normalise a user phrase: collapse whitespace, drop stray quotes."""
+    q = " ".join(str(raw or "").split())
+    return q.strip('"').strip("'")[:200]
+
+
+def query_class(query: str, args) -> dict:
+    """Build the single class that a free-text search runs with.
+
+    Deliberately permissive. The structure taxonomy uses geometry priors
+    (columns are tall, slabs are wide) to suppress false positives, but a
+    free-text phrase carries no such prior: "cracks" is thin, "crane" is tall,
+    "mud" is anything. So no min_ratio / area filters, and a lower box
+    threshold, because the phrase itself is our only signal.
+    """
+    variants = [v.strip().rstrip(".") for v in re.split(r"[,;]", query) if v.strip()]
+    if query not in variants:
+        variants.insert(0, query)
+    box = float(args.box_threshold) if args.box_threshold is not None else 0.16
+    text = float(args.text_threshold) if args.text_threshold is not None else 0.10
+    # SigLIP2 verify captions: the query's own variants phrased as photo
+    # captions, so a rebar crop matches "a photo of a rebar bundle" etc.
+    verify_caps = [f"a photo of {v}" for v in variants[:4]]
+    return {
+        "name": query,
+        "group": "query",
+        "ifc": "",
+        "metric": "count",
+        "color": QUERY_COLOR,
+        "prompts": variants[:8],
+        "verify": verify_caps,
+        "box_threshold": box,
+        "text_threshold": text,
+        "min_area_frac": 0.00002,
+        "max_area_frac": 0.98,
+        "max_per_class": 300,
+    }
+
+
 def resolve_profile(cfg: dict, profile_arg: str | None):
     """Return (profile_name, active classes). 'all' or unknown name -> every class."""
     profiles = cfg.get("profiles", {}) or {}
@@ -767,9 +848,38 @@ def main() -> int:
         args.tile = 0
         args.verify = False
 
-    profile_name, classes = resolve_profile(cfg, args.profile)
-    cfg["_profile_name"] = profile_name
-    cfg["_active_classes"] = classes
+    if args.query:
+        q = clean_query(args.query)
+        if not q:
+            print("[query] empty search phrase")
+            return 2
+        classes = [query_class(q, args)]
+        profile_name = "query"
+        cfg["_profile_name"] = profile_name
+        cfg["_active_classes"] = classes
+        cfg["_query"] = q
+        # free-text search: keep every hit that fires, and skip the heavy
+        # index/binary mask files (the annotated PNG already draws masks)
+        cfg["detection"]["_fallback_any"] = True
+        cfg.setdefault("output", {})["save_masks"] = False
+        # Free-text queries verify by default: GDINO on an arbitrary phrase is
+        # exactly where false positives concentrate ("rebar" hits shadows,
+        # fences, formwork lines). --fast must not disable this; --no-verify
+        # is the opt-out. action is FORCED to "drop" here (classes.json's
+        # "flag" default is for the structure profile, which has geometry
+        # priors to lean on; a free-text query does not), and a crop whose own
+        # caption scores below min_class_score is removed outright.
+        if not args.no_verify:
+            args.verify = True
+            v_cfg = cfg.setdefault("verification", {})
+            v_cfg["action"] = "drop"
+            v_cfg["min_class_score"] = max(0.10, float(v_cfg.get("min_class_score", 0.10)))
+        print(f'search phrase: "{q}" ({len(classes[0]["prompts"])} prompt variant(s))'
+              + (", verify=on" if args.verify else ", verify=off"))
+    else:
+        profile_name, classes = resolve_profile(cfg, args.profile)
+        cfg["_profile_name"] = profile_name
+        cfg["_active_classes"] = classes
 
     if args.box_threshold is not None:
         for c in classes:
@@ -797,6 +907,7 @@ def main() -> int:
     out_dir = Path(args.out)
     print(f"images: {len(files)} -> {out_dir}")
     print(f"profile: {profile_name} ({len(classes)} classes)")
+    print("[[stage]] step=models", flush=True)
     models = load_models(cfg, args.device, use_verify=use_verify)
 
     if args.threads > 0:

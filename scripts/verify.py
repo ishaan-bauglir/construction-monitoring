@@ -40,19 +40,68 @@ class CropVerifier:
         os.environ.setdefault("HF_HOME", str(ROOT / "models"))
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         import torch
-        from transformers import AutoModelForZeroShotImageClassification, AutoProcessor
+        from transformers import AutoModelForZeroShotImageClassification
 
         self.torch = torch
         self.device = device
         self.batch_size = int(batch_size)
         print(f"[models] siglip2 verifier: {model_id}")
-        self.processor = AutoProcessor.from_pretrained(model_id)
+        self.processor = self._build_processor(model_id)
         self.model = (
             AutoModelForZeroShotImageClassification.from_pretrained(model_id)
             .to(device)
             .eval()
         )
         torch.set_grad_enabled(False)
+
+    @staticmethod
+    def _build_processor(model_id: str):
+        """AutoProcessor on transformers 5.x fails for SigLIP2: it builds the
+        text tokenizer through AutoTokenizer, whose registry does not know the
+        `siglip` model type ("Unrecognized configuration class ... to build an
+        AutoTokenizer"). Fall back to constructing the image processor and the
+        SigLIP2 tokenizer directly and stitching them together."""
+        from transformers import AutoProcessor
+
+        try:
+            return AutoProcessor.from_pretrained(model_id)
+        except Exception as exc:  # noqa: BLE001 - fallback path below
+            print(f"[models] AutoProcessor unavailable ({type(exc).__name__}); "
+                  "building SigLIP2 processor manually")
+        from transformers import AutoImageProcessor, BatchEncoding
+
+        tok = None
+        try:
+            from transformers.models.siglip2.tokenization_siglip2 import Siglip2Tokenizer
+
+            tok = Siglip2Tokenizer.from_pretrained(model_id)
+        except Exception as exc2:  # noqa: BLE001
+            print(f"[models] Siglip2Tokenizer unavailable ({type(exc2).__name__}), "
+                  "trying AutoTokenizer")
+            from transformers import AutoTokenizer
+
+            tok = AutoTokenizer.from_pretrained(model_id)
+        imgp = AutoImageProcessor.from_pretrained(model_id)
+        print(f"[models] manual processor: {type(imgp).__name__} + {type(tok).__name__}")
+
+        class _ManualSiglipProcessor:
+            """Minimal Siglip2Processor stand-in: tokenize text + process images."""
+
+            def __init__(self):
+                self.tokenizer = tok
+                self.image_processor = imgp
+
+            def __call__(self, images=None, text=None, return_tensors="pt",
+                         padding="max_length", **kw):
+                merged = dict(imgp(images=images, return_tensors=return_tensors))
+                enc = tok(text, return_tensors=return_tensors, padding=padding,
+                          truncation=True)
+                for k in ("input_ids", "attention_mask"):
+                    if k in enc:
+                        merged[k] = enc[k]
+                return BatchEncoding(merged)
+
+        return _ManualSiglipProcessor()
 
     # ------------------------------------------------------------------ #
 

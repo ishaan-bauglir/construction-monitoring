@@ -1,0 +1,86 @@
+[
+  {
+    "args": [
+      "status",
+      "--short"
+    ],
+    "code": 0,
+    "output": " M .gitignore\n M config/captures.json\n M scripts/pipeline.py\n M scripts/progress_counts.py\n M ui/app.js\n M ui/index.html\n M ui/style.css\n?? tools/app_server.py\n"
+  },
+  {
+    "args": [
+      "remote",
+      "get-url",
+      "origin"
+    ],
+    "code": 0,
+    "output": "https://github.com/ishaan-bauglir/construction-monitoring.git\n"
+  },
+  {
+    "args": [
+      "diff",
+      "--",
+      "config/captures.json",
+      "scripts/progress_counts.py"
+    ],
+    "code": 0,
+    "output": "diff --git a/config/captures.json b/config/captures.json\nindex c5fb5e9..d660ed5 100644\n--- a/config/captures.json\n+++ b/config/captures.json\n@@ -1,6 +1,27 @@\n {\n-  \"_comment\": \"Capture metadata for the progress UI. date = capture date (YYYY-MM-DD); if empty, file mtime is used. label = short display name; if empty, the stem is used. Order on the timeline = date first, then mtime.\",\n-  \"site-image1\":            {\"date\": \"\", \"label\": \"Capture A\", \"zone\": \"\", \"storey\": \"\"},\n-  \"site-image2-1200x562\":   {\"date\": \"\", \"label\": \"Capture B\", \"zone\": \"\", \"storey\": \"\"},\n-  \"site-image2-2000x900\":   {\"date\": \"\", \"label\": \"Capture C\", \"zone\": \"\", \"storey\": \"\"}\n-}\n+  \"_comment\": \"Capture metadata for the progress UI. date = YYYY-MM-DD; empty = file mtime. label = display name.\",\n+  \"site-image1\": {\n+    \"date\": \"\",\n+    \"label\": \"Capture A\",\n+    \"zone\": \"\",\n+    \"storey\": \"\"\n+  },\n+  \"site-image2-1200x562\": {\n+    \"date\": \"\",\n+    \"label\": \"Capture B\",\n+    \"zone\": \"\",\n+    \"storey\": \"\"\n+  },\n+  \"site-image2-2000x900\": {\n+    \"date\": \"\",\n+    \"label\": \"Capture C\",\n+    \"zone\": \"\",\n+    \"storey\": \"\"\n+  },\n+  \"smoke2-190858\": {\n+    \"date\": \"2026-09-17\",\n+    \"label\": \"Smoke2\",\n+    \"zone\": \"\",\n+    \"storey\": \"\"\n+  }\n+}\n\\ No newline at end of file\ndiff --git a/scripts/progress_counts.py b/scripts/progress_counts.py\nindex b5aed5a..8ffc195 100644\n--- a/scripts/progress_counts.py\n+++ b/scripts/progress_counts.py\n@@ -126,6 +126,14 @@ def _orig_suffix(image_field: str) -> str:\n     return \".jpg\"\n \n \n+def orig_path(stem: str, suffix: str) -> str:\n+    \"\"\"Original photo location: sample_images/ for built-ins, uploads/ for dropped ones.\"\"\"\n+    for d in (\"sample_images\", \"uploads\"):\n+        if (ROOT / d / f\"{stem}{suffix}\").exists():\n+            return f\"../{d}/{stem}{suffix}\"\n+    return f\"../sample_images/{stem}{suffix}\"\n+\n+\n def main() -> int:\n     labels = load_json(ROOT / \"config\" / \"class_labels.json\", {})\n     captures_meta = load_json(ROOT / \"config\" / \"captures.json\", {})\n@@ -159,7 +167,7 @@ def main() -> int:\n             \"zone\": str(m.get(\"zone\") or \"\"),\n             \"storey\": str(m.get(\"storey\") or \"\"),\n             \"files\": {\n-                \"original\": f\"../sample_images/{stem}{_orig_suffix(rep.get('image', ''))}\",\n+                \"original\": orig_path(stem, _orig_suffix(rep.get(\"image\", \"\"))),\n                 \"annotated\": f\"../outputs/{stem}_annotated.png\",\n                 \"boxes\": f\"../outputs/{stem}_boxes.png\",\n                 \"masks\": f\"../outputs/{stem}_masks.png\",\n"
+  },
+  {
+    "args": [
+      "add",
+      "--",
+      ".gitignore",
+      "config/captures.json",
+      "scripts/pipeline.py",
+      "scripts/progress_counts.py",
+      "ui/app.js",
+      "ui/index.html",
+      "ui/style.css",
+      "tools/app_server.py"
+    ],
+    "code": 0,
+    "output": ""
+  },
+  {
+    "args": [
+      "diff",
+      "--cached",
+      "--stat"
+    ],
+    "code": 0,
+    "output": " .gitignore                 |   3 +\n config/captures.json       |  31 ++-\n scripts/pipeline.py        |  33 +++-\n scripts/progress_counts.py |  10 +-\n tools/app_server.py        | 481 +++++++++++++++++++++++++++++++++++++++++++++\n ui/app.js                  |  79 +++++++-\n ui/index.html              |  18 +-\n ui/style.css               |  24 +++\n 8 files changed, 663 insertions(+), 16 deletions(-)\n"
+  },
+  {
+    "args": [
+      "diff",
+      "--cached",
+      "--name-only"
+    ],
+    "code": 0,
+    "output": ".gitignore\nconfig/captures.json\nscripts/pipeline.py\nscripts/progress_counts.py\ntools/app_server.py\nui/app.js\nui/index.html\nui/style.css\n"
+  },
+  {
+    "args": [
+      "commit",
+      "-m",
+      "WIP: drag-and-drop analysis UI and batch job integration",
+      "-m",
+      "Checkpoint only: end-to-end upload integration and speed tuning remain unfinished. Local inference blocked by Windows Application Control."
+    ],
+    "code": 0,
+    "output": "[main e4ef684] WIP: drag-and-drop analysis UI and batch job integration\n 8 files changed, 663 insertions(+), 16 deletions(-)\n create mode 100644 tools/app_server.py\n"
+  },
+  {
+    "args": [
+      "push",
+      "origin",
+      "main"
+    ],
+    "code": 128,
+    "output": "fatal: Cannot prompt because user interactivity has been disabled.\nfatal: Cannot prompt because user interactivity has been disabled.\nfatal: could not read Username for 'https://github.com': terminal prompts disabled\n"
+  },
+  {
+    "error": "Git command failed; see report"
+  }
+]

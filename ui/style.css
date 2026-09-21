@@ -13,7 +13,7 @@
   --green: #10b981;
   --green-glow: rgba(16, 185, 129, 0.2);
   --red: #ef4444;
-  --yellow: #f59e0b;
+  --yellow: #3f76ad;
   --chip: #0b0f15;
   --radius: 8px;
   --radius-lg: 12px;
@@ -109,7 +109,7 @@ body {
   height: 7px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 8px var(--green);
+  /* glow removed */
 }
 
 .mode-info {
@@ -124,6 +124,10 @@ body {
   font-size: 13px;
 }
 
+/* The `hidden` attribute must always win: .modal-backdrop sets display:flex,
+   which otherwise overrides the browser default and left the Job Sites modal
+   permanently visible (dimming the whole UI behind its backdrop) on load. */
+[hidden] { display: none !important; }
 .banner.hidden, .hidden { display: none !important; }
 
 /* Layout Grid */
@@ -176,7 +180,7 @@ body {
 .drop:hover, .drop.over {
   border-color: var(--accent);
   background: #152238;
-  box-shadow: 0 0 12px var(--accent-glow);
+  /* glow removed */
 }
 
 .drop-icon {
@@ -493,7 +497,7 @@ body {
 /* Main Workspace */
 main {
   flex: 1;
-  padding: 20px 24px 100px;
+  padding: 20px 24px 132px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -675,10 +679,12 @@ main {
   color: var(--text);
 }
 
+/* Charts draw themselves at the container's real pixel width (width/height are
+   set in px by lineChart()), so no scaling here — scaling would blur the text. */
 .chart svg {
-  width: 100%;
-  height: auto;
   display: block;
+  max-width: 100%;
+  overflow: visible;
 }
 
 /* Table Area */
@@ -1097,3 +1103,23 @@ tr:hover td {
 }
 
 
+
+.project-card { position: relative; }
+.card-del {
+  position: absolute; top: 8px; right: 8px; width: 22px; height: 22px;
+  border: 1px solid rgba(244,63,94,.35); background: rgba(15,18,22,.8);
+  color: #f87171; border-radius: 5px; font-size: 14px; line-height: 1;
+  opacity: 0; cursor: pointer; padding: 2px 4px;
+  transition: opacity .12s ease, background-color .12s;
+}
+.project-card:hover .card-del { opacity: 1; }
+.card-del:hover {
+  background: rgba(244,63,94,.1); border-color: rgba(244,63,94,.7); color: #fca5a5;
+}
+.table-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#exportCsv { float: right; }
+@media (max-width: 768px) {
+  .charts { grid-template-columns: 1fr; }
+  .rail { width: 100%; flex: 0 0 auto; }
+  .layout { flex-direction: column; }
+}

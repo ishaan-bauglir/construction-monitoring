@@ -6,8 +6,27 @@
 # Never commit; exceeds GitHub's 100 MB file limit.
 models/
 
-# Run artifacts (annotated images, masks, instances.json, probe sheets)
-outputs/
+# Run artifacts: ALL images under outputs/ (root or per-project) are
+# regenerable from the source photos (user data, gitignored) + the tracked
+# JSON sidecars. JSONs stay tracked: instances, element notes.json,
+# crop *.analysis.json, query.json, progress CSVs.
+outputs/**/*.png
+outputs/**/work/
+outputs/**/*.mp4
+projects/*/outputs/**/*.png
+
+# Legacy top-level query scratch (pre-project-era runs) - root-anchored so it
+# does NOT swallow projects/*/queries/** (which hold tracked element notes)
+/queries/
+
+# Per-project query result images are regenerable; the JSONs (query.json,
+# instances, element notes) stay tracked
+projects/*/queries/**/*.png
+
+# Server console logs
+stderr.log
+stdout.log
+tools/*.log
 
 # Python bytecode
 __pycache__/

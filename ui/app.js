@@ -2,8 +2,17 @@
 "use strict";
 let DATA = null, sel = 0;
 const SHOW = ["columns", "walls", "floors"];
-let layer = { original: false, annotated: true, boxes: false, masks: true };
+let layer = { original: false, annotated: true, boxes: false, masks: true, elements: true };
 const $ = id => document.getElementById(id);
+
+/* The single place that knows the API shape. Project-scoped routes are
+   /api/projects/<id>/<thing>; the legacy root keeps /api/<thing>.
+   Hand-built concatenation is exactly what produced the upload/analyze 404s. */
+let ACTIVE_PROJECT_ID = null;
+function apiUrl(path, pid) {
+  const p = (pid === undefined ? ACTIVE_PROJECT_ID : pid);
+  return p ? `/api/projects/${p}${path}` : `/api${path}`;
+}
 
 function fmtDelta(d) {
   if (d === null || d === undefined) return '<span class="d flat">—</span>';
@@ -35,11 +44,12 @@ async function checkHealth() {
     const el = $("engineBadge");
     const bn = $("engineBanner");
     if (r.status === 200 && r.body && r.body.ok) {
-      el.textContent = "Engine ready (" + (r.body.device || "cpu") + ")";
+      el.title = "Detection engine: " + (r.body.device || "cpu") + " · models loaded";
+      (el.querySelector(".engine-txt") || el).textContent = "Engine ready";
       el.className = "mode";
       if (bn) bn.classList.add("hidden");
     } else {
-      el.textContent = "Engine blocked";
+      (el.querySelector(".engine-txt") || el).textContent = "Engine blocked";
       el.className = "mode error";
       if (bn) {
         bn.textContent = (r.body && r.body.hint) || "Detection engine unavailable.";
@@ -48,43 +58,96 @@ async function checkHealth() {
     }
   } catch (e) {
     const el = $("engineBadge");
-    el.textContent = "Engine unreachable";
+    (el.querySelector(".engine-txt") || el).textContent = "Engine unreachable";
     el.className = "mode error";
   }
 }
 
 async function loadPending() {
-  const url = ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}/pending?refresh=1` : "/api/pending?refresh=1";
+  const url = apiUrl("/pending") + "?refresh=1";
   const r = await api(url);
   if (r.status !== 200) return;
-  window.PENDING = (r.body && r.body.items) || r.body || [];
+  PENDING = (r.body && r.body.items) || r.body || [];
+  window.PENDING = PENDING;
   renderRail();
 }
 
 function pollJob() {
   if (POLL) clearInterval(POLL);
   POLL = setInterval(async () => {
-    const r = await api("/api/job?refresh=1");
+    const r = await api(apiUrl("/job") + "?refresh=1");
     if (r.status !== 200) return;
     const j = r.body || {};
+    const isSearch = j.kind === "query";
     if (j.state === "running" || j.state === "queued") {
-      $("jobBar").classList.remove("hidden");
-      $("jobText").textContent = j.stage || (j.current ? "Analyzing " + j.current : "Queued…");
-      if (j.total && j.done != null) {
-        $("jobFill").style.width = Math.max(5, Math.round((j.done / j.total) * 100)) + "%";
-      }
+      const jb = $("jobBar");
+      jb.classList.remove("hidden");
+      jb.hidden = false;  // the HTML ships hidden="" — classList alone never shows it
+      const pct = (typeof j.pct === "number")
+        ? Math.round(j.pct)
+        : (j.total ? Math.max(5, Math.round((j.done / j.total) * 100)) : 5);
+      $("jobFill").style.width = Math.max(5, pct) + "%";
+      const eta = (typeof j.eta_s === "number" && j.eta_s > 0)
+        ? (j.eta_s >= 90 ? "~" + Math.round(j.eta_s / 60) + " min left"
+                         : "~" + Math.max(5, Math.round(j.eta_s / 5) * 5) + " sec left")
+        : "";
+      const beats = Array.isArray(j.beats) && j.beats.length
+        ? j.beats.map(b => `${b.class} ✓${b.found ? " (" + b.found + ")" : ""}`).join(" → ")
+        : "";
+      const phase = j.pass || j.stage || (j.current ? "analyzing " + j.current : "working");
+      const progress = `${pct}%` + (eta ? " · " + eta : "") + (beats ? " · " + beats : "");
+      $("jobText").textContent = (isSearch
+          ? `Searching “${j.query}” — ${phase}`
+          : `Analyzing ${j.current || ""} — ${phase}`)
+        + " · " + progress;
+      const jl = $("jobLog");
+      if (jl && Array.isArray(j.log)) jl.textContent = j.log.slice(-8).join("\n");
       window.__jobItems = j.items || {};
+      // Mirror onto surfaces that are always on screen, in case the sidebar
+      // bar is scrolled away or the page is an older cached copy.
+      const ab2 = $("analyzeBtn");
+      if (!isSearch && ab2 && ab2.disabled) ab2.textContent = `Running… ${progress}`;
+      if (isSearch) {
+        setStatus(`Searching “${j.query}”… ${progress}`);
+        const nb = $("nlSearchBtn");
+        if (nb && nb.disabled) nb.textContent = `Searching… ${pct}%`;
+      } else {
+        setStatus(`Detection running — ${progress}`);
+      }
       renderRail();
     } else {
-      $("jobBar").classList.add("hidden");
+      const jb = $("jobBar");
+      jb.classList.add("hidden");
+      jb.hidden = true;
       const ab = $("analyzeBtn");
       if (ab) { ab.disabled = false; ab.textContent = "Run Detection"; }
+      const rb = $("reanalyzeBtn");
+      if (rb) { rb.disabled = false; rb.textContent = "Re-analyze"; }
       $("cancelBtn")?.classList.add("hidden");
       if (j.state === "completed" || j.state === "done" || j.state === "idle") {
         clearInterval(POLL);
         POLL = null;
+        if (isSearch) {
+          finishSearch();
+          loadQueryResults(j.query || LAST_QUERY);
+        }
         refreshData();
         loadPending();
+      } else if (j.state === "error" || j.state === "failed" || j.state === "cancelled") {
+        // Terminal failure: never leave the UI spinning. Surface the error
+        // (search) or reset the analyze button, then stop polling.
+        clearInterval(POLL);
+        POLL = null;
+        if (isSearch) {
+          finishSearch();
+          setStatus("");
+          const msg = (j.error && String(j.error)) || "search failed";
+          toast(`Search failed: ${msg}`, "error");
+          loadPending();
+        } else {
+          refreshData();
+          loadPending();
+        }
       }
     }
   }, 2000);
@@ -100,8 +163,14 @@ async function refreshData() {
     if (!Array.isArray(DATA.captures)) DATA.captures = [];
     const index = DATA.captures.findIndex(c => c.stem === previous);
     sel = index >= 0 ? index : Math.max(0, DATA.captures.length - 1);
-    $("modeBadge").textContent = DATA.mode === "plan"
-      ? "Detected counts vs expected totals" : "Relative counts · not completion %";
+    ELEMS = {};  // instances may have been rewritten by a re-analyze
+    const mb = $("modeBadge");
+    if (mb) {
+      mb.textContent = DATA.mode === "plan" ? "Plan-relative % complete" : "Baseline-relative %";
+      mb.title = DATA.mode === "plan"
+        ? "Each % is measured against the expected totals in config/plan.json."
+        : "No expected totals configured: % is relative to the best capture seen so far, not absolute completion. Set totals in config/plan.json for true % complete.";
+    }
     renderRail(); renderAll();
   } catch (e) { toast(e.message); }
 }
@@ -125,7 +194,7 @@ function renderRail() {
   });
   const lb = $("layerBox");
   lb.innerHTML = "";
-  ["original", "annotated", "boxes", "masks"].forEach(k => {
+  ["original", "annotated", "boxes", "masks", "elements"].forEach(k => {
     const lab = document.createElement("label");
     const cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = layer[k];
@@ -136,26 +205,13 @@ function renderRail() {
   });
   $("alpha").oninput = e => { $("alphaVal").textContent = e.target.value + "%"; drawViewer(); };
 
-  // Krug: Synchronize top quick toggle pill buttons on viewer
-  const vt = $("viewerQuickToggles");
-  if (vt) {
-    vt.innerHTML = "";
-    ["original", "annotated", "boxes", "masks"].forEach(k => {
-      const b = document.createElement("button");
-      b.className = "ghost-sm" + (layer[k] ? " active-layer-btn" : "");
-      b.style.cssText = "padding:3px 8px;font-size:11px;margin-left:4px;" + (layer[k] ? "background:var(--amber);color:#0b0f15;font-weight:700;" : "");
-      b.textContent = k[0].toUpperCase() + k.slice(1);
-      b.onclick = () => {
-        layer[k] = !layer[k];
-        renderRail();
-        drawViewer();
-      };
-      vt.appendChild(b);
-    });
-  }
 }
 
 function renderAll() {
+  const ex = $("exportCsv");
+  if (ex) ex.onclick = exportCsv;
+  const exel = $("exportElementsCsv");
+  if (exel) exel.onclick = exportElementsCsv;
   const cap = DATA.captures[sel];
   if (!cap) {
     // Empty project: clear every panel and show a friendly onboarding state
@@ -170,7 +226,6 @@ function renderAll() {
     if (v) {
       v.style.aspectRatio = "";
       v.innerHTML = `<div class="empty-state" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;min-height:220px;color:var(--muted)">
-        <div style="font-size:34px">🏗️</div>
         <div style="font-weight:600">No captures in this job site yet</div>
         <div style="font-size:13px">Drop site photos in the upload area, then run detection.</div>
       </div>`;
@@ -181,24 +236,17 @@ function renderAll() {
   }
   renderCards(cap); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
+  loadElements().then(() => drawElemLayer()).catch(() => {});
 }
 
 
 function renderCards(cap) {
   const box = $("cards");
   box.innerHTML = "";
-  const groupIcons = {
-    columns: "🏛️",
-    walls: "🧱",
-    floors: "📐",
-    levels: "🏢",
-    total: "⚡"
-  };
-  const card = (label, n, d, pct, color, icon) => `
+  const card = (label, n, d, pct, color) => `
     <div class="card" style="border-left-color:${color || "var(--accent)"}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
         <div class="n">${n}</div>
-        <span style="font-size:18px;opacity:0.85">${icon || "📦"}</span>
       </div>
       <div class="l">${label}</div>
       <div class="card-footer">
@@ -211,17 +259,18 @@ function renderCards(cap) {
     const p = pctOf(cap, g);
     box.innerHTML += card(
       `${DATA.group_meta[g].label} <span style="color:var(--muted)">${p.tag === "plan" ? "(plan)" : "(rel)"}</span>`,
-      n, cap.delta[g], `${p.v}%`, DATA.group_meta[g].color, groupIcons[g]);
+      n, cap.delta[g], `${p.v}%`, DATA.group_meta[g].color);
   });
-  box.innerHTML += card("Vertical Levels", cap.levels, cap.delta_levels, "bands", "#64748b", groupIcons.levels);
+  box.innerHTML += card("Vertical Levels", cap.levels, cap.delta_levels, "bands", "#64748b");
   const prev = sel > 0 ? DATA.captures[sel - 1].n_detections : null;
   const tot = prev === null ? "baseline"
     : `${cap.n_detections >= prev ? "+" : ""}${cap.n_detections - prev} vs prev`;
-  box.innerHTML += card("Total Elements", cap.n_detections, cap.delta_total, tot, "var(--accent)", groupIcons.total);
+  box.innerHTML += card("Total Elements", cap.n_detections, cap.delta_total, tot, "var(--accent)");
 }
 
 function drawViewer() {
   if (!DATA?.captures?.length || !DATA.captures[sel]) return;
+  QUERY_VIEW = null;   // leaving any search-hit view: normal capture takes over
   const cap = DATA.captures[sel];
   const v = $("viewer");
   v.innerHTML = "";
@@ -243,6 +292,7 @@ function drawViewer() {
   mk(cap.files.boxes, layer.boxes);
   mk(cap.files.masks, layer.masks, document.getElementById("alpha").value / 100);
   if (cap.width && cap.height) v.style.aspectRatio = `${cap.width} / ${cap.height}`;
+  drawElemLayer();
 }
 
 function colorFor(cls) {
@@ -282,37 +332,100 @@ function drawTable(cap) {
 }
 
 
+/* Charts render at the container's real pixel size (1 SVG unit = 1 CSS px)
+   instead of scaling a fixed 640x240 space: labels stay exactly 11px and lines
+   exactly 2px wide at any window width, and nothing sits against an edge.
+   wireCharts() re-runs this on container resize. */
 function lineChart(svgId, series, fmt) {
   const svg = $(svgId);
-  const W = 640, H = 240, L = 38, R = 8, T = 10, B = 30;
+  if (!svg) return;
+  const host = svg.parentElement;
+  const measured = Math.round(svg.clientWidth || (host ? host.clientWidth - 32 : 0) || 0);
+  if (!measured) return;                       // hidden view (Home tab): keep last drawing
+  const W = Math.max(320, measured);
+  const H = Math.max(190, Math.min(250, Math.round(W * 0.42)));
+  const L = 54, R = 18, T = 16, B = 36;        // margins: y labels, right/top inset, x labels
+  const plotW = W - L - R;
+  const caps = DATA.captures;
+  const n = caps.length;
   const all = series.flatMap(s => s.vals);
   const max = Math.max(1, ...all);
-  const n = DATA.captures.length;
-  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
+  const x = i => L + plotW * (n <= 1 ? 0.5 : i / (n - 1));
   const y = v => H - B - (H - T - B) * (v / max);
+
   let s = "";
-  for (let g = 0; g <= 4; g++) {
-    const v = max * g / 4, yy = y(v).toFixed(1);
-    s += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#2a3342"/>` +
-         `<text x="${L - 4}" y="${(+yy + 4).toFixed(1)}" fill="#8b949e" font-size="10" text-anchor="end">${fmt(v)}</text>`;
+  if (!n) {
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="#8b949e" font-size="12" ` +
+      `text-anchor="middle">No captures analysed yet</text>`;
+    host && host.querySelector(".slegend")?.remove();
+    return;
   }
-  DATA.captures.forEach((c, i) => {
-    s += `<text x="${x(i).toFixed(1)}" y="${H - 8}" fill="#8b949e" font-size="10" text-anchor="middle">${esc(c.label)}</text>`;
+
+  // gridlines + value labels (labels vertically centered on the line, never clipped)
+  for (let g = 0; g <= 4; g++) {
+    const v = max * g / 4, yy = y(v);
+    s += `<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W - R}" y2="${yy.toFixed(1)}" ` +
+         `stroke="#2a3342" stroke-width="1"${g ? ' stroke-dasharray="3 4"' : ""}/>` +
+         `<text x="${L - 10}" y="${(yy + 4).toFixed(1)}" fill="#8b949e" font-size="11" ` +
+         `text-anchor="end">${fmt(v)}</text>`;
+  }
+
+  // x labels: thin out and truncate so neighbouring captures never collide
+  const per = n > 1 ? plotW / (n - 1) : plotW;
+  const CHAR_PX = 6.4;
+  const widest = Math.max(...caps.map(c => String(c.label).length)) * CHAR_PX + 12;
+  const step = n > 1 ? Math.max(1, Math.ceil(widest / Math.max(44, per))) : 1;
+  const maxChars = Math.max(6, Math.floor(Math.max(44, per) / CHAR_PX));
+  caps.forEach((c, i) => {
+    const last = i === n - 1;
+    if (!last && i % step !== 0) return;
+    const label = String(c.label);
+    const short = label.length > maxChars ? label.slice(0, maxChars - 1) + "…" : label;
+    const anchor = n > 1 ? (i === 0 ? "start" : (last ? "end" : "middle")) : "middle";
+    const px = Math.max(L, Math.min(W - R, x(i)));
+    s += `<text x="${px.toFixed(1)}" y="${(H - 12).toFixed(1)}" fill="#8b949e" font-size="11" ` +
+         `text-anchor="${anchor}"><title>${esc(label)}</title>${esc(short)}</text>`;
   });
+
   series.forEach(sr => {
     s += `<polyline points="${sr.vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" ` +
-         `fill="none" stroke="${sr.color}" stroke-width="2"/>`;
+         `fill="none" stroke="${sr.color}" stroke-width="2" stroke-linejoin="round"/>`;
     sr.vals.forEach((v, i) => {
-      s += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="${sr.color}">` +
-           `<title>${esc(sr.name)} · ${esc(DATA.captures[i].label)}: ${fmt(v)}</title></circle>`;
+      s += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="${sr.color}" ` +
+           `stroke="#0d1117" stroke-width="1.5">` +
+           `<title>${esc(sr.name)} · ${esc(caps[i].label)}: ${fmt(v)}</title></circle>`;
     });
   });
+
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = s;
-  svg.parentElement.querySelector(".slegend")?.remove();
+
+  host && host.querySelector(".slegend")?.remove();
   const div = document.createElement("div");
-  div.className = "slegend"; div.style.cssText = "font-size:12px;color:var(--muted);margin-top:4px";
-  div.innerHTML = series.map(sr => `<span style="color:${sr.color}">■</span> ${esc(sr.name)}`).join("  ");
-  svg.parentElement.appendChild(div);
+  div.className = "slegend";
+  div.innerHTML = series.map(sr =>
+    `<span class="slegend-item"><i style="background:${sr.color}"></i>${esc(sr.name)}</span>`).join("");
+  host && host.appendChild(div);
+}
+
+/* Redraw charts when their card changes width (window resize, rail, zoom). */
+function wireCharts() {
+  if (typeof ResizeObserver === "undefined") return;
+  let t = null;
+  const redraw = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (DATA && Array.isArray(DATA.captures)) { drawCountsChart(); drawPctChart(); }
+    }, 150);
+  };
+  ["chartCounts", "chartPct"].forEach(id => {
+    const el = $(id);
+    if (el && el.parentElement) new ResizeObserver(redraw).observe(el.parentElement);
+  });
 }
 function drawCountsChart() {
   const series = SHOW.filter(g => DATA.groups.includes(g)).map(g => ({
@@ -338,15 +451,42 @@ function drawTimeline() {
   const t = $("timeline");
   t.innerHTML = "";
   DATA.captures.forEach((c, i) => {
-    const tot = SHOW.filter(g => DATA.groups.includes(g))
-      .reduce((a, g) => a + (c.by_group[g] || 0), 0);
     const d = document.createElement("div");
     d.className = "tdot" + (i === sel ? " active" : "");
-    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${esc(c.label)} · ${tot} el</div>` +
+    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${esc(c.label)} · ${c.n_detections} elements</div>` +
       `<div class="bar"><i style="width:${pctAvg(c)}%"></i></div>`;
     d.onclick = () => { sel = i; renderRail(); renderAll(); };
     t.appendChild(d);
   });
+}
+
+
+function exportCsv() {
+  if (!DATA || !DATA.captures || !DATA.groups) return;
+  const sep = () => ",";
+  const escV = v => String(v).replace(/,/g, "");
+  const rows = [["capture", "date", "group", "count", "delta vs prev", "% progress", "mode"]];
+  DATA.captures.forEach((c, i) => {
+    const prev = i > 0 ? DATA.captures[i - 1] : null;
+    DATA.groups.forEach(g => {
+      const n = c.by_group[g] || 0;
+      const p = prev ? (prev.by_group[g] || 0) : null;
+      const d = p === null ? "" : (n - p);
+      const pct = pctOf(c, g);
+      rows.push([c.label, c.date, DATA.group_meta[g].label || g, n,
+        d === "" ? "" : (d >= 0 ? "+" + d : d), pct.v + "%", pct.tag]);
+    });
+    rows.push([c.label, c.date, "Totals", c.n_detections,
+      i === 0 ? "baseline" : ((c.n_detections - (prev.n_detections)) >= 0 ? "+" : "") + (c.n_detections - prev.n_detections), c.levels + " levels", ""]);
+  });
+  const csv = rows.map(r => r.map(escV).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (DATA.mode === "plan" ? "progress-plan" : "progress-baseline") + ".csv";
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 /* ---------------- upload + analyze ---------------- */
@@ -383,7 +523,7 @@ async function startAnalyze() {
   cancelBtn.classList.remove("hidden");
 
   try {
-    const res = await api((ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}` : "") + "/api/analyze", {
+    const res = await api(apiUrl("/analyze"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode })
@@ -395,13 +535,13 @@ async function startAnalyze() {
     } else {
       const err = (res.body && res.body.error) || ("HTTP " + res.status);
       const hint = (res.body && res.body.hint) ? `\n${res.body.hint}` : "";
-      alert("Cannot start analysis: " + err + hint);
+      toast("Cannot start analysis: " + err + hint, "error");
       btn.disabled = false;
       btn.textContent = "Run Detection";
       cancelBtn.classList.add("hidden");
     }
   } catch (err) {
-    alert("Network error starting analysis: " + err.message);
+    toast("Network error starting analysis: " + err.message, "error");
     btn.disabled = false;
     btn.textContent = "Run Detection";
     cancelBtn.classList.add("hidden");
@@ -410,9 +550,8 @@ async function startAnalyze() {
 
 
 async function sendFiles(fs) {
-  const base = ACTIVE_PROJECT_ID ? `/api/projects/${ACTIVE_PROJECT_ID}` : "";
   for (const f of fs) {
-    const url = base + "/api/upload?name=" + encodeURIComponent(f.name);
+    const url = apiUrl("/upload") + "?name=" + encodeURIComponent(f.name);
     try {
       const r = await api(url, { method: "POST", body: f });
       if (r.status !== 200) { toast(`upload failed for ${f.name}: ${(r.body || {}).error || r.status}`); }
@@ -443,7 +582,7 @@ function pendRow(p) {
       if (v_date) patch.date = v_date;
       if (v_label) patch.label = v_label;
       if (Object.keys(patch).length) {
-        await api(`/api/captures/${encodeURIComponent(p.stem)}`, {
+        await api(apiUrl(`/captures/${encodeURIComponent(p.stem)}`), {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch)
@@ -455,14 +594,40 @@ function pendRow(p) {
   return d;
 }
 
-function toast(msg) {
-  $("jobText").textContent = msg;
-  $("jobBar").classList.remove("hidden");
+/* A toast that is actually visible: fixed to the viewport, so it shows on
+   Home as well as in the Inspector, and it dismisses itself. */
+function toast(msg, kind) {
+  const box = $("toastBox");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = "toast" + (kind ? " toast-" + kind : "");
+  el.textContent = String(msg);
+  box.appendChild(el);
+  setTimeout(() => el.classList.add("out"), 5200);
+  setTimeout(() => el.remove(), 6000);
 }
 
-/* ---------------- Home / Projects Portal (Tidwell & Cooper) ---------------- */
+function setStatus(msg) {
+  const el = $("nlStatus");
+  if (el) el.textContent = msg || "";
+}
 
-let ACTIVE_PROJECT_ID = null;
+/* Krug: a silent failure is worse than a loud one. Anything that throws
+   where the user can see it lands in this banner. */
+function showError(msg) {
+  const el = $("jsErrorBanner");
+  if (!el) return;
+  el.textContent = String(msg);
+  el.classList.remove("hidden");
+}
+window.addEventListener("error", e =>
+  showError("Script error: " + (e.message || "unknown")));
+window.addEventListener("unhandledrejection", e => {
+  const r = e.reason;
+  showError("Request failed: " + ((r && (r.message || r)) || "unknown"));
+});
+
+/* ---------------- Home / Projects Portal (Tidwell & Cooper) ---------------- */
 
 async function loadProjects() {
   const r = await api("/api/projects");
@@ -471,83 +636,106 @@ async function loadProjects() {
   renderHomeGrid(list);
 }
 
+function fmtCreated(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return isNaN(d) ? String(ts)
+    : "Created " + d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function withRootSite(projects) {
+  return [
+    {
+      id: "root",
+      name: "Main Site",
+      images: DATA?.captures?.length || 0,
+      analyzed: DATA?.captures?.length || 0,
+      created: null
+    },
+    ...projects
+  ];
+}
+
+function makeProjectCard(p, isActive, goInspector) {
+  const isRoot = p.id === "root";
+  const card = document.createElement("div");
+  card.className = "project-card" + (isActive ? " active-site" : "");
+  const icon = (p.name || "?").trim().charAt(0).toUpperCase();
+  const editable = isRoot ? "" : ' contenteditable="true" spellcheck="false"';
+  card.innerHTML = `
+    <div>
+      <div class="project-card-header">
+        <div class="site-icon-avatar">${icon}</div>
+        <div class="project-card-meta">
+          <h4 class="editable-title"${editable} data-id="${esc(p.id)}">${esc(p.name)}</h4>
+          <p>${isRoot ? "Built-in site" : (fmtCreated(p.created) || "Active job site")}</p>
+        </div>
+      </div>
+    </div>
+        <div class="project-card-footer">
+      <span>${p.analyzed ?? 0} captures analyzed</span>
+      ${isActive ? '<span class="active-pill">Current</span>' : ""}
+    </div>
+    ${isRoot ? "" : '<button class="card-del" type="button" title="Archive and delete job site \u201C' + esc(p.name) + '\">\u00d7</button>'}
+`;
+
+  const delBtn = card.querySelector(".card-del");
+  if (delBtn) {
+    delBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      const confirmed = confirm("Delete job site \u201C" + p.name + "\"? This removes the workspace and its captures from disk. This cannot be undone.");
+      if (!confirmed) return;
+      (async () => {
+        const r = await api(`/api/projects/${p.id}`, { method: "DELETE" });
+        if (r.status === 200) {
+          toast("Deleted " + p.name, "error");
+          loadProjects();
+                    if (isActive && p.id === ACTIVE_PROJECT_ID) selectProject({ id: "root" });
+        } else {
+          toast("Delete failed: " + ((r.body && r.body.error) || r.status), "error");
+        }
+      })();
+    });
+  }
+
+  const titleNode = card.querySelector(".editable-title");
+  if (titleNode && !isRoot) {
+    titleNode.addEventListener("click", e => e.stopPropagation());
+    titleNode.addEventListener("blur", async e => {
+      const newName = e.target.textContent.trim();
+      if (!newName) { e.target.textContent = p.name; return; }
+      const original = p.name;
+      p.name = newName; // optimistic
+      const resp = await api(`/api/project/${p.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName })
+      });
+      if (resp.status !== 200) {
+        p.name = original;
+        e.target.textContent = original; // textContent is literal: never pre-escape
+        toast("Rename failed — previous name kept.", "error");
+      } else {
+        loadProjects();
+      }
+    });
+  }
+
+  card.addEventListener("click", e => {
+    if (e.target.closest(".editable-title")) return;
+    selectProject(p);
+    if (goInspector) showInspectorView();
+  });
+  return card;
+}
+
 function renderProjectsGrid(projects) {
   const grid = $("projectsGrid");
   if (!grid) return;
   grid.innerHTML = "";
-
-  // Always include the default legacy/root site if none or alongside
-  const all = [
-    {
-      id: "root",
-      name: "construction-monitoring (Main)",
-      images: DATA?.captures?.length || 0,
-      analyzed: DATA?.captures?.length || 0,
-      created: "Default site",
-      last_modified: DATA?.captures?.[0]?.date || "Active"
-    },
-    ...projects
-  ];
-
-  const siteIcons = ["🏗️", "🏢", "🏛️", "🔨", "📐", "🧱"];
-
-  all.forEach((p, idx) => {
-    const card = document.createElement("div");
+  withRootSite(projects).forEach(p => {
     const isActive = (ACTIVE_PROJECT_ID === null && p.id === "root") || ACTIVE_PROJECT_ID === p.id;
-    card.className = "project-card" + (isActive ? " active-site" : "");
-    const icon = siteIcons[idx % siteIcons.length];
-
-    // Build title element separately for event handling and optimistic rename
-    const titleHTML = `<h4 class="editable-title" contenteditable="true" data-id="${p.id}">${esc(p.name)}</h4>`;
-    card.innerHTML = `
-      <div>
-        <div class="project-card-header">
-          <div class="site-icon-avatar">${icon}</div>
-          <div class="project-card-meta">
-            ${titleHTML}
-            <p>${p.created ? `Created ${esc(p.created)}` : "Active job site"}</p>
-          </div>
-        </div>
-      </div>
-      <div class="project-card-footer">
-        <span>📸 ${p.analyzed ?? 0} captures analyzed</span>
-        ${isActive ? '<span class="active-pill">Current</span>' : ''}
-      </div>
-    `;
-
-    // Prevent click on title from selecting the project
-    const titleNode = card.querySelector('.editable-title');
-    if (titleNode) {
-      titleNode.addEventListener('click', e => e.stopPropagation());
-      titleNode.addEventListener('blur', async e => {
-        const newName = e.target.textContent.trim();
-        const id = e.target.dataset.id;
-        if (!newName) {
-          e.target.textContent = esc(p.name);
-          return;
-        }
-        const original = p.name;
-        p.name = newName; // optimistic UI
-        const resp = await api(`/api/project/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: newName })
-        });
-        if (resp.status !== 200) {
-          // revert on failure
-          p.name = original;
-          e.target.textContent = esc(original);
-          alert('Failed to rename project');
-        }
-      });
-    }
-
-    // Click on card selects project unless click originated from title
-    card.addEventListener('click', e => {
-      if (e.target.closest('.editable-title')) return;
-      selectProject(p);
-    });
-    grid.appendChild(card);
+    grid.appendChild(makeProjectCard(p, isActive, false));
   });
 }
 
@@ -555,94 +743,27 @@ function renderHomeGrid(projects) {
   const grid = $("homeProjectsGrid");
   if (!grid) return;
   grid.innerHTML = "";
-
-  const all = [
-    {
-      id: "root",
-      name: "construction-monitoring (Main)",
-      images: DATA?.captures?.length || 0,
-      analyzed: DATA?.captures?.length || 0,
-      created: "Default site",
-      last_modified: DATA?.captures?.[0]?.date || "Active"
-    },
-    ...projects
-  ];
-
+  const all = withRootSite(projects);
   const countEl = $("homeProjectCount");
   if (countEl) countEl.textContent = all.length;
-
-  const siteIcons = ["🏗️", "🏢", "🏛️", "🔨", "📐", "🧱"];
-
-  all.forEach((p, idx) => {
-    const card = document.createElement("div");
+  all.forEach(p => {
     const isActive = (ACTIVE_PROJECT_ID === null && p.id === "root") || ACTIVE_PROJECT_ID === p.id;
-    card.className = "project-card" + (isActive ? " active-site" : "");
-    const icon = siteIcons[idx % siteIcons.length];
-
-    const titleHTML = `<h4 class="editable-title" contenteditable="true" data-id="${p.id}">${esc(p.name)}</h4>`;
-
-    card.innerHTML = `
-      <div>
-        <div class="project-card-header">
-          <div class="site-icon-avatar">${icon}</div>
-          <div class="project-card-meta">
-            ${titleHTML}
-            <p>${p.created ? `Created ${esc(p.created)}` : "Active job site"}</p>
-          </div>
-        </div>
-      </div>
-      <div class="project-card-footer">
-        <span>📸 ${p.analyzed ?? 0} captures analyzed</span>
-        ${isActive ? '<span class="active-pill">Current</span>' : ''}
-      </div>
-    `;
-
-    const titleNode = card.querySelector('.editable-title');
-    if (titleNode) {
-      titleNode.addEventListener('click', e => e.stopPropagation());
-      titleNode.addEventListener('blur', async e => {
-        const newName = e.target.textContent.trim();
-        const id = e.target.dataset.id;
-        if (!newName) {
-          e.target.textContent = esc(p.name);
-          return;
-        }
-        const original = p.name;
-        p.name = newName;
-        const resp = await api(`/api/project/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: newName })
-        });
-        if (resp.status !== 200) {
-          p.name = original;
-          e.target.textContent = esc(original);
-          alert('Failed to rename project');
-        } else {
-          loadProjects();
-        }
-      });
-    }
-
-    card.addEventListener('click', e => {
-      if (e.target.closest('.editable-title')) return;
-      selectProject(p);
-      // Switch to Inspector view after selecting from Home
-      const homeBtn = $("navHomeBtn");
-      const inspectorBtn = $("navInspectorBtn");
-      const homeView = $("homeView");
-      const inspectorView = $("inspectorView");
-      if (inspectorBtn && homeBtn && homeView && inspectorView) {
-        inspectorBtn.classList.add("active");
-        inspectorBtn.setAttribute("aria-selected", "true");
-        homeBtn.classList.remove("active");
-        homeBtn.setAttribute("aria-selected", "false");
-        inspectorView.classList.remove("hidden");
-        homeView.classList.add("hidden");
-      }
-    });
-    grid.appendChild(card);
+    grid.appendChild(makeProjectCard(p, isActive, true));
   });
+}
+
+function showInspectorView() {
+  const homeBtn = $("navHomeBtn");
+  const inspectorBtn = $("navInspectorBtn");
+  const homeView = $("homeView");
+  const inspectorView = $("inspectorView");
+  if (!inspectorBtn || !homeBtn || !homeView || !inspectorView) return;
+  inspectorBtn.classList.add("active");
+  inspectorBtn.setAttribute("aria-selected", "true");
+  homeBtn.classList.remove("active");
+  homeBtn.setAttribute("aria-selected", "false");
+  inspectorView.classList.remove("hidden");
+  homeView.classList.add("hidden");
 }
 
 function wireHomePage() {
@@ -664,6 +785,25 @@ function wireHomePage() {
     cancelBtn.onclick = () => panel.classList.add("hidden");
   }
 
+  // Modal "Create new site" -> Home view, panel open, cursor in the name field.
+  // The create form only exists on Home, so switching views is mandatory;
+  // reusing the nav tab keeps ONE definition of what "go Home" means.
+  const modalLink = $("modalNewSiteLink");
+  if (modalLink) {
+    modalLink.onclick = () => {
+      const modal = $("projectsModal");
+      if (modal) modal.classList.add("hidden");
+      const homeTab = $("navHomeBtn");
+      if (homeTab) homeTab.click();
+      if (panel) {
+        panel.classList.remove("hidden");
+        const nameField = $("homeProjName");
+        if (nameField) nameField.focus();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  }
+
   if (form) {
     form.onsubmit = async e => {
       e.preventDefault();
@@ -678,7 +818,7 @@ function wireHomePage() {
       placeholder.innerHTML = `
         <div>
           <div class="project-card-header">
-            <div class="site-icon-avatar">🚧</div>
+            <div class="site-icon-avatar">+</div>
             <div class="project-card-meta">
               <h4>${esc(name)}</h4>
               <p>Creating workspace…</p>
@@ -702,25 +842,145 @@ function wireHomePage() {
         panel.classList.add("hidden");
         await loadProjects();
         selectProject(r.body);
-        // Switch to Inspector view
-        const homeBtn = $("navHomeBtn");
-        const inspectorBtn = $("navInspectorBtn");
-        const homeView = $("homeView");
-        const inspectorView = $("inspectorView");
-        if (inspectorBtn && homeBtn && homeView && inspectorView) {
-          inspectorBtn.classList.add("active");
-          inspectorBtn.setAttribute("aria-selected", "true");
-          homeBtn.classList.remove("active");
-          homeBtn.setAttribute("aria-selected", "false");
-          inspectorView.classList.remove("hidden");
-          homeView.classList.add("hidden");
-        }
+        showInspectorView();
       } else {
         placeholder.remove();
-        alert("Failed to create new job site: " + ((r.body && r.body.error) || r.status));
+        toast("Could not create job site: " + ((r.body && r.body.error) || r.status), "error");
       }
     };
   }
+}
+
+/* ---------------- natural-language search ----------------
+   Free-text phrase -> Grounding DINO boxes -> SAM2 masks, rendered by the
+   same pipeline as the structural analysis, into <project>/queries/<slug>/. */
+
+let LAST_QUERY = "";
+let QUERY_VIEW = null;   // {query, stem, count, width, height, image} while a search hit is open
+
+function wireSearch() {
+  const form = $("nlSearchForm");
+  if (!form) return;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const input = $("nlQuery");
+    const q = (input && input.value || "").trim();
+    if (!q) { if (input) input.focus(); return; }
+    const fast = !!($("nlFast") && $("nlFast").checked);
+    // Search the photo the user is viewing. DATA.captures[sel] is the
+    // current selection; the backend runs just that one image.
+    const cap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
+      ? DATA.captures[typeof sel !== "undefined" ? sel : 0] : null;
+    const stem = cap && cap.stem;
+    const label = (cap && (cap.label || cap.stem)) || "this photo";
+    const btn = $("nlSearchBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "Searching…"; }
+    setStatus(`Searching for “${q}” in ${label}…`);
+    try {
+      const r = await api(apiUrl("/query"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, fast, stem: stem || undefined })
+      });
+      if (r.status !== 200) throw new Error((r.body && r.body.error) || ("HTTP " + r.status));
+      LAST_QUERY = q;
+      const box = $("nlResults");
+      if (box) box.innerHTML = "";
+      pollJob();
+    } catch (err) {
+      finishSearch();
+      setStatus("");
+      toast("Search failed: " + err.message, "error");
+    }
+  };
+  const clear = $("nlClear");
+  if (clear) clear.onclick = () => {
+    LAST_QUERY = "";
+    QUERY_VIEW = null;
+    const box = $("nlResults");
+    if (box) box.innerHTML = "";
+    setStatus("");
+    clear.classList.add("hidden");
+    renderAll();
+  };
+}
+
+function finishSearch() {
+  const btn = $("nlSearchBtn");
+  if (btn) { btn.disabled = false; btn.textContent = "Search"; }
+}
+
+async function loadQueryResults(q) {
+  if (!q) { finishSearch(); return; }
+  const r = await api(apiUrl("/query/results") + "?q=" + encodeURIComponent(q));
+  finishSearch();
+  if (r.status !== 200 || !r.body) {
+    toast("Could not load search results", "error");
+    return;
+  }
+  renderQueryResults(r.body);
+}
+
+function renderQueryResults(p) {
+  const box = $("nlResults");
+  if (!box) return;
+  box.innerHTML = "";
+  const total = p.total || 0;
+  const scanned = p.scanned || 0;
+  const photos = scanned === 1 ? "photo" : "photos";
+  setStatus(total
+    ? `${total} ${total === 1 ? "match" : "matches"} for “${p.query}” across ${scanned} ${photos}`
+    : `No matches for “${p.query}” (searched ${scanned} ${photos})`);
+  if (!total) {
+    toast(`Nothing found for “${p.query}”. Try a simpler phrase, or untick Quick.`);
+    const empty = document.createElement("div");
+    empty.className = "nl-empty";
+    empty.textContent = scanned
+      ? `No stored matches for “${p.query}” (${scanned} ${photos} searched). Try a simpler phrase, or untick Quick for a thorough scan.`
+      : `No saved search results here yet — run the search first (this message also appears if the page opened on a different job site than the one you searched).`;
+    box.appendChild(empty);
+    return;
+  }
+  const clear = $("nlClear");
+  if (clear) clear.classList.remove("hidden");
+  (p.images || []).forEach(row => {
+    if (!row.count) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "nl-hit";
+    b.title = `${row.count} match(es) in ${row.stem}`;
+    b.innerHTML = `<img alt="" src="${row.image}" loading="lazy">
+      <span class="nl-hit-meta"><b>${row.count}</b> ${row.count === 1 ? "match" : "matches"}</span>`;
+    b.onclick = () => showQueryImage(p.query, row);
+    box.appendChild(b);
+  });
+}
+
+function showQueryImage(query, row) {
+  QUERY_VIEW = { query, stem: row.stem, count: row.count, width: row.width, height: row.height, image: row.image };
+  ELEMS = {};
+  ELEM_SEL = -1; ELEM_STEM = ""; ELEM_QUERY = "";
+  closeElemPanel();
+  const v = $("viewer");
+  if (!v) return;
+  if (row.width && row.height) v.style.aspectRatio = `${row.width} / ${row.height}`;
+  v.innerHTML = `<img class="layer on" alt="${esc(query)} matches in ${esc(row.stem)}" src="${row.image}">`;
+  const h = $("viewerHeading");
+  if (h) {
+    h.textContent = `“${query}” — ${row.stem} (${row.count} ${row.count === 1 ? "match" : "matches"})`;
+  }
+  // Load this search's detections (queries/<slug>/<stem>_instances.json via
+  // ?q=) then overlay the clickable element boxes on the search image. If no
+  // element data exists, say so visibly instead of leaving dead-looking boxes.
+  loadElements(query).then(() => {
+    drawElemLayer();
+    if (!ELEMS[elemKey(QUERY_VIEW.stem, QUERY_VIEW.query)]) {
+      const hint = document.createElement("div");
+      hint.className = "elem-layer-hint";
+      hint.textContent = "Element inspector unavailable here — no saved detection data for this view.";
+      v.appendChild(hint);
+    }
+  }).catch(() => drawElemLayer());
 }
 
 function initNav() {
@@ -754,8 +1014,12 @@ function initNav() {
 
 function selectProject(p) {
   ACTIVE_PROJECT_ID = p.id === "root" ? null : p.id;
+  if (ACTIVE_PROJECT_ID) {
+    api(`/api/projects/${p.id}/touch`, { method: "POST" }).catch(() => {});
+  }
   const labelEl = $("currentProjectLabel");
   if (labelEl) labelEl.textContent = p.name;
+  try { localStorage.setItem("cm_project", p.id); } catch (e) { /* private mode */ }
   closeProjectsModal();
   refreshData();
   loadPending();
@@ -768,7 +1032,6 @@ function openProjectsModal() {
 
 function closeProjectsModal() {
   $("projectsModal").classList.add("hidden");
-  $("newProjectForm").classList.add("hidden");
 }
 
 function wireProjectsPortal() {
@@ -818,18 +1081,556 @@ function wireProjectsPortal() {
         await loadProjects();
         selectProject(r.body);
       } else {
-        alert("Failed to create new job site: " + ((r.body && r.body.error) || r.status));
+        toast("Could not create job site: " + ((r.body && r.body.error) || r.status), "error");
       }
     };
   }
 }
 
+/* ==========================================================================
+   Element Inspector: click any detection box in the viewer -> the element is
+   cropped out server-side, enlarged in the right-hand panel, annotated with a
+   human note, re-analysed there (stats / zero-shot labels / verify / re-detect)
+   and looked up on Yandex.
+   ========================================================================== */
+let LENS_ALLOWED = true; // /api/settings gate; false = strict offline install
+let LENS_LABELS = null; // last SigLIP2 `labels` result {top, labels:[...]} for the search text
+let PAD_VAL = 0.08;     // crop tightness for the inspected crop
+
+function lensKey(ctx, det) {
+  return [ctx.stem || "", ctx.query || "", det.i, PAD_VAL.toFixed(2)].join("|");
+}
+
+function lensCropUrl(ctx, det) {
+  let u = apiUrl(`/captures/${encodeURIComponent(ctx.stem)}/crop`) +
+    `?i=${det.i}&pad=${PAD_VAL.toFixed(2)}`;
+  if (ctx.query) u += "&q=" + encodeURIComponent(ctx.query);
+  return u;
+}
+
+function renderFindButtons() {
+  const host = $("elemFind");
+  if (!host) return;
+  if (!LENS_ALLOWED) {
+    host.innerHTML = `<div class="elem-note">Web lookup is off for this install (external_media_search).</div>`;
+    return;
+  }
+  host.innerHTML = `
+    <label class="elem-cut"><input type="checkbox" id="elemCutout"${host.dataset.cut === "1" ? " checked" : ""}${host.dataset.cutAvail === "0" ? " disabled" : ""}> Isolate object${host.dataset.cutAvail === "0" ? " (no mask for search hits)" : " (mask cutout)"}</label>
+    <label class="elem-pad">Crop tightness <input type="range" id="elemPad" min="0" max="20" step="1" value="${Math.round(PAD_VAL * 100)}"><b id="elemPadV">${Math.round(PAD_VAL * 100)}%</b></label>
+    <div class="elem-actions elem-find-row">
+      <button type="button" id="elemYandex" class="go-sm">🔎 Search Yandex for this</button>
+      <button type="button" id="elemCopyQuery" class="ghost-sm">Copy search text</button>
+    </div>
+    <div id="elemFindMsg" class="elem-note"></div>`;
+  $("elemPad").oninput = e => {
+    PAD_VAL = Math.max(0, Math.min(0.20, Number(e.target.value) / 100));
+    $("elemPadV").textContent = `${Math.round(PAD_VAL * 100)}%`;
+    refreshCropView();
+  };
+  const cut = $("elemCutout");
+  if (cut) cut.onchange = e => {
+    host.dataset.cut = e.target.checked ? "1" : "0";
+    refreshCropView();
+  };
+  $("elemYandex").onclick = searchYandexForElement;
+  $("elemCopyQuery").onclick = copySearchText;
+}
+
+async function loadLensGate() {
+  try {
+    const r = await api("/api/settings");
+    if (r.status === 200 && r.body && r.body.external_media_search)
+      LENS_ALLOWED = r.body.external_media_search.enabled !== false;
+  } catch (e) { LENS_ALLOWED = true; }
+}
+
+// Swap the panel crop image to the current pad/cutout choice and re-prepare
+// the Lens upload blob from the same bytes the user sees.
+function refreshCropView() {
+  const host = $("elemFind");
+  const img = document.querySelector("#elemBody .elem-crop");
+  const ctx = elemCtx();
+  const data = ELEMS[elemKey(ctx.stem, ctx.query)];
+  const det = data && data.detections && data.detections[ELEM_SEL];
+  if (!host || !img || !det) return;
+  host.dataset.key = lensKey(ctx, det);
+  let u = lensCropUrl(ctx, det);
+  if (host.dataset.cut === "1") u += "&shape=cutout";
+  host.dataset.url = u;
+  img.src = u;
+}
+
+// ---- Element web lookup (Yandex) -------------------------------------------
+// Text-based: the only thing that leaves this machine is the search phrase
+// shown in the box, sent by your own browser when the new tab opens.
+function elementSearchText(det) {
+  // Best evidence first: the vision model's own label, then the detector's
+  // prompt, then the class name — with a usable fallback so the button can
+  // never produce an empty query.
+  if (LENS_LABELS && LENS_LABELS.top) return String(LENS_LABELS.top).trim().slice(0, 150);
+  if (det) {
+    const q = [det.class, det.prompt].filter(Boolean).join(" ").trim();
+    if (q) return q.slice(0, 150);
+  }
+  return "construction element";
+}
+
+function recordElementSearch(ctx, det, q, url) {
+  // Persist the lookup so it lands in the CSV export beside the note.
+  const payload = { provider: "yandex", query: q, url, top_title: "", top_link: "" };
+  api(apiUrl(`/captures/${encodeURIComponent(ctx.stem)}/elements/${det.i}/web`), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, q: ctx.query || undefined })
+  }).then(r => {
+    if (r.status === 200 && det) det.search = r.body.search || payload;
+  }).catch(() => { /* best-effort: the tab is already open */ });
+}
+
+function searchYandexForElement() {
+  if (!LENS_ALLOWED) return;
+  const ctx = elemCtx();
+  const data = ELEMS[elemKey(ctx.stem, ctx.query)];
+  const det = data && data.detections && data.detections[ELEM_SEL];
+  if (!det) return;
+  const q = elementSearchText(det);
+  const url = "https://yandex.com/images/search?text=" + encodeURIComponent(q);
+  window.open(url, "_blank", "noopener");
+  recordElementSearch(ctx, det, q, url);
+  const m = $("elemFindMsg");
+  if (m) m.textContent = `Yandex Images opened for “${q}”. Uploading the crop itself is not enabled yet.`;
+}
+
+async function copySearchText() {
+  const ctx = elemCtx();
+  const data = ELEMS[elemKey(ctx.stem, ctx.query)];
+  const det = data && data.detections && data.detections[ELEM_SEL];
+  const q = elementSearchText(det);
+  const m = $("elemFindMsg");
+  try {
+    await navigator.clipboard.writeText(q);
+    if (m) m.textContent = `Copied: “${q}”`;
+  } catch (e) {
+    if (m) m.textContent = `Clipboard unavailable — the text is: ${q}`;
+  }
+}
+
+
+
+// The Google Lens upload path (submitToLens / lensManualFallback and the
+// JPEG blob preparation that fed them) was removed. Google accepts the upload
+// but 403s the results page for any session it does not consider a real
+// browser — confirmed live for both the fcm and ccm entry points — so the
+// feature could not work here. Yandex is used instead (elementSearchText /
+// searchYandexForElement above).
+
+// ---- Per-element notes, stored AI read-out, CSV export --------------------
+
+let NOTE_SAVE_T = null;   // debounce timer for the note box
+let NOTE_DIRTY = false;   // typed but not yet written to disk
+
+function shortTime(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toLocaleString();
+  } catch (e) { return String(iso); }
+}
+
+function wireElementNote(det) {
+  const ta = $("elemNote"), btn = $("elemNoteSave");
+  if (!ta || !btn) return;
+  NOTE_DIRTY = false;
+  const flash = (msg, bad) => {
+    const m = $("elemNoteMsg");
+    if (!m) return;
+    m.textContent = msg;
+    m.className = "elem-note-msg" + (bad ? " bad" : "");
+  };
+  const save = async () => {
+    const ctx = elemCtx();
+    const text = ta.value;
+    const r = await api(apiUrl(`/captures/${encodeURIComponent(ctx.stem)}/elements/${det.i}/note`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, q: ctx.query || undefined })
+    });
+    if (r.status !== 200) {
+      flash((r.body && r.body.error) || ("could not save (HTTP " + r.status + ")"), true);
+      return;
+    }
+    NOTE_DIRTY = false;
+    det.note = text;
+    det.updated_at = (r.body && r.body.updated_at) || det.updated_at;
+    drawElemLayer();          // refresh the "has note" marker on the box
+    flash("saved");
+  };
+  btn.onclick = save;
+  ta.oninput = () => {
+    NOTE_DIRTY = true;
+    flash("unsaved…");
+    clearTimeout(NOTE_SAVE_T);
+    NOTE_SAVE_T = setTimeout(save, 1200);   // autosave once typing pauses
+  };
+  ta.onblur = () => { if (NOTE_DIRTY) save(); };
+}
+
+function renderStoredElement(det) {
+  const host = $("elemStored");
+  if (!host) return;
+  const ai = det && det.ai;
+  const web = det && det.search;
+  if (!ai && (!web || !web.query)) { host.innerHTML = ""; return; }
+  let html = "";
+  if (ai) {
+    const verdict = ai.verdict ? String(ai.verdict) : "";
+    const cls = verdict === "mismatch" ? "bad" : (verdict === "match" ? "ok" : "");
+    html += `<h4>AI analysis <small>saved ${esc(shortTime(ai.at))}</small></h4>
+      <div class="elem-summary">${esc(ai.summary || "—")}</div>`;
+    if (verdict) html += `<div class="elem-verdict ${cls}">class check: <b>${esc(verdict)}</b></div>`;
+  }
+  if (web && web.query) {
+    html += `<div class="elem-web">Looked up:
+      <a href="${esc(web.url || "#")}" target="_blank" rel="noopener">${esc(web.query)}</a>
+      <span class="why">(${esc(web.provider || "web")})</span></div>`;
+  }
+  host.innerHTML = html;
+}
+
+function exportElementsCsv() {
+  const ctx = elemCtx();
+  if (!ctx.stem) return;
+  let u = apiUrl("/elements.csv");
+  if (ctx.query) u += (u.includes("?") ? "&" : "?") + "q=" + encodeURIComponent(ctx.query);
+  const a = document.createElement("a");
+  a.href = u;
+  document.body.appendChild(a);
+  a.click();   // filename comes from the server's Content-Disposition
+  setTimeout(() => a.remove(), 1000);
+}
+
+let ELEMS = {};        // key -> {width, height, count, detections:[...]}
+let ELEM_SEL = -1;     // selected detection index (within ELEM_KEY)
+let ELEM_STEM = "";    // stem the selection belongs to
+let ELEM_QUERY = "";   // NL search phrase the elements belong to ("" = structural)
+let ELEM_KEY = "";     // cache key: "<stem>" or "q::<phrase>::<stem>"
+let ELEM_BUSY = false; // an analysis request is in flight
+
+function currentCap() {
+  return (DATA && Array.isArray(DATA.captures)) ? DATA.captures[sel] : null;
+}
+
+function elemCtx() {
+  // Query view open -> inspect the search's detections; otherwise the capture's.
+  if (QUERY_VIEW && QUERY_VIEW.stem) return { stem: QUERY_VIEW.stem, query: QUERY_VIEW.query || "" };
+  const cap = currentCap();
+  return { stem: cap && cap.stem, query: "" };
+}
+
+function elemKey(stem, query) {
+  return query ? ("q::" + query + "::" + stem) : stem;
+}
+
+function elemUrl(stem, query, suffix) {
+  let u = apiUrl(`/captures/${encodeURIComponent(stem)}${suffix}`);
+  if (query) u += (u.includes("?") ? "&" : "?") + "q=" + encodeURIComponent(query);
+  return u;
+}
+
+async function loadElements(query) {
+  const ctx = elemCtx();
+  if (!ctx.stem) return null;
+  const q = (query === undefined) ? ctx.query : (query || "");
+  const key = elemKey(ctx.stem, q);
+  if (ELEMS[key] !== undefined) return ELEMS[key];
+  const r = await api(elemUrl(ctx.stem, q, "/elements"));
+  ELEMS[key] = (r.status === 200) ? r.body : null;
+  return ELEMS[key];
+}
+
+function drawElemLayer() {
+  const v = $("viewer");
+  if (!v) return;
+  const old = document.getElementById("elemLayer");
+  if (old) old.remove();
+  if (!layer.elements) { closeElemPanel(); return; }
+  const ctx = elemCtx();
+  const key = elemKey(ctx.stem, ctx.query);
+  // Query view: attach to the search image (no renderAll/drawViewer happens there).
+  let W = 0, H = 0;
+  if (QUERY_VIEW && QUERY_VIEW.stem) { W = QUERY_VIEW.width || 0; H = QUERY_VIEW.height || 0; }
+  else { const cap = currentCap(); W = (cap && cap.width) || 0; H = (cap && cap.height) || 0; }
+  const data = ctx.stem && ELEMS[key];
+  if (!ctx.stem || !data || !data.count || !W || !H) return;
+  if (ELEM_STEM !== key) ELEM_SEL = -1;   // selection belongs to another list
+  const lay = document.createElement("div");
+  lay.id = "elemLayer";
+  lay.className = "elem-layer";
+  data.detections.forEach(d => {
+    const b = d.box_xywh || [0, 0, 0, 0];
+    if (!b[2] || !b[3]) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
+      (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "");
+    btn.style.left = (b[0] / W * 100) + "%";
+    btn.style.top = (b[1] / H * 100) + "%";
+    btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
+    btn.style.height = Math.max(0.6, b[3] / H * 100) + "%";
+    btn.style.borderColor = colorFor(d.class);
+    btn.title = `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
+      (d.area_px ? ` · ${Number(d.area_px).toLocaleString()} px²` : "") +
+      (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
+    btn.setAttribute("aria-label", `Inspect element ${d.i} (${d.class})`);
+    btn.onclick = () => selectElement(d.i);
+    lay.appendChild(btn);
+  });
+  v.appendChild(lay);
+}
+
+function closeElemPanel() {
+  const panel = $("elemPanel");
+  if (panel) panel.classList.add("hidden");
+  ELEM_SEL = -1;
+  const lay = document.getElementById("elemLayer");
+  if (lay) lay.querySelectorAll(".elem-hit.sel").forEach(el => el.classList.remove("sel"));
+}
+
+async function selectElement(i) {
+  const ctx = elemCtx();
+  if (!ctx.stem) return;
+  const key = elemKey(ctx.stem, ctx.query);
+  const data = ELEMS[key];
+  if (!data || !data.detections || !data.detections[i]) return;
+  ELEM_SEL = i; ELEM_STEM = key; ELEM_QUERY = ctx.query;
+  drawElemLayer();
+  const d = data.detections[i];
+  const panel = $("elemPanel"), ttl = $("elemTitle"), body = $("elemBody");
+  if (!panel || !body) return;
+  panel.classList.remove("hidden");
+  if (ttl) ttl.textContent = `${d.class} #${i}`;
+  body.innerHTML = `
+    <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
+    <div class="elem-meta">
+      <div><span>Class</span><b style="color:${colorFor(d.class)}">${esc(d.class)}</b></div>
+      <div><span>Confidence</span><b>${d.score != null ? Number(d.score).toFixed(3) : "—"}</b></div>
+      <div><span>IoU (SAM fit)</span><b>${d.iou != null ? Number(d.iou).toFixed(3) : "—"}</b></div>
+      <div><span>Box x,y,w,h</span><b class="mono">${(d.box_xywh || []).map(v => Math.round(v)).join(", ")}</b></div>
+      <div><span>Area</span><b>${d.area_px ? Number(d.area_px).toLocaleString() + " px²" : "—"}</b></div>
+      <div><span>Centroid</span><b class="mono">${(d.centroid || []).map(v => Math.round(v)).join(", ")}</b></div>
+      <div><span>Prompt</span><b>${esc(d.prompt || "—")}</b></div>
+    </div>
+    <div class="elem-actions">
+      <button type="button" id="elemRunAi" class="go-sm">Run AI analysis</button>
+      <button type="button" id="elemRunStats" class="ghost-sm">Pixel check</button>
+      <button type="button" id="elemRunRedetect" class="ghost-sm">Re-detect</button>
+    </div>
+    <div id="elemStored" class="elem-sec"></div>
+    <div id="elemFind" class="elem-find"></div>
+    <div id="elemResult" class="elem-result"></div>
+    <div class="elem-sec elem-note-sec">
+      <h4>Your note <small>kept on this machine, follows the element</small></h4>
+      <textarea id="elemNote" class="elem-note-input" rows="3"
+        placeholder="e.g. honeycombing at the base — chip out and re-pour before the next lift">${esc(d.note || "")}</textarea>
+      <div class="elem-note-row">
+        <span id="elemNoteMsg" class="elem-note-msg"></span>
+        <button type="button" id="elemNoteSave" class="ghost-sm">Save note</button>
+      </div>
+    </div>`;
+  const go = (mode) => runElementAnalysis(mode, d);
+  $("elemRunAi").onclick = () => go("ai");
+  $("elemRunStats").onclick = () => go("stats");
+  $("elemRunRedetect").onclick = () => go("redetect");
+  wireElementNote(d);
+  renderStoredElement(d);
+  // Per-element controls: isolated cutout toggle + crop tightness, then the
+  // Yandex lookup row. Uses this search's detections (mask_file known) so the
+  // cutout option is only offered when a SAM mask is on disk.
+  const host = $("elemFind");
+  if (host) {
+    const hasMask = !!(d && d.mask_file);
+    host.dataset.key = lensKey(ctx, d);
+    host.dataset.cut = hasMask && host.dataset.cut !== "0" ? "1" : "0";
+    host.dataset.cutAvail = hasMask ? "1" : "0";
+    host.dataset.url = lensCropUrl(ctx, d) + (host.dataset.cut === "1" ? "&shape=cutout" : "");
+    LENS_LABELS = null;
+    renderFindButtons();
+  }
+}
+
+async function runElementAnalysis(mode, det) {
+  if (ELEM_BUSY) return;
+  const out = $("elemResult");
+  if (!out) return;
+  ELEM_BUSY = true;
+  const label = mode === "ai" ? "AI" : mode;
+  out.innerHTML = `<div class="elem-busy">Running ${esc(label)} analysis… the vision model loads first, so expect ~10-20s.</div>`;
+  const ctx = elemCtx();
+  const url = apiUrl(`/captures/${encodeURIComponent(ctx.stem)}/elements/${det.i}/analyze`);
+  try {
+    const r = await api(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, phrase: det.prompt || "", q: ctx.query || undefined })
+    });
+    if (r.status !== 200) {
+      out.innerHTML = `<div class="elem-err">✕ ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
+      return;
+    }
+    renderElementResult(r.body, det);
+    // Mirror the saved record into the panels own state, so the stored block
+    // and the CSV agree with what is on screen.
+    if (r.body && r.body.note) {
+      det.ai = r.body.note.ai || det.ai;
+      det.search = r.body.note.search || det.search;
+      if (r.body.note.note !== undefined) det.note = r.body.note.note;
+      det.updated_at = r.body.note.updated_at || det.updated_at;
+      renderStoredElement(det);
+      drawElemLayer();
+    }
+  } catch (err) {
+    out.innerHTML = `<div class="elem-err">✕ ${esc(err.message)}</div>`;
+  } finally {
+    ELEM_BUSY = false;
+  }
+}
+
+function renderElementResult(res, det) {
+  const out = $("elemResult");
+  if (!out) return;
+  const modes = res.modes || {};
+  const errs = res.errors || {};
+  let html = res.cached ? `<div class="elem-note">cached result — rerun to recompute with fresh data</div>` : "";
+  const st = modes.stats;
+  if (st) {
+    const mg = st.material_guess || {};
+    const dc = st.dominant_color || {};
+    html += `<div class="elem-sec"><h4>Pixel check <small>(96 px copy, instant)</small></h4>
+      <div class="elem-stats">
+        <div><span>Brightness</span><b>${(st.brightness * 100).toFixed(0)}%</b></div>
+        <div><span>Contrast</span><b>${(st.contrast * 100).toFixed(0)}%</b></div>
+        <div><span>Saturation</span><b>${(st.saturation * 100).toFixed(0)}%</b></div>
+        <div><span>Edges</span><b>${(st.edge_density * 100).toFixed(0)}% <i>(${esc(st.texture)})</i></b></div>
+        <div><span>Dominant</span><b><span class="sw" style="background:${dc.hex}"></span> ${dc.hex}</b></div>
+        <div><span>Aspect</span><b>${st.aspect}</b></div>
+      </div>
+      <div class="elem-guess">Reads as: <b>${esc(mg.label || "?")}</b>
+        <span class="why" title="${esc(mg.why || "")}">${esc(mg.why || "")}</span></div></div>`;
+  }
+  const lb = modes.labels;
+  if (lb && Array.isArray(lb.labels)) {
+    // Remember the winner: the "Search text for this" button uses it.
+    if (lb.top) LENS_LABELS = { top: lb.top, confident: !!lb.confident };
+    const max = Math.max(...lb.labels.map(l => l.score), 0.0001);
+    html += `<div class="elem-sec"><h4>Vision labels <small>(SigLIP2 zero-shot)</small></h4>`;
+    lb.labels.forEach(l => {
+      html += `<div class="elem-bar"><span>${esc(l.label)}</span>
+        <i style="width:${Math.max(2, l.score / max * 100)}%"></i>
+        <b>${(l.score * 100).toFixed(1)}%</b></div>`;
+    });
+    html += `<div class="elem-verdict ${lb.confident ? "ok" : "warn"}">${lb.confident ? "Clear winner" : "Ambiguous — no dominant label"}${lb.top ? `: ${esc(lb.top)}` : ""}</div></div>`;
+  }
+  const vf = modes.verify;
+  if (vf && vf.verdict) {
+    const cls = vf.verdict === "match" ? "ok" : (vf.verdict === "weak" ? "warn" : "bad");
+    html += `<div class="elem-sec"><h4>Verify class <small>(is this really “${esc(det.class)}”?)</small></h4>
+      <div class="elem-verdict ${cls}">${vf.verdict === "match" ? "✓ matches" : vf.verdict === "weak" ? "~ weak match" : "✕ likely mismatch"}
+       — own ${(vf.own_score * 100).toFixed(1)}% · top: ${esc(vf.top_label)} ${(vf.top_score * 100).toFixed(1)}%</div></div>`;
+  }
+  const rd = modes.redetect;
+  if (rd) {
+    if (rd.error) html += `<div class="elem-sec"><h4>Re-detect</h4><div class="elem-err">✕ ${esc(rd.error)}</div></div>`;
+    else html += `<div class="elem-sec"><h4>Re-detect inside crop <small>(${esc(rd.phrase || "")})</small></h4>
+      <div class="elem-stats"><div><span>Found</span><b>${rd.detections_found}</b></div>
+      <div><span>Top score</span><b>${rd.top_score ? Number(rd.top_score).toFixed(3) : "—"}</b></div></div>
+      ${Object.entries(rd.by_class || {}).map(([k, v]) => `<div class="elem-bar"><span>${esc(k)}</span><b>${v}</b></div>`).join("")}</div>`;
+  }
+  Object.entries(errs).forEach(([k, msg]) => {
+    if (k === "verify" && msg === "no --class given") return;
+    html += `<div class="elem-err">${esc(k)} unavailable: ${esc(String(msg))}</div>`;
+  });
+  out.innerHTML = html || `<div class="elem-note">No analysis modes returned data.</div>`;
+}
+
+function wireElemPanel() {
+  const close = $("elemClose");
+  if (close) close.onclick = closeElemPanel;
+}
+
+/* Re-run detection on the capture currently open in the viewer. The main
+   "Run Detection" button only processes staged/failed photos, so an already
+   analyzed capture (like a legacy capture with old annotations) could never
+   be refreshed from the UI. This sends the exact stem to /analyze. */
+function wireReanalyze() {
+  const btn = $("reanalyzeBtn");
+  if (!btn) return;
+  btn.onclick = async () => {
+    const cap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
+      ? DATA.captures[typeof sel !== "undefined" ? sel : 0] : null;
+    const stem = cap && cap.stem;
+    if (!stem) { toast("No capture selected to re-analyze.", "error"); return; }
+    const mode = document.querySelector('input[name="amode"]:checked')?.value || "thorough";
+    const label = cap.label || stem;
+    if (!confirm(`Re-run ${mode} detection on “${label}”?` +
+        (mode === "thorough" ? " This can take a few minutes on CPU." : ""))) return;
+    btn.disabled = true;
+    btn.textContent = "Re-analyzing…";
+    try {
+      const r = await api(apiUrl("/analyze"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, stems: [stem] })
+      });
+      if (r.status === 200) {
+        toast(`Re-analyzing “${label}” (${mode}) — watch the progress bar.`);
+        pollJob();
+      } else {
+        toast("Cannot re-analyze: " + ((r.body && r.body.error) || ("HTTP " + r.status)), "error");
+        btn.disabled = false;
+        btn.textContent = "Re-analyze";
+      }
+    } catch (err) {
+      toast("Network error: " + err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "Re-analyze";
+    }
+  };
+}
+
 async function boot() {
   wireUpload();
+  wireSearch();
+  wireReanalyze();
+  wireElemPanel();
   wireProjectsPortal();
   wireHomePage();
+  wireCharts();
   initNav();
-  await Promise.allSettled([refreshData(), checkHealth(), loadPending(), loadProjects()]);
+  // Restore the last-used job site BEFORE the first data load: without this
+  // every refresh silently dropped the user back to the legacy root site,
+  // where their searches/elements/notes do not exist (results came back
+  // total=0 and the query view looked dead).
+  let saved = null;
+  try { saved = localStorage.getItem("cm_project"); } catch (e) { /* private mode */ }
+  if (saved && saved !== "root") ACTIVE_PROJECT_ID = saved;
+  await Promise.allSettled([refreshData(), checkHealth(), loadPending(), loadProjects(), loadLensGate()]);
+  // Validate the restored project still exists; fall back to the root site.
+  if (ACTIVE_PROJECT_ID) {
+    const r = await api("/api/projects");
+    const list = (r.status === 200 && r.body && r.body.projects) || [];
+    if (!list.some(p => p.id === ACTIVE_PROJECT_ID)) {
+      ACTIVE_PROJECT_ID = null;
+      try { localStorage.removeItem("cm_project"); } catch (e) { /* ignore */ }
+      toast("Your last job site no longer exists — showing the main workspace.", "error");
+      await refreshData();
+    } else {
+      const me = list.find(p => p.id === ACTIVE_PROJECT_ID);
+      const labelEl = $("currentProjectLabel");
+      if (labelEl && me) labelEl.textContent = me.name;
+    }
+  }
+  closeProjectsModal();   // the Job Sites chooser stays closed until asked for
   pollJob();
 }
 

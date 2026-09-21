@@ -2,7 +2,7 @@
  "project": "construction-monitoring",
  "project_id": "",
  "mode": "relative",
- "n_captures": 3,
+ "n_captures": 4,
  "groups": [
   "columns",
   "walls",
@@ -51,7 +51,6 @@
   "beam",
   "block stack",
   "brick stack",
-  "cement bags",
   "column",
   "concrete wall",
   "conduit pipe",
@@ -62,27 +61,114 @@
   "masonry wall",
   "material pile",
   "opening",
-  "plaster render",
   "precast panel",
   "rebar",
   "rebar bundle",
-  "scaffolding",
   "shoring props",
   "slab",
-  "staircase"
+  "staircase",
+  "wall"
  ],
  "best_observed": {
-  "columns": 3,
-  "walls": 14,
-  "floors": 3,
-  "frame": 12,
-  "temporary": 15,
+  "columns": 31,
+  "walls": 31,
+  "floors": 18,
+  "frame": 8,
+  "temporary": 8,
   "materials": 7,
   "mep": 1,
-  "masonry": 1
+  "masonry": 0
  },
  "plan_expected": {},
  "captures": [
+  {
+   "stem": "smoke2-190858",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\uploads\\smoke2-190858.jpg",
+   "width": 866,
+   "height": 1390,
+   "label": "Smoke2",
+   "date": "2026-09-17",
+   "zone": "",
+   "storey": "",
+   "files": {
+    "original": "../uploads/smoke2-190858.jpg",
+    "annotated": "../outputs/smoke2-190858_annotated.png",
+    "boxes": "../outputs/smoke2-190858_boxes.png",
+    "masks": "../outputs/smoke2-190858_masks.png"
+   },
+   "taxonomy": {
+    "column": {
+     "group": "columns",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "wall": {
+     "group": "walls",
+     "ifc": "IfcWall",
+     "metric": "area"
+    },
+    "slab": {
+     "group": "slabs",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "n_detections": 36,
+   "by_class": {
+    "wall": 16,
+    "column": 14,
+    "slab": 6
+   },
+   "by_group": {
+    "walls": 16,
+    "columns": 14,
+    "floors": 6
+   },
+   "coverage_total": 1.0,
+   "coverage_by_group": {
+    "floors": 1.0,
+    "walls": 0.7525,
+    "columns": 0.2551
+   },
+   "levels": 2,
+   "band_sizes": [
+    1,
+    35
+   ],
+   "mean_score": 0.2457,
+   "delta": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_relative": {
+    "columns": 45.2,
+    "walls": 51.6,
+    "floors": 33.3,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "delta_total": null,
+   "delta_levels": null
+  },
   {
    "stem": "site-image1",
    "image": "sample_images\\site-image1.jpg",
@@ -266,21 +352,21 @@
    ],
    "mean_score": 0.2898,
    "delta": {
-    "columns": null,
-    "walls": null,
-    "floors": null,
-    "frame": null,
-    "temporary": null,
-    "materials": null,
-    "mep": null,
-    "masonry": null
+    "columns": -13,
+    "walls": -2,
+    "floors": -3,
+    "frame": 8,
+    "temporary": 7,
+    "materials": 7,
+    "mep": 1,
+    "masonry": 0
    },
    "pct_relative": {
-    "columns": 33.3,
-    "walls": 100.0,
-    "floors": 100.0,
-    "frame": 66.7,
-    "temporary": 46.7,
+    "columns": 3.2,
+    "walls": 45.2,
+    "floors": 16.7,
+    "frame": 100.0,
+    "temporary": 87.5,
     "materials": 100.0,
     "mep": 100.0,
     "masonry": 0.0
@@ -295,8 +381,8 @@
     "mep": null,
     "masonry": null
    },
-   "delta_total": null,
-   "delta_levels": null
+   "delta_total": 5,
+   "delta_levels": 0
   },
   {
    "stem": "site-image2-1200x562",
@@ -487,11 +573,11 @@
     "masonry": 0
    },
    "pct_relative": {
-    "columns": 100.0,
-    "walls": 14.3,
-    "floors": 66.7,
-    "frame": 66.7,
-    "temporary": 53.3,
+    "columns": 9.7,
+    "walls": 6.5,
+    "floors": 11.1,
+    "frame": 100.0,
+    "temporary": 100.0,
     "materials": 14.3,
     "mep": 100.0,
     "masonry": 0.0
@@ -511,11 +597,11 @@
   },
   {
    "stem": "site-image2-2000x900",
-   "image": "sample_images\\site-image2-2000x900.png",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\sample_images\\site-image2-2000x900.png",
    "width": 2000,
    "height": 900,
    "label": "Capture C",
-   "date": "2026-09-16",
+   "date": "2026-09-19",
    "zone": "",
    "storey": "",
    "files": {
@@ -526,195 +612,62 @@
    },
    "taxonomy": {
     "column": {
-     "group": "frame",
+     "group": "columns",
      "ifc": "IfcColumn",
      "metric": "count"
     },
-    "beam": {
-     "group": "frame",
-     "ifc": "IfcBeam",
-     "metric": "count"
+    "wall": {
+     "group": "walls",
+     "ifc": "IfcWall",
+     "metric": "area"
     },
     "slab": {
-     "group": "frame",
+     "group": "slabs",
      "ifc": "IfcSlab",
      "metric": "area"
-    },
-    "concrete wall": {
-     "group": "frame",
-     "ifc": "IfcWall",
-     "metric": "area"
-    },
-    "staircase": {
-     "group": "frame",
-     "ifc": "IfcStair",
-     "metric": "count"
-    },
-    "foundation": {
-     "group": "frame",
-     "ifc": "IfcFooting",
-     "metric": "count"
-    },
-    "masonry wall": {
-     "group": "masonry",
-     "ifc": "IfcWall",
-     "metric": "area"
-    },
-    "opening": {
-     "group": "masonry",
-     "ifc": "IfcOpeningElement",
-     "metric": "count"
-    },
-    "plaster render": {
-     "group": "masonry",
-     "ifc": "IfcCovering",
-     "metric": "area"
-    },
-    "facade panel": {
-     "group": "masonry",
-     "ifc": "IfcCurtainWall",
-     "metric": "area"
-    },
-    "precast panel": {
-     "group": "masonry",
-     "ifc": "IfcBuildingElementPart",
-     "metric": "count"
-    },
-    "formwork": {
-     "group": "temporary",
-     "ifc": "IfcBuildingElementProxy",
-     "metric": "area"
-    },
-    "shoring props": {
-     "group": "temporary",
-     "ifc": "IfcBuildingElementProxy",
-     "metric": "count"
-    },
-    "rebar": {
-     "group": "temporary",
-     "ifc": "IfcReinforcingBar",
-     "metric": "area"
-    },
-    "curing sheet": {
-     "group": "temporary",
-     "ifc": "IfcBuildingElementProxy",
-     "metric": "area"
-    },
-    "scaffolding": {
-     "group": "temporary",
-     "ifc": "IfcBuildingElementProxy",
-     "metric": "area"
-    },
-    "conduit pipe": {
-     "group": "mep",
-     "ifc": "IfcPipeSegment",
-     "metric": "count"
-    },
-    "hvac duct": {
-     "group": "mep",
-     "ifc": "IfcDuctSegment",
-     "metric": "count"
-    },
-    "brick stack": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
-    },
-    "block stack": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
-    },
-    "rebar bundle": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
-    },
-    "cement bags": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
-    },
-    "timber stack": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
-    },
-    "material pile": {
-     "group": "materials",
-     "ifc": "IfcElementAssembly",
-     "metric": "count"
     }
    },
-   "n_detections": 48,
+   "n_detections": 80,
    "by_class": {
-    "formwork": 5,
-    "scaffolding": 4,
-    "masonry wall": 4,
-    "block stack": 4,
-    "staircase": 4,
-    "opening": 4,
-    "rebar": 4,
-    "slab": 3,
-    "beam": 3,
-    "column": 3,
-    "curing sheet": 2,
-    "hvac duct": 1,
-    "precast panel": 1,
-    "concrete wall": 1,
-    "rebar bundle": 1,
-    "cement bags": 1,
-    "foundation": 1,
-    "plaster render": 1,
-    "brick stack": 1
+    "wall": 31,
+    "column": 31,
+    "slab": 18
    },
    "by_group": {
-    "temporary": 15,
-    "frame": 12,
-    "materials": 7,
-    "walls": 6,
-    "floors": 3,
-    "columns": 3,
-    "mep": 1,
-    "masonry": 1
+    "walls": 31,
+    "columns": 31,
+    "floors": 18
    },
    "coverage_total": 1.0,
    "coverage_by_group": {
-    "floors": 0.385,
-    "temporary": 0.0702,
-    "walls": 0.1261,
-    "frame": 0.1331,
-    "mep": 0.0053,
-    "columns": 0.0677,
-    "materials": 0.2152,
-    "masonry": 0.0067
+    "walls": 0.5234,
+    "floors": 0.6852,
+    "columns": 0.4056
    },
-   "levels": 3,
+   "levels": 1,
    "band_sizes": [
-    16,
-    8,
-    24
+    80
    ],
-   "mean_score": 0.2979,
+   "mean_score": 0.2294,
    "delta": {
-    "columns": 0,
-    "walls": 4,
-    "floors": 1,
-    "frame": 4,
-    "temporary": 7,
-    "materials": 6,
-    "mep": 0,
-    "masonry": 1
+    "columns": 28,
+    "walls": 29,
+    "floors": 16,
+    "frame": -8,
+    "temporary": -8,
+    "materials": -1,
+    "mep": -1,
+    "masonry": 0
    },
    "pct_relative": {
     "columns": 100.0,
-    "walls": 42.9,
+    "walls": 100.0,
     "floors": 100.0,
-    "frame": 100.0,
-    "temporary": 100.0,
-    "materials": 100.0,
-    "mep": 100.0,
-    "masonry": 100.0
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0
    },
    "pct_plan": {
     "columns": null,
@@ -726,8 +679,8 @@
     "mep": null,
     "masonry": null
    },
-   "delta_total": 23,
-   "delta_levels": 0
+   "delta_total": 55,
+   "delta_levels": -2
   }
  ]
 }

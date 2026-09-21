@@ -1,0 +1,620 @@
+{
+  "image": "sample_images\\site-image2-1200x562.jpg",
+  "width": 1200,
+  "height": 564,
+  "profile": "structure",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "groups",
+    "groups": null,
+    "tile": null,
+    "max_side": 1024,
+    "verified": false
+  },
+  "taxonomy": {
+    "column": {
+      "group": "frame",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "beam": {
+      "group": "frame",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "slab": {
+      "group": "frame",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    },
+    "concrete wall": {
+      "group": "frame",
+      "ifc": "IfcWall",
+      "metric": "area"
+    },
+    "staircase": {
+      "group": "frame",
+      "ifc": "IfcStair",
+      "metric": "count"
+    },
+    "foundation": {
+      "group": "frame",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "masonry wall": {
+      "group": "masonry",
+      "ifc": "IfcWall",
+      "metric": "area"
+    },
+    "opening": {
+      "group": "masonry",
+      "ifc": "IfcOpeningElement",
+      "metric": "count"
+    },
+    "plaster render": {
+      "group": "masonry",
+      "ifc": "IfcCovering",
+      "metric": "area"
+    },
+    "facade panel": {
+      "group": "masonry",
+      "ifc": "IfcCurtainWall",
+      "metric": "area"
+    },
+    "precast panel": {
+      "group": "masonry",
+      "ifc": "IfcBuildingElementPart",
+      "metric": "count"
+    },
+    "formwork": {
+      "group": "temporary",
+      "ifc": "IfcBuildingElementProxy",
+      "metric": "area"
+    },
+    "shoring props": {
+      "group": "temporary",
+      "ifc": "IfcBuildingElementProxy",
+      "metric": "count"
+    },
+    "rebar": {
+      "group": "temporary",
+      "ifc": "IfcReinforcingBar",
+      "metric": "area"
+    },
+    "curing sheet": {
+      "group": "temporary",
+      "ifc": "IfcBuildingElementProxy",
+      "metric": "area"
+    },
+    "scaffolding": {
+      "group": "temporary",
+      "ifc": "IfcBuildingElementProxy",
+      "metric": "area"
+    },
+    "conduit pipe": {
+      "group": "mep",
+      "ifc": "IfcPipeSegment",
+      "metric": "count"
+    },
+    "hvac duct": {
+      "group": "mep",
+      "ifc": "IfcDuctSegment",
+      "metric": "count"
+    },
+    "brick stack": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    },
+    "block stack": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    },
+    "rebar bundle": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    },
+    "cement bags": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    },
+    "timber stack": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    },
+    "material pile": {
+      "group": "materials",
+      "ifc": "IfcElementAssembly",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 65.75,
+    "segmentation": 5.33,
+    "render": 0.38
+  },
+  "detections": [
+    {
+      "class": "slab",
+      "score": 0.3537,
+      "iou": 0.8203,
+      "box_xywh": [
+        287.6,
+        0.9,
+        560.7,
+        58.0
+      ],
+      "area_px": 17906,
+      "centroid": [
+        591.0,
+        23.4
+      ],
+      "prompt": "horizontal concrete a concrete ceiling",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_00_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1867,
+      "iou": 0.8786,
+      "box_xywh": [
+        288.7,
+        1.1,
+        404.0,
+        43.8
+      ],
+      "area_px": 10852,
+      "centroid": [
+        506.3,
+        18.0
+      ],
+      "prompt": "concrete ceiling",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_01_slab.png"
+    },
+    {
+      "class": "conduit pipe",
+      "score": 0.3159,
+      "iou": 0.9544,
+      "box_xywh": [
+        962.5,
+        2.1,
+        170.2,
+        557.8
+      ],
+      "area_px": 72821,
+      "centroid": [
+        1054.6,
+        270.7
+      ],
+      "prompt": "pvc pipe",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_02_conduit_pipe.png"
+    },
+    {
+      "class": "column",
+      "score": 0.2223,
+      "iou": 0.9079,
+      "box_xywh": [
+        102.8,
+        3.1,
+        70.2,
+        257.9
+      ],
+      "area_px": 14667,
+      "centroid": [
+        138.9,
+        115.2
+      ],
+      "prompt": "reinforced concrete column an column vertical concrete",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_03_column.png"
+    },
+    {
+      "class": "staircase",
+      "score": 0.3656,
+      "iou": 0.9544,
+      "box_xywh": [
+        960.9,
+        3.3,
+        172.3,
+        556.4
+      ],
+      "area_px": 72873,
+      "centroid": [
+        1054.6,
+        270.7
+      ],
+      "prompt": "rcc column a concrete staircase a stair flight",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_04_staircase.png"
+    },
+    {
+      "class": "shoring props",
+      "score": 0.3873,
+      "iou": 0.9545,
+      "box_xywh": [
+        961.4,
+        3.4,
+        172.5,
+        555.5
+      ],
+      "area_px": 72861,
+      "centroid": [
+        1054.6,
+        270.7
+      ],
+      "prompt": "adjustable steel props a steel scaffold tower pipe scaffolding",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_05_shoring_props.png"
+    },
+    {
+      "class": "shoring props",
+      "score": 0.2816,
+      "iou": 0.7956,
+      "box_xywh": [
+        51.8,
+        13.9,
+        1087.5,
+        538.0
+      ],
+      "area_px": 578613,
+      "centroid": [
+        593.4,
+        276.3
+      ],
+      "prompt": "falsework",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_06_shoring_props.png"
+    },
+    {
+      "class": "opening",
+      "score": 0.2818,
+      "iou": 0.9044,
+      "box_xywh": [
+        323.2,
+        18.4,
+        69.2,
+        95.2
+      ],
+      "area_px": 4402,
+      "centroid": [
+        357.2,
+        67.2
+      ],
+      "prompt": "unfinished window opening",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_07_opening.png"
+    },
+    {
+      "class": "block stack",
+      "score": 0.2387,
+      "iou": 0.8861,
+      "box_xywh": [
+        283.4,
+        60.9,
+        172.2,
+        73.7
+      ],
+      "area_px": 7505,
+      "centroid": [
+        366.9,
+        106.1
+      ],
+      "prompt": "stack",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_08_block_stack.png"
+    },
+    {
+      "class": "rebar",
+      "score": 0.308,
+      "iou": 0.865,
+      "box_xywh": [
+        850.9,
+        121.5,
+        122.6,
+        171.9
+      ],
+      "area_px": 14733,
+      "centroid": [
+        911.9,
+        212.6
+      ],
+      "prompt": "rebar mesh a rebar cage",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_09_rebar.png"
+    },
+    {
+      "class": "formwork",
+      "score": 0.3295,
+      "iou": 0.9283,
+      "box_xywh": [
+        701.4,
+        132.4,
+        99.9,
+        146.9
+      ],
+      "area_px": 11066,
+      "centroid": [
+        752.8,
+        203.9
+      ],
+      "prompt": "wooden shuttering yellow plywood sheets",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_10_formwork.png"
+    },
+    {
+      "class": "formwork",
+      "score": 0.2881,
+      "iou": 0.8451,
+      "box_xywh": [
+        331.2,
+        137.7,
+        55.9,
+        145.6
+      ],
+      "area_px": 4623,
+      "centroid": [
+        359.0,
+        194.7
+      ],
+      "prompt": "wooden shuttering yellow plywood sheets",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_11_formwork.png"
+    },
+    {
+      "class": "masonry wall",
+      "score": 0.2434,
+      "iou": 0.8967,
+      "box_xywh": [
+        495.4,
+        148.8,
+        113.7,
+        137.6
+      ],
+      "area_px": 13813,
+      "centroid": [
+        547.4,
+        217.0
+      ],
+      "prompt": "red brick wall wall",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_12_masonry_wall.png"
+    },
+    {
+      "class": "rebar",
+      "score": 0.3018,
+      "iou": 0.8776,
+      "box_xywh": [
+        490.2,
+        148.9,
+        140.0,
+        140.5
+      ],
+      "area_px": 16399,
+      "centroid": [
+        557.6,
+        217.6
+      ],
+      "prompt": "rebar mesh a rebar cage",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_13_rebar.png"
+    },
+    {
+      "class": "rebar",
+      "score": 0.2497,
+      "iou": 0.8664,
+      "box_xywh": [
+        142.5,
+        164.6,
+        145.1,
+        148.4
+      ],
+      "area_px": 18047,
+      "centroid": [
+        208.9,
+        237.1
+      ],
+      "prompt": "rebar mesh a rebar cage",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_14_rebar.png"
+    },
+    {
+      "class": "rebar",
+      "score": 0.2201,
+      "iou": 0.8984,
+      "box_xywh": [
+        161.3,
+        199.4,
+        96.5,
+        107.1
+      ],
+      "area_px": 9048,
+      "centroid": [
+        207.4,
+        253.5
+      ],
+      "prompt": "rebar mesh a rebar cage",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_15_rebar.png"
+    },
+    {
+      "class": "staircase",
+      "score": 0.2841,
+      "iou": 0.8827,
+      "box_xywh": [
+        282.3,
+        314.7,
+        49.4,
+        164.3
+      ],
+      "area_px": 5231,
+      "centroid": [
+        308.4,
+        399.0
+      ],
+      "prompt": "concrete staircase a stair flight",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_16_staircase.png"
+    },
+    {
+      "class": "column",
+      "score": 0.3366,
+      "iou": 0.9296,
+      "box_xywh": [
+        503.7,
+        325.6,
+        97.2,
+        234.3
+      ],
+      "area_px": 18474,
+      "centroid": [
+        550.8,
+        448.2
+      ],
+      "prompt": "reinforced concrete column an rcc column a vertical concrete wall",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_17_column.png"
+    },
+    {
+      "class": "column",
+      "score": 0.303,
+      "iou": 0.937,
+      "box_xywh": [
+        323.3,
+        329.1,
+        115.8,
+        230.8
+      ],
+      "area_px": 20975,
+      "centroid": [
+        385.0,
+        443.5
+      ],
+      "prompt": "reinforced concrete column column a concrete core wall a vertical concrete wall",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_18_column.png"
+    },
+    {
+      "class": "precast panel",
+      "score": 0.289,
+      "iou": 0.9374,
+      "box_xywh": [
+        323.4,
+        331.8,
+        108.4,
+        227.2
+      ],
+      "area_px": 20660,
+      "centroid": [
+        384.7,
+        443.5
+      ],
+      "prompt": "concrete block wall a precast concrete panel",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_19_precast_panel.png"
+    },
+    {
+      "class": "beam",
+      "score": 0.3076,
+      "iou": 0.8803,
+      "box_xywh": [
+        398.7,
+        455.7,
+        608.0,
+        50.8
+      ],
+      "area_px": 23071,
+      "centroid": [
+        703.4,
+        483.7
+      ],
+      "prompt": "horizontal concrete beam a suspended concrete slab a concrete slab a slab soffit",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_20_beam.png"
+    },
+    {
+      "class": "opening",
+      "score": 0.2271,
+      "iou": 0.6682,
+      "box_xywh": [
+        576.2,
+        489.9,
+        210.7,
+        70.0
+      ],
+      "area_px": 10615,
+      "centroid": [
+        697.9,
+        527.4
+      ],
+      "prompt": "door opening",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_21_opening.png"
+    },
+    {
+      "class": "beam",
+      "score": 0.2562,
+      "iou": 0.9155,
+      "box_xywh": [
+        582.7,
+        490.1,
+        387.9,
+        32.9
+      ],
+      "area_px": 6521,
+      "centroid": [
+        781.8,
+        507.1
+      ],
+      "prompt": "horizontal concrete beam a suspended concrete slab a concrete slab a slab soffit",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_22_beam.png"
+    },
+    {
+      "class": "opening",
+      "score": 0.295,
+      "iou": 0.8955,
+      "box_xywh": [
+        428.9,
+        500.0,
+        85.4,
+        59.7
+      ],
+      "area_px": 6415,
+      "centroid": [
+        476.0,
+        520.8
+      ],
+      "prompt": "door opening",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_23_opening.png"
+    },
+    {
+      "class": "opening",
+      "score": 0.2268,
+      "iou": 0.9569,
+      "box_xywh": [
+        643.5,
+        510.2,
+        83.9,
+        49.5
+      ],
+      "area_px": 3361,
+      "centroid": [
+        687.4,
+        539.5
+      ],
+      "prompt": "door opening",
+      "verify": null,
+      "mask_file": "masks/site-image2-1200x562_mask_24_opening.png"
+    }
+  ]
+}
