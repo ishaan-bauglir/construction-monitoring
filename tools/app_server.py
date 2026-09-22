@@ -510,8 +510,10 @@ ELEMENT_CSV_COLUMNS = [
     "capture", "date", "label", "source", "element_index", "class", "score", "iou",
     "box_x", "box_y", "box_w", "box_h", "area_px", "centroid_x", "centroid_y",
     "prompt", "note", "note_updated_at",
-    "ai_summary", "ai_top_label", "ai_top_score", "ai_material", "ai_verdict",
-    "ai_texture", "ai_brightness", "ai_contrast", "ai_edge_density", "ai_ran_at",
+    "ai_summary", "ai_identity", "ai_identity_score", "ai_verdict",
+    "ai_stage", "ai_condition", "ai_workface", "ai_surface",
+    "ai_capture", "ai_query_class", "ai_ran_at",
+    "vlm_description", "vlm_tags", "vlm_agree", "vlm_model", "vlm_ran_at",
     "web_provider", "web_query", "web_url", "web_top_title", "web_top_link",
 ]
 
@@ -560,6 +562,11 @@ def _elements_csv(ctx, qdir=None, stem_filter=None) -> str:
             ai = rec.get("ai") if isinstance(rec.get("ai"), dict) else {}
             st = ai.get("_st") if isinstance(ai.get("_st"), dict) else {}
             web = rec.get("search") if isinstance(rec.get("search"), dict) else {}
+            vlm = rec.get("vlm") if isinstance(rec.get("vlm"), dict) else {}
+            vtags = vlm.get("tags") if isinstance(vlm.get("tags"), list) else []
+            vtag_txt = "; ".join(
+                f"{t.get('key')}: {t.get('value')}"
+                for t in vtags if isinstance(t, dict))[:400]
             box = list(d.get("box_xywh") or [None, None, None, None])
             cen = list(d.get("centroid") or [None, None])
             box += [None] * (4 - len(box))
@@ -571,9 +578,16 @@ def _elements_csv(ctx, qdir=None, stem_filter=None) -> str:
                 _num(d.get("area_px"), 1), _num(cen[0], 1), _num(cen[1], 1),
                 d.get("prompt") or "", str(rec.get("note") or ""), rec.get("updated_at") or "",
                 ai.get("summary") or "", ai.get("top_label") or "", _num(ai.get("top_score")),
-                ai.get("material") or "", ai.get("verdict") or "",
-                st.get("texture") or "", _num(st.get("brightness")), _num(st.get("contrast")),
-                _num(st.get("edge_density")), ai.get("at") or "",
+                ai.get("verdict") or "",
+                (ai.get("battery") or {}).get("stage") or "",
+                (ai.get("battery") or {}).get("condition") or "",
+                (ai.get("battery") or {}).get("workface") or "",
+                (ai.get("battery") or {}).get("surface") or "",
+                ai.get("capture") or "", ai.get("query_class") or "",
+                ai.get("at") or "",
+                vlm.get("description") or "", vtag_txt,
+                ("" if vlm.get("agree") is None else str(bool(vlm.get("agree")))),
+                vlm.get("model") or "", vlm.get("at") or "",
                 web.get("provider") or "", web.get("query") or "", web.get("url") or "",
                 web.get("top_title") or "", web.get("top_link") or "",
             ])
@@ -581,13 +595,15 @@ def _elements_csv(ctx, qdir=None, stem_filter=None) -> str:
 
 
 def _record_view(det: dict, rec) -> dict:
-    """The note/AI/search slice of a record, safe to hand to the UI."""
+    """The note/AI/search/VLM slice of a record, safe to hand to the UI."""
     if not isinstance(rec, dict):
-        return {"note": "", "ai": None, "search": None, "updated_at": None}
+        return {"note": "", "ai": None, "search": None, "vlm": None,
+                "updated_at": None}
     return {
         "note": str(rec.get("note") or ""),
         "ai": rec.get("ai") if isinstance(rec.get("ai"), dict) else None,
         "search": rec.get("search") if isinstance(rec.get("search"), dict) else None,
+        "vlm": rec.get("vlm") if isinstance(rec.get("vlm"), dict) else None,
         "updated_at": rec.get("updated_at"),
     }
 
@@ -1495,15 +1511,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 notes = _load_notes(ctx, qdir=qdir)
                 per = _notes_bucket(notes, stem)
                 rec = _ensure_record(per, meta)
+                cap = next((c for c in pending_list(ctx) if c.get("stem") == stem), {})
+                modes = payload.get("modes") or {}
                 rec["ai"] = {
                     "mode": mode,
                     "summary": payload.get("summary"),
-                    "verdict": ((payload.get("modes") or {}).get("verify") or {}).get("verdict"),
-                    "top_label": ((payload.get("modes") or {}).get("labels") or {}).get("top"),
-                    "top_score": ((payload.get("modes") or {}).get("labels") or {}).get("top_score"),
-                    "material": (((payload.get("modes") or {}).get("stats") or {})
-                                 .get("material_guess") or {}).get("label"),
-                    "_st": (payload.get("modes") or {}).get("stats") or {},
+                    "battery": ((modes.get("battery") or {}).get("topline")),
+                    "capture": cap.get("label") or cap.get("date") or stem,
+                    "query_class": q_phrase or meta.get("class"),
+                    "verdict": ((modes.get("verify") or {}).get("verdict")),
+                    "top_label": ((modes.get("labels") or {}).get("top")),
+                    "top_score": ((modes.get("labels") or {}).get("top_score")),
                     "elapsed_s": payload.get("elapsed_s"),
                     "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 }
@@ -1516,9 +1534,117 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 payload["saved"] = False
             return self._json(payload)
 
-        # Per-element user note: the human's own words, kept beside the crop.
+        # VLM deep describe via local Ollama (Moondream). Same shape as
+        # analyze: build/serve a cached crop, run describe_element.py against
+        # it, persist the description+tags on the element record.
+        m_vlm = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/describe",
+            u.path)
         m_note = re.fullmatch(
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/note",
+            u.path)
+        if m_vlm:
+            ctx = _ctx(m_vlm.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            refresh = bool(body.get("refresh"))
+            qdir = None
+            if str(body.get("q") or "").strip():
+                qdir, q_err = _resolve_qdir(ctx, str(body.get("q") or ""))
+                if qdir is None:
+                    return self._json({"error": q_err}, 404)
+            try:
+                index = int(m_vlm.group(3))
+            except ValueError:
+                return self._json({"error": "bad element index"}, 400)
+            inst = _load_instances(ctx, m_vlm.group(2), qdir=qdir)
+            dets = (inst or {}).get("detections") or []
+            if not 0 <= index < len(dets):
+                return self._json({"error": f"element {index} out of range"}, 404)
+            det = dets[index]
+            path, meta = build_element_crop(ctx, m_vlm.group(2), index, qdir=qdir)
+            if path is None:
+                return self._json({"error": meta}, 404)
+            notes = _load_notes(ctx, qdir=qdir)
+            per = _notes_bucket(notes, m_vlm.group(2))
+            rec = _ensure_record(per, det)
+            vlm = rec.get("vlm") if isinstance(rec.get("vlm"), dict) else {}
+            if vlm.get("description") and not refresh:
+                return self._json({"ok": True, "cached": True,
+                                   "index": index, "vlm": vlm,
+                                   **_record_view(det, rec)})
+            if _JOB["state"] == "running":
+                return self._json({"error": "a detection job is running"}, 409)
+            vlm_json = path.with_suffix(".vlm.json")
+            ai = rec.get("ai") if isinstance(rec.get("ai"), dict) else {}
+            cmd = [
+                _python_exe(), str(ROOT / "scripts" / "describe_element.py"),
+                "--crop", str(path),
+                "--class", str(meta.get("class") or ""),
+                "--phrase", str(det.get("prompt") or ""),
+                "--identity", str(ai.get("top_label") or ""),
+                "--out", str(vlm_json),
+            ]
+            top_labels: list = []
+            try:
+                top_labels = (ai.get("labels") or {}).get("labels") or []
+            except Exception:
+                top_labels = []
+            hints = [{"label": str(x.get("label") or ""),
+                      "score": float(x.get("score") or 0.0)}
+                     for x in top_labels[:3]
+                     if isinstance(x, dict) and x.get("label")]
+            if hints:
+                cmd += ["--hints", json.dumps(hints)]
+            try:
+                proc = subprocess.run(
+                    cmd, cwd=str(ROOT), capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=300,
+                )
+            except subprocess.TimeoutExpired:
+                return self._json({"error": "VLM describe timed out"}, 504)
+            if not vlm_json.is_file():
+                tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
+                return self._json({"error": "VLM describe failed: " + " | ".join(tail)[:300]}, 500)
+            try:
+                payload = json.loads(vlm_json.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                return self._json({"error": f"VLM result unreadable: {exc}"}, 500)
+            if not payload.get("description"):
+                err = payload.get("errors") or {}
+                return self._json({"ok": False,
+                                   "error": "vision model returned no description"
+                                            + (f" ({'; '.join(str(v) for v in err.values())})"
+                                               if err else " — try Re-run"),
+                                   "index": index}, 200)
+            sig = (ai.get("top_label") or "").lower()
+            dsc = (payload.get("description") or "").lower()
+            agree = payload.get("agree")
+            if agree is None and sig and dsc:
+                agree = any(w in dsc for w in sig.split() if len(w) > 3)
+            rec["vlm"] = {
+                "description": payload.get("description") or "",
+                "tags": payload.get("tags") or [],
+                "agree": agree,
+                "model": payload.get("model") or "moondream",
+                "elapsed_s": payload.get("elapsed_s"),
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }
+            rec["updated_at"] = rec["vlm"]["at"]
+            _save_notes(ctx, notes, qdir=qdir)
+            return self._json({"ok": True, "cached": False, "index": index,
+                               "vlm": rec["vlm"], **_record_view(det, rec)})
+
+        # Per-element user note: the human's own words, kept beside the crop.
+        m_note = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\\d+)/note",
             u.path)
         if m_note:
             ctx = _ctx(m_note.group(1))

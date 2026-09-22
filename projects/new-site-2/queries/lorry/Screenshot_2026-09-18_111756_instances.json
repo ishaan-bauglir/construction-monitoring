@@ -1,0 +1,56 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\new-site-2\\uploads\\Screenshot_2026-09-18_111756.png",
+  "width": 362,
+  "height": 245,
+  "profile": "query",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1024,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 1,
+    "verified": true
+  },
+  "taxonomy": {
+    "lorry": {
+      "group": "query",
+      "ifc": "",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.02,
+    "detection": 36.42,
+    "segmentation": 15.98,
+    "render": 0.03
+  },
+  "detections": [
+    {
+      "class": "lorry",
+      "score": 0.7092,
+      "iou": 0.95,
+      "box_xywh": [
+        322.5,
+        22.4,
+        39.5,
+        28.8
+      ],
+      "area_px": 808,
+      "centroid": [
+        343.9,
+        36.3
+      ],
+      "prompt": "lorry",
+      "verify": {
+        "top": "a photo of lorry",
+        "top_score": 0.7468,
+        "class_score": 0.7468
+      },
+      "mask_file": null
+    }
+  ]
+}

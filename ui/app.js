@@ -133,7 +133,8 @@ function pollJob() {
         }
         refreshData();
         loadPending();
-      } else if (j.state === "error" || j.state === "failed" || j.state === "cancelled") {
+        if (!isSearch) refreshThumb(ACTIVE_PROJECT_ID || "root"); // backdrop: newly analyzed photo
+      } else if (j.state === "error" || j.state === "failed") {
         // Terminal failure: never leave the UI spinning. Surface the error
         // (search) or reset the analyze button, then stop polling.
         clearInterval(POLL);
@@ -558,6 +559,7 @@ async function sendFiles(fs) {
     } catch (e) { toast(`upload failed for ${f.name}: network`); }
   }
   await loadPending();
+  refreshThumb(ACTIVE_PROJECT_ID || "root"); // home card backdrop follows the newest upload
 }
 
 function pendRow(p) {
@@ -660,6 +662,7 @@ function makeProjectCard(p, isActive, goInspector) {
   const isRoot = p.id === "root";
   const card = document.createElement("div");
   card.className = "project-card" + (isActive ? " active-site" : "");
+  card.dataset.siteId = p.id;
   const icon = (p.name || "?").trim().charAt(0).toUpperCase();
   const editable = isRoot ? "" : ' contenteditable="true" spellcheck="false"';
   card.innerHTML = `
@@ -739,6 +742,47 @@ function renderProjectsGrid(projects) {
   });
 }
 
+const THUMB_CACHE = {}; // id -> {url, ts} : latest-upload background per site card
+
+function latestThumbUrl(p) {
+  if (THUMB_CACHE[p.id]) return Promise.resolve(THUMB_CACHE[p.id].url);
+  const done = url => { THUMB_CACHE[p.id] = { url }; return url; };
+  if (p.id === "root") {
+    return api("/api/pending").then(r => {
+      const items = (r.status === 200 && r.body && r.body.items) || [];
+      // prefer the newest analyzed upload, else the last staged one
+      const doneItems = items.filter(i => i.src === "uploads" && i.analyzed);
+      const pick = doneItems.length ? doneItems[doneItems.length - 1]
+                                    : [...items].reverse().find(i => i.src === "uploads");
+      if (!pick) return done(null);
+      return done(`/uploads/${pick.stem}${pick.ext}`);
+    }).catch(() => null);
+  }
+  return api(`/api/projects/${p.id}`).then(r => {
+    const list = (r.status === 200 && r.body && r.body.captures_list) || [];
+    const analyzed = list.filter(c => c.analyzed && c.thumb);
+    const pick = analyzed.length ? analyzed[analyzed.length - 1]
+                                 : [...list].reverse().find(c => c.thumb);
+    return done(pick ? pick.thumb : null);
+  }).catch(() => null);
+}
+
+function decorateHomeThumbs(all) {
+  all.forEach(p => {
+    latestThumbUrl(p).then(url => {
+      if (!url) return;
+      document.querySelectorAll(`.project-card[data-site-id="${p.id}"]`).forEach(card => {
+        if (card.dataset.thumbApplied) return;
+        card.dataset.thumbApplied = "1";
+        // dimmed photo background: gradient overlay on top of the image
+        card.style.backgroundImage =
+          `linear-gradient(rgba(11, 15, 22, 0.66), rgba(11, 15, 22, 0.82)), url('${url}')`;
+        card.classList.add("has-thumb");
+      });
+    });
+  });
+}
+
 function renderHomeGrid(projects) {
   const grid = $("homeProjectsGrid");
   if (!grid) return;
@@ -750,6 +794,23 @@ function renderHomeGrid(projects) {
     const isActive = (ACTIVE_PROJECT_ID === null && p.id === "root") || ACTIVE_PROJECT_ID === p.id;
     grid.appendChild(makeProjectCard(p, isActive, true));
   });
+  decorateHomeThumbs(all);
+}
+
+/* A new upload or a finished analysis must refresh that site's backdrop:
+   drop the cached URL, un-mark the card so it re-applies, and (if the card
+   is on screen) repaint now; otherwise it repaints on the next Home render. */
+function invalidateThumb(siteId) {
+  if (!siteId) return;
+  delete THUMB_CACHE[siteId];
+  document.querySelectorAll(`.project-card[data-site-id="${siteId}"]`).forEach(card => {
+    delete card.dataset.thumbApplied;
+  });
+}
+
+function refreshThumb(siteId) {
+  invalidateThumb(siteId);
+  decorateHomeThumbs([{ id: siteId }]);
 }
 
 function showInspectorView() {
@@ -774,15 +835,15 @@ function wireHomePage() {
 
   if (newBtn && panel) {
     newBtn.onclick = () => {
-      panel.classList.toggle("hidden");
-      if (!panel.classList.contains("hidden")) {
+      panel.hidden = !panel.hidden;   // attribute, not class — CSS [hidden] is !important
+      if (!panel.hidden) {
         $("homeProjName")?.focus();
       }
     };
   }
 
   if (cancelBtn && panel) {
-    cancelBtn.onclick = () => panel.classList.add("hidden");
+    cancelBtn.onclick = () => { panel.hidden = true; };
   }
 
   // Modal "Create new site" -> Home view, panel open, cursor in the name field.
@@ -796,7 +857,7 @@ function wireHomePage() {
       const homeTab = $("navHomeBtn");
       if (homeTab) homeTab.click();
       if (panel) {
-        panel.classList.remove("hidden");
+        panel.hidden = false;
         const nameField = $("homeProjName");
         if (nameField) nameField.focus();
       }
@@ -839,7 +900,7 @@ function wireHomePage() {
 
       if (r.status === 200 && r.body && r.body.id) {
         form.reset();
-        panel.classList.add("hidden");
+        panel.hidden = true;
         await loadProjects();
         selectProject(r.body);
         showInspectorView();
@@ -1281,8 +1342,19 @@ function renderStoredElement(det) {
   if (!host) return;
   const ai = det && det.ai;
   const web = det && det.search;
-  if (!ai && (!web || !web.query)) { host.innerHTML = ""; return; }
+  const vlm = det && det.vlm;
+  if (!ai && (!web || !web.query) && (!vlm || !vlm.description)) { host.innerHTML = ""; return; }
   let html = "";
+  if (vlm && vlm.description) {
+    const tags = Array.isArray(vlm.tags)
+      ? vlm.tags.map(t => `<span class="elem-tag">${esc(t.key)}: ${esc(t.value)}</span>`).join("") : "";
+    const agree = vlm.agree == null ? ""
+      : vlm.agree ? ` <span class="elem-ok">· agrees with vision model</span>`
+      : ` <span class="elem-bad">· differs from vision model</span>`;
+    html += `<h4>Deep describe <small>Moondream · saved ${esc(shortTime(vlm.at))}</small></h4>
+      <div class="elem-summary">${esc(vlm.description)}${agree}</div>`
+      + (tags ? `<div class="elem-tags">${tags}</div>` : "");
+  }
   if (ai) {
     const verdict = ai.verdict ? String(ai.verdict) : "";
     const cls = verdict === "mismatch" ? "bad" : (verdict === "match" ? "ok" : "");
@@ -1423,8 +1495,8 @@ async function selectElement(i) {
     </div>
     <div class="elem-actions">
       <button type="button" id="elemRunAi" class="go-sm">Run AI analysis</button>
-      <button type="button" id="elemRunStats" class="ghost-sm">Pixel check</button>
       <button type="button" id="elemRunRedetect" class="ghost-sm">Re-detect</button>
+      <button type="button" id="elemRunVlm" class="ghost-sm">Deep describe</button>
     </div>
     <div id="elemStored" class="elem-sec"></div>
     <div id="elemFind" class="elem-find"></div>
@@ -1440,8 +1512,9 @@ async function selectElement(i) {
     </div>`;
   const go = (mode) => runElementAnalysis(mode, d);
   $("elemRunAi").onclick = () => go("ai");
-  $("elemRunStats").onclick = () => go("stats");
   $("elemRunRedetect").onclick = () => go("redetect");
+  const vlmBtn = $("elemRunVlm");
+  if (vlmBtn) vlmBtn.onclick = () => runElementVlm(d);
   wireElementNote(d);
   renderStoredElement(d);
   // Per-element controls: isolated cutout toggle + crop tightness, then the
@@ -1456,6 +1529,38 @@ async function selectElement(i) {
     host.dataset.url = lensCropUrl(ctx, d) + (host.dataset.cut === "1" ? "&shape=cutout" : "");
     LENS_LABELS = null;
     renderFindButtons();
+  }
+}
+
+async function runElementVlm(det) {
+  if (ELEM_BUSY) return;
+  ELEM_BUSY = true;
+  const out = $("elemResult");
+  if (out) out.innerHTML = `<div class="elem-busy">Deep describe running… Moondream answers in a few seconds.</div>`;
+  const ctx = elemCtx();
+  const url = apiUrl(`/captures/${encodeURIComponent(ctx.stem)}/elements/${det.i}/describe`);
+  try {
+    const r = await api(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: ctx.query || undefined })
+    });
+    if (r.status !== 200) {
+      if (out) out.innerHTML = `<div class="elem-err">✕ ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
+      return;
+    }
+    if (r.body && r.body.vlm) {
+      det.vlm = r.body.vlm;
+      if (r.body.note && r.body.note.vlm) det.vlm = r.body.note.vlm;
+      renderStoredElement(det);
+      drawElemLayer();
+    }
+    if (out) out.innerHTML = r.body && r.body.cached
+      ? `<div class="elem-note">cached description — re-click Deep describe with refresh to recompute</div>` : "";
+  } catch (err) {
+    if (out) out.innerHTML = `<div class="elem-err">✕ ${esc(err.message)}</div>`;
+  } finally {
+    ELEM_BUSY = false;
   }
 }
 
@@ -1502,22 +1607,6 @@ function renderElementResult(res, det) {
   const modes = res.modes || {};
   const errs = res.errors || {};
   let html = res.cached ? `<div class="elem-note">cached result — rerun to recompute with fresh data</div>` : "";
-  const st = modes.stats;
-  if (st) {
-    const mg = st.material_guess || {};
-    const dc = st.dominant_color || {};
-    html += `<div class="elem-sec"><h4>Pixel check <small>(96 px copy, instant)</small></h4>
-      <div class="elem-stats">
-        <div><span>Brightness</span><b>${(st.brightness * 100).toFixed(0)}%</b></div>
-        <div><span>Contrast</span><b>${(st.contrast * 100).toFixed(0)}%</b></div>
-        <div><span>Saturation</span><b>${(st.saturation * 100).toFixed(0)}%</b></div>
-        <div><span>Edges</span><b>${(st.edge_density * 100).toFixed(0)}% <i>(${esc(st.texture)})</i></b></div>
-        <div><span>Dominant</span><b><span class="sw" style="background:${dc.hex}"></span> ${dc.hex}</b></div>
-        <div><span>Aspect</span><b>${st.aspect}</b></div>
-      </div>
-      <div class="elem-guess">Reads as: <b>${esc(mg.label || "?")}</b>
-        <span class="why" title="${esc(mg.why || "")}">${esc(mg.why || "")}</span></div></div>`;
-  }
   const lb = modes.labels;
   if (lb && Array.isArray(lb.labels)) {
     // Remember the winner: the "Search text for this" button uses it.
@@ -1537,6 +1626,18 @@ function renderElementResult(res, det) {
     html += `<div class="elem-sec"><h4>Verify class <small>(is this really “${esc(det.class)}”?)</small></h4>
       <div class="elem-verdict ${cls}">${vf.verdict === "match" ? "✓ matches" : vf.verdict === "weak" ? "~ weak match" : "✕ likely mismatch"}
        — own ${(vf.own_score * 100).toFixed(1)}% · top: ${esc(vf.top_label)} ${(vf.top_score * 100).toFixed(1)}%</div></div>`;
+  }
+  const bat = modes.battery && modes.battery.topline;
+  if (bat) {
+    const row = (k, label) => bat[k]
+      ? `<div class="elem-bar"><span>${esc(label)}</span><i style="width:100%"></i><b>${esc(bat[k])}</b></div>`
+      : "";
+    html += `<div class="elem-sec"><h4>Site read <small>(engineering attributes)</small></h4>
+      ${row("stage", "Stage")}
+      ${row("condition", "Condition")}
+      ${row("workface", "Workface")}
+      ${row("surface", "Surface")}
+      ${bat.detail ? `<div class="elem-guess"><span class="why">${esc(bat.detail)}</span></div>` : ""}</div>`;
   }
   const rd = modes.redetect;
   if (rd) {

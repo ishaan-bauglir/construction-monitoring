@@ -1,0 +1,279 @@
+"""Deep describe via local Ollama (Moondream) - part 1/3: header + prompt."""
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import re
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OLLAMA_HOST = "http://127.0.0.1:11434"
+OLLAMA_MODEL = "moondream"
+
+PRIORITIES = (
+    "what the object is (identity, in construction terms if applicable)",
+    "what it is made of (material)",
+    "its state in the construction sequence",
+    "condition and any visible defects (cracks, rust, damage, spills, wear)",
+    "rough quantity or count if multiple similar items are visible",
+    "where it is / what it is next to (position and immediate context)",
+    "one notable detail a site engineer would want to know",
+)
+# NOTE (verified live): the Ollama `moondream` build answers caption/describe
+# prompts but returns EMPTY for QA-style prompts ("What is...?", "Answer:").
+# So both description and tags come from ONE describe call; tags are mined
+# from the description text with keyword lists, not follow-up questions.
+_DESC_INSTR = ("Describe what you see in this photo in one short paragraph. "
+               "Name the main object, its colour and material, its state "
+               "(new, in use, stored, finished, damaged), how many are "
+               "visible, and where it is / what it is next to.")
+
+
+def build_prompt(known_class: str, phrase: str, identity: str = "",
+                 hints: list | None = None) -> str:
+    claim = ""
+    if known_class:
+        claim = f" The main object is: {known_class}."
+    if phrase and phrase.lower() != str(known_class).lower():
+        claim += f" (also described as: {phrase})"
+    claim = ""
+    if known_class:
+        claim = f" The main object is: {known_class}."
+    if phrase and phrase.lower() != str(known_class).lower():
+        claim += f" (also described as: {phrase})"
+    if identity and identity.lower() not in claim.lower():
+        claim += f" An image classifier identified it as: {identity}."
+    if hints:
+        top = "; ".join(f"{h['label']} ({h['score']:.0%})"
+                        for h in hints[:3])
+        claim += (f" A trained classifier ranked the most likely objects as: "
+                  f"{top}. Your description MUST be consistent with the "
+                  "top-ranked of these unless the image very clearly shows "
+                  "something else. Do NOT invent exotic objects (urns, "
+                  "statues, furniture) that contradict the classifier.")
+    return _DESC_INSTR + claim
+
+
+def mine_tags(desc: str):
+    """Mine colour/material/state tags from description text (QA is dead)."""
+    d = (desc or "").lower()
+    tags: list = []
+
+    def first(words):
+        for w in words:
+            if re.search(r"\b" + re.escape(w) + r"\b", d):
+                return w
+        return None
+
+    c = first(["yellow", "blue", "red", "orange", "green", "grey", "gray",
+               "white", "black", "brown", "rusty", "silver", "beige"])
+    if c:
+        tags.append({"key": "colour", "value": c})
+    m = first(["concrete", "steel", "timber", "wood", "wooden", "plastic",
+               "metal", "brick", "masonry", "glass", "fabric", "rubber"])
+    if m:
+        tags.append({"key": "material", "value": m})
+    s = first(["under construction", "new", "fresh", "stored", "stacked",
+               "in use", "finished", "damaged", "rusted", "weathered",
+               "abandoned"])
+    if s:
+        tags.append({"key": "state", "value": s})
+    n = re.search(r"\b(one|two|three|four|five|six|several|many|multiple|"
+                  r"single|a pair of|a stack of|a pile of)\b", d)
+    if n:
+        tags.append({"key": "count", "value": n.group(1)})
+    return tags[:6]
+_IDENT_WORDS = {
+    "column", "wall", "slab", "beam", "barrel", "drum", "pallet", "rebar",
+    "scaffold", "formwork", "excavator", "worker", "helmet", "hard hat",
+    "barrow", "skip", "bin", "bags", "blocks", "brick", "conduit", "pipe",
+    "crate", "tank", "mesh", "pile", "stack", "rubble", "sand", "cement",
+    "concrete", "steel", "timber", "wood", "bucket",
+}
+
+
+def parse_answer(text: str):
+    text = (text or "").strip()
+    if not text:
+        return "", []
+    tag_re = re.compile(r"^([A-Za-z][A-Za-z _/-]{1,24})\s*:\s*(.{1,120})$")
+    tags: list = []
+    desc_lines: list = []
+    for ln in text.splitlines():
+        ln = ln.strip().strip("-*").strip()
+        if not ln:
+            continue
+        m = tag_re.match(ln)
+        if m:
+            tags.append({"key": m.group(1).strip().lower(),
+                         "value": m.group(2).strip()})
+        else:
+            desc_lines.append(ln)
+    desc = " ".join(desc_lines).strip()
+    parts = re.split(r"(?<=[.!?])\s+", desc)
+    if len(parts) > 3:
+        desc = " ".join(parts[:3])
+    return desc, tags[:6]
+def cross_check(description: str, identity, cls: str):
+    d = (description or "").lower()
+    hay = " ".join([str(identity or ""), str(cls or "")]).lower()
+    if not d or not hay.strip():
+        return None
+    hits = [w for w in _IDENT_WORDS if w in d and w in hay]
+    if hits:
+        return True
+    words = set(re.findall(r"[a-z][a-z\- ]{2,}", hay))
+    rivals = [w for w in _IDENT_WORDS if w in d and w not in hay]
+    if rivals and words:
+        return False
+    return None
+
+
+def _ollama_generate(image_bytes: bytes, prompt: str, timeout: int = 180,
+                     images: int = 1, temperature: float = 0.0):
+    payload = {
+        "model": OLLAMA_MODEL, "prompt": prompt, "stream": False,
+        "options": {"temperature": temperature, "num_predict": 220},
+    }
+    if image_bytes:
+        payload["images"] = ([base64.b64encode(image_bytes).decode("ascii")]
+                             * max(1, images))
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        OLLAMA_HOST + "/api/generate", data=body,
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return (data.get("response") or "").strip()
+
+
+def _log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def describe(crop_path: str, identity: str = "", cls: str = "",
+             phrase: str = "", max_side: int = 768, timeout: int = 180,
+             hints: list | None = None):
+    t0 = time.time()
+    result = {"ok": False, "model": OLLAMA_MODEL, "description": "",
+              "tags": [], "agree": None, "elapsed_s": 0.0, "errors": {}}
+    try:
+        from PIL import Image, ImageOps
+    except Exception as exc:
+        result["errors"]["pillow"] = f"{type(exc).__name__}: {exc}"
+        return result
+    try:
+        image = Image.open(crop_path)
+        image = ImageOps.exif_transpose(image).convert("RGB")
+    except Exception as exc:
+        result["errors"]["load"] = f"{type(exc).__name__}: {exc}"
+        return result
+    if max(image.size) > max_side:
+        image.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=88)
+    prompt = build_prompt(cls, phrase, identity, hints=hints)
+    # Moondream (Ollama build) intermittently returns EMPTY answers for some
+    # crops at temperature 0 (verified live). Escalate temperature + simplify
+    # the prompt on retries before giving up gracefully.
+    attempts = ((prompt, 0.0), (prompt, 0.7),
+                ("Caption this image.", 0.7))
+    raw = ""
+    last_err = None
+    for att_prompt, att_temp in attempts:
+        try:
+            raw = _ollama_generate(buf.getvalue(), att_prompt,
+                                   timeout=timeout, images=1,
+                                   temperature=att_temp)
+            _log(f"attempt(temp={att_temp}) raw answer: {raw[:200]!r}")
+        except Exception as exc:
+            last_err = (f"{type(exc).__name__}: {exc} "
+                        "(is `ollama serve` running?)")
+            continue
+        if raw.strip():
+            break
+    if not raw.strip():
+        if last_err:
+            result["errors"]["ollama"] = last_err
+        else:
+            result["errors"]["ollama"] = "empty answer after 3 attempts"
+        result["elapsed_s"] = round(time.time() - t0, 2)
+        return result
+    desc, _parsed = parse_answer(raw)
+    tags = mine_tags(desc) or _parsed
+    result["description"] = desc
+    result["tags"] = tags
+    result["agree"] = cross_check(desc, identity, cls or "")
+    result["ok"] = bool(desc) or bool(tags)
+    result["elapsed_s"] = round(time.time() - t0, 2)
+    return result
+def main() -> int:
+    ap = argparse.ArgumentParser(description="VLM describe via Ollama")
+    ap.add_argument("--crop", default="")
+    ap.add_argument("--image", default="")
+    ap.add_argument("--box", default="")
+    ap.add_argument("--class", dest="cls", default="")
+    ap.add_argument("--phrase", default="")
+    ap.add_argument("--identity", default="")
+    ap.add_argument("--identity-json", default="")
+    ap.add_argument("--hints", default="")
+    ap.add_argument("--max-side", type=int, default=768)
+    ap.add_argument("--timeout", type=int, default=180)
+    ap.add_argument("--out", default="")
+    args = ap.parse_args()
+    crop_path = args.crop
+    if not crop_path and args.image and args.box:
+        try:
+            from PIL import Image, ImageOps
+            box = [float(v) for v in str(args.box).replace(";", ",").split(",")]
+            img = ImageOps.exif_transpose(Image.open(args.image)).convert("RGB")
+            x, y, w, h = box
+            pad = 0.08
+            x0 = max(0, int(x - w * pad)); y0 = max(0, int(y - h * pad))
+            x1 = min(img.width, int(x + w * (1 + pad)))
+            y1 = min(img.height, int(y + h * (1 + pad)))
+            tmp = (Path(args.out).parent / "_vlm_tmp.jpg" if args.out
+                   else ROOT / "outputs" / "_vlm_tmp.jpg")
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            img.crop((x0, y0, x1, y1)).save(tmp)
+            crop_path = str(tmp)
+        except Exception as exc:
+            print(json.dumps({"ok": False, "errors": {"crop": str(exc)}}))
+            return 1
+    if not crop_path:
+        print(json.dumps({"ok": False,
+                          "errors": {"args": "need --crop or --image+--box"}}))
+        return 1
+    ident = args.identity
+    if not ident and args.identity_json:
+        try:
+            d = json.loads(Path(args.identity_json).read_text(encoding="utf-8"))
+            ident = d.get("top_label") or d.get("identity") or ""
+        except Exception:
+            pass
+    hints: list = []
+    if args.hints:
+        try:
+            h = json.loads(args.hints)
+            if isinstance(h, list):
+                hints = [x for x in h
+                         if isinstance(x, dict) and x.get("label")]
+        except Exception:
+            pass
+    res = describe(crop_path, ident, args.cls, args.phrase,
+                   args.max_side, args.timeout, hints=hints)
+    payload = json.dumps(res, ensure_ascii=False)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(payload, encoding="utf-8")
+    print(payload)
+    return 0 if res.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

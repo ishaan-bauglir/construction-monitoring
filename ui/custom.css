@@ -452,6 +452,30 @@ body {
 .project-card.active-site::before {
  background: var(--amber);
 }
+/* Home cards: dimmed latest-upload photo as card backdrop.
+   JS sets an inline background-image of the form
+   linear-gradient(rgba(11,15,22,.66), rgba(11,15,22,.82)), url('...')
+   — the gradient is the dimming layer, the photo sits under it.
+   These rules only size/position the layers; inline style keeps priority. */
+.project-card.has-thumb {
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
+.project-card.has-thumb .project-card-footer {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.project-card.has-thumb .site-icon-avatar {
+  background: rgba(9, 12, 16, 0.82);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.project-card.has-thumb.active-site {
+  box-shadow: 0 0 0 1px var(--amber), 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
 
 .project-card-header {
  display: flex;
@@ -902,6 +926,14 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 .elem-web a { color: var(--amber); text-decoration: none; }
 .elem-web a:hover { text-decoration: underline; }
 .elem-web .why { font-size: 11px; }
+.elem-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.elem-tag {
+  font-size: 11px; color: var(--text-main);
+  border: 1px solid var(--border-subtle); border-radius: 10px;
+  padding: 1px 8px; background: rgba(255, 255, 255, 0.03);
+}
+.elem-ok { color: #7ee2a8; font-size: 11px; }
+.elem-bad { color: #f2a0a0; font-size: 11px; }
 
 /* Box markers: a dot for a note, a corner tick for a stored AI result */
 .elem-hit.has-note::after {

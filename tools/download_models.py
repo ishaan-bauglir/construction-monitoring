@@ -50,13 +50,40 @@ SIGLIP_FILES = [
     "preprocessor_config.json",
 ]
 
+VLM_MOONDREAM_FILES = [
+    "config.json",
+    "model.safetensors",
+    "generation_config.json",
+    "preprocessor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+    "tokenizer.model",
+]
+
+VLM_SMOLVLM_FILES = [
+    "config.json",
+    "model.safetensors",
+    "generation_config.json",
+    "preprocessor_config.json",
+    "processor_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+    "chat_template.json",
+]
+
 REPOS = {
-    "gdino-tiny": ("IDEA-Research/grounding-dino-tiny", DET_FILES),
-    "gdino-base": ("IDEA-Research/grounding-dino-base", DET_FILES),
-    "mm-gdino-tiny": ("openmmlab-community/mm_grounding_dino_tiny_o365v1_goldg", DET_FILES),
-    "mm-gdino-base": ("openmmlab-community/mm_grounding_dino_base_o365v1_goldg_v3det", DET_FILES),
-    "sam2-tiny": ("facebook/sam2.1-hiera-tiny", SAM2_FILES),
-    "siglip2-base": ("google/siglip2-base-patch16-224", SIGLIP_FILES),
+    "gdino-tiny": ("IDEA-Research/grounding-dino-tiny", DET_FILES, None),
+    "gdino-base": ("IDEA-Research/grounding-dino-base", DET_FILES, None),
+    "mm-gdino-tiny": ("openmmlab-community/mm_grounding_dino_tiny_o365v1_goldg", DET_FILES, None),
+    "mm-gdino-base": ("openmmlab-community/mm_grounding_dino_base_o365v1_goldg_v3det", DET_FILES, None),
+    "sam2-tiny": ("facebook/sam2.1-hiera-tiny", SAM2_FILES, None),
+    "siglip2-base": ("google/siglip2-base-patch16-224", SIGLIP_FILES, None),
+    # Vision-language models for the Element Inspector's "Deep describe":
+    #   vlm-moondream  ~3.7 GB fp16, best answers;   vlm-smolvlm  ~1 GB fallback
+    "vlm-moondream": ("vikhyatk/moondream2", VLM_MOONDREAM_FILES, "2025-01-09"),
+    "vlm-smolvlm": ("HuggingFaceTB/SmolVLM2-500M-Video-Instruct", VLM_SMOLVLM_FILES, None),
 }
 
 DEFAULT_MODELS = ",".join(REPOS.keys())
@@ -91,10 +118,11 @@ def main() -> int:
     print(f"HF_HOME = {os.environ['HF_HOME']}")
     failed = False
     for tag in tags:
-        repo_id, files = REPOS[tag]
+        repo_id, files, revision = REPOS[tag]
         print(f"\nDownloading {tag} -> {repo_id} ...")
         try:
-            path = snapshot_download(repo_id=repo_id, allow_patterns=files)
+            path = snapshot_download(repo_id=repo_id, allow_patterns=files,
+                                     revision=revision)
             total = sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file())
             print(f"  -> {path}  ({human(total)})")
         except Exception as exc:  # noqa: BLE001

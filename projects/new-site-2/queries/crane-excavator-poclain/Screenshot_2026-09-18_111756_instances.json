@@ -1,0 +1,102 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\new-site-2\\uploads\\Screenshot_2026-09-18_111756.png",
+  "width": 362,
+  "height": 245,
+  "profile": "query",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1024,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 1,
+    "verified": true
+  },
+  "taxonomy": {
+    "crane, excavator, poclain": {
+      "group": "query",
+      "ifc": "",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 17.22,
+    "segmentation": 10.21,
+    "render": 0.04
+  },
+  "detections": [
+    {
+      "class": "crane, excavator, poclain",
+      "score": 0.1745,
+      "iou": 0.7157,
+      "box_xywh": [
+        224.4,
+        2.7,
+        85.5,
+        59.8
+      ],
+      "area_px": 889,
+      "centroid": [
+        262.8,
+        29.7
+      ],
+      "prompt": "crane excavator excavatorcl",
+      "verify": {
+        "top": "a photo of poclain",
+        "top_score": 0.4142,
+        "class_score": 0.4142
+      },
+      "mask_file": null
+    },
+    {
+      "class": "crane, excavator, poclain",
+      "score": 0.3964,
+      "iou": 0.8526,
+      "box_xywh": [
+        236.7,
+        8.9,
+        52.9,
+        36.2
+      ],
+      "area_px": 583,
+      "centroid": [
+        264.6,
+        26.9
+      ],
+      "prompt": "crane, excavator, poclain excavator poclain",
+      "verify": {
+        "top": "a photo of excavator",
+        "top_score": 0.475,
+        "class_score": 0.475
+      },
+      "mask_file": null
+    },
+    {
+      "class": "crane, excavator, poclain",
+      "score": 0.2657,
+      "iou": 0.9564,
+      "box_xywh": [
+        322.3,
+        22.1,
+        39.7,
+        29.3
+      ],
+      "area_px": 772,
+      "centroid": [
+        344.3,
+        36.6
+      ],
+      "prompt": "crane excavator poclain excavator poclain",
+      "verify": {
+        "top": "a construction vehicle",
+        "top_score": 0.7846,
+        "class_score": 0.1291
+      },
+      "mask_file": null
+    }
+  ]
+}

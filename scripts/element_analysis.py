@@ -45,24 +45,38 @@ if str(SCRIPTS) not in sys.path:
 DEFAULT_SIGLIP = "google/siglip2-base-patch16-224"
 
 # Generic construction vocabulary used when the caller does not pass --labels.
-# Kept broad on purpose: this is "what could this crop be?", not a taxonomy.
+# Object-identity focused: "what IS this thing?", not abstract site scenery.
 GENERIC_LABELS = [
+    "a yellow plastic barrel",
+    "a blue plastic barrel",
+    "a steel drum",
+    "a stack of cement bags",
+    "a wooden pallet",
+    "a stack of plywood sheets",
+    "a wheelbarrow",
+    "a skip bin full of rubble",
+    "a pile of construction rubble and debris",
+    "a pile of sand or aggregate",
+    "a stack of steel reinforcement bars",
+    "a bundle of steel rebar",
+    "a steel ladder",
+    "a scaffolding frame",
+    "a piece of timber formwork",
     "a reinforced concrete column",
     "a load bearing concrete wall",
     "a concrete floor slab",
-    "a bundle of steel rebar",
-    "assembled steel reinforcement",
-    "a piece of timber formwork",
-    "scaffolding tubes and couplers",
-    "a stack of cement bags",
-    "masonry block wall",
     "a steel beam",
-    "construction rubble and debris",
-    "bare soil or ground",
-    "the open sky",
+    "an excavator",
     "a construction worker",
-    "site equipment or machinery",
+    "a worker wearing a hard hat",
+    "a fire extinguisher",
+    "a stack of concrete masonry blocks",
     "an electrical conduit or pipe",
+    "a roll of wire mesh",
+    "a concrete pump hose",
+    "a portable site toilet",
+    "a site office cabin",
+    "a stack of bricks",
 ]
 
 MATERIAL_RULES = (
@@ -290,6 +304,136 @@ def zero_shot_labels(image, labels: list[str], model_id: str, device: str = "cpu
     }
 
 
+# --------------------------------------------------------------------------- #
+# 2b. Tier-2 attribute battery: engineering vocabulary, scored with SigLIP2.
+#     Each group is a closed set of contrastive captions ("which of these is
+#     this crop most like?"), so the answer is always one of the known values
+#     and the CSV/JSON stays columnar across hundreds of elements. This is the
+#     fixed schema a later local-VLM ("deep describe") must fill in too.
+# --------------------------------------------------------------------------- #
+
+ATTRIBUTE_BATTERY: dict[str, dict[str, list[str]]] = {
+    "stage": {
+        "question": "Where is this element in the construction sequence?",
+        "values": {
+            "formwork on (uncured)": [
+                "freshly poured concrete with formwork still attached",
+                "concrete inside timber or steel shuttering",
+            ],
+            "freshly stripped (green concrete)": [
+                "newly exposed concrete surface just after formwork removal",
+                "fresh grey concrete with shutter marks",
+            ],
+            "cured / finished": [
+                "a cured finished concrete surface",
+                "an aged concrete element with weathered surface",
+            ],
+            "bare structure / excavated": [
+                "an excavated foundation with exposed earth",
+                "bare structural steelwork before concreting",
+            ],
+        },
+    },
+    "condition": {
+        "question": "What visible condition signals does the surface show?",
+        "values": {
+            "intact": [
+                "an intact undamaged concrete surface",
+                "a clean sound structural element",
+            ],
+            "cracked": [
+                "concrete with visible cracks",
+                "a fractured structural surface",
+            ],
+            "rust / staining": [
+                "concrete with rust stains or water streaks",
+                "corroded steel with rust discolouration",
+            ],
+            "exposed rebar": [
+                "concrete with exposed steel reinforcement bars",
+                "broken concrete revealing rebar",
+            ],
+            "honeycombing / voids": [
+                "concrete with honeycombing and air voids",
+                "a rough pitted damaged concrete surface",
+            ],
+        },
+    },
+    "workface": {
+        "question": "What is the state of the workface around this element?",
+        "values": {
+            "rebar protruding (next level)": [
+                "steel reinforcement bars protruding upward from concrete",
+                "vertical starter bars sticking out of a concrete element",
+            ],
+            "scaffold / access present": [
+                "scaffolding tubes erected around a structure",
+                "a working platform built against the element",
+            ],
+            "clean / no activity": [
+                "a finished element with no construction activity around it",
+                "a clean structural element on site",
+            ],
+        },
+    },
+    "surface": {
+        "question": "What is the surface finish of this element?",
+        "values": {
+            "smooth / formed": [
+                "a smooth formed concrete surface",
+                "a flat even finished surface",
+            ],
+            "rough / textured": [
+                "a rough coarse concrete texture",
+                "an uneven gritty surface",
+            ],
+            "clad / covered": [
+                "a surface covered by panels or sheeting",
+                "an element wrapped in protective covering",
+            ],
+        },
+    },
+}
+
+
+def attribute_battery(image, model_id: str, device: str = "cpu") -> dict:
+    """Score every battery group and pick the best value in each.
+
+    Within a group the caption scores are averaged per value (mean pooling —
+    a wrong crop must lose against *all* of a value's paraphrases, not just
+    one), then softmax-normalised so the numbers behave like shares of vote.
+    """
+    import numpy as np
+
+    verifier = _load_verifier(model_id, device)
+    groups: dict[str, dict] = {}
+    for gname, spec in ATTRIBUTE_BATTERY.items():
+        labels: list[str] = []
+        spans: list[tuple[int, int]] = []
+        for val, caps in spec["values"].items():
+            spans.append((len(labels), len(labels) + len(caps)))
+            labels.extend(caps)
+        probs = verifier.score_crops([image], labels)[0]
+        values: list[dict] = []
+        for (val, caps), (a, b) in zip(spec["values"].items(), spans):
+            values.append({"value": val, "score": round(float(np.mean(probs[a:b])), 4)})
+        total = sum(v["score"] for v in values) or 1.0
+        for v in values:
+            v["share"] = round(v["score"] / total, 4)
+        values.sort(key=lambda v: -v["score"])
+        groups[gname] = {
+            "question": spec["question"],
+            "top": values[0]["value"],
+            "top_share": values[0]["share"],
+            "values": values,
+        }
+    return {
+        "model": model_id,
+        "groups": groups,
+        "topline": {g: d["top"] for g, d in groups.items()},
+    }
+
+
 def verify_class(image, cls: str, model_id: str, device: str = "cpu") -> dict:
     """Is this crop really `cls`? Compare its own captions against distractors."""
     import numpy as np
@@ -392,17 +536,19 @@ def element_summary(result: dict, cls: str = "") -> str:
     every claim in it is traceable to a field of this JSON.
     """
     modes = result.get("modes") or {}
-    st = modes.get("stats") or {}
     lb = modes.get("labels") or {}
     vf = modes.get("verify") or {}
+    ba = modes.get("battery") or {}
     bits: list[str] = []
 
-    mat = st.get("material_guess") or {}
-    if mat.get("label"):
-        pct = int(round(float(mat.get("confidence") or 0) * 100))
-        bits.append(f"pixel profile reads {mat['label']} ({pct}%)")
+    top = (ba.get("topline") or {})
+    eng = " · ".join(f"{g}: {top[g]}" for g in ("stage", "condition", "workface", "surface") if top.get(g))
+    if eng:
+        bits.append(f"engineering read — {eng}")
+
     if lb.get("top"):
-        bits.append(f'vision model says "{lb["top"]}" {float(lb.get("top_score") or 0):.2f}')
+        pct = int(round(float(lb.get("top_score") or 0) * 100))
+        bits.append(f"likely identity: {lb['top']} ({pct}%)")
     if vf.get("verdict"):
         who = cls or vf.get("expected") or "class"
         line = f"{who} check: {vf['verdict']}"
@@ -410,8 +556,6 @@ def element_summary(result: dict, cls: str = "") -> str:
             line += (f" (own {float(vf.get('own_score') or 0):.2f} vs "
                      f"{vf['top_label']} {float(vf.get('top_score') or 0):.2f})")
         bits.append(line)
-    if st.get("texture"):
-        bits.append(f"texture {st['texture']}")
     if not bits:
         errs = result.get("errors") or {}
         if errs:
@@ -448,12 +592,12 @@ def main(argv=None) -> int:
 
     modes = {m.strip() for m in str(args.mode).split(",") if m.strip()}
     if "all" in modes:
-        modes = {"stats", "labels", "verify"}
+        modes = {"labels", "verify", "battery"}
     if "ai" in modes:
-        # One button, one model load: stats + labels + verify together.
-        modes = {"stats", "labels", "verify"}
+        # One button, one model load: identity + verify + Tier-2 battery.
+        modes = {"labels", "verify", "battery"}
     if "everything" in modes:
-        modes = {"stats", "labels", "verify", "redetect"}
+        modes = {"labels", "verify", "battery", "redetect"}
 
     result: dict = {"ok": False, "modes": {}, "errors": {}}
     try:
@@ -501,7 +645,15 @@ def main(argv=None) -> int:
         except Exception as exc:  # noqa: BLE001
             result["errors"]["stats"] = f"{type(exc).__name__}: {exc}"
 
-    labels = [x.strip() for x in str(args.labels).split(",") if x.strip()] or list(GENERIC_LABELS)
+    labels = [x.strip() for x in str(args.labels).split(",") if x.strip()]
+    if not labels:
+        # Object identity first: the detector's own class captions, then the
+        # generic site-object vocabulary (so "yellow barrel" can win as a name,
+        # not just "site equipment").
+        labels = list(GENERIC_LABELS)
+        if args.cls:
+            own, _ = _class_captions(args.cls)
+            labels = own + labels
     if "labels" in modes:
         try:
             result["modes"]["labels"] = zero_shot_labels(crop, labels, args.siglip_model, args.device)
@@ -516,6 +668,12 @@ def main(argv=None) -> int:
                 result["modes"]["verify"] = verify_class(crop, args.cls, args.siglip_model, args.device)
             except Exception as exc:  # noqa: BLE001
                 result["errors"]["verify"] = f"{type(exc).__name__}: {exc}"
+
+    if "battery" in modes:
+        try:
+            result["modes"]["battery"] = attribute_battery(crop, args.siglip_model, args.device)
+        except Exception as exc:  # noqa: BLE001
+            result["errors"]["battery"] = f"{type(exc).__name__}: {exc}"
 
     if "redetect" in modes:
         try:
