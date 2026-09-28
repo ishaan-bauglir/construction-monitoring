@@ -87,20 +87,51 @@ def draw_label_chip(draw: ImageDraw.ImageDraw, xy, text: str,
     draw.text((x + pad_x, y + pad_y), text, fill=txt_color, font=font)
 
 
+def _dashed_rectangle(draw: ImageDraw.ImageDraw, xy, color, width: int = 2,
+                      dash: int = 8, gap: int = 6) -> None:
+    """Dashed rectangle outline (for unconfirmed / review-tier boxes)."""
+    import math
+
+    x1, y1, x2, y2 = xy
+
+    def seg_line(ax, ay, bx, by):
+        length = math.hypot(bx - ax, by - ay)
+        if length <= 0:
+            return
+        dx, dy = (bx - ax) / length, (by - ay) / length
+        t = 0.0
+        while t < length:
+            t2 = min(t + dash, length)
+            draw.line([ax + dx * t, ay + dy * t, ax + dx * t2, ay + dy * t2],
+                      fill=color, width=width)
+            t = t2 + gap
+
+    seg_line(x1, y1, x2, y1)
+    seg_line(x2, y1, x2, y2)
+    seg_line(x2, y2, x1, y2)
+    seg_line(x1, y2, x1, y1)
+
+
 def draw_boxes(draw: ImageDraw.ImageDraw, detections: list[dict], font,
                color_map: dict, line_width: int = 3) -> None:
     for det in detections:
         x1, y1, x2, y2 = (int(round(v)) for v in det["box_xyxy"])
         color = color_map[det["class"]]
-        draw.rectangle([x1, y1, x2, y2], outline=color + (255,), width=line_width)
-        label = f"{det['class']} {det['score']:.2f}"
+        unconfirmed = det.get("tier") == "unconfirmed"
+        if unconfirmed:
+            # review tier: dashed outline, no solid claim
+            _dashed_rectangle(draw, [x1, y1, x2, y2], color + (200,), width=2)
+            label = f"? {det['class']} {det['score']:.2f}"
+        else:
+            draw.rectangle([x1, y1, x2, y2], outline=color + (255,), width=line_width)
+            label = f"{det['class']} {det['score']:.2f}"
         chip_y = y1 - 22 if y1 - 22 >= 0 else y2 + 2
         draw_label_chip(draw, (x1, chip_y), label, color, font)
 
 
 def draw_legend(draw: ImageDraw.ImageDraw, counts: dict, color_map: dict, font,
-                origin: tuple = (10, 10)) -> None:
-    if not counts:
+                origin: tuple = (10, 10), extra: str | None = None) -> None:
+    if not counts and not extra:
         return
     items = sorted(counts.items(), key=lambda kv: -kv[1])
     row_h = max(18, (font.size + 6) if hasattr(font, "size") else 18)
@@ -109,8 +140,12 @@ def draw_legend(draw: ImageDraw.ImageDraw, counts: dict, color_map: dict, font,
     for name, count in items:
         w, _ = _text_size(draw, f"{name} x{count}", font)
         width = max(width, w)
+    if extra:
+        w, _ = _text_size(draw, extra, font)
+        width = max(width, w)
+    n_rows = len(items) + (1 if extra else 0)
     panel_w = width + 3 * pad + 14
-    panel_h = row_h * len(items) + 2 * pad
+    panel_h = row_h * n_rows + 2 * pad
     x0, y0 = origin
     draw.rectangle([x0, y0, x0 + panel_w, y0 + panel_h],
                    fill=(0, 0, 0, 150), outline=(255, 255, 255, 90), width=1)
@@ -121,6 +156,8 @@ def draw_legend(draw: ImageDraw.ImageDraw, counts: dict, color_map: dict, font,
         draw.text((x0 + pad + 20, y), f"{name} x{count}",
                   fill=(255, 255, 255, 255), font=font)
         y += row_h
+    if extra:
+        draw.text((x0 + pad + 20, y), extra, fill=(255, 214, 10, 255), font=font)
 
 
 def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,

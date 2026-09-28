@@ -70,9 +70,9 @@
   "wall"
  ],
  "best_observed": {
-  "columns": 31,
-  "walls": 31,
-  "floors": 18,
+  "columns": 45,
+  "walls": 47,
+  "floors": 23,
   "frame": 8,
   "temporary": 8,
   "materials": 7,
@@ -90,6 +90,7 @@
    "date": "2026-09-17",
    "zone": "",
    "storey": "",
+   "storey_info": null,
    "files": {
     "original": "../uploads/smoke2-190858.jpg",
     "annotated": "../outputs/smoke2-190858_annotated.png",
@@ -113,7 +114,33 @@
      "metric": "area"
     }
    },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 35,
+     "has_deck": true,
+     "complete": true,
+     "index_geometry": 1,
+     "index_shift": 0,
+     "local_floor": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 0,
+    "columns": 14,
+    "walls": 16,
+    "slabs": 5,
+    "n": 35
+   },
    "n_detections": 36,
+   "n_confirmed": 36,
+   "n_unconfirmed": 0,
    "by_class": {
     "wall": 16,
     "column": 14,
@@ -124,6 +151,7 @@
     "columns": 14,
     "floors": 6
    },
+   "by_group_unconfirmed": {},
    "coverage_total": 1.0,
    "coverage_by_group": {
     "floors": 1.0,
@@ -132,10 +160,97 @@
    },
    "levels": 2,
    "band_sizes": [
-    1,
-    35
+    35,
+    1
+   ],
+   "slab_decks": [
+    96.2,
+    433.5,
+    1239.9
    ],
    "mean_score": 0.2457,
+   "active_floor": 0,
+   "floor_transition": false,
+   "floor_anchor_source": "geometry",
+   "floor_progress": [
+    {
+     "floor": 0,
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 35,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": true,
+     "first_seen": "2026-09-17",
+     "last_seen": "2026-09-17",
+     "delta_columns": 14,
+     "delta_walls": 16,
+     "delta_slabs": 5,
+     "delta_n": 35
+    }
+   ],
+   "cumulative": {
+    "cumulative_columns": 14,
+    "cumulative_walls": 16,
+    "cumulative_slabs": 5,
+    "cumulative_total": 35,
+    "floors_completed": 1,
+    "floors_seen": 1,
+    "rising_floor": 0,
+    "active_floor": 0,
+    "rising_complete": true,
+    "active_floor_delta": {
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 35
+    },
+    "active_floor_new": 35,
+    "rising": {
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 35
+    },
+    "floors": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 35,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-17",
+      "delta_columns": 14,
+      "delta_walls": 16,
+      "delta_slabs": 5,
+      "delta_n": 35
+     }
+    ],
+    "floor_changes": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 35,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-17",
+      "delta_columns": 14,
+      "delta_walls": 16,
+      "delta_slabs": 5,
+      "delta_n": 35
+     }
+    ],
+    "delta_cumulative": null
+   },
    "delta": {
     "columns": null,
     "walls": null,
@@ -146,10 +261,20 @@
     "mep": null,
     "masonry": null
    },
+   "cumulative_delta": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
    "pct_relative": {
-    "columns": 45.2,
-    "walls": 51.6,
-    "floors": 33.3,
+    "columns": 31.1,
+    "walls": 34.0,
+    "floors": 21.7,
     "frame": 0.0,
     "temporary": 0.0,
     "materials": 0.0,
@@ -166,8 +291,118 @@
     "mep": null,
     "masonry": null
    },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_cumulative_total": null,
    "delta_total": null,
-   "delta_levels": null
+   "delta_levels": null,
+   "summary": {
+    "title": "Site Progress — Smoke2",
+    "text": "<strong>Site Inspection Baseline (2026-09-17 — Smoke2):</strong> Initial survey logged <strong>36 structural elements</strong> (14 columns, 16 walls, 6 floor/roof slabs). Active construction is underway on <strong>Floor 0</strong>. This establishes the starting baseline for subsequent progress tracking.",
+    "highlights": [
+     {
+      "label": "Baseline: 36 elements",
+      "type": "neutral"
+     },
+     {
+      "label": "Active: Floor 0",
+      "type": "neutral"
+     },
+     {
+      "label": "Columns: 14",
+      "type": "col"
+     },
+     {
+      "label": "Slabs: 6",
+      "type": "slab"
+     },
+     {
+      "label": "Walls: 16",
+      "type": "wall"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-09-28T17:33:21",
+    "progress_vs_previous": {
+     "previous_stem": null,
+     "previous_label": null,
+     "current_stem": "smoke2-190858",
+     "current_label": "Smoke2",
+     "groups": [
+      "columns",
+      "walls",
+      "floors"
+     ],
+     "previous_counts": {},
+     "current_counts": {
+      "walls": 16,
+      "columns": 14,
+      "floors": 6
+     },
+     "delta_by_group": {
+      "columns": null,
+      "walls": null,
+      "floors": null
+     },
+     "net_delta_total": null,
+     "additions_by_group": {
+      "columns": 0,
+      "walls": 0,
+      "floors": 0
+     },
+     "additions_total": 36,
+     "reduction_by_group": {
+      "columns": 0,
+      "walls": 0,
+      "floors": 0
+     },
+     "reduction_total": 0
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": null,
+    "previous_label": null,
+    "current_stem": "smoke2-190858",
+    "current_label": "Smoke2",
+    "groups": [
+     "columns",
+     "walls",
+     "floors"
+    ],
+    "previous_counts": {},
+    "current_counts": {
+     "walls": 16,
+     "columns": 14,
+     "floors": 6
+    },
+    "delta_by_group": {
+     "columns": null,
+     "walls": null,
+     "floors": null
+    },
+    "net_delta_total": null,
+    "additions_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0
+    },
+    "additions_total": 36,
+    "reduction_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0
+    },
+    "reduction_total": 0
+   }
   },
   {
    "stem": "site-image1",
@@ -178,6 +413,7 @@
    "date": "2026-09-16",
    "zone": "",
    "storey": "",
+   "storey_info": null,
    "files": {
     "original": "../sample_images/site-image1.jpg",
     "annotated": "../outputs/site-image1_annotated.png",
@@ -306,7 +542,33 @@
      "metric": "count"
     }
    },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 1,
+     "walls": 14,
+     "slabs": 2,
+     "n": 40,
+     "has_deck": true,
+     "complete": true,
+     "index_geometry": 1,
+     "index_shift": 0,
+     "local_floor": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 0,
+    "columns": 14,
+    "walls": 16,
+    "slabs": 5,
+    "n": 40
+   },
    "n_detections": 41,
+   "n_confirmed": 41,
+   "n_unconfirmed": 0,
    "by_class": {
     "masonry wall": 13,
     "staircase": 4,
@@ -335,6 +597,7 @@
     "mep": 1,
     "columns": 1
    },
+   "by_group_unconfirmed": {},
    "coverage_total": 1.0,
    "coverage_by_group": {
     "floors": 0.233,
@@ -347,10 +610,96 @@
    },
    "levels": 2,
    "band_sizes": [
-    1,
-    40
+    40,
+    1
+   ],
+   "slab_decks": [
+    96.1,
+    1240.0
    ],
    "mean_score": 0.2898,
+   "active_floor": 0,
+   "floor_transition": false,
+   "floor_anchor_source": "geometry",
+   "floor_progress": [
+    {
+     "floor": 0,
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 40,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": true,
+     "first_seen": "2026-09-17",
+     "last_seen": "2026-09-16",
+     "delta_columns": 0,
+     "delta_walls": 0,
+     "delta_slabs": 0,
+     "delta_n": 5
+    }
+   ],
+   "cumulative": {
+    "cumulative_columns": 14,
+    "cumulative_walls": 16,
+    "cumulative_slabs": 5,
+    "cumulative_total": 35,
+    "floors_completed": 1,
+    "floors_seen": 1,
+    "rising_floor": 0,
+    "active_floor": 0,
+    "rising_complete": true,
+    "active_floor_delta": {
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 5
+    },
+    "active_floor_new": 0,
+    "rising": {
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 40
+    },
+    "floors": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 40,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-16",
+      "delta_columns": 0,
+      "delta_walls": 0,
+      "delta_slabs": 0,
+      "delta_n": 5
+     }
+    ],
+    "floor_changes": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 40,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-16",
+      "delta_columns": 0,
+      "delta_walls": 0,
+      "delta_slabs": 0,
+      "delta_n": 5
+     }
+    ],
+    "delta_cumulative": 0
+   },
    "delta": {
     "columns": -13,
     "walls": -2,
@@ -361,10 +710,20 @@
     "mep": 1,
     "masonry": 0
    },
+   "cumulative_delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 8,
+    "temporary": 7,
+    "materials": 7,
+    "mep": 1,
+    "masonry": 0
+   },
    "pct_relative": {
-    "columns": 3.2,
-    "walls": 45.2,
-    "floors": 16.7,
+    "columns": 31.1,
+    "walls": 34.0,
+    "floors": 21.7,
     "frame": 100.0,
     "temporary": 87.5,
     "materials": 100.0,
@@ -381,8 +740,158 @@
     "mep": null,
     "masonry": null
    },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_cumulative_total": null,
    "delta_total": 5,
-   "delta_levels": 0
+   "delta_levels": 0,
+   "summary": {
+    "title": "Site Progress — Capture A",
+    "text": "<strong>Progress Update (2026-09-16 — Capture A):</strong> No new structural elements added on <strong>Floor 0</strong> since Smoke2 (steady state / ongoing curing or rebar prep). Total site progress stands at <strong>35 elements</strong>, with <strong>1 of 1 floors</strong> structurally completed.",
+    "highlights": [
+     {
+      "label": "Floor 0 (steady)",
+      "type": "neutral"
+     },
+     {
+      "label": "Site Total: 35",
+      "type": "neutral"
+     },
+     {
+      "label": "1/1 floors done",
+      "type": "neutral"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-09-28T17:33:21",
+    "progress_vs_previous": {
+     "previous_stem": "smoke2-190858",
+     "previous_label": "Smoke2",
+     "current_stem": "site-image1",
+     "current_label": "Capture A",
+     "groups": [
+      "columns",
+      "walls",
+      "floors",
+      "frame",
+      "materials",
+      "mep",
+      "temporary"
+     ],
+     "previous_counts": {
+      "walls": 16,
+      "columns": 14,
+      "floors": 6
+     },
+     "current_counts": {
+      "walls": 14,
+      "frame": 8,
+      "temporary": 7,
+      "materials": 7,
+      "floors": 3,
+      "mep": 1,
+      "columns": 1
+     },
+     "delta_by_group": {
+      "columns": -13,
+      "walls": -2,
+      "floors": -3,
+      "frame": 8,
+      "materials": 7,
+      "mep": 1,
+      "temporary": 7
+     },
+     "net_delta_total": 5,
+     "additions_by_group": {
+      "columns": 0,
+      "walls": 0,
+      "floors": 0,
+      "frame": 8,
+      "materials": 7,
+      "mep": 1,
+      "temporary": 7
+     },
+     "additions_total": 23,
+     "reduction_by_group": {
+      "columns": 13,
+      "walls": 2,
+      "floors": 3,
+      "frame": 0,
+      "materials": 0,
+      "mep": 0,
+      "temporary": 0
+     },
+     "reduction_total": 18
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "smoke2-190858",
+    "previous_label": "Smoke2",
+    "current_stem": "site-image1",
+    "current_label": "Capture A",
+    "groups": [
+     "columns",
+     "walls",
+     "floors",
+     "frame",
+     "materials",
+     "mep",
+     "temporary"
+    ],
+    "previous_counts": {
+     "walls": 16,
+     "columns": 14,
+     "floors": 6
+    },
+    "current_counts": {
+     "walls": 14,
+     "frame": 8,
+     "temporary": 7,
+     "materials": 7,
+     "floors": 3,
+     "mep": 1,
+     "columns": 1
+    },
+    "delta_by_group": {
+     "columns": -13,
+     "walls": -2,
+     "floors": -3,
+     "frame": 8,
+     "materials": 7,
+     "mep": 1,
+     "temporary": 7
+    },
+    "net_delta_total": 5,
+    "additions_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0,
+     "frame": 8,
+     "materials": 7,
+     "mep": 1,
+     "temporary": 7
+    },
+    "additions_total": 23,
+    "reduction_by_group": {
+     "columns": 13,
+     "walls": 2,
+     "floors": 3,
+     "frame": 0,
+     "materials": 0,
+     "mep": 0,
+     "temporary": 0
+    },
+    "reduction_total": 18
+   }
   },
   {
    "stem": "site-image2-1200x562",
@@ -393,6 +902,7 @@
    "date": "2026-09-16",
    "zone": "",
    "storey": "",
+   "storey_info": null,
    "files": {
     "original": "../sample_images/site-image2-1200x562.jpg",
     "annotated": "../outputs/site-image2-1200x562_annotated.png",
@@ -521,7 +1031,48 @@
      "metric": "count"
     }
    },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 2,
+     "walls": 1,
+     "slabs": 0,
+     "n": 9,
+     "has_deck": true,
+     "complete": true,
+     "index_geometry": 0,
+     "index_shift": 0,
+     "local_floor": 0
+    },
+    {
+     "floor": 2,
+     "bands": [
+      2
+     ],
+     "columns": 1,
+     "walls": 0,
+     "slabs": 2,
+     "n": 5,
+     "has_deck": true,
+     "complete": true,
+     "index_geometry": 0,
+     "index_shift": 0,
+     "local_floor": 2
+    }
+   ],
+   "rising_floor": {
+    "floor": 2,
+    "columns": 1,
+    "walls": 0,
+    "slabs": 2,
+    "n": 5
+   },
    "n_detections": 25,
+   "n_confirmed": 25,
+   "n_unconfirmed": 0,
    "by_class": {
     "opening": 4,
     "rebar": 4,
@@ -545,6 +1096,7 @@
     "mep": 1,
     "materials": 1
    },
+   "by_group_unconfirmed": {},
    "coverage_total": 1.0,
    "coverage_by_group": {
     "floors": 0.0425,
@@ -557,11 +1109,144 @@
    },
    "levels": 3,
    "band_sizes": [
-    5,
+    9,
     11,
-    9
+    5
+   ],
+   "slab_decks": [
+    20.7
    ],
    "mean_score": 0.284,
+   "active_floor": 2,
+   "floor_transition": true,
+   "floor_anchor_source": "geometry",
+   "floor_progress": [
+    {
+     "floor": 0,
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 40,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": true,
+     "first_seen": "2026-09-17",
+     "last_seen": "2026-09-16",
+     "delta_columns": 0,
+     "delta_walls": 0,
+     "delta_slabs": 0,
+     "delta_n": 0
+    },
+    {
+     "floor": 2,
+     "columns": 1,
+     "walls": 0,
+     "slabs": 2,
+     "n": 5,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": true,
+     "first_seen": "2026-09-16",
+     "last_seen": "2026-09-16",
+     "delta_columns": 1,
+     "delta_walls": 0,
+     "delta_slabs": 2,
+     "delta_n": 5
+    }
+   ],
+   "cumulative": {
+    "cumulative_columns": 15,
+    "cumulative_walls": 16,
+    "cumulative_slabs": 7,
+    "cumulative_total": 38,
+    "floors_completed": 2,
+    "floors_seen": 2,
+    "rising_floor": 2,
+    "active_floor": 2,
+    "rising_complete": true,
+    "active_floor_delta": {
+     "columns": 1,
+     "walls": 0,
+     "slabs": 2,
+     "n": 5
+    },
+    "active_floor_new": 3,
+    "rising": {
+     "columns": 1,
+     "walls": 0,
+     "slabs": 2,
+     "n": 5
+    },
+    "floors": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 40,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-16",
+      "delta_columns": 0,
+      "delta_walls": 0,
+      "delta_slabs": 0,
+      "delta_n": 0
+     },
+     {
+      "floor": 2,
+      "columns": 1,
+      "walls": 0,
+      "slabs": 2,
+      "n": 5,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-16",
+      "last_seen": "2026-09-16",
+      "delta_columns": 1,
+      "delta_walls": 0,
+      "delta_slabs": 2,
+      "delta_n": 5
+     }
+    ],
+    "floor_changes": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 40,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-16",
+      "delta_columns": 0,
+      "delta_walls": 0,
+      "delta_slabs": 0,
+      "delta_n": 0
+     },
+     {
+      "floor": 2,
+      "columns": 1,
+      "walls": 0,
+      "slabs": 2,
+      "n": 5,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-16",
+      "last_seen": "2026-09-16",
+      "delta_columns": 1,
+      "delta_walls": 0,
+      "delta_slabs": 2,
+      "delta_n": 5
+     }
+    ],
+    "delta_cumulative": 3
+   },
    "delta": {
     "columns": 2,
     "walls": -12,
@@ -572,10 +1257,20 @@
     "mep": 0,
     "masonry": 0
    },
+   "cumulative_delta": {
+    "columns": 1,
+    "walls": 0,
+    "floors": 2,
+    "frame": 0,
+    "temporary": 1,
+    "materials": -6,
+    "mep": 0,
+    "masonry": 0
+   },
    "pct_relative": {
-    "columns": 9.7,
-    "walls": 6.5,
-    "floors": 11.1,
+    "columns": 33.3,
+    "walls": 34.0,
+    "floors": 30.4,
     "frame": 100.0,
     "temporary": 100.0,
     "materials": 14.3,
@@ -592,8 +1287,174 @@
     "mep": null,
     "masonry": null
    },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_cumulative_total": null,
    "delta_total": -16,
-   "delta_levels": 1
+   "delta_levels": 1,
+   "summary": {
+    "title": "Site Progress — Capture B",
+    "text": "<strong>Progress Update (2026-09-16 — Capture B):</strong> Progress on <strong>Floor 2</strong>: <strong>1 new column</strong>, <strong>2 new floor/deck slabs</strong> added since Capture A. Total site progress stands at <strong>38 elements</strong> (+3 net overall), with <strong>2 of 2 floors</strong> structurally completed.",
+    "highlights": [
+     {
+      "label": "Floor 2 (+3 new)",
+      "type": "up"
+     },
+     {
+      "label": "Site Total: 38 (+3)",
+      "type": "up"
+     },
+     {
+      "label": "+1 Columns",
+      "type": "col"
+     },
+     {
+      "label": "+2 Slabs",
+      "type": "slab"
+     },
+     {
+      "label": "2/2 floors done",
+      "type": "neutral"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-09-28T17:33:21",
+    "progress_vs_previous": {
+     "previous_stem": "site-image1",
+     "previous_label": "Capture A",
+     "current_stem": "site-image2-1200x562",
+     "current_label": "Capture B",
+     "groups": [
+      "columns",
+      "walls",
+      "floors",
+      "frame",
+      "materials",
+      "mep",
+      "temporary"
+     ],
+     "previous_counts": {
+      "walls": 14,
+      "frame": 8,
+      "temporary": 7,
+      "materials": 7,
+      "floors": 3,
+      "mep": 1,
+      "columns": 1
+     },
+     "current_counts": {
+      "frame": 8,
+      "temporary": 8,
+      "columns": 3,
+      "floors": 2,
+      "walls": 2,
+      "mep": 1,
+      "materials": 1
+     },
+     "delta_by_group": {
+      "columns": 2,
+      "walls": -12,
+      "floors": -1,
+      "frame": 0,
+      "materials": -6,
+      "mep": 0,
+      "temporary": 1
+     },
+     "net_delta_total": -16,
+     "additions_by_group": {
+      "columns": 2,
+      "walls": 0,
+      "floors": 0,
+      "frame": 0,
+      "materials": 0,
+      "mep": 0,
+      "temporary": 1
+     },
+     "additions_total": 3,
+     "reduction_by_group": {
+      "columns": 0,
+      "walls": 12,
+      "floors": 1,
+      "frame": 0,
+      "materials": 6,
+      "mep": 0,
+      "temporary": 0
+     },
+     "reduction_total": 19
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "site-image1",
+    "previous_label": "Capture A",
+    "current_stem": "site-image2-1200x562",
+    "current_label": "Capture B",
+    "groups": [
+     "columns",
+     "walls",
+     "floors",
+     "frame",
+     "materials",
+     "mep",
+     "temporary"
+    ],
+    "previous_counts": {
+     "walls": 14,
+     "frame": 8,
+     "temporary": 7,
+     "materials": 7,
+     "floors": 3,
+     "mep": 1,
+     "columns": 1
+    },
+    "current_counts": {
+     "frame": 8,
+     "temporary": 8,
+     "columns": 3,
+     "floors": 2,
+     "walls": 2,
+     "mep": 1,
+     "materials": 1
+    },
+    "delta_by_group": {
+     "columns": 2,
+     "walls": -12,
+     "floors": -1,
+     "frame": 0,
+     "materials": -6,
+     "mep": 0,
+     "temporary": 1
+    },
+    "net_delta_total": -16,
+    "additions_by_group": {
+     "columns": 2,
+     "walls": 0,
+     "floors": 0,
+     "frame": 0,
+     "materials": 0,
+     "mep": 0,
+     "temporary": 1
+    },
+    "additions_total": 3,
+    "reduction_by_group": {
+     "columns": 0,
+     "walls": 12,
+     "floors": 1,
+     "frame": 0,
+     "materials": 6,
+     "mep": 0,
+     "temporary": 0
+    },
+    "reduction_total": 19
+   }
   },
   {
    "stem": "site-image2-2000x900",
@@ -604,6 +1465,7 @@
    "date": "2026-09-19",
    "zone": "",
    "storey": "",
+   "storey_info": null,
    "files": {
     "original": "../sample_images/site-image2-2000x900.png",
     "annotated": "../outputs/site-image2-2000x900_annotated.png",
@@ -627,7 +1489,33 @@
      "metric": "area"
     }
    },
+   "floors": [
+    {
+     "floor": 2,
+     "bands": [
+      0
+     ],
+     "columns": 31,
+     "walls": 31,
+     "slabs": 18,
+     "n": 80,
+     "has_deck": true,
+     "complete": true,
+     "index_geometry": 1,
+     "index_shift": 2,
+     "local_floor": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 2,
+    "columns": 31,
+    "walls": 31,
+    "slabs": 18,
+    "n": 80
+   },
    "n_detections": 80,
+   "n_confirmed": 80,
+   "n_unconfirmed": 0,
    "by_class": {
     "wall": 31,
     "column": 31,
@@ -638,6 +1526,7 @@
     "columns": 31,
     "floors": 18
    },
+   "by_group_unconfirmed": {},
    "coverage_total": 1.0,
    "coverage_by_group": {
     "walls": 0.5234,
@@ -648,10 +1537,140 @@
    "band_sizes": [
     80
    ],
+   "slab_decks": [
+    165.95,
+    329.95,
+    519.6,
+    834.0
+   ],
    "mean_score": 0.2294,
+   "active_floor": 2,
+   "floor_transition": false,
+   "floor_anchor_source": "geometry",
+   "floor_progress": [
+    {
+     "floor": 0,
+     "columns": 14,
+     "walls": 16,
+     "slabs": 5,
+     "n": 40,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": false,
+     "first_seen": "2026-09-17",
+     "last_seen": "2026-09-16",
+     "delta_columns": 0,
+     "delta_walls": 0,
+     "delta_slabs": 0,
+     "delta_n": 0
+    },
+    {
+     "floor": 2,
+     "columns": 31,
+     "walls": 31,
+     "slabs": 18,
+     "n": 80,
+     "has_deck": true,
+     "complete": true,
+     "visible_now": true,
+     "first_seen": "2026-09-16",
+     "last_seen": "2026-09-19",
+     "delta_columns": 30,
+     "delta_walls": 31,
+     "delta_slabs": 16,
+     "delta_n": 75
+    }
+   ],
+   "cumulative": {
+    "cumulative_columns": 45,
+    "cumulative_walls": 47,
+    "cumulative_slabs": 23,
+    "cumulative_total": 115,
+    "floors_completed": 2,
+    "floors_seen": 2,
+    "rising_floor": 2,
+    "active_floor": 2,
+    "rising_complete": true,
+    "active_floor_delta": {
+     "columns": 30,
+     "walls": 31,
+     "slabs": 16,
+     "n": 75
+    },
+    "active_floor_new": 77,
+    "rising": {
+     "columns": 31,
+     "walls": 31,
+     "slabs": 18,
+     "n": 80
+    },
+    "floors": [
+     {
+      "floor": 0,
+      "columns": 14,
+      "walls": 16,
+      "slabs": 5,
+      "n": 40,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": false,
+      "first_seen": "2026-09-17",
+      "last_seen": "2026-09-16",
+      "delta_columns": 0,
+      "delta_walls": 0,
+      "delta_slabs": 0,
+      "delta_n": 0
+     },
+     {
+      "floor": 2,
+      "columns": 31,
+      "walls": 31,
+      "slabs": 18,
+      "n": 80,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-16",
+      "last_seen": "2026-09-19",
+      "delta_columns": 30,
+      "delta_walls": 31,
+      "delta_slabs": 16,
+      "delta_n": 75
+     }
+    ],
+    "floor_changes": [
+     {
+      "floor": 2,
+      "columns": 31,
+      "walls": 31,
+      "slabs": 18,
+      "n": 80,
+      "has_deck": true,
+      "complete": true,
+      "visible_now": true,
+      "first_seen": "2026-09-16",
+      "last_seen": "2026-09-19",
+      "delta_columns": 30,
+      "delta_walls": 31,
+      "delta_slabs": 16,
+      "delta_n": 75
+     }
+    ],
+    "delta_cumulative": 77
+   },
    "delta": {
     "columns": 28,
     "walls": 29,
+    "floors": 16,
+    "frame": -8,
+    "temporary": -8,
+    "materials": -1,
+    "mep": -1,
+    "masonry": 0
+   },
+   "cumulative_delta": {
+    "columns": 30,
+    "walls": 31,
     "floors": 16,
     "frame": -8,
     "temporary": -8,
@@ -679,8 +1698,323 @@
     "mep": null,
     "masonry": null
    },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null
+   },
+   "pct_cumulative_total": null,
    "delta_total": 55,
-   "delta_levels": -2
+   "delta_levels": -2,
+   "summary": {
+    "title": "Site Progress — Capture C",
+    "text": "<strong>Progress Update (2026-09-19 — Capture C):</strong> Progress on <strong>Floor 2</strong>: <strong>30 new columns</strong>, <strong>31 new wall sections</strong>, <strong>16 new floor/deck slabs</strong> added since Capture B. Total site progress stands at <strong>115 elements</strong> (+77 net overall), with <strong>2 of 2 floors</strong> structurally completed.",
+    "highlights": [
+     {
+      "label": "Floor 2 (+77 new)",
+      "type": "up"
+     },
+     {
+      "label": "Site Total: 115 (+77)",
+      "type": "up"
+     },
+     {
+      "label": "+30 Columns",
+      "type": "col"
+     },
+     {
+      "label": "+16 Slabs",
+      "type": "slab"
+     },
+     {
+      "label": "+31 Walls",
+      "type": "wall"
+     },
+     {
+      "label": "2/2 floors done",
+      "type": "neutral"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-09-28T17:33:21",
+    "progress_vs_previous": {
+     "previous_stem": "site-image2-1200x562",
+     "previous_label": "Capture B",
+     "current_stem": "site-image2-2000x900",
+     "current_label": "Capture C",
+     "groups": [
+      "columns",
+      "walls",
+      "floors",
+      "frame",
+      "materials",
+      "mep",
+      "temporary"
+     ],
+     "previous_counts": {
+      "frame": 8,
+      "temporary": 8,
+      "columns": 3,
+      "floors": 2,
+      "walls": 2,
+      "mep": 1,
+      "materials": 1
+     },
+     "current_counts": {
+      "walls": 31,
+      "columns": 31,
+      "floors": 18
+     },
+     "delta_by_group": {
+      "columns": 28,
+      "walls": 29,
+      "floors": 16,
+      "frame": -8,
+      "materials": -1,
+      "mep": -1,
+      "temporary": -8
+     },
+     "net_delta_total": 55,
+     "additions_by_group": {
+      "columns": 28,
+      "walls": 29,
+      "floors": 16,
+      "frame": 0,
+      "materials": 0,
+      "mep": 0,
+      "temporary": 0
+     },
+     "additions_total": 73,
+     "reduction_by_group": {
+      "columns": 0,
+      "walls": 0,
+      "floors": 0,
+      "frame": 8,
+      "materials": 1,
+      "mep": 1,
+      "temporary": 8
+     },
+     "reduction_total": 18
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "site-image2-1200x562",
+    "previous_label": "Capture B",
+    "current_stem": "site-image2-2000x900",
+    "current_label": "Capture C",
+    "groups": [
+     "columns",
+     "walls",
+     "floors",
+     "frame",
+     "materials",
+     "mep",
+     "temporary"
+    ],
+    "previous_counts": {
+     "frame": 8,
+     "temporary": 8,
+     "columns": 3,
+     "floors": 2,
+     "walls": 2,
+     "mep": 1,
+     "materials": 1
+    },
+    "current_counts": {
+     "walls": 31,
+     "columns": 31,
+     "floors": 18
+    },
+    "delta_by_group": {
+     "columns": 28,
+     "walls": 29,
+     "floors": 16,
+     "frame": -8,
+     "materials": -1,
+     "mep": -1,
+     "temporary": -8
+    },
+    "net_delta_total": 55,
+    "additions_by_group": {
+     "columns": 28,
+     "walls": 29,
+     "floors": 16,
+     "frame": 0,
+     "materials": 0,
+     "mep": 0,
+     "temporary": 0
+    },
+    "additions_total": 73,
+    "reduction_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0,
+     "frame": 8,
+     "materials": 1,
+     "mep": 1,
+     "temporary": 8
+    },
+    "reduction_total": 18
+   }
   }
- ]
+ ],
+ "final_summary": {
+  "title": "Overall Site Progress Summary",
+  "text": "<strong>Overall Project Summary across 4 Milestones (from 2026-09-17 to 2026-09-19):</strong> Over this period, construction advanced vertically from <strong>Floor 0</strong> to <strong>Floor 2</strong>. A total of <strong>80 new structural elements</strong> were added across the milestones, bringing the cumulative site total to <strong>115 elements</strong> with <strong>2 of 2 floors</strong> structurally completed (Smoke2 → Capture C).",
+  "highlights": [
+   {
+    "label": "Milestones: 4 photos",
+    "type": "neutral"
+   },
+   {
+    "label": "Active Level: Floor 2",
+    "type": "neutral"
+   },
+   {
+    "label": "+80 Elements Added",
+    "type": "up"
+   },
+   {
+    "label": "Site Total: 115",
+    "type": "neutral"
+   },
+   {
+    "label": "2 of 2 Floors Complete",
+    "type": "neutral"
+   }
+  ],
+  "source": "photo-delta",
+  "model": null,
+  "generated_at": "2026-09-28T17:33:21",
+  "first_capture": "smoke2-190858",
+  "last_capture": "site-image2-2000x900",
+  "first_total": 36,
+  "last_total": 80,
+  "net_delta_total": 80,
+  "positive_additions_total": 99,
+  "active_additions_total": 80,
+  "active_floor_first": 0,
+  "active_floor_last": 2,
+  "net_delta_by_group": {
+   "columns": 17,
+   "walls": 15,
+   "floors": 12
+  },
+  "steps": [
+   {
+    "capture": "smoke2-190858",
+    "label": "Smoke2",
+    "date": "2026-09-17",
+    "previous_capture": null,
+    "active_floor": 0,
+    "active_floor_new": 35,
+    "net_delta_total": null,
+    "additions_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0
+    },
+    "additions_total": 36,
+    "reduction_total": 0,
+    "delta_by_group": {
+     "columns": null,
+     "walls": null,
+     "floors": null
+    }
+   },
+   {
+    "capture": "site-image1",
+    "label": "Capture A",
+    "date": "2026-09-16",
+    "previous_capture": "smoke2-190858",
+    "active_floor": 0,
+    "active_floor_new": 0,
+    "net_delta_total": 5,
+    "additions_by_group": {
+     "columns": 0,
+     "walls": 0,
+     "floors": 0,
+     "frame": 8,
+     "materials": 7,
+     "mep": 1,
+     "temporary": 7
+    },
+    "additions_total": 23,
+    "reduction_total": 18,
+    "delta_by_group": {
+     "columns": -13,
+     "walls": -2,
+     "floors": -3,
+     "frame": 8,
+     "materials": 7,
+     "mep": 1,
+     "temporary": 7
+    }
+   },
+   {
+    "capture": "site-image2-1200x562",
+    "label": "Capture B",
+    "date": "2026-09-16",
+    "previous_capture": "site-image1",
+    "active_floor": 2,
+    "active_floor_new": 3,
+    "net_delta_total": -16,
+    "additions_by_group": {
+     "columns": 2,
+     "walls": 0,
+     "floors": 0,
+     "frame": 0,
+     "materials": 0,
+     "mep": 0,
+     "temporary": 1
+    },
+    "additions_total": 3,
+    "reduction_total": 19,
+    "delta_by_group": {
+     "columns": 2,
+     "walls": -12,
+     "floors": -1,
+     "frame": 0,
+     "materials": -6,
+     "mep": 0,
+     "temporary": 1
+    }
+   },
+   {
+    "capture": "site-image2-2000x900",
+    "label": "Capture C",
+    "date": "2026-09-19",
+    "previous_capture": "site-image2-1200x562",
+    "active_floor": 2,
+    "active_floor_new": 77,
+    "net_delta_total": 55,
+    "additions_by_group": {
+     "columns": 28,
+     "walls": 29,
+     "floors": 16,
+     "frame": 0,
+     "materials": 0,
+     "mep": 0,
+     "temporary": 0
+    },
+    "additions_total": 73,
+    "reduction_total": 18,
+    "delta_by_group": {
+     "columns": 28,
+     "walls": 29,
+     "floors": 16,
+     "frame": -8,
+     "materials": -1,
+     "mep": -1,
+     "temporary": -8
+    }
+   }
+  ]
+ }
 }

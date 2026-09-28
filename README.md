@@ -108,7 +108,18 @@ CLI: `--profile structure|all`, `--groups columns,walls,slabs`,
 `--pass-mode single|groups`, `--tile N --tile-overlap F` (0 = off), `--verify`,
 `--fast`, `--max-side`, `--gdino`, `--sam2`, `--box-threshold`,
 `--text-threshold` (the last two also override per-class values), `--no-masks`,
-`--limit`, `--device`.
+`--limit`, `--device`, `--no-storey` (skip the VLM floor anchor after analysis).
+
+After each analysis batch the pipeline calls
+`scripts/storey_identify.py` once per capture, which writes
+`outputs/<stem>.storey.json`; `scripts/progress_counts.py` reads that record
+(and any manual `captures.json` `storey`, which always wins) to number the
+floors, so per-floor cumulative counts stay anchored when the camera moves up
+to the rising floor.  Re-run it on its own with:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\storey_identify.py --out outputs --provider auto
+```
 
 ## Prompt tuning workflow (the important part)
 
@@ -133,30 +144,42 @@ CLI: `--profile structure|all`, `--groups columns,walls,slabs`,
 | `<stem>\masks\<i>__<class>.png` | individual binary masks |
 | `<stem>_instances.json` | class, score, matched prompt, SigLIP2 verify verdict, iou, box, area, centroid, mask path; plus taxonomy metadata |
 
-## Progress UI (counts vs previous capture)
+## Progress UI (photo-to-photo summaries)
 
-Counts element groups per capture, diffs each capture against the previous
-one, and serves an OpenSpace-styled static dashboard (dark, single panel):
-headline count cards with delta badges, annotated image viewer with layer
-toggles + mask opacity slider, per-capture charts, delta table, timeline.
+Each analyzed photo is compared with the immediately previous photo in capture
+order. The dashboard reports both the **net visible change** and the
+**positive additions** by group. A lower visible count is treated as reduced
+visibility, not as confirmed physical removal. The same per-photo comparisons
+are compiled into a `final_summary` for the whole project.
 
 ```powershell
 # rebuilds ui/data.json + outputs/progress_counts.csv, then serves http://localhost:8000/ui/
 .\.venv\Scripts\python.exe tools\serve_ui.py
 ```
 
-* `scripts/progress_counts.py` — stdlib only (works even with SAC blocking
-  torch/Pillow): counts per class/group, distinct level bands from `centroid.y`
-  ("floors"), frame coverage from `area_px`, deltas vs previous capture,
-  `pct_relative` (count ÷ best-observed) and `pct_plan` (count ÷ expected).
-* `config/captures.json` — per-image `{date, label, zone, storey}`; empty
-  fields fall back to file mtime, so ordering always works.
-* `config/plan.json` — **optional** expected totals, e.g.
-  `{"Columns": 40, "Walls": 60, "Floors": 8}`. Empty `{}` = relative-only mode
-  (the default); any value present switches that group to a true % complete.
-* `config/class_labels.json` — maps detection class names (old 19-class or new
-  3-class taxonomy) to headline groups + colors; the UI reads whatever the
-  newest `*_instances.json` contains, so no UI changes when detection changes.
+* `scripts/photo_progress_summary.py` — stdlib-only photo comparison layer.
+  It creates `summary` and `progress_vs_previous` for every capture and
+  `final_summary` for the full sequence. It does not use floor identity or the
+  older cumulative-floor ledger for these summaries.
+* `scripts/progress_counts.py` — reads each `outputs/*_instances.json`, counts
+  confirmed detections by group, compares each capture with the previous
+  capture, and writes the dashboard payload plus CSV. The older floor fields
+  remain in the raw payload for compatibility, but they are not the headline
+  progress metric.  Within the floor ledger a floor counts as **complete only
+  when its deck was actually seen** (slab evidence): a storey anchor labels the
+  active floor but never completes floors by number, and `floors_seen` counts
+  the floor levels the sequence has observations for.
+* `scripts/storey_identify.py` — optional floor evidence generator; it is not
+  required for photo-to-photo summaries.  Auto (VLM) readings are marked
+  "unverified" where the summaries cite them; a manual `captures.json`
+  `storey` always overrides them.
+* `config/captures.json` — per-image `{date, label, zone, storey}` metadata;
+  empty dates fall back to file mtime so capture order remains deterministic.
+* `config/plan.json` — optional expected totals, e.g.
+  `{"Columns": 40, "Walls": 60, "Floors": 8}`. Empty `{}` means relative
+  progress only.
+* `config/class_labels.json` — maps detection class names to headline groups
+  and colors; the UI reads the newest instances JSON dynamically.
 
 ## Tuning (`config/classes.json`)
 

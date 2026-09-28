@@ -8,7 +8,9 @@
     "max_side": 1024,
     "iou_dedupe": 0.55,
     "containment_dedupe": 0.85,
+    "cross_class_iou": 0.60,
     "max_per_class": 200,
+    "tiering": true,
     "pass_mode": "per_class",
     "tile": { "enabled": true, "size": 1024, "overlap": 0.25 }
   },
@@ -24,6 +26,8 @@
     "model_id": "google/siglip2-base-patch16-224",
     "batch_size": 16,
     "min_class_score": 0.08,
+    "min_confirmed_score": 0.20,
+    "rival_margin": 0.15,
     "action": "flag"
   },
   "output": {
@@ -58,7 +62,8 @@
       "name": "slab", "group": "slabs", "ifc": "IfcSlab", "metric": "area",
       "color": "#0A84FF",
       "prompts": ["a concrete ceiling", "a concrete floor plate",
-                   "a suspended concrete slab", "a concrete roof slab"],
+                   "a suspended concrete slab", "a concrete roof slab",
+                   "a horizontal concrete surface", "a concrete floor"],
       "box_threshold": 0.15, "text_threshold": 0.10,
       "min_area_frac": 0.01, "max_area_frac": 0.90,
       "verify": ["a photo of a concrete slab", "a photo of a concrete ceiling"]

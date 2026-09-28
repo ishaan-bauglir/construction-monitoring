@@ -184,6 +184,7 @@ class CropVerifier:
             own_score = float(scores[own].max()) if own else 0.0
             dets[di]["verify"] = {
                 "top": labels[best],
+                "top_owner": owner[best],
                 "top_score": round(float(scores[best]), 4),
                 "class_score": round(own_score, 4),
             }

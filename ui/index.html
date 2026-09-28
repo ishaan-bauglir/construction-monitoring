@@ -145,6 +145,10 @@
             <input type=radio name=amode value=fast>
             <span><strong>Fast</strong><small>single pass inference</small></span>
           </label>
+          <label class=mode-opt>
+            <input type=radio name=amode value=deep-scan>
+            <span><strong>Deep scan</strong><small>max recall, slow · weak finds flagged for review</small></span>
+          </label>
         </div>
         <button id=analyzeBtn class=go>Run Detection</button>
         <button id=cancelBtn class=ghost hidden>Cancel</button>
@@ -196,7 +200,70 @@
   </aside>
 
   <main>
-    <section id=cards class=cards></section>
+    <!-- Executive Text Summary (Primary Overview) -->
+    <section id="summarySection" class="summary-section">
+      <div class="summary-card">
+        <div class="summary-header">
+          <div class="summary-title-wrap">
+            <div class="ai-sparkle-badge" title="AI Site Progress Intelligence">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+            </div>
+            <div class="summary-headings">
+              <div class="summary-eyebrow-row">
+                <span class="summary-eyebrow">Site Progress Narrative</span>
+                <span id="summaryBadge" class="summary-badge">AI Ready</span>
+              </div>
+              <h2 id="summaryHeading" class="summary-title">Loading Progress Summary…</h2>
+            </div>
+          </div>
+          <div class="summary-actions">
+            <button type="button" id="toggleCardsBtn" class="ghost-sm summary-toggle-btn" title="Toggle detailed metric cards">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span id="toggleCardsText">Show Metrics</span>
+            </button>
+            <button type="button" id="aiRefreshSummaryBtn" class="ghost-sm summary-ai-btn" title="Refresh or query local LLM for narrative">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+              </svg>
+              <span>AI Re-summarize</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="summaryBody" class="summary-body">
+          <!-- Text paragraph inserted dynamically -->
+        </div>
+
+        <div id="summaryHighlights" class="summary-highlights">
+          <!-- Milestone chips inserted dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <section id="finalSummarySection" class="summary-section hidden">
+      <div class="summary-card">
+        <div class="summary-header">
+          <div class="summary-headings">
+            <div class="summary-eyebrow-row">
+              <span class="summary-eyebrow">Compiled Project Result</span>
+              <span class="summary-badge">All Photos</span>
+            </div>
+            <h2 id="finalSummaryHeading" class="summary-title">Final Progress Summary</h2>
+          </div>
+        </div>
+        <div id="finalSummaryBody" class="summary-body"></div>
+        <div id="finalSummaryHighlights" class="summary-highlights"></div>
+      </div>
+    </section>
+
+    <section id="cards" class="cards hidden"></section>
     
     <section class=viewer-wrap>
       <div class=viewer-header>

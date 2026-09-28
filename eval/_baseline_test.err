@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\ASUS\Desktop\construction monitoring\tools\eval_detect.py", line 249, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\tools\eval_detect.py", line 237, in main
+    summary = run_tag(gt, args.tag, args.mode, extra, args.python, args.limit,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\tools\eval_detect.py", line 172, in run_tag
+    rep = evaluate_instances(inst, ph.get("true_counts", {}))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\tools\eval_detect.py", line 76, in evaluate_instances
+    "true": int(true_n),
+            ^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'

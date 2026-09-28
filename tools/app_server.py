@@ -508,6 +508,7 @@ def _ensure_record(per: list, det: dict) -> dict:
 
 ELEMENT_CSV_COLUMNS = [
     "capture", "date", "label", "source", "element_index", "class", "score", "iou",
+    "tier", "flags",
     "box_x", "box_y", "box_w", "box_h", "area_px", "centroid_x", "centroid_y",
     "prompt", "note", "note_updated_at",
     "ai_summary", "ai_identity", "ai_identity_score", "ai_verdict",
@@ -574,6 +575,8 @@ def _elements_csv(ctx, qdir=None, stem_filter=None) -> str:
             wri.writerow([
                 stem, meta.get("date") or "", meta.get("label") or stem, src, i,
                 d.get("class") or "", _num(d.get("score")), _num(d.get("iou")),
+                d.get("tier") or "confirmed",
+                ";".join(d.get("flags") or []),
                 _num(box[0], 1), _num(box[1], 1), _num(box[2], 1), _num(box[3], 1),
                 _num(d.get("area_px"), 1), _num(cen[0], 1), _num(cen[1], 1),
                 d.get("prompt") or "", str(rec.get("note") or ""), rec.get("updated_at") or "",
@@ -735,6 +738,14 @@ def _refresh_data(ctx=None) -> None:
         PC.main(ctx["dir"] if ctx["id"] else None)
     except Exception as exc:  # noqa: BLE001 - data refresh must not kill jobs
         _log(f"[data] refresh failed: {exc}")
+    # Mirror the rewritten data.json into PostgreSQL (best-effort: a down DB
+    # must never break the refresh; the read path re-syncs on staleness).
+    try:
+        import pg_sync
+
+        pg_sync.sync_after_refresh(ctx["id"] or "root", ctx["data"])
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _python_exe() -> str:
@@ -842,6 +853,34 @@ def _query_dir(ctx, query: str):
     return ctx["queries"] / PS.slugify(query)
 
 
+def _identify_storeys(ctx, stems: list) -> None:
+    """Floor anchoring: VLM reads which storey each capture frames.
+
+    Writes <outputs>/<stem>.storey.json (cached, so re-runs are no-ops);
+    progress_counts consumes it as the floor anchor and a manual captures.json
+    "storey" always wins over it.  Best-effort: any failure is logged and
+    never fails the job.  The pipeline already runs the same script per batch -
+    this covers older outputs and runs launched with --no-storey.
+    """
+    out = ctx["outputs"]
+    todo = [s for s in stems
+            if (out / f"{s}_instances.json").is_file()
+            and not (out / f"{s}.storey.json").is_file()]
+    if not todo:
+        return
+    cmd = [_python_exe(), str(ROOT / "scripts" / "storey_identify.py"),
+           "--out", str(out), "--stems", ",".join(todo)]
+    try:
+        res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True,
+                             text=True, timeout=120 + 90 * len(todo))
+        lines = (res.stdout or "").strip().splitlines()
+        _log(f"[storey] {len(todo)} capture(s): {lines[-1] if lines else ''}")
+        if res.returncode != 0 and (res.stderr or "").strip():
+            _log(f"[storey] {(res.stderr or '').strip()[-300:]}")
+    except Exception as exc:  # noqa: BLE001 - a storey miss must not fail a job
+        _log(f"[storey] failed: {type(exc).__name__}: {exc}")
+
+
 def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     """Structural analysis into the project's own outputs/ (unchanged path)."""
     paths = _image_paths(ctx, stems, files)
@@ -851,10 +890,19 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
            "--manifest", str(manifest), "--out", str(ctx["outputs"]),
            "--device", "cpu", "--threads", "8"]
-    cmd += ["--fast"] if mode == "fast" else ["--verify"]
+    if mode == "fast":
+        cmd += ["--fast"]
+    elif mode == "deep-scan":
+        cmd += ["--verify", "--deep-scan"]
+    else:
+        cmd += ["--verify"]
     proc = _spawn(cmd, f"[run] {len(stems)} image(s), {mode}; models loaded once for this batch")
     if proc is not None:
         _consume(ctx, proc)
+        # _consume has already marked the job done; the storey anchor is a
+        # best-effort follow-up, then the dashboard picks the records up.
+        _identify_storeys(ctx, stems)
+        _refresh_data(ctx)
 
 
 def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
@@ -1114,12 +1162,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             data = ctx["data"]
             if not data.exists():
                 _refresh_data(ctx)
+            # Serve from PostgreSQL when it is in sync with the file (or the
+            # file is gone); the DB copy re-syncs itself when stale and any
+            # failure falls back to reading the JSON file directly.
+            payload = None
             try:
-                with open(data, "r", encoding="utf-8") as f:
-                    payload = json.load(f)
-            except (FileNotFoundError, json.JSONDecodeError):
-                payload = {"project": m.group(1), "n_captures": 0, "captures": [],
-                           "groups": [], "group_meta": {}, "mode": "relative"}
+                import pg_sync
+
+                payload = pg_sync.load_payload_fresh(m.group(1), data)
+            except Exception:  # noqa: BLE001 - DB absence must never 500
+                payload = None
+            if payload is None:
+                try:
+                    with open(data, "r", encoding="utf-8") as f:
+                        payload = json.load(f)
+                except (FileNotFoundError, json.JSONDecodeError):
+                    payload = {"project": m.group(1), "n_captures": 0, "captures": [],
+                               "groups": [], "group_meta": {}, "mode": "relative"}
             return self._json({**payload, "captures_list": pending_list(ctx),
                                "job": dict(_JOB)})
         m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(pending|job)", u.path)
@@ -1178,6 +1237,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "area_px": d.get("area_px"),
                     "centroid": d.get("centroid"),
                     "prompt": d.get("prompt"),
+                    "tier": d.get("tier", "confirmed"),
+                    "flags": d.get("flags", []),
+                    "conflicts_with": d.get("conflicts_with"),
                     "mask_file": d.get("mask_file"),
                     "crop_url": f"{base}/crop?i={i}{('&q=' + urllib.parse.quote(phrase)) if qdir is not None else ''}",
                     "analyze_url": f"{base}/elements/{i}/analyze",
@@ -1337,6 +1399,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", pid):
                 return self._json({"error": "bad project id"}, 400)
             if PS.delete_project(pid):
+                try:
+                    import pg_sync
+
+                    pg_sync.delete_project_records(pid)
+                except Exception:
+                    pass
                 return self._json({"deleted": pid})
             return self._json({"error": "not found"}, 404)
         return self._json({"error": "not found"}, 404)
@@ -1727,6 +1795,55 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json({"error": "could not save the lookup to disk"}, 500)
             return self._json({"ok": True, "index": index, **_record_view(dets[index], rec)})
 
+        # Capture progress text summary (deterministic + local Ollama LLM support)
+        m_summary = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/summary",
+            u.path)
+        if m_summary:
+            ctx = _ctx(m_summary.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            refresh = bool(body.get("refresh"))
+            prefer_llm = bool(body.get("prefer_llm", True))
+            stem = m_summary.group(2)
+            cache_json = ctx["outputs"] / f"{stem}.summary.json"
+            if cache_json.is_file() and not refresh:
+                try:
+                    return self._json({"ok": True, "cached": True, **json.loads(cache_json.read_text(encoding="utf-8"))})
+                except Exception:
+                    pass
+            data_file = ctx["data"]
+            cap, prev = None, None
+            if data_file.is_file():
+                try:
+                    d_payload = json.loads(data_file.read_text(encoding="utf-8"))
+                    caps = d_payload.get("captures") or []
+                    for i, c in enumerate(caps):
+                        if c.get("stem") == stem:
+                            cap = c
+                            if i > 0:
+                                prev = caps[i - 1]
+                            break
+                except Exception:
+                    pass
+            if cap is None:
+                return self._json({"error": f"capture {stem} not found"}, 404)
+            try:
+                import progress_summary
+                summary_data = progress_summary.generate_summary(cap, prev, prefer_llm=prefer_llm)
+                try:
+                    cache_json.write_text(json.dumps(summary_data, indent=2), encoding="utf-8")
+                except Exception:
+                    pass
+                return self._json({"ok": True, "cached": False, **summary_data})
+            except Exception as exc:
+                return self._json({"error": f"summary generation failed: {exc}"}, 500)
+
         # Match /api/upload or /api/projects/:id/upload
         m_up = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?upload", u.path)
         if m_up:
@@ -1839,7 +1956,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if ctx is None:
                 return self._json({"error": f"no such project: {proj_id}"}, 404)
             mode = str(body.get("mode") or "thorough")
-            if mode not in ("thorough", "fast"):
+            if mode not in ("thorough", "fast", "deep-scan"):
                 mode = "thorough"
             with _LOCK:
                 if _JOB["state"] == "running":

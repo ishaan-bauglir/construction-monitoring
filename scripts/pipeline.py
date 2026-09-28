@@ -54,7 +54,19 @@ def parse_args() -> argparse.Namespace:
                          "(free-text queries verify by default)")
     ap.add_argument("--fast", action="store_true",
                     help="single pass, no tiling, no verification (quick iteration)")
+    ap.add_argument("--deep-scan", action="store_true",
+                    help="maximum-recall mode: per-class passes, fine 768px tiles with high "
+                         "overlap, raised detection resolution (shortest_edge 1200), lowered "
+                         "threshold floors and SigLIP2 verification. Slow; use when accuracy "
+                         "matters more than time. Pairs with tiering: weak finds are demoted "
+                         "to 'unconfirmed' instead of deleted.")
+    ap.add_argument("--no-geometry-filters", action="store_true",
+                    help="eval/ablation: disable per-class shape/area filters")
+    ap.add_argument("--no-dedupe", action="store_true",
+                    help="eval/ablation: disable IoU + containment dedupe")
     ap.add_argument("--limit", type=int, default=0, help="process only first N images (0 = all)")
+    ap.add_argument("--no-storey", action="store_true",
+                    help="skip the VLM storey-anchor pass after analysis")
     ap.add_argument("--box-threshold", type=float, default=None,
                     help="override box threshold (also overrides per-class values)")
     ap.add_argument("--text-threshold", type=float, default=None,
@@ -543,56 +555,134 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
     return results
 
 
+def _token_overlap(a: str, b: str) -> int:
+    sa = set(w for w in re.split(r"[^a-z0-9]+", a) if w)
+    sb = set(w for w in re.split(r"[^a-z0-9]+", b) if w)
+    return len(sa & sb)
+
+
 def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=None):
-    """Map raw GDINO output to original-image coords, match classes, filter, dedupe."""
+    """Map raw GDINO output to original-image coords, match classes, tier, dedupe.
+
+    Gate design (recall program):
+      - With tiering on (thorough / deep-scan), a detection that fails the
+        confidence or shape gates is DEMOTED to tier "unconfirmed" and kept —
+        still rendered (dashed outline) and inspectable, but excluded from
+        headline counts. Only boxes below the hard scan floor are discarded.
+      - With tiering off (--fast), the legacy behaviour stands: gate failures
+        are dropped outright.
+      - Containment losers are demoted, not deleted: a real element inside a
+        wrong big box must stay visible to the human reviewer.
+      - Cross-class arbitration: when two classes claim the same region
+        (IoU > cross_class_iou), the lower-scoring claim is demoted with the
+        winning class recorded — the old code let slab/wall boxes coexist on
+        the same pixels, which is exactly the "labels things wrong" symptom.
+    """
     w, h = orig_size
     area_img = float(w * h)
     default_cap = int(det_cfg.get("max_per_class", 30))
     cap_by_name = {c["name"]: int(c.get("max_per_class", default_cap)) for c in classes}
-    dets = []
+    tiering = bool(det_cfg.get("_tiering", False))
+    no_geom = bool(det_cfg.get("_no_geometry", False))
+    deep = bool(det_cfg.get("_deep_scan", False))
+    # Hard scan floor: below this a box is noise in every mode.
+    scan_floor = float(det_cfg.get("scan_floor", 0.05 if deep else 0.06))
+    unmatched_floor = float(det_cfg.get("unmatched_label_floor", 0.28))
+    prompt_map = prompt_map if prompt_map is not None else build_prompt_map(classes)
+
+    dets: list[dict] = []
+    n_gate_skip = 0
     for box, score, label in raw:
+        score = float(score)
         cls = match_class(label, classes, prompt_map)
+        flags: list[str] = []
         if cls is None:
             # Single-class free-text search: GDINO's returned label is often a
             # paraphrase of the phrase, so an unmatched label is still a hit.
             if det_cfg.get("_fallback_any") and len(classes) == 1:
                 cls = classes[0]
+            elif tiering and score >= unmatched_floor:
+                # Gate-A recovery (structural): a per-class pass can return a
+                # paraphrase the prompt map misses ("pillar" for column).
+                # Assign to the class sharing the most words with the label.
+                best, best_n = None, 0
+                for c in classes:
+                    for p in class_prompts(c):
+                        n = _token_overlap(_norm(label), _norm(p))
+                        if n > best_n:
+                            best, best_n = c, n
+                if best is None or best_n == 0:
+                    n_gate_skip += 1
+                    continue
+                cls = best
+                flags.append("label_inferred")
             else:
+                n_gate_skip += 1
                 continue
         thr_box, _thr_text = class_thresholds(cls, det_cfg)
-        if float(score) < thr_box:
-            continue
+        if score < thr_box:
+            if not tiering or score < scan_floor:
+                n_gate_skip += 1
+                continue
+            flags.append("low_score")
         x1, y1, x2, y2 = [v * scale_inv for v in box]
         box_orig = clip_box([x1, y1, x2, y2], w, h)
         bw = box_orig[2] - box_orig[0]
         bh = box_orig[3] - box_orig[1]
         if bw < 4 or bh < 4:
+            n_gate_skip += 1
             continue
-        if not geometry_ok(cls, bw, bh, area_img):
-            continue
+        ratio = max(bw / max(bh, 1e-6), bh / max(bw, 1e-6))
+        frac = (bw * bh) / max(area_img, 1.0)
+        if not no_geom and not geometry_ok(cls, bw, bh, area_img):
+            if not tiering:
+                n_gate_skip += 1
+                continue
+            # absolute sanity: never keep specks or absurd slivers
+            if frac < 1e-5 or bw < 8 or bh < 8:
+                n_gate_skip += 1
+                continue
+            flags.append("geometry")
         dets.append(
             {
                 "class": cls["name"],
                 "prompt": _norm(label) or (class_prompts(cls) or [cls["name"]])[0],
-                "score": float(score),
+                "score": score,
                 "box_xyxy": box_orig,
+                "flags": flags,
+                "geometry": {"ratio": round(ratio, 3), "area_frac": round(frac, 5)},
             }
         )
-    # greedy per-class IoU dedupe, highest score first
-    iou_thr = det_cfg.get("iou_dedupe", 0.55)
+    # ---- dedupe + caps ------------------------------------------------
+    iou_thr = float(det_cfg.get("iou_dedupe", 0.55))
+    cross_thr = float(det_cfg.get("cross_class_iou", 0.60))
+    if det_cfg.get("_no_dedupe", False):  # eval/ablation
+        iou_thr = 1.01
+        cross_thr = 1.01
     dets.sort(key=lambda d: -d["score"])
-    kept = []
+    kept: list[dict] = []
     counts: dict = {}
     for d in dets:
-        if counts.get(d["class"], 0) >= cap_by_name.get(d["class"], default_cap):
-            continue
-        if any(d["class"] == k["class"] and iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > iou_thr
-               for k in kept):
+        conf = not d.get("flags")
+        cap = cap_by_name.get(d["class"], default_cap)
+        if counts.get(d["class"], 0) >= (cap if conf else int(cap * 1.5)):
+            if tiering:
+                d["flags"].append("capped")
+            else:
+                n_gate_skip += 1
+                continue
+        dup = any(d["class"] == k["class"]
+                  and iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > iou_thr for k in kept)
+        if dup:
+            # true duplicate of an already-kept box -> discarded in both modes
+            n_gate_skip += 1
             continue
         kept.append(d)
         counts[d["class"]] = counts.get(d["class"], 0) + 1
-    # containment dedupe: drop a box that sits mostly inside a higher-scoring
-    # same-class box (kills wall strips detected inside whole-wall boxes)
+
+    # containment dedupe: a box that sits mostly inside a higher-scoring
+    # same-class box is usually a fragment (wall strip inside whole-wall).
+    # Demote instead of delete under tiering.
     contain_thr = float(det_cfg.get("containment_dedupe", 0.0) or 0.0)
     if contain_thr > 0:
         pruned = []
@@ -613,8 +703,41 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                     break
             if not inside:
                 pruned.append(d)
+            elif tiering:
+                d.setdefault("flags", []).append("contained")
+                pruned.append(d)
+            else:
+                n_gate_skip += 1
         kept = pruned
+
+    # ---- cross-class arbitration --------------------------------------
+    # Two classes claiming the same pixels: the lower-scoring claim loses.
+    # Under tiering it stays (flagged); otherwise it is removed.
+    if cross_thr <= 1.0:
+        losers: set[int] = set()
+        for i, d in enumerate(kept):
+            for j, k in enumerate(kept):
+                if j == i or k["class"] == d["class"]:
+                    continue
+                if (iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > cross_thr
+                        and d["score"] < k["score"]):
+                    if tiering:
+                        fl = d.setdefault("flags", [])
+                        if "class_conflict" not in fl:
+                            fl.append("class_conflict")
+                            d["conflicts_with"] = k["class"]
+                    else:
+                        losers.add(i)
+                    break
+        if losers:
+            kept = [d for i, d in enumerate(kept) if i not in losers]
+            n_gate_skip += len(losers)
+
     kept.sort(key=lambda d: (d["box_xyxy"][1], d["box_xyxy"][0]))
+    n_unconf = sum(1 for d in kept if d.get("flags"))
+    if n_gate_skip or n_unconf:
+        print(f"     gates: {n_gate_skip} discarded, {n_unconf} kept as unconfirmed "
+              f"({len(kept) - n_unconf} confirmed)")
     return kept
 
 
@@ -638,19 +761,44 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
 
     dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg, build_prompt_map(classes))
 
+    tiering = bool(det_cfg.get("_tiering", False))
+    v_cfg = cfg.get("verification", {}) or {}
+    min_class = float(v_cfg.get("min_class_score", 0.08))
+    min_confirmed = float(v_cfg.get("min_confirmed_score", 0.20))
+    rival_margin = float(v_cfg.get("rival_margin", 0.15))
+
     if verifier is not None and dets:
         from verify import build_class_captions  # local module (scripts/)
 
-        v_cfg = cfg.get("verification", {}) or {}
-        dropped = verifier.verify(
-            img,
-            dets,
-            build_class_captions(classes),
-            min_class_score=float(v_cfg.get("min_class_score", 0.08)),
-            action=str(v_cfg.get("action", "flag")),
-        )
-        if dropped:
-            print(f"     verify: dropped {dropped} low-confidence crop(s)")
+        # SigLIP2 is now a TIER signal, not a delete switch (the old
+        # action:"drop" gate ate genuine but visually ambiguous crops).
+        # Only crops that passed the cheap gates get verified; boxes already
+        # flagged (low_score / geometry / ...) stay unconfirmed for free.
+        to_verify = [d for d in dets if not d.get("flags")]
+        demoted_n = 0
+        if to_verify:
+            verifier.verify(
+                img, to_verify, build_class_captions(classes),
+                min_class_score=min_class, action="flag",
+            )
+        for d in to_verify:
+            v = d.get("verify") or {}
+            own = float(v.get("class_score") or 0.0)
+            top_score = float(v.get("top_score") or 0.0)
+            top_owner = v.get("top_owner")
+            rival_beats = (top_owner is not None and top_owner != d["class"]
+                           and top_score >= own + rival_margin)
+            if own < min_class:
+                if rival_beats and not tiering:
+                    d["_drop"] = True  # legacy strict behaviour (--fast+verify)
+                else:
+                    demoted_n += 1
+                    d.setdefault("flags", []).append("verify_weak")
+            elif own < min_confirmed:
+                demoted_n += 1
+                d.setdefault("flags", []).append("verify_soft")
+        if demoted_n:
+            print(f"     verify: {demoted_n} crop(s) demoted to unconfirmed")
         dets = [d for d in dets if not d.get("_drop")]
 
     if not args.no_masks and dets:
@@ -669,8 +817,16 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                 m_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").resize((w, h), Image.NEAREST)
                 mask = np.asarray(m_img) > 127
             area = float(mask.sum())
-            if area <= 0 or area < min_frac * w * h:
+            floor_px = min_frac * w * h
+            if area <= 0:
                 continue
+            if area < floor_px:
+                # Mask gate: demote instead of delete (tiering) — a small real
+                # element must not vanish for being small. Below half the
+                # floor it is a speck and is discarded in both modes.
+                if not tiering or area < max(64.0, 0.5 * floor_px):
+                    continue
+                det.setdefault("flags", []).append("small_mask")
             det["mask"] = mask
             det["iou"] = iou
             ys, xs = np.nonzero(mask)
@@ -678,6 +834,13 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
             det["area_px"] = area
             keep.append(det)
         dets = keep
+
+    # final tier stamp: flags from ANY gate (score, geometry, dedupe,
+    # verifier, mask) -> unconfirmed; clean boxes -> confirmed
+    for d in dets:
+        d["tier"] = "unconfirmed" if d.get("flags") else "confirmed"
+    n_conf = sum(1 for d in dets if d["tier"] == "confirmed")
+    print(f"     tiers: {n_conf} confirmed, {len(dets) - n_conf} unconfirmed")
     t3 = time.perf_counter()
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -697,10 +860,15 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     draw = ImageDraw.Draw(boxes_img, "RGBA")
     R.draw_boxes(draw, dets, R.load_font(16), color_map)
     counts: dict = {}
+    counts_unconf: dict = {}
     for d in dets:
-        counts[d["class"]] = counts.get(d["class"], 0) + 1
+        if d.get("tier", "confirmed") == "confirmed":
+            counts[d["class"]] = counts.get(d["class"], 0) + 1
+        else:
+            counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
     if cfg.get("output", {}).get("draw_legend", True):
-        R.draw_legend(draw, counts, color_map, R.load_font(16))
+        R.draw_legend(draw, counts, color_map, R.load_font(16),
+                      extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
     boxes_img.save(out_dir / f"{stem}_boxes.png")
 
     if dets and cfg.get("output", {}).get("save_masks", True):
@@ -726,6 +894,8 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
             "sam_processor_size": int(seg_cfg.get("processor_size", 0) or 0) or None,
             "batch": int(det_cfg.get("batch", 1) or 1),
             "verified": verifier is not None,
+            "tiering": tiering,
+            "deep_scan": bool(det_cfg.get("_deep_scan", False)),
         },
         "taxonomy": {
             c["name"]: {"group": c.get("group"), "ifc": c.get("ifc"),
@@ -752,11 +922,22 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                 "area_px": int(d.get("area_px", 0)),
                 "centroid": [round(v, 1) for v in d.get("centroid", [])],
                 "prompt": d.get("prompt"),
+                "tier": d.get("tier", "confirmed"),
+                "flags": d.get("flags", []),
+                "conflicts_with": d.get("conflicts_with"),
+                "geometry": d.get("geometry"),
                 "verify": d.get("verify"),
                 "mask_file": d.get("mask_file"),
             }
             for d in dets
         ],
+        "counts_confirmed": counts,
+        "counts_unconfirmed": counts_unconf,
+        "review": {
+            "n_confirmed": int(sum(counts.values())),
+            "n_unconfirmed": int(sum(counts_unconf.values())),
+            "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts",
+        },
     }
     if cfg.get("output", {}).get("save_json", True):
         with open(out_dir / f"{stem}_instances.json", "w", encoding="utf-8") as f:
@@ -768,7 +949,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
           f"render {report['timings_s']['render']}s | "
           f"{len(dets)} element(s)")
     for name, n in sorted(counts.items(), key=lambda kv: -kv[1]):
-        print(f"       - {name}: {n}")
+        extra = counts_unconf.get(name, 0)
+        print(f"       - {name}: {n}"
+              + (f" (+{extra} to review)" if extra else ""))
     return report
 
 
@@ -848,6 +1031,23 @@ def main() -> int:
         args.tile = 0
         args.verify = False
 
+    if getattr(args, "deep_scan", False):
+        # Maximum-recall profile. Tiering (collect_detections) demotes weak
+        # finds to 'unconfirmed' instead of deleting them, so the aggressive
+        # settings below cost reported precision nothing.
+        args.pass_mode = "per_class"
+        if args.tile is None:
+            args.tile = 768
+        if args.tile_overlap is None:
+            args.tile_overlap = 0.35
+        if args.gdino_shortest_edge is None:
+            args.gdino_shortest_edge = 1200
+        args.verify = True
+        cfg.setdefault("verification", {})["action"] = "flag"
+        for c in cfg["classes"]:
+            if c.get("box_threshold", 1) > 0.08:
+                c["box_threshold"] = 0.08
+
     if args.query:
         q = clean_query(args.query)
         if not q:
@@ -862,18 +1062,16 @@ def main() -> int:
         # index/binary mask files (the annotated PNG already draws masks)
         cfg["detection"]["_fallback_any"] = True
         cfg.setdefault("output", {})["save_masks"] = False
-        # Free-text queries verify by default: GDINO on an arbitrary phrase is
-        # exactly where false positives concentrate ("rebar" hits shadows,
-        # fences, formwork lines). --fast must not disable this; --no-verify
-        # is the opt-out. action is FORCED to "drop" here (classes.json's
-        # "flag" default is for the structure profile, which has geometry
-        # priors to lean on; a free-text query does not), and a crop whose own
-        # caption scores below min_class_score is removed outright.
         if not args.no_verify:
+            # Free-text queries verify by default (GDINO on an arbitrary
+            # phrase is exactly where false positives concentrate). But
+            # verification no longer DELETES anything: the old action:"drop"
+            # gate was eating genuine but visually ambiguous crops. verify.py
+            # now stamps every detection with "tier": confirmed |
+            # unconfirmed, and the UI/CSV surface both numbers. --fast must
+            # not disable this; --no-verify is the opt-out.
             args.verify = True
-            v_cfg = cfg.setdefault("verification", {})
-            v_cfg["action"] = "drop"
-            v_cfg["min_class_score"] = max(0.10, float(v_cfg.get("min_class_score", 0.10)))
+            cfg.setdefault("verification", {})["action"] = "flag"
         print(f'search phrase: "{q}" ({len(classes[0]["prompts"])} prompt variant(s))'
               + (", verify=on" if args.verify else ", verify=off"))
     else:
@@ -887,6 +1085,18 @@ def main() -> int:
     if args.text_threshold is not None:
         for c in classes:
             c["text_threshold"] = float(args.text_threshold)
+
+    # ---- gate configuration (tiering + ablation) --------------------------
+    # Tiering: gates that used to DELETE detections (threshold, geometry,
+    # dedupe, verifier) instead demote them to tier "unconfirmed" — still
+    # rendered, still inspectable, but excluded from headline counts. This is
+    # what makes recall safe to push without destroying reported precision.
+    det = cfg["detection"]
+    tiering = bool(det.get("tiering", True)) and not args.fast
+    det["_tiering"] = tiering
+    det["_no_geometry"] = bool(getattr(args, "no_geometry_filters", False))
+    det["_no_dedupe"] = bool(getattr(args, "no_dedupe", False))
+    det["_deep_scan"] = bool(getattr(args, "deep_scan", False))
 
     use_verify = bool(args.verify or (cfg.get("verification", {}) or {}).get("enabled", False))
 
@@ -914,6 +1124,7 @@ def main() -> int:
         import torch
         torch.set_num_threads(args.threads)
     reports = []
+    ok_files = []
     failures = 0
     for p in files:
         args._current_file = p.name
@@ -921,12 +1132,35 @@ def main() -> int:
         try:
             print(f"[[stage]] file={p.name} step=loading", flush=True)
             reports.append(process_image(p, out_dir, cfg, models, args))
+            ok_files.append(p)
             print(f"[[done]] file={p.name} elapsed={time.perf_counter()-started:.2f}", flush=True)
         except Exception:
             import traceback
             traceback.print_exc()
             print(f"[[fail]] file={p.name}", flush=True)
             failures += 1
+
+    # Floor anchoring: ask the VLM which storey each capture frames. Runs
+    # AFTER detection so a slow or absent VLM never blocks analysis; records
+    # cache to <out>/<stem>.storey.json and progress_counts picks them up.
+    # app_server re-runs the same script as a catch-up for anything missed.
+    if ok_files and not (args.query or args.no_storey):
+        stems = [p.name.rsplit(".", 1)[0] for p in ok_files]
+        print("[[stage]] step=storey", flush=True)
+        try:
+            import subprocess as _sub
+            _r = _sub.run(
+                [sys.executable, str(ROOT / "scripts" / "storey_identify.py"),
+                 "--out", str(out_dir), "--stems", ",".join(stems)],
+                cwd=str(ROOT), capture_output=True, text=True,
+                timeout=120 + 90 * len(stems))
+            for line in (_r.stdout or "").strip().splitlines()[-4:]:
+                print(line, flush=True)
+            if _r.returncode != 0:
+                print(f"[storey] rc={_r.returncode} "
+                      f"{(_r.stderr or '').strip()[-200:]}", flush=True)
+        except Exception as exc:  # noqa: BLE001 - analysis already succeeded
+            print(f"[storey] skipped: {type(exc).__name__}: {exc}", flush=True)
 
     total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
     n_det = sum(len(r["detections"]) for r in reports)

@@ -5,6 +5,7 @@ import argparse
 import base64
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -133,6 +134,147 @@ def cross_check(description: str, identity, cls: str):
         return False
     return None
 
+def _load_vlm_config() -> dict:
+    """Load VLM config from config/settings.json + environment variables.
+
+    To switch from local Ollama to OpenAI / OpenRouter / Anthropic / Gemini:
+    just paste your api_key in config/settings.json under 'vlm.api_key', or set
+    environment variable VLM_API_KEY or OPENAI_API_KEY.
+    """
+    cfg = {
+        "provider": "ollama",
+        "api_key": "",
+        "model": "",
+        "endpoint": "",
+    }
+    settings_file = ROOT / "config" / "settings.json"
+    if settings_file.exists():
+        try:
+            with open(settings_file, "r", encoding="utf-8") as f:
+                s = json.load(f).get("vlm", {})
+                if isinstance(s, dict):
+                    cfg.update({k: v for k, v in s.items() if v is not None})
+        except Exception:
+            pass
+
+    env_key = (os.environ.get("VLM_API_KEY")
+               or os.environ.get("OPENAI_API_KEY")
+               or os.environ.get("OPENROUTER_API_KEY")
+               or os.environ.get("ANTHROPIC_API_KEY")
+               or os.environ.get("GEMINI_API_KEY"))
+    if env_key:
+        cfg["api_key"] = env_key
+
+    env_provider = os.environ.get("VLM_PROVIDER")
+    if env_provider:
+        cfg["provider"] = env_provider.lower()
+
+    env_model = os.environ.get("VLM_MODEL")
+    if env_model:
+        cfg["model"] = env_model
+
+    key = cfg["api_key"].strip()
+    if key and (cfg["provider"] == "ollama" or not cfg["provider"]):
+        if key.startswith("sk-or-"):
+            cfg["provider"] = "openrouter"
+        elif key.startswith("sk-ant-"):
+            cfg["provider"] = "anthropic"
+        elif key.startswith("AIza"):
+            cfg["provider"] = "gemini"
+        elif key.startswith("sk-"):
+            cfg["provider"] = "openai"
+        else:
+            cfg["provider"] = "openai"
+
+    return cfg
+
+
+def _cloud_generate(image_bytes: bytes, prompt: str, vlm_cfg: dict,
+                    timeout: int = 60, temperature: float = 0.2) -> str:
+    """Generic cloud VLM caller using stdlib urllib (zero external dependencies)."""
+    provider = vlm_cfg.get("provider", "openai").lower()
+    api_key = vlm_cfg.get("api_key", "").strip()
+    model = vlm_cfg.get("model", "").strip()
+    b64_img = base64.b64encode(image_bytes).decode("ascii")
+
+    if provider in ("anthropic", "claude"):
+        endpoint = vlm_cfg.get("endpoint") or "https://api.anthropic.com/v1/messages"
+        model = model or "claude-3-5-sonnet-20241022"
+        headers = {
+            "Content-Type": "application/json",
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+        }
+        payload = {
+            "model": model, "max_tokens": 300, "temperature": temperature,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64_img}},
+                    {"type": "text", "text": prompt},
+                ],
+            }],
+        }
+        req = urllib.request.Request(endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            content = data.get("content") or []
+            return "".join(c.get("text", "") for c in content if c.get("type") == "text").strip()
+
+    if provider in ("gemini", "google"):
+        model = model or "gemini-1.5-flash"
+        endpoint = (vlm_cfg.get("endpoint")
+                    or f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}")
+        headers = {"Content-Type": "application/json"}
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
+                ],
+            }],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": 300},
+        }
+        req = urllib.request.Request(endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            candidates = data.get("candidates") or []
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts).strip()
+            return ""
+
+    # Default: OpenAI / OpenRouter / compatible
+    if provider == "openrouter":
+        endpoint = vlm_cfg.get("endpoint") or "https://openrouter.ai/api/v1/chat/completions"
+        model = model or "google/gemini-flash-1.5"
+    else:
+        endpoint = vlm_cfg.get("endpoint") or "https://api.openai.com/v1/chat/completions"
+        model = model or "gpt-4o-mini"
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+    }
+    payload = {
+        "model": model, "temperature": temperature, "max_tokens": 300,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}},
+            ],
+        }],
+    }
+    req = urllib.request.Request(endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        choices = data.get("choices") or []
+        if choices:
+            return (choices[0].get("message", {}).get("content") or "").strip()
+        return ""
+
+
 
 def _ollama_generate(image_bytes: bytes, prompt: str, timeout: int = 180,
                      images: int = 1, temperature: float = 0.0):
@@ -160,8 +302,13 @@ def describe(crop_path: str, identity: str = "", cls: str = "",
              phrase: str = "", max_side: int = 768, timeout: int = 180,
              hints: list | None = None):
     t0 = time.time()
-    result = {"ok": False, "model": OLLAMA_MODEL, "description": "",
-              "tags": [], "agree": None, "elapsed_s": 0.0, "errors": {}}
+    vlm_cfg = _load_vlm_config()
+    is_cloud = bool(vlm_cfg.get("api_key", "").strip())
+    model_name = vlm_cfg.get("model") or (f"{vlm_cfg['provider']}-cloud" if is_cloud else OLLAMA_MODEL)
+
+    result = {"ok": False, "model": model_name, "provider": vlm_cfg["provider"],
+              "description": "", "tags": [], "agree": None, "elapsed_s": 0.0,
+              "errors": {}}
     try:
         from PIL import Image, ImageOps
     except Exception as exc:
@@ -178,30 +325,41 @@ def describe(crop_path: str, identity: str = "", cls: str = "",
     buf = io.BytesIO()
     image.save(buf, format="JPEG", quality=88)
     prompt = build_prompt(cls, phrase, identity, hints=hints)
-    # Moondream (Ollama build) intermittently returns EMPTY answers for some
-    # crops at temperature 0 (verified live). Escalate temperature + simplify
-    # the prompt on retries before giving up gracefully.
-    attempts = ((prompt, 0.0), (prompt, 0.7),
-                ("Caption this image.", 0.7))
+
     raw = ""
     last_err = None
-    for att_prompt, att_temp in attempts:
+
+    if is_cloud:
         try:
-            raw = _ollama_generate(buf.getvalue(), att_prompt,
-                                   timeout=timeout, images=1,
-                                   temperature=att_temp)
-            _log(f"attempt(temp={att_temp}) raw answer: {raw[:200]!r}")
+            _log(f"using cloud VLM provider '{vlm_cfg['provider']}' (model: {model_name})")
+            raw = _cloud_generate(buf.getvalue(), prompt, vlm_cfg, timeout=timeout)
         except Exception as exc:
-            last_err = (f"{type(exc).__name__}: {exc} "
-                        "(is `ollama serve` running?)")
-            continue
-        if raw.strip():
-            break
+            last_err = f"Cloud VLM ({vlm_cfg['provider']}) error: {type(exc).__name__}: {exc}"
+            _log(last_err)
+    else:
+        # Moondream (Ollama build) intermittently returns EMPTY answers for some
+        # crops at temperature 0 (verified live). Escalate temperature + simplify
+        # the prompt on retries before giving up gracefully.
+        attempts = ((prompt, 0.0), (prompt, 0.7),
+                    ("Caption this image.", 0.7))
+        for att_prompt, att_temp in attempts:
+            try:
+                raw = _ollama_generate(buf.getvalue(), att_prompt,
+                                       timeout=timeout, images=1,
+                                       temperature=att_temp)
+                _log(f"attempt(temp={att_temp}) raw answer: {raw[:200]!r}")
+            except Exception as exc:
+                last_err = (f"{type(exc).__name__}: {exc} "
+                            "(is `ollama serve` running?)")
+                continue
+            if raw.strip():
+                break
+
     if not raw.strip():
         if last_err:
-            result["errors"]["ollama"] = last_err
+            result["errors"]["vlm"] = last_err
         else:
-            result["errors"]["ollama"] = "empty answer after 3 attempts"
+            result["errors"]["vlm"] = "empty answer from model"
         result["elapsed_s"] = round(time.time() - t0, 2)
         return result
     desc, _parsed = parse_answer(raw)
@@ -212,6 +370,7 @@ def describe(crop_path: str, identity: str = "", cls: str = "",
     result["ok"] = bool(desc) or bool(tags)
     result["elapsed_s"] = round(time.time() - t0, 2)
     return result
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="VLM describe via Ollama")
     ap.add_argument("--crop", default="")

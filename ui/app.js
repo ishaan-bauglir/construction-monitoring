@@ -21,6 +21,8 @@ function fmtDelta(d) {
   return '<span class="d flat">±0</span>';
 }
 function pctOf(cap, g) {
+  if (cap.pct_visible && cap.pct_visible[g] !== null && cap.pct_visible[g] !== undefined)
+    return { v: cap.pct_visible[g], tag: "photo" };
   if (DATA.mode === "plan" && cap.pct_plan[g] !== null && cap.pct_plan[g] !== undefined)
     return { v: cap.pct_plan[g], tag: "plan" };
   return { v: cap.pct_relative[g], tag: "rel" };
@@ -183,13 +185,18 @@ function renderRail() {
   $("pendCount").textContent = staged.length ? `· ${staged.length} staged` : "";
   staged.forEach(p => list.appendChild(pendRow(p)));
   (DATA?.captures || []).forEach((c, i) => {
+    const cum = c.cumulative;
+    const net = c.progress_vs_previous?.net_delta_total;
+    const additions = c.progress_vs_previous?.additions_total ?? 0;
+    const netTxt = net === null || net === undefined
+      ? "baseline"
+      : `${net >= 0 ? "+" : ""}${net} visible vs prev`;
+    const addTxt = additions ? ` · ${additions} added` : "";
     const d = document.createElement("div");
     d.className = "cap" + (i === sel ? " active" : "");
-    const tot = i === 0 ? "baseline"
-      : ((c.delta_total >= 0 ? "+" : "") + (c.delta_total ?? 0) + " vs prev");
     d.innerHTML = `<div class="body"><div class="t">${esc(c.label)}</div>
-      <div class="s">${esc(c.date)} · ${c.n_detections} elements · ${c.levels} levels</div>
-      <span class="b">${tot}</span></div>`;
+      <div class="s">${esc(c.date)} · ${c.n_detections} visible${addTxt}</div>
+      <span class="b">${netTxt}</span></div>`;
     d.onclick = () => { sel = i; renderRail(); renderAll(); };
     list.appendChild(d);
   });
@@ -217,6 +224,8 @@ function renderAll() {
   if (!cap) {
     // Empty project: clear every panel and show a friendly onboarding state
     $("cards").innerHTML = "";
+    const sumSec = $("summarySection");
+    if (sumSec) sumSec.classList.add("hidden");
     $("legend").innerHTML = "";
     $("deltaTable").querySelector("tbody").innerHTML = "";
     $("chartCounts").innerHTML = "";
@@ -233,40 +242,308 @@ function renderAll() {
     }
     const h = $("viewerHeading");
     if (h) h.textContent = "Inspect Capture";
+    renderFinalSummary();
     return;
   }
-  renderCards(cap); drawViewer(); drawLegend(cap); drawTable(cap);
+  const sumSec = $("summarySection");
+  if (sumSec) sumSec.classList.remove("hidden");
+  renderCards(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
   loadElements().then(() => drawElemLayer()).catch(() => {});
 }
 
+let CARDS_VISIBLE = false;
+
+function toggleCards() {
+  CARDS_VISIBLE = !CARDS_VISIBLE;
+  const box = $("cards");
+  const btn = $("toggleCardsBtn");
+  const txt = $("toggleCardsText");
+  if (CARDS_VISIBLE) {
+    box.classList.remove("hidden");
+    btn?.classList.add("active");
+    if (txt) txt.textContent = "Hide Metrics";
+  } else {
+    box.classList.add("hidden");
+    btn?.classList.remove("active");
+    if (txt) txt.textContent = "Show Metrics";
+  }
+}
+
+function renderSummary(cap) {
+  const sumCard = $("summarySection");
+  if (!sumCard) return;
+  const prev = sel > 0 ? DATA.captures[sel - 1] : null;
+  const s = cap.summary || {
+    title: `Photo Progress — ${cap.label || cap.stem || "Capture"}`,
+    text: "Photo-to-photo summary unavailable. Rebuild the project data to generate it.",
+    highlights: [],
+    source: "photo-delta"
+  };
+
+  const heading = $("summaryHeading");
+  if (heading) heading.textContent = s.title || `Progress Summary — ${cap.label || "Capture"}`;
+
+  const body = $("summaryBody");
+  if (body) body.innerHTML = s.text || "";
+
+  const badge = $("summaryBadge");
+  if (badge) {
+    if (s.source === "photo-delta") {
+      badge.textContent = "Photo-to-photo";
+      badge.className = "summary-badge";
+    } else if (s.source === "ollama") {
+      badge.textContent = `Ollama · ${s.model || "LLM"}`;
+      badge.className = "summary-badge ollama";
+    } else {
+      badge.textContent = "AI Synthesized";
+      badge.className = "summary-badge";
+    }
+  }
+
+  const hl = $("summaryHighlights");
+  if (hl) {
+    const chips = (s.highlights || []).map(h => {
+      const cls = h.type ? `hl-chip ${h.type}` : "hl-chip";
+      return `<span class="${cls}">${esc(h.label)}</span>`;
+    });
+    // Floor-anchor provenance chip: only show if explicitly meaningful
+    const src = cap.floor_anchor_source || "none";
+    if (src === "manual") {
+      chips.push(`<span class="hl-chip neutral">Verified Manual Level</span>`);
+    }
+    hl.innerHTML = chips.join("");
+  }
+}
+
+function generateClientSummary(cap, prev) {
+  const cols = cap.by_group?.columns ?? cap.by_class?.column ?? 0;
+
+  const walls = cap.by_group?.walls ?? cap.by_class?.wall ?? 0;
+  const slabs = cap.by_group?.floors ?? cap.by_class?.slab ?? 0;
+  const levels = cap.levels || 1;
+  const total = cap.n_detections || 0;
+  const meanScore = cap.mean_score ? cap.mean_score.toFixed(2) : "0.21";
+  const dateStr = cap.date || cap.label || "Current capture";
+  const label = cap.label || cap.stem || "Capture";
+
+  const cov = cap.coverage_by_group || {};
+  const slabCov = ((cov.floors || 0.0) * 100).toFixed(1);
+  const colCov = ((cov.columns || 0.0) * 100).toFixed(1);
+
+  const pct = cap.pct_relative || {};
+  const pctCols = Math.round(pct.columns || 0);
+  const pctSlabs = Math.round(pct.floors || 0);
+  const pctWalls = Math.round(pct.walls || 0);
+
+  if (!prev) {
+    return {
+      title: `Construction Progress — ${label} (${dateStr})`,
+      text: `<strong>Site Survey (${dateStr}) — ${label}:</strong> Initial site inspection identified <strong>${total} structural elements</strong> with an average detection confidence of <strong>${meanScore}</strong> across <strong>${levels} floor level${levels > 1 ? "s" : ""}</strong>. The site currently shows <strong>${cols} columns</strong> (${colCov}% of frame area, ${pctCols}% of target), <strong>${walls} walls</strong>, and <strong>${slabs} floor/roof slabs</strong> covering <strong>${slabCov}%</strong> of the plan area. This survey sets the starting baseline for tracking construction progress going forward.`,
+      highlights: [
+        { label: `Date: ${dateStr}`, type: "neutral" },
+        { label: `Baseline: ${total} Elements`, type: "neutral" },
+        { label: `${cols} Columns (${pctCols}%)`, type: "col" },
+        { label: `${slabs} Slabs (${slabCov}% Coverage)`, type: "slab" },
+        { label: `${walls} Walls`, type: "wall" },
+        { label: `Level ${levels}`, type: "neutral" },
+      ]
+    };
+  }
+
+  const prevDate = prev.date || "Prior Survey";
+  const prevLabel = prev.label || prev.stem || "Previous";
+  const dTotal = cap.delta_total !== undefined && cap.delta_total !== null ? cap.delta_total : (total - prev.n_detections);
+  const delta = cap.delta || {};
+  const dCols = delta.columns || 0;
+  const dWalls = delta.walls || 0;
+  const dSlabs = delta.floors || 0;
+  const dLevels = cap.delta_levels || 0;
+
+  let intervalStr = `compared to ${prevDate} (${prevLabel})`;
+  if (dateStr && prevDate && dateStr !== prevDate) {
+    try {
+      const msDiff = Math.abs(new Date(dateStr) - new Date(prevDate));
+      const days = Math.round(msDiff / (1000 * 60 * 60 * 24));
+      if (days > 0) intervalStr = `over ${days} days since ${prevDate} (${prevLabel})`;
+      else intervalStr = `same-day follow-up to ${prevLabel} (${prevDate})`;
+    } catch (e) {}
+  }
+
+  // 1. Executive Status
+  const sign = dTotal > 0 ? "+" : "";
+  const lead = `<strong>Progress Update — ${dateStr} (${intervalStr}):</strong> This inspection recorded <strong>${total} structural elements</strong> on site (<strong>${sign}${dTotal}</strong> change vs ${prevLabel}), across <strong>${levels} floor level${levels > 1 ? "s" : ""}</strong> with average detection confidence ${meanScore}.`;
+
+  // 2. Floor / Slab progress
+  let slabClause = "";
+  if (dSlabs > 0) {
+    slabClause = `Floor construction has progressed — <strong>${dSlabs} new slab${dSlabs > 1 ? "s" : ""}</strong> detected, bringing the total to <strong>${slabs} slabs</strong> covering <strong>${slabCov}%</strong> of the plan area (${pctSlabs}% of target). Active casting or formwork is underway.`;
+  } else if (dSlabs < 0) {
+    slabClause = `Slab count adjusted to <strong>${slabs}</strong> (${dSlabs > 0 ? "+" : ""}${dSlabs} change, ${slabCov}% coverage). This may reflect formwork removal, temporary obstructions, or camera angle differences.`;
+  } else {
+    slabClause = `Floor slabs remain unchanged at <strong>${slabs}</strong> (${slabCov}% coverage, ${pctSlabs}% of target).`;
+  }
+
+  // 3. Columns & Walls
+  const vertParts = [];
+  if (dCols > 0) {
+    vertParts.push(`<strong>${dCols} new column${dCols > 1 ? "s" : ""}</strong> appeared (total now <strong>${cols}</strong>, ${pctCols}% of target)`);
+  } else if (dCols < 0) {
+    vertParts.push(`Column count is at <strong>${cols}</strong> (${dCols > 0 ? "+" : ""}${dCols} change, ${pctCols}% of target) — likely due to scaffolding, formwork, or angle differences rather than removal`);
+  } else {
+    vertParts.push(`Columns steady at <strong>${cols}</strong> (${pctCols}% of target)`);
+  }
+
+  if (dWalls !== 0) {
+    vertParts.push(`walls at <strong>${walls}</strong> (${dWalls > 0 ? "+" : ""}${dWalls} change, ${pctWalls}% of target)`);
+  } else {
+    vertParts.push(`walls unchanged at <strong>${walls}</strong>`);
+  }
+  const vertClause = "Vertical elements: " + vertParts.join("; ") + ".";
+
+  // 4b. Floor-by-floor ledger (cumulative, never regresses on finished floors)
+  let cumClause = "";
+  const cum = cap.cumulative || {};
+  if (typeof cum.cumulative_total === "number") {
+    const fl = (cap.floors || []).map(f =>
+      `F${f.floor}: ${f.columns}c/${f.walls}w/${f.slabs}s` +
+      (f.complete ? " ✓" : " (rising)")).join(" · ");
+    const dc = cum.delta_cumulative;
+    const dcTxt = (dc === null || dc === undefined) ? "baseline"
+      : `${dc >= 0 ? "+" : ""}${dc} vs ${prevLabel}`;
+    cumClause = ` Cumulative site total: <strong>${cum.cumulative_total} elements</strong>` +
+      ` (${dcTxt}) across <strong>${cum.floors_completed ?? 0} completed floor` +
+      `${(cum.floors_completed ?? 0) === 1 ? "" : "s"}</strong>` +
+      (fl ? ` — ${fl}.` : ".") +
+      ((dCols < 0 && cum.rising && (cum.rising.columns > 0 || cum.rising.n > 0))
+        ? ` Note: the lower visible column count reflects the camera now framing the new rising floor` +
+          ` (F${cum.rising_floor}) — completed lower floors are carried forward in the cumulative total.`
+        : "");
+  }
+
+  // 4. Level changes
+  const stageClause = dLevels > 0
+    ? ` <strong>New floor level reached</strong> — construction has moved up to <strong>Level ${levels}</strong> (+${dLevels} level${dLevels > 1 ? "s" : ""}).`
+    : ` Work continues on <strong>Level ${levels}</strong> — no new floors started yet.`;
+
+  const fullText = `${lead} ${slabClause} ${vertClause}${stageClause}${cumClause}`;
+
+  const highlights = [
+    { label: `Date: ${dateStr}`, type: "neutral" },
+    { label: `${sign}${dTotal} Elements (${total} total)`, type: dTotal > 0 ? "up" : (dTotal < 0 ? "down" : "neutral") },
+    { label: `Slabs: ${slabs} (${dSlabs > 0 ? "+" : ""}${dSlabs}, ${slabCov}% Cov)`, type: dSlabs > 0 ? "up" : "slab" },
+    { label: `Columns: ${cols} (${dCols > 0 ? "+" : ""}${dCols})`, type: dCols >= 0 ? "col" : "down" },
+    { label: `Walls: ${walls} (${dWalls > 0 ? "+" : ""}${dWalls})`, type: "wall" },
+    { label: `Level ${levels}`, type: "neutral" },
+  ];
+
+  return {
+    title: `Construction Progress — ${label} (${dateStr})`,
+    text: fullText,
+    highlights: highlights,
+    source: "deterministic"
+  };
+}
+
+async function requestAiSummary(forceRefresh = false) {
+  if (!DATA?.captures?.length || !DATA.captures[sel]) return;
+  const cap = DATA.captures[sel];
+  const btn = $("aiRefreshSummaryBtn");
+  const badge = $("summaryBadge");
+  if (btn) btn.disabled = true;
+  if (badge) {
+    badge.textContent = "Synthesizing…";
+    badge.className = "summary-badge";
+  }
+  try {
+    const url = apiUrl(`/captures/${cap.stem}/summary`);
+    const r = await api(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: forceRefresh, prefer_llm: true })
+    });
+    if (r.status === 200 && r.body && r.body.ok) {
+      cap.summary = r.body;
+      renderSummary(cap);
+    } else {
+      toast("Using standard synthesis for progress narrative.", "info");
+    }
+  } catch (e) {
+    console.warn("Summary API request error:", e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderFinalSummary() {
+  const section = $("finalSummarySection");
+  if (!section) return;
+  const summary = DATA.final_summary;
+  if (!summary) {
+    section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+  const heading = $("finalSummaryHeading");
+  if (heading) heading.textContent = summary.title || "Final Progress Summary";
+  const body = $("finalSummaryBody");
+  if (body) body.innerHTML = summary.text || "";
+  const highlights = $("finalSummaryHighlights");
+  if (highlights) {
+    highlights.innerHTML = (summary.highlights || []).map(h =>
+      `<span class="hl-chip ${esc(h.type || "neutral")}">${esc(h.label)}</span>`
+    ).join("");
+  }
+}
+
+function wireSummary() {
+  const toggleBtn = $("toggleCardsBtn");
+  if (toggleBtn) toggleBtn.onclick = toggleCards;
+  const aiBtn = $("aiRefreshSummaryBtn");
+  if (aiBtn) aiBtn.onclick = () => requestAiSummary(true);
+}
 
 function renderCards(cap) {
   const box = $("cards");
   box.innerHTML = "";
   const card = (label, n, d, pct, color) => `
     <div class="card" style="border-left-color:${color || "var(--accent)"}">
-      <div>
-        <div class="n">${n}</div>
-      </div>
+      <div><div class="n">${n}</div></div>
       <div class="l">${label}</div>
-      <div class="card-footer">
-        <div>${fmtDelta(d)}</div>
-        <div class="p">${pct}</div>
-      </div>
+      <div class="card-footer"><div>${fmtDelta(d)}</div><div class="p">${pct}</div></div>
     </div>`;
-  SHOW.filter(g => DATA.groups.includes(g)).forEach(g => {
-    const n = cap.by_group[g] || 0;
+  const change = cap.progress_vs_previous || {};
+  const deltas = change.additions_by_group || change.delta_by_group || {};
+  const groups = change.groups || DATA.groups || [];
+  groups.forEach(g => {
+    const n = cap.by_group?.[g] || 0;
+    const d = deltas[g] ?? null;
     const p = pctOf(cap, g);
-    box.innerHTML += card(
-      `${DATA.group_meta[g].label} <span style="color:var(--muted)">${p.tag === "plan" ? "(plan)" : "(rel)"}</span>`,
-      n, cap.delta[g], `${p.v}%`, DATA.group_meta[g].color);
+    box.innerHTML += card(DATA.group_meta[g].label, n, d, `${p.v}% visible`, DATA.group_meta[g].color);
   });
-  box.innerHTML += card("Vertical Levels", cap.levels, cap.delta_levels, "bands", "#64748b");
-  const prev = sel > 0 ? DATA.captures[sel - 1].n_detections : null;
-  const tot = prev === null ? "baseline"
-    : `${cap.n_detections >= prev ? "+" : ""}${cap.n_detections - prev} vs prev`;
-  box.innerHTML += card("Total Elements", cap.n_detections, cap.delta_total, tot, "var(--accent)");
+  // Per-floor delta card so every photo shows its own comparison line
+  // (change vs the previous photo), not just a cross-photo note.  The
+  // per-floor ledger written by progress_counts.py lives in
+  // floor_progress; its delta_* fields are the change against the
+  // previous capture.  Prefer the active floor's row, else the visible
+  // floor that moved the most, so the card never names a floor the
+  // photo does not show.
+  const fps = cap.floor_progress || [];
+  const moved = f => (f.delta_columns || 0) + (f.delta_walls || 0) + (f.delta_slabs || 0);
+  const fd = fps.find(f => f.visible_now && f.floor === cap.active_floor) ||
+             fps.filter(f => f.visible_now).sort((a, b) => moved(b) - moved(a))[0];
+  // The first photo has no previous capture: its delta_* are opening
+  // totals, not a comparison, so the card stays off there.
+  const isFirst = !!(DATA.captures && DATA.captures[0] &&
+                     cap.stem === DATA.captures[0].stem);
+  if (!isFirst && fd) {
+    box.innerHTML += card(`Floor F${fd.floor} vs previous`, moved(fd), moved(fd),
+                          "floor delta", "var(--accent)");
+  }
+  const additions = change.additions_total ?? 0;
+  const net = change.net_delta_total;
+  box.innerHTML += card("Total Visible", cap.n_confirmed ?? cap.n_detections ?? 0, net,
+    additions ? `${additions} added vs prev` : "photo total", "var(--accent)");
 }
 
 function drawViewer() {
@@ -316,18 +593,28 @@ function drawLegend(cap) {
 
 function drawTable(cap) {
   const prev = sel > 0 ? DATA.captures[sel - 1] : null;
-  $("thPrev").textContent = prev ? `Prev (${prev.label})` : "Prev";
-  $("thCur").textContent = `Current (${cap.label})`;
+  const cum = cap.cumulative || {};
+  const activeFloor = cum.active_floor ?? cum.rising_floor ?? 0;
+  const prevCum = prev?.cumulative || {};
+  const prevFloor = prevCum.active_floor ?? prevCum.rising_floor ?? 0;
+  const currentRow = (cum.floors || []).find(f => f.floor === activeFloor) || cum.rising || {};
+  const prevRow = (prevCum.floors || []).find(f => f.floor === activeFloor) || null;
+  const metricMap = { columns: "columns", walls: "walls", floors: "slabs" };
+  $("thPrev").textContent = prev ? `Prev F${activeFloor}` : "Prev";
+  $("thCur").textContent = `Current F${activeFloor}`;
   const tb = $("deltaTable").querySelector("tbody");
   tb.innerHTML = "";
   DATA.groups.forEach(g => {
-    const n = cap.by_group[g] || 0;
-    const p = pctOf(cap, g);
+    const key = metricMap[g] || g;
+    const n = currentRow[key] || 0;
+    const p = prevRow ? (prevRow[key] || 0) : null;
+    const d = cum.active_floor_delta?.[key] ?? (p === null ? null : n - p);
+    const pct = pctOf(cap, g);
     const tr = document.createElement("tr");
     tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g].color}"></span> ` +
-      `${esc(DATA.group_meta[g].label)}</td>` +
-      `<td>${prev ? (prev.by_group[g] || 0) : "—"}</td><td><b>${n}</b></td>` +
-      `<td>${fmtDelta(cap.delta[g])}</td><td>${p.v}% <span style="color:var(--muted)">${p.tag}</span></td>`;
+      `${esc(DATA.group_meta[g].label)} · F${activeFloor}</td>` +
+      `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
+      `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
     tb.appendChild(tr);
   });
 }
@@ -368,8 +655,8 @@ function lineChart(svgId, series, fmt) {
   for (let g = 0; g <= 4; g++) {
     const v = max * g / 4, yy = y(v);
     s += `<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W - R}" y2="${yy.toFixed(1)}" ` +
-         `stroke="#2a3342" stroke-width="1"${g ? ' stroke-dasharray="3 4"' : ""}/>` +
-         `<text x="${L - 10}" y="${(yy + 4).toFixed(1)}" fill="#8b949e" font-size="11" ` +
+         `stroke="#e2e8f0" stroke-width="1"${g ? ' stroke-dasharray="3 4"' : ""}/>` +
+         `<text x="${L - 10}" y="${(yy + 4).toFixed(1)}" fill="#64748b" font-size="11" ` +
          `text-anchor="end">${fmt(v)}</text>`;
   }
 
@@ -386,7 +673,7 @@ function lineChart(svgId, series, fmt) {
     const short = label.length > maxChars ? label.slice(0, maxChars - 1) + "…" : label;
     const anchor = n > 1 ? (i === 0 ? "start" : (last ? "end" : "middle")) : "middle";
     const px = Math.max(L, Math.min(W - R, x(i)));
-    s += `<text x="${px.toFixed(1)}" y="${(H - 12).toFixed(1)}" fill="#8b949e" font-size="11" ` +
+    s += `<text x="${px.toFixed(1)}" y="${(H - 12).toFixed(1)}" fill="#64748b" font-size="11" ` +
          `text-anchor="${anchor}"><title>${esc(label)}</title>${esc(short)}</text>`;
   });
 
@@ -395,7 +682,7 @@ function lineChart(svgId, series, fmt) {
          `fill="none" stroke="${sr.color}" stroke-width="2" stroke-linejoin="round"/>`;
     sr.vals.forEach((v, i) => {
       s += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="${sr.color}" ` +
-           `stroke="#0d1117" stroke-width="1.5">` +
+           `stroke="#ffffff" stroke-width="1.5">` +
            `<title>${esc(sr.name)} · ${esc(caps[i].label)}: ${fmt(v)}</title></circle>`;
     });
   });
@@ -429,11 +716,13 @@ function wireCharts() {
   });
 }
 function drawCountsChart() {
+  const cumulativeKey = { columns: "cumulative_columns", walls: "cumulative_walls", floors: "cumulative_slabs" };
   const series = SHOW.filter(g => DATA.groups.includes(g)).map(g => ({
     name: DATA.group_meta[g].label, color: DATA.group_meta[g].color,
-    vals: DATA.captures.map(c => c.by_group[g] || 0),
+    vals: DATA.captures.map(c => c.cumulative?.[cumulativeKey[g]] || 0),
   }));
-  series.push({ name: "Levels", color: "#8b949e", vals: DATA.captures.map(c => c.levels) });
+  series.push({ name: "Active Floor", color: "#8b949e",
+    vals: DATA.captures.map(c => (c.cumulative?.active_floor ?? c.active_floor ?? 0) + 1) });
   lineChart("chartCounts", series, v => Math.round(v));
 }
 function drawPctChart() {
@@ -452,9 +741,12 @@ function drawTimeline() {
   const t = $("timeline");
   t.innerHTML = "";
   DATA.captures.forEach((c, i) => {
+    const cum = c.cumulative || {};
+    const af = cum.active_floor ?? cum.rising_floor ?? 0;
+    const add = cum.active_floor_new ?? 0;
     const d = document.createElement("div");
     d.className = "tdot" + (i === sel ? " active" : "");
-    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${esc(c.label)} · ${c.n_detections} elements</div>` +
+    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${esc(c.label)} · F${af} +${add}</div>` +
       `<div class="bar"><i style="width:${pctAvg(c)}%"></i></div>`;
     d.onclick = () => { sel = i; renderRail(); renderAll(); };
     t.appendChild(d);
@@ -774,9 +1066,10 @@ function decorateHomeThumbs(all) {
       document.querySelectorAll(`.project-card[data-site-id="${p.id}"]`).forEach(card => {
         if (card.dataset.thumbApplied) return;
         card.dataset.thumbApplied = "1";
-        // dimmed photo background: gradient overlay on top of the image
+        // Scrim over the photo: lighter at the top so the photo still reads,
+        // heavier toward the bottom so title + footer text stay legible.
         card.style.backgroundImage =
-          `linear-gradient(rgba(11, 15, 22, 0.66), rgba(11, 15, 22, 0.82)), url('${url}')`;
+          `linear-gradient(180deg, rgba(9, 14, 24, 0.52) 0%, rgba(9, 14, 24, 0.70) 45%, rgba(9, 14, 24, 0.93) 100%), url('${url}')`;
         card.classList.add("has-thumb");
       });
     });
@@ -1445,13 +1738,15 @@ function drawElemLayer() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
-      (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "");
+      (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "") +
+      (d.tier === "unconfirmed" ? " unconf" : "");
     btn.style.left = (b[0] / W * 100) + "%";
     btn.style.top = (b[1] / H * 100) + "%";
     btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
     btn.style.height = Math.max(0.6, b[3] / H * 100) + "%";
     btn.style.borderColor = colorFor(d.class);
-    btn.title = `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
+    btn.title = (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
+      `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
       (d.area_px ? ` · ${Number(d.area_px).toLocaleString()} px²` : "") +
       (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
     btn.setAttribute("aria-label", `Inspect element ${d.i} (${d.class})`);
@@ -1486,6 +1781,9 @@ async function selectElement(i) {
     <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
     <div class="elem-meta">
       <div><span>Class</span><b style="color:${colorFor(d.class)}">${esc(d.class)}</b></div>
+      <div><span>Tier</span><b>${d.tier === "unconfirmed"
+        ? `to review${(d.flags || []).length ? " (" + esc(d.flags.join(", ")) + ")" : ""}`
+        : "confirmed"}</b></div>
       <div><span>Confidence</span><b>${d.score != null ? Number(d.score).toFixed(3) : "—"}</b></div>
       <div><span>IoU (SAM fit)</span><b>${d.iou != null ? Number(d.iou).toFixed(3) : "—"}</b></div>
       <div><span>Box x,y,w,h</span><b class="mono">${(d.box_xywh || []).map(v => Math.round(v)).join(", ")}</b></div>
@@ -1707,6 +2005,7 @@ async function boot() {
   wireProjectsPortal();
   wireHomePage();
   wireCharts();
+  wireSummary();
   initNav();
   // Restore the last-used job site BEFORE the first data load: without this
   // every refresh silently dropped the user back to the legacy root site,

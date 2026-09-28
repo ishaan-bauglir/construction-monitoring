@@ -59,6 +59,9 @@ VLM_MOONDREAM_FILES = [
     "tokenizer_config.json",
     "special_tokens_map.json",
     "tokenizer.model",
+    # trust_remote_code needs the repo's own code: hf_moondream.py plus the
+    # modelling files. A snapshot without them cannot be loaded at all.
+    "*.py",
 ]
 
 VLM_SMOLVLM_FILES = [

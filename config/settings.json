@@ -1,4 +1,12 @@
 {
   "_comment": "UI capability switches. external_media_search gates the Element Inspector's Yandex lookup buttons. The lookup is text-based: your own browser sends the search phrase when the new tab opens, the server never makes an outbound request and stores only the query/URL for the CSV export. Set enabled:false for a strict offline install.",
-  "external_media_search": { "enabled": true, "provider": "yandex_text" }
+  "external_media_search": { "enabled": true, "provider": "yandex_text" },
+  "vlm": {
+    "provider": "ollama",
+    "api_key": "",
+    "model": "",
+    "endpoint": "",
+    "_help": "To switch from local Ollama to OpenAI / OpenRouter / Anthropic / Gemini: set provider to 'openai' (or 'openrouter', 'anthropic', 'gemini'), paste your api_key, and optionally set model (e.g. 'gpt-4o-mini', 'claude-3-5-sonnet-20241022', 'gemini-1.5-flash'). When api_key is set, it is used automatically. Or set environment variable VLM_API_KEY / OPENAI_API_KEY."
+  }
 }
+
