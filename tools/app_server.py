@@ -2072,7 +2072,10 @@ def _startup_preflight(allow_cpu: bool = False,
            "--report-file", str(report_path)]
     if quiet:
         cmd.append("--quiet")
-    if not allow_cpu:
+    # Only insist on a working GPU when one is what this machine is CONFIGURED
+    # to use. The laptop defaults to cpu and is correct there; demanding CUDA
+    # on it would refuse to start the app on the machine it was written for.
+    if not allow_cpu and RT.device() == "cuda":
         cmd.append("--require-cuda")
     try:
         rc = subprocess.call(cmd, cwd=str(ROOT))
