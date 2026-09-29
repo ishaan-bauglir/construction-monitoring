@@ -82,7 +82,7 @@ fi
 
 # ------------------------------------------------------------------ code
 log "copying application code"
-for d in scripts tools config ui; do
+for d in scripts tools config ui site_progress; do
     if [ -d "$SRC_DIR/$d" ]; then
         rm -rf "${PREFIX:?}/$d"
         cp -a "$SRC_DIR/$d" "$PREFIX/$d"

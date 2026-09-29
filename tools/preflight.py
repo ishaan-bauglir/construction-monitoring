@@ -115,10 +115,11 @@ class Reporter:
             return
         pad = 16
         print(f"  {self.paint(status, self.mark(status))} "
-              f"{self.c(name.ljust(pad), '90')} {value}")
+              f"{self.c(name.ljust(pad), '90')} {value}", flush=True)
         if hint:
             for h in hint.splitlines():
-                print(f"      {self.c('↳ ' + h, '33' if status == WARN else '31')}")
+                print(f"      {self.c('↳ ' + h, '33' if status == WARN else '31')}",
+                      flush=True)
 
     def step(self, text: str) -> None:
         """A line that is replaced in place when attached to a terminal."""
@@ -626,6 +627,31 @@ def summarise(r: Results, rep: Reporter, quiet: bool = False) -> int:
     return 1 if r.errors else 0
 
 
+def run(rep: Reporter | None = None) -> tuple[int, dict]:
+    """Programmatic entry point shared by the CLI and the app launcher.
+
+    Returns (exit_code, report) where report carries the full structured
+    result. The launcher uses this instead of scraping stdout, so the device
+    decision it acts on is the same one the user was shown.
+    """
+    rep = rep or Reporter()
+    r = Results(rep)
+    check_host(r)
+    check_python(r)
+    gpu = check_gpu(r)
+    check_torch(r, gpu)
+    check_config(r, gpu)
+    code = summarise(r, rep)
+    return code, {
+        "ready": not r.errors,
+        "mode": r.mode,
+        "mode_reason": r.mode_reason,
+        "errors": len(r.errors),
+        "warnings": len(r.warnings),
+        "checks": r.items,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -640,30 +666,16 @@ def main() -> int:
 
     force = {"auto": None, "always": True, "never": False}[args.color]
     rep = Reporter(quiet=args.quiet, force_color=force, silent=args.json)
-    r = Results(rep)
 
     if not args.quiet and not args.json:
         print(rep.c("\nSite Progress preflight", "1")
               + rep.c("  -  every line below is a live probe", "90"))
 
-    check_host(r)
-    check_python(r)
-    gpu = check_gpu(r)
-    check_torch(r, gpu)
-    check_config(r, gpu)
-
-    code = summarise(r, rep, quiet=args.json)
+    code, report = run(rep)
 
     if args.json:
-        print(json.dumps({
-            "ready": not r.errors,
-            "mode": r.mode,
-            "mode_reason": r.mode_reason,
-            "errors": len(r.errors),
-            "warnings": len(r.warnings),
-            "checks": r.items,
-        }, indent=2))
-    elif args.require_cuda and r.mode != "cuda":
+        print(json.dumps(report, indent=2))
+    elif args.require_cuda and report["mode"] != "cuda":
         print()
         print("  " + rep.c("--require-cuda: no usable GPU, refusing to pass.",
                           "1;33"))

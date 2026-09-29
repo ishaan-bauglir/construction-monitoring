@@ -34,7 +34,12 @@ Environment=LC_ALL=C.UTF-8
 
 # The app refuses to start without a working interpreter; --no-browser is
 # mandatory here (there is no display on a server).
-ExecStart=@PREFIX@/.venv/bin/python -u @PREFIX@/tools/app_server.py --host 0.0.0.0 --port 8000 --no-browser
+#
+# -m site_progress runs the preflight probes first, so `journalctl -u
+# site-progress` always shows what was found on this machine - driver, GPU
+# count, compute capability, torch build, kernel coverage - and the service
+# refuses to come up rather than silently degrading to CPU.
+ExecStart=@PREFIX@/.venv/bin/python -u -m site_progress -- --host 0.0.0.0 --port 8000 --no-browser
 
 Restart=on-failure
 RestartSec=5
