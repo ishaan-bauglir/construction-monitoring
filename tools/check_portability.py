@@ -80,6 +80,12 @@ RULES: list[tuple[str, re.Pattern, str, str]] = [
      "pinned an alpha/rc/dev build - pin a stable release", "error"),
 ]
 
+#: A usage example in a docstring is executable text an operator will paste
+#: verbatim. A file that shows ONLY the Windows venv form is a real trap on a
+#: Linux box, so the check is per-FILE: Windows mentioned, Linux never.
+_WIN_VENV = re.compile(r"\.venv[\\/]Scripts[\\/]")
+_LINUX_VENV = re.compile(r"\.venv[\\/]bin[\\/]")
+
 #: config/runtime.json ships to BOTH platforms, so any value here overrides the
 #: platform default on the machine it did not mean for. A hardcoded
 #: "device": "cpu" silently forces CPU on the CUDA server. Only _-prefixed
@@ -187,6 +193,30 @@ def check_shim_usable() -> list[dict]:
     return out
 
 
+def check_docs(paths: list[Path]) -> list[dict]:
+    """Per-file docstring check: Windows-only usage examples are a Linux trap.
+
+    A usage line in a docstring is text an operator pastes verbatim. If a file
+    only ever shows `.venv\\Scripts\\python.exe`, a Linux reader has no way to
+    know there is a different form - the command simply fails.
+    """
+    out: list[dict] = []
+    for p in paths:
+        try:
+            text = p.read_text(encoding="utf-8-sig")
+        except OSError:
+            continue
+        if _WIN_VENV.search(text) and not _LINUX_VENV.search(text):
+            out.append({
+                "file": _rel(p), "line": 0, "rule": "windows-only-doc",
+                "severity": "error",
+                "message": ("usage example only shows the Windows venv path; "
+                            "add the Linux form (.venv/bin/python) so the "
+                            "command is usable on the server"),
+            })
+    return out
+
+
 def check_runtime_config() -> list[dict]:
     """config/runtime.json must not pin values that differ per platform.
 
@@ -228,7 +258,7 @@ def main() -> int:
 
     srcs = iter_sources()
     findings = (check_syntax(srcs) + check_shim_usable()
-                + check_runtime_config())
+                + check_runtime_config() + check_docs(srcs))
     for p in srcs:
         findings += scan(p)
 

@@ -18,8 +18,9 @@ Modes (comma-separated via --mode):
 Everything is optional: a mode whose model cannot load records an error string
 instead of failing the whole call, so `stats` always works on this machine.
 
-Usage:
-    .venv\\Scripts\\python.exe scripts/element_analysis.py \
+Usage (pick the interpreter for YOUR platform; Windows accepts '/' too):
+    Windows: .venv/Scripts/python.exe scripts/element_analysis.py \
+    Linux:   .venv/bin/python       scripts/element_analysis.py \
         --image uploads/site1.jpg --box 10,20,120,300 --out outputs/elements/x__0.png \
         --mode all --class column
 

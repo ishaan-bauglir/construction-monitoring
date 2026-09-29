@@ -27,11 +27,11 @@ and the caller (pipeline.py / app_server.py) logs it and moves on.  Outside
 the ``hf`` rung and image encoding the script is stdlib-only, so it keeps
 working with torch switched off (it just falls through to Ollama).
 
-Usage:
-  .venv\\Scripts\\python.exe scripts\\storey_identify.py
-  .venv\\Scripts\\python.exe scripts\\storey_identify.py --provider ollama
-  .venv\\Scripts\\python.exe scripts\\storey_identify.py ^
-      --out projects\\test-site2\\outputs --stems a,b --force
+Usage (pick the block for YOUR platform - this file is shared by both):
+  Windows:  .venv/Scripts/python.exe scripts/storey_identify.py
+  Linux:    .venv/bin/python       scripts/storey_identify.py
+  options:  --provider ollama
+            --out projects/test-site2/outputs --stems a,b --force
 """
 from __future__ import annotations
 

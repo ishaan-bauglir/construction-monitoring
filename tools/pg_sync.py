@@ -128,13 +128,22 @@ UPSERT_FILE = """
 
 # ---------------------------------------------------------------- connection
 
+def _pg_hint(action: str = "start") -> str:
+    """Platform-correct hint for driving the local PostgreSQL server.
+
+    The laptop uses the PowerShell helper; the deployed server uses the distro
+    service. Telling a Linux operator to run a .ps1 is worse than saying nothing.
+    """
+    if RT.IS_LINUX:
+        return ("systemctl status postgresql    # or: service postgresql start\n"
+                "     psql -U postgres -c \"\\du\"  # confirm the cm_app role exists")
+    return f"powershell -File tools\\pg_server.ps1 {action}"
+
+
 def load_conn_config() -> dict:
     if not CONN_FILE.exists():
         raise FileNotFoundError(
-            f"{CONN_FILE} not found - initialize first: "
-            "powershell -File tools\\pg_server.ps1 init"
-            + ("  (or /etc/site-progress/conn.json on the server)" if RT.IS_LINUX else "")
-        )
+            f"{CONN_FILE} not found - initialize first:\n     {_pg_hint('init')}")
     cfg = json.loads(CONN_FILE.read_text(encoding="utf-8-sig"))
     cfg.setdefault("host", "127.0.0.1")
     cfg.setdefault("port", 5432)
@@ -495,7 +504,7 @@ def main(argv: list[str]) -> int:
         conn = connect()
     except Exception as exc:
         print(f"connect failed: {exc}")
-        print("hint: powershell -File tools\\pg_server.ps1 start")
+        print(f"hint: {_pg_hint('start')}")
         return 1
     try:
         if not args.verify:

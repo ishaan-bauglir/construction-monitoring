@@ -8,8 +8,9 @@ CPU-native pipeline for Windows-on-ARM64 (Snapdragon X, no CUDA):
   4. Artifacts: annotated PNG, boxes-only PNG, index-mask PNG, per-instance
      binary masks and instances.json (feed for the website phase).
 
-Run:
-  .venv\\Scripts\\python.exe scripts\\pipeline.py --images sample_images --out outputs
+Run (pick the line for YOUR platform - this file is shared by both):
+  .venv/Scripts/python.exe scripts/pipeline.py --images sample_images --out outputs
+  .venv/bin/python      scripts/pipeline.py --images sample_images --out outputs
 """
 
 from __future__ import annotations

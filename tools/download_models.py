@@ -11,9 +11,10 @@ Models:
   sam2-tiny     facebook/sam2.1-hiera-tiny                      (segmentation)
   siglip2-base  google/siglip2-base-patch16-224                 (crop verification)
 
-Run:
-  .venv\Scripts\python.exe tools\download_models.py                    # all
-  .venv\Scripts\python.exe tools\download_models.py --models gdino-base,siglip2-base
+Run (pick the line for YOUR platform - this file is shared by both):
+  .venv/Scripts/python.exe tools/download_models.py     # Windows
+  .venv/bin/python       tools/download_models.py      # Linux
+  .venv/bin/python       tools/download_models.py --models gdino-base,siglip2-base
 """
 
 from __future__ import annotations
