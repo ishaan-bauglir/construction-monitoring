@@ -1,20 +1,31 @@
-# Construction Site Monitoring - CPU pipeline for Windows-on-ARM64 (Snapdragon X)
+# Construction Site Monitoring - shared Python dependencies
 #
-# IMPORTANT: torch/torchvision have NO win_arm64 wheels on PyPI. Install them from
-# the PyTorch index FIRST (SAM2's image processor needs torchvision):
-#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu torchvision==0.29.0a0+cpu
-# Everything below installs from PyPI (all ship win_arm64 wheels or are pure Python).
+# Platform-neutral packages only. Every one of these publishes wheels for
+# win_arm64, x86_64 (manylinux) and aarch64 (manylinux_2_28), or is pure
+# Python, so the same list installs on the laptop and on the GPU server.
 #
-# Install order matters:
-#   1) python -m pip install -U pip setuptools wheel
-#   2) python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu torchvision==0.29.0a0+cpu
-#   3) python -m pip install -r requirements.txt
+# torch/torchvision are NOT here: they are platform-specific and are installed
+# from the PyTorch index first (see requirements/windows-arm64.txt and
+# requirements/linux-cuda.txt). SAM2's image processor needs torchvision, so
+# torchvision must be installed alongside torch, never after -r.
 
+# --- model runtime (platform wheel comes from the per-platform file) ---
 transformers==5.17.0
-pillow>=11.0
-numpy>=2.0
 safetensors>=0.5
 tokenizers>=0.20
 huggingface-hub>=0.30
+
+# --- imaging / numerics ---
+pillow>=11.0
+numpy>=2.0
+
+# --- VLM client + progress reporting ---
 requests
 tqdm
+
+# --- PostgreSQL mirror (pure-python driver, no libpq build step) ---
+# Previously undeclared: tools/pg_sync.py imports pg8000 lazily, so a clean
+# install silently fell back to reading JSON files and the database was never
+# populated. Declared here so both platforms get a working mirror.
+pg8000>=1.29
+

@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import progress_counts as pc  # noqa: E402  (same-dir, stdlib-only helpers)
+import runtime_env as RT  # noqa: E402  (platform shim: device selection)
 
 HF_REPO = "vikhyatk/moondream2"
 HF_REVISION = "2025-01-09"
@@ -199,7 +200,12 @@ def _ask_hf(image_path: Path) -> list:
     import torch
     from transformers import AutoModelForCausalLM
     if _HF.get("model") is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        # The shim decides: 'cpu' on the laptop, 'cuda' on the GPU box.  Fall
+        # back to CPU if the configured device is not actually usable, so a
+        # broken CUDA install degrades instead of raising here.
+        device = RT.device()
+        if device == "cuda" and not torch.cuda.is_available():
+            device = "cpu"
         model = AutoModelForCausalLM.from_pretrained(
             HF_REPO, revision=HF_REVISION, trust_remote_code=True,
             torch_dtype="auto").to(device).eval()

@@ -1,0 +1,18 @@
+# Windows-on-ARM64 (Snapdragon X) - CPU-only torch
+#
+# torch/torchvision have NO win_arm64 wheels on PyPI. They come from the
+# PyTorch CPU index. This box has no CUDA and no DirectML path that the
+# Grounding DINO + SAM2 stack supports reliably, so CPU is the only option.
+#
+# Full install on a fresh machine:
+#   python -m pip install -U pip setuptools wheel
+#   python -m pip install -r requirements/windows-arm64.txt
+#   python -m pip install -r requirements.txt
+#
+# Order matters: torchvision must land with torch (SAM2's image processor
+# imports it), and -r afterwards so nothing downgrades the pinned pair.
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.14.0+cpu
+torchvision==0.29.0a0+cpu

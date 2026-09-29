@@ -32,14 +32,23 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# The connection file lives outside the project tree on purpose: the app
+sys.path.insert(0, str(ROOT / "scripts"))
+import runtime_env as RT  # noqa: E402  (platform shim: where conn.json lives)
+
+# The connection file lives OUTSIDE the project tree on purpose: the app
 # server exposes the whole project root over HTTP, so credentials must never
-# sit inside it.  tools/pg_server.ps1 init writes this file.
-CONN_FILE = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "pgserver" / "conn.json"
+# sit inside it.  Its location is platform-specific and therefore owned by the
+# shim - override with CM_PG_CONN_FILE or config/runtime.json.
+CONN_FILE = Path(RT.load_config().get("pg_conn_file") or RT.default_pg_conn_file())
 DEFAULT_DB = "construction_monitoring"
+
+#: Seconds to wait for the TCP connect before giving up.  A down database must
+#: degrade to the JSON-file read path quickly, not stall every API call.
+CONNECT_TIMEOUT_S = 3.0
 
 DDL = [
     "CREATE SCHEMA IF NOT EXISTS site",
@@ -124,6 +133,7 @@ def load_conn_config() -> dict:
         raise FileNotFoundError(
             f"{CONN_FILE} not found - initialize first: "
             "powershell -File tools\\pg_server.ps1 init"
+            + ("  (or /etc/site-progress/conn.json on the server)" if RT.IS_LINUX else "")
         )
     cfg = json.loads(CONN_FILE.read_text(encoding="utf-8-sig"))
     cfg.setdefault("host", "127.0.0.1")
@@ -132,17 +142,65 @@ def load_conn_config() -> dict:
     return cfg
 
 
+# A database that just refused a connection will very likely refuse the next
+# one too, and every API call that touches site data goes through here.  Cache
+# the failure briefly so a stopped postgres costs one timeout, not one per
+# request.  Set to 0 to always retry.
+_UNAVAILABLE_UNTIL = 0.0
+_UNAVAILABLE_FOR_S = 15.0
+
+
+def db_available() -> bool:
+    """False while we are inside the post-failure backoff window."""
+    return time.monotonic() >= _UNAVAILABLE_UNTIL
+
+
+def _mark_unavailable() -> None:
+    global _UNAVAILABLE_UNTIL
+    _UNAVAILABLE_UNTIL = time.monotonic() + _UNAVAILABLE_FOR_S
+
+
+def _mark_available() -> None:
+    global _UNAVAILABLE_UNTIL
+    _UNAVAILABLE_UNTIL = 0.0
+
+
 def connect():
+    """Open a connection, or raise quickly if the server is not answering.
+
+    The TCP connect gets an explicit timeout (pg8000 otherwise waits on the OS
+    default, which is minutes) and honours the negative cache, so the
+    JSON-file fallback path stays responsive when postgres is down.
+    """
     import pg8000.dbapi as dbapi
 
+    if not db_available():
+        raise ConnectionError("postgres recently unreachable; not retrying yet")
     cfg = load_conn_config()
-    return dbapi.connect(
-        user=cfg["user"],
-        password=cfg["password"],
-        host=cfg["host"],
-        port=int(cfg["port"]),
-        database=cfg["database"],
-    )
+    try:
+        conn = dbapi.connect(
+            user=cfg["user"],
+            password=cfg["password"],
+            host=cfg["host"],
+            port=int(cfg["port"]),
+            database=cfg["database"],
+            timeout=CONNECT_TIMEOUT_S,
+        )
+    except TypeError:
+        # Older pg8000 without a timeout kwarg: connect anyway, but the OS
+        # default apply.  Still better than never attempting it.
+        conn = dbapi.connect(
+            user=cfg["user"],
+            password=cfg["password"],
+            host=cfg["host"],
+            port=int(cfg["port"]),
+            database=cfg["database"],
+        )
+    except Exception:
+        _mark_unavailable()
+        raise
+    _mark_available()
+    return conn
 
 
 def _exec(cur, sql: str, params: tuple = ()) -> None:

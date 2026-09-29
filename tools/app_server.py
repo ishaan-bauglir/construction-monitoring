@@ -51,6 +51,7 @@ TS_FMT = "%Y-%m-%d"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import projects_store as PS  # noqa: E402  (scripts/ on the path above)
+import runtime_env as RT  # noqa: E402  (platform shim: device/venv/encoding)
 
 
 def _ctx(project_id: str | None):
@@ -138,24 +139,18 @@ _HEALTH = {"checked": 0.0, "result": None}
 
 
 def sac_state() -> str:
-    """Smart App Control state: off | evaluation | enforcement | unknown."""
-    try:
-        import winreg
+    """Smart App Control state: off | evaluation | enforcement | unknown | n/a.
 
-        with winreg.OpenKey(
-            winreg.HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\CI\Policy",
-        ) as k:
-            v, _ = winreg.QueryValueEx(k, "VerifiedAndReputablePolicyState")
-        return {0: "off", 1: "enforcement", 2: "evaluation"}.get(int(v), "unknown")
-    except Exception:  # noqa: BLE001 - non-Windows or no permission
-        return "unknown" if os.name != "nt" else "unknown"
+    Windows-only by nature; the shim reports "n/a" on Linux rather than
+    pretending the probe ran.
+    """
+    return RT.sac_state()
 
 
 def probe_engine(timeout: int = 60) -> dict:
     """Try importing torch+numpy+Pillow in a throwaway subprocess."""
-    py = str(ROOT / ".venv" / "Scripts" / "python.exe")
-    if not os.path.exists(py):
+    py = RT.venv_python()
+    if not py or not os.path.exists(py):
         py = sys.executable
     code = (
         "import json\n"
@@ -188,7 +183,9 @@ def health(refresh: bool = False) -> dict:
         _HEALTH["result"] = probe_engine()
         _HEALTH["checked"] = now
     h = dict(_HEALTH["result"])
-    h["device"] = "cpu"
+    # The shim owns the device question: 'cpu' on the laptop, 'cuda' on the GPU
+    # box, plus whether that device is actually usable right now.
+    h.update(RT.health_device())
     try:
         import multiprocessing
 
@@ -749,9 +746,12 @@ def _refresh_data(ctx=None) -> None:
 
 
 def _python_exe() -> str:
-    """The project venv when present, else whatever interpreter runs the server."""
-    py = str(ROOT / ".venv" / "Scripts" / "python.exe")
-    return py if os.path.exists(py) else sys.executable
+    """The project venv when present, else whatever interpreter runs the server.
+
+    The venv layout is platform-specific (.venv\\Scripts vs .venv/bin), so the
+    path is resolved by the shim rather than hardcoded here.
+    """
+    return RT.python_exe()
 
 
 def _spawn(cmd: list, label: str):
@@ -888,8 +888,8 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps(paths), encoding="utf-8")
     cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
-           "--manifest", str(manifest), "--out", str(ctx["outputs"]),
-           "--device", "cpu", "--threads", "8"]
+           "--manifest", str(manifest), "--out", str(ctx["outputs"])]
+    cmd += RT.pipeline_device_args()
     if mode == "fast":
         cmd += ["--fast"]
     elif mode == "deep-scan":
@@ -918,7 +918,8 @@ def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
     manifest.write_text(json.dumps(paths), encoding="utf-8")
     cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
            "--manifest", str(manifest), "--out", str(qdir),
-           "--query", query, "--device", "cpu", "--threads", "8"]
+           "--query", query]
+    cmd += RT.pipeline_device_args()
     if fast:
         cmd += ["--fast"]
     proc = _spawn(cmd, f'[search] "{query}" over {len(stems)} image(s)')

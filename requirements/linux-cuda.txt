@@ -1,0 +1,23 @@
+# Red Hat Enterprise Linux - CUDA torch
+#
+# Installed from the PyTorch CUDA index. The wheel flavour must match the
+# NVIDIA driver on the box: cu128 needs a recent driver, cu121 is the
+# conservative choice for older RHEL images. Set CM_TORCH_INDEX to override,
+# and CM_TORCH_VERSIONS to pin a different pair.
+#
+# Full install on the server:
+#   python3 -m pip install -U pip setuptools wheel
+#   python3 -m pip install -r requirements/linux-cuda.txt
+#   python3 -m pip install -r requirements.txt
+#
+# RHEL notes:
+#   * SELinux: the venv must live under a context pip may write to
+#     (e.g. /opt/site-progress). Do not put it in a user's home.
+#   * Manylinux: torch needs a recent glibc. RHEL 9 (glibc 2.34) is fine;
+#     RHEL 8 (2.28) needs the manylinux_2_28 wheels this index defaults to.
+#   * The driver is NOT installed by pip. Verify with `nvidia-smi` first.
+
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+torch==2.14.0+cu128
+torchvision==0.29.0a0+cu128

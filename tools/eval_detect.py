@@ -29,6 +29,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "eval" / "results"
+sys.path.insert(0, str(ROOT / "scripts"))
+import runtime_env as RT  # noqa: E402  (platform shim: device/threads)
 
 
 def load(path: Path):
@@ -37,11 +39,17 @@ def load(path: Path):
 
 
 def run_pipeline(photo: Path, out_dir: Path, mode: str, extra: list[str],
-                 py: str, threads: int = 8) -> tuple[float, bool]:
+                 py: str, threads: int | None = None) -> tuple[float, bool]:
+    """Time one pipeline run. ``threads=None`` uses the shim's budget.
+
+    Benchmark numbers are only comparable within a device/thread combination,
+    so the shim's values are recorded in the report rather than hardcoded here.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [py, "-u", str(ROOT / "scripts" / "pipeline.py"),
            "--images", str(photo), "--out", str(out_dir),
-           "--device", "cpu", "--threads", str(threads)]
+           "--device", RT.device(), "--threads",
+           str(threads if threads is not None else (RT.threads() or 8))]
     if mode == "fast":
         cmd += ["--fast"]
     elif mode == "deep-scan":
