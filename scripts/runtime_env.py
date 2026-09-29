@@ -80,8 +80,12 @@ def load_config(reload: bool = False) -> dict:
         raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8-sig"))
         if isinstance(raw, dict):
             for k, v in raw.items():
-                if v is not None:
-                    cfg[k] = v
+                # null/absent means "use the platform default" - that is the
+                # only correct setting for a file that ships to both platforms.
+                # Keys starting with _ are documentation, not settings.
+                if k.startswith("_") or v is None:
+                    continue
+                cfg[k] = v
     except (OSError, ValueError):
         pass  # no overlay is the normal case on the laptop
     for env_key, cfg_key in OVERRIDES.items():
@@ -205,6 +209,7 @@ def describe() -> dict:
     return {
         "platform": sys.platform,
         "is_windows": IS_WINDOWS,
+        "is_linux": IS_LINUX,
         "python": sys.executable,
         "venv_python": vpy,
         "venv_present": bool(vpy) and Path(vpy).exists(),

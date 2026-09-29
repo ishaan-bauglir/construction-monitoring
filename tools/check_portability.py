@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -79,21 +80,43 @@ RULES: list[tuple[str, re.Pattern, str, str]] = [
      "pinned an alpha/rc/dev build - pin a stable release", "error"),
 ]
 
+#: config/runtime.json ships to BOTH platforms, so any value here overrides the
+#: platform default on the machine it did not mean for. A hardcoded
+#: "device": "cpu" silently forces CPU on the CUDA server. Only _-prefixed
+#: documentation keys may carry literal values.
+_RUNTIME_JSON = "config/runtime.json"
+_RUNTIME_KEYS = {"device", "threads", "venv_dir", "pg_conn_file", "ollama_host"}
+
 #: Comment lines legitimately mention the platforms they support.
 _STRIP = re.compile(r"^\s*#.*$")
 
 def iter_sources() -> list[Path]:
+    """Shipped .py files, pruning skipped directories DURING the walk.
+
+    rglob("*.py") descends into .venv (650 MB), eval/runs, models/ and
+    sample_images before any filtering happens. On a local NTFS drive that is
+    merely wasteful; run from a WSL /mnt/c mount (9p, every stat is a
+    round-trip) it takes minutes and appears to hang. Prune in os.walk so the
+    skipped trees are never entered.
+    """
     out: list[Path] = []
-    for p in sorted(ROOT.rglob("*.py")):
-        rel = p.relative_to(ROOT)
-        if rel.parts and rel.parts[0] in SKIP_DIRS:
-            continue
-        if p.name in SKIP_FILES:
-            continue
-        if str(rel).replace("\\", "/") == SHIM:
-            continue  # the shim is allowed to know about platforms
-        out.append(p)
-    return out
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        here = Path(dirpath)
+        rel = here.relative_to(ROOT)
+        # Prune in place - this is what os.walk honours.
+        dirnames[:] = [d for d in dirnames
+                       if not (rel == Path(".") and d in SKIP_DIRS)]
+        for name in filenames:
+            if not name.endswith(".py") or name in SKIP_FILES:
+                continue
+            p = here / name
+            relp = p.relative_to(ROOT)
+            if relp.parts and relp.parts[0] in SKIP_DIRS:
+                continue
+            if str(relp).replace("\\", "/") == SHIM:
+                continue  # the shim is allowed to know about platforms
+            out.append(p)
+    return sorted(out)
 
 
 def scan(path: Path) -> list[dict]:
@@ -164,13 +187,48 @@ def check_shim_usable() -> list[dict]:
     return out
 
 
+def check_runtime_config() -> list[dict]:
+    """config/runtime.json must not pin values that differ per platform.
+
+    Found in the field: shipping "device": "cpu" in a file both platforms read
+    meant the Linux server silently ran on CPU. Null/absent is the only correct
+    value here; per-machine overrides go in the environment or a
+    CM_RUNTIME_CONFIG file.
+    """
+    path = ROOT / _RUNTIME_JSON
+    if not path.is_file():
+        return []
+    out: list[dict] = []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        return [{"file": _RUNTIME_JSON, "line": 0, "rule": "runtime-json",
+                 "severity": "error", "message": f"unreadable: {exc}"}]
+    if not isinstance(doc, dict):
+        return [{"file": _RUNTIME_JSON, "line": 0, "rule": "runtime-json",
+                 "severity": "error", "message": "expected a JSON object"}]
+    for key in _RUNTIME_KEYS & set(doc):
+        if doc[key] is not None:
+            out.append({
+                "file": _RUNTIME_JSON, "line": 0, "rule": "runtime-json-pin",
+                "severity": "error",
+                "message": (f'"{key}": {doc[key]!r} is hardcoded, but this file is '
+                            "read on every platform - it will override the "
+                            "platform default on the machine it did not mean "
+                            "for. Use null, or set it per machine via "
+                            "CM_* env vars / CM_RUNTIME_CONFIG."),
+            })
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args()
 
     srcs = iter_sources()
-    findings = check_syntax(srcs) + check_shim_usable()
+    findings = (check_syntax(srcs) + check_shim_usable()
+                + check_runtime_config())
     for p in srcs:
         findings += scan(p)
 

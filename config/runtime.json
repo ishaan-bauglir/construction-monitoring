@@ -1,8 +1,9 @@
 {
-  "_comment": "Platform runtime overlay, read by scripts/runtime_env.py. Absent or empty = platform defaults (cpu on Windows, cuda on Linux). The Linux deployment writes this file with the detected GPU and connection path; leave it out entirely on the laptop. Precedence: environment variable > this file > platform default.",
-  "device": "cpu",
-  "threads": 8,
-  "venv_dir": ".venv",
-  "pg_conn_file": "",
-  "ollama_host": "http://127.0.0.1:11434"
+  "_comment": "Platform runtime overlay, read by scripts/runtime_env.py. EVERY key here is optional and null/absent means 'use the platform default', which is the correct setting for a file that ships to both Windows and Linux. Do NOT hardcode a value that differs per platform here: this file is read on both, so a Windows value would silently override the Linux default. Put machine-specific values in the environment (CM_DEVICE, CM_PG_CONN_FILE, ...) or in a per-machine file passed via CM_RUNTIME_CONFIG. Precedence: environment variable > this file > platform default.",
+  "_example_linux_only": "On the GPU server use: CM_RUNTIME_CONFIG=/etc/site-progress/runtime.json with that file containing {\"device\": \"cuda\", \"pg_conn_file\": \"/etc/site-progress/conn.json\"}",
+  "device": null,
+  "threads": null,
+  "venv_dir": null,
+  "pg_conn_file": null,
+  "ollama_host": null
 }
