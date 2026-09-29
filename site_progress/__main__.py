@@ -1,9 +1,10 @@
 """Launcher: preflight, then serve. Run with `python -m site_progress`.
 
-The two stages share one process on purpose. The preflight already imported the
-runtime shim and probed torch; importing the server afterwards reuses that, so
-there is no second interpreter start-up and the device decision the user was
-just shown is the one the server actually uses.
+The server now runs the preflight itself, in every start path (this launcher,
+`python tools/app_server.py`, and the systemd unit), so this wrapper only adds
+argument handling and a banner. It does NOT probe a second time - the server
+owns that, and running it twice would double the startup cost and print the
+report twice.
 """
 
 from __future__ import annotations
@@ -51,10 +52,10 @@ def _banner() -> None:
 
 
 def run_preflight(allow_cpu: bool, quiet: bool) -> tuple[bool, str]:
-    """Run the probe suite live, then return (ok, mode).
+    """Deprecated shim: kept so older callers do not break.
 
-    Uses preflight's programmatic API rather than scraping its stdout, so the
-    device decision the launcher acts on is exactly the one the user was shown.
+    The server itself now runs the probe in _startup_preflight(), so this is
+    no longer called by main(). It is retained only as a programmatic helper.
     """
     import preflight
 
@@ -63,17 +64,8 @@ def run_preflight(allow_cpu: bool, quiet: bool) -> tuple[bool, str]:
     if not quiet:
         print(rep.c("\npreflight", "1")
               + rep.c("  -  live probes for this machine", "90"))
-    code, report = preflight.run(rep)
-    mode = report["mode"]
-
-    if not quiet:
-        print()
-    if not report["ready"] and not allow_cpu:
-        print(rep.c("  Preflight found blockers, so the server was not started.",
-                    "1;31"))
-        print(rep.c("  Fix the errors above, or re-run with --allow-cpu to start "
-                    "anyway.", "90"))
-    return (report["ready"] or allow_cpu), mode
+    _code, report = preflight.run(rep)
+    return (report["ready"] or allow_cpu), report["mode"]
 
 
 def load_server():
@@ -102,8 +94,10 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(
         prog="python -m site_progress",
-        description="Run preflight, then start the Site Progress server.",
-        epilog="Anything after -- is passed to tools/app_server.py verbatim.")
+        description="Start the Site Progress server (runs preflight first).",
+        epilog="The server performs the preflight probes itself, so this "
+               "wrapper only adds argument handling. Anything after -- is "
+               "passed to tools/app_server.py verbatim.")
     ap.add_argument("--skip-preflight", action="store_true",
                     help="start without probing first")
     ap.add_argument("--preflight-only", action="store_true",
@@ -111,31 +105,38 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-cpu", action="store_true",
                     help="do not treat a missing/unusable GPU as a blocker")
     ap.add_argument("--quiet-preflight", action="store_true",
-                    help="probe quietly; only the summary is shown")
+                    help="probe quietly; only warnings/errors are shown")
     ap.add_argument("--no-color", action="store_true", help="disable colour")
     args = ap.parse_args(argv)
 
     if args.no_color:
         os.environ["NO_COLOR"] = "1"
 
-    if not args.skip_preflight:
-        _banner()
-        ok, mode = run_preflight(allow_cpu=args.allow_cpu,
-                                 quiet=args.quiet_preflight)
-        if not ok:
-            return 1
-        if args.preflight_only:
-            return 0
-        print()
-        print(f"  \033[1mstarting server\033[0m  \033[90m(mode: {mode})\033[0m",
-              flush=True)
-        print()
-    elif args.preflight_only:
-        return 0
+    _banner()
+
+    if args.preflight_only:
+        import preflight
+
+        rep = preflight.Reporter(quiet=args.quiet_preflight)
+        if not args.quiet_preflight:
+            print(rep.c("\npreflight", "1")
+                  + rep.c("  -  live probes for this machine", "90"))
+        code, report = preflight.run(rep)
+        return 0 if report["ready"] else 1
+
+    # Hand the probe flags to the server, which runs the probes itself. This
+    # keeps ONE report per start regardless of how the server was launched.
+    server_args = list(passthrough)
+    if args.skip_preflight:
+        server_args.append("--skip-preflight")
+    if args.allow_cpu:
+        server_args.append("--allow-cpu")
+    if args.quiet_preflight:
+        server_args.append("--quiet-preflight")
 
     server = load_server()
     # app_server.main() reads sys.argv directly.
-    sys.argv = ["app_server.py"] + passthrough
+    sys.argv = ["app_server.py"] + server_args
     return server.main()
 
 

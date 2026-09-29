@@ -34,6 +34,7 @@ import re
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -2049,9 +2050,78 @@ def _cli_host_port() -> tuple:
                 pass
     return host, port
 
+def _startup_preflight(allow_cpu: bool = False,
+                       quiet: bool = False) -> tuple[bool, str]:
+    """Probe this machine before binding, so the console shows what was found.
+
+    Runs as a SUBPROCESS on purpose. The server never imports torch or Pillow
+    itself - a broken or blocked engine must show as a red banner, not a dead
+    process - and importing them here to probe would break that invariant on
+    exactly the machines we most need diagnostics for. The child inherits our
+    stdout, so the probe lines stream live exactly as if typed here.
+
+    Returns (ok, mode). A missing preflight script is a warning, not a
+    failure: a partial install should still be able to serve the UI.
+    """
+    script = ROOT / "tools" / "preflight.py"
+    if not script.is_file():
+        _log("[startup] preflight script missing - skipping hardware probe")
+        return True, RT.device()
+    report_path = Path(tempfile.gettempdir()) / f"cm_preflight_{os.getpid()}.json"
+    cmd = [_python_exe(), "-u", str(script), "--color=always",
+           "--report-file", str(report_path)]
+    if quiet:
+        cmd.append("--quiet")
+    if not allow_cpu:
+        cmd.append("--require-cuda")
+    try:
+        rc = subprocess.call(cmd, cwd=str(ROOT))
+    except Exception as exc:  # noqa: BLE001 - never block the server on this
+        _log(f"[startup] preflight could not run: {type(exc).__name__}: {exc}")
+        return True, RT.device()
+
+    mode, ready = RT.device(), True
+    try:
+        doc = json.loads(report_path.read_text(encoding="utf-8"))
+        mode = str(doc.get("mode") or mode)
+        ready = bool(doc.get("ready"))
+    except (OSError, ValueError):
+        pass
+    finally:
+        try:
+            report_path.unlink()
+        except OSError:
+            pass
+
+    if rc == 2:
+        # --require-cuda and we are on CPU.
+        print("\n  Preflight found blockers, so the server was not started.")
+        print("  Fix the errors above, or start with --allow-cpu.\n")
+        return False, mode
+    if rc != 0 and not allow_cpu:
+        print("\n  Preflight found blockers, so the server was not started.")
+        print("  Fix the errors above, or start with --allow-cpu.\n")
+        return False, mode
+    if rc != 0:
+        print("\n  Starting anyway (--allow-cpu); see the errors above.\n")
+    return True, mode
+
+
 def main() -> int:
     no_browser = "--no-browser" in sys.argv
+    allow_cpu = "--allow-cpu" in sys.argv
+    skip_pre = "--skip-preflight" in sys.argv
+    quiet_pre = "--quiet-preflight" in sys.argv
     host, port = _cli_host_port()
+
+    if not skip_pre:
+        ok, _mode = _startup_preflight(allow_cpu=allow_cpu,
+                                       quiet=quiet_pre)
+        if not ok:
+            return 1
+    else:
+        _log("[startup] preflight skipped (--skip-preflight)")
+
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
@@ -2059,8 +2129,9 @@ def main() -> int:
     with ThreadingServer((host, port), handler) as httpd:
         shown = "localhost" if host in ("0.0.0.0", "::") else host
         url = f"http://{shown}:{port}/ui/"
-        print(f"serving {ROOT}")
+        print(f"\nserving {ROOT}")
         print(f"  bound   : {host}:{port} (IPv4)")
+        print(f"  device  : {RT.device()}")
         print(f"  open    : {url}")
         if not no_browser:
             try:

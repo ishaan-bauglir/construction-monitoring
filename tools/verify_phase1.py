@@ -127,7 +127,10 @@ def run_server_checks(port: int, base: str) -> None:
     with open(err_log, "w", encoding="utf-8") as err_f:
         srv = subprocess.Popen(
             [RT.python_exe(), str(ROOT / "tools" / "app_server.py"),
-             "--port", str(port), "--no-browser"],
+             "--port", str(port), "--no-browser",
+             # The server now runs preflight on startup. These tests exercise
+             # the HTTP layer, not the hardware, so opt out of the GPU gate.
+             "--allow-cpu", "--quiet-preflight"],
             cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=err_f)
         try:
             if not check("server becomes ready", S.wait_ready(base, 60)):

@@ -117,7 +117,10 @@ def main() -> int:
     srv_err = ROOT / "tools" / "_smoke_server_err.log"
     srv = subprocess.Popen(
         [str(PY), str(ROOT / "tools" / "app_server.py"), "--port", str(port),
-         "--no-browser"],
+         "--no-browser",
+         # The server probes hardware on startup; these checks test the HTTP
+         # surface, so opt out of the GPU gate and keep the output quiet.
+         "--allow-cpu", "--quiet-preflight"],
         cwd=str(ROOT), stdout=subprocess.DEVNULL,
         stderr=open(srv_err, "w", encoding="utf-8"))
     try:

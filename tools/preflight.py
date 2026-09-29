@@ -662,6 +662,9 @@ def main() -> int:
     ap.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     ap.add_argument("--require-cuda", action="store_true",
                     help="exit 2 if we end up CPU-only")
+    ap.add_argument("--report-file", metavar="PATH", default=None,
+                    help="write the JSON report here (the app server uses this "
+                         "to read the verdict without scraping stdout)")
     args = ap.parse_args()
 
     force = {"auto": None, "always": True, "never": False}[args.color]
@@ -672,6 +675,13 @@ def main() -> int:
               + rep.c("  -  every line below is a live probe", "90"))
 
     code, report = run(rep)
+
+    if args.report_file:
+        try:
+            Path(args.report_file).write_text(json.dumps(report, indent=2),
+                                              encoding="utf-8")
+        except OSError as exc:
+            print(f"  could not write report: {exc}", file=sys.stderr)
 
     if args.json:
         print(json.dumps(report, indent=2))
