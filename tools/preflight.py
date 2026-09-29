@@ -36,6 +36,11 @@ import runtime_env as RT  # noqa: E402  (platform flags, resolved once)
 
 OK, WARN, FAIL, INFO = "ok", "warn", "fail", "info"
 
+#: How long the dependency dry-run may take. pip has to reach the index and
+#: resolve the whole graph; on a slow or firewalled link this will hit the
+#: ceiling and be reported as "unknown" rather than as a pass.
+REQS_TIMEOUT_S = 90
+
 
 class Reporter:
     """Console output in the style of pip/uv/ruff: quiet when piped, loud on a TTY."""
@@ -627,7 +632,8 @@ def summarise(r: Results, rep: Reporter, quiet: bool = False) -> int:
     return 1 if r.errors else 0
 
 
-def run(rep: Reporter | None = None) -> tuple[int, dict]:
+def run(rep: Reporter | None = None,
+        check_deps: bool = False) -> tuple[int, dict]:
     """Programmatic entry point shared by the CLI and the app launcher.
 
     Returns (exit_code, report) where report carries the full structured
@@ -640,6 +646,8 @@ def run(rep: Reporter | None = None) -> tuple[int, dict]:
     check_python(r)
     gpu = check_gpu(r)
     check_torch(r, gpu)
+    if check_deps:
+        check_requirements(r)
     check_config(r, gpu)
     code = summarise(r, rep)
     return code, {
@@ -650,6 +658,73 @@ def run(rep: Reporter | None = None) -> tuple[int, dict]:
         "warnings": len(r.warnings),
         "checks": r.items,
     }
+
+
+def check_requirements(r: Results) -> None:
+    """Resolve the pinned requirements WITHOUT installing them.
+
+    This is the check that answers "will the cu130 pin actually work on this
+    box?" - a missing wheel for this Python version or architecture is only
+    discovered otherwise after a multi-gigabyte download fails. `pip install
+    --dry-run --no-deps` resolves and downloads nothing.
+
+    Network dependent, so it is opt-in (--check-deps) and bounded by a timeout.
+    A timeout is reported as unknown, never as a pass.
+    """
+    add = r.add
+    rep = r.rep
+    rep.rule("dependencies")
+
+    plat = "linux-cuda" if RT.IS_LINUX else "windows-arm64"
+    req = ROOT / "requirements" / f"{plat}.txt"
+    if not req.is_file():
+        add("deps", "requirements", WARN, f"{req} missing", key="req_file")
+        return
+    add("deps", "platform", INFO, f"{plat}.txt", key="req_file")
+
+    # Show what is pinned, so a mismatch is obvious without any network.
+    pins = []
+    for line in req.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "==" in line:
+            pins.append(line.split("==")[0])
+    add("deps", "pinned", INFO, ", ".join(pins) or "(none)", key="pins")
+
+    rep.step("resolving wheels (dry run)")
+    try:
+        p = subprocess.run(
+            [_sys_executable(), "-m", "pip", "install", "--dry-run", "--no-deps",
+             "--quiet", "-r", str(req)],
+            capture_output=True, text=True, timeout=REQS_TIMEOUT_S,
+            cwd=str(ROOT))
+    except subprocess.TimeoutExpired:
+        rep.step_done("resolving wheels (dry run)")
+        add("deps", "wheel resolve", INFO,
+            f"timed out after {REQS_TIMEOUT_S}s (network?)", key="req_resolve")
+        return
+    except Exception as exc:  # noqa: BLE001
+        rep.step_done("resolving wheels (dry run)")
+        add("deps", "wheel resolve", INFO, f"{type(exc).__name__}", key="req_resolve")
+        return
+
+    rep.step_done("resolving wheels (dry run)")
+    out = f"{(p.stdout or '')}\n{p.stderr or ''}"
+    if p.returncode == 0:
+        add("deps", "wheel resolve", OK,
+            "all pins resolvable for this Python + platform", key="req_resolve")
+        return
+    # Extract the useful line rather than dumping pip's whole output.
+    detail = ""
+    for line in out.splitlines():
+        if "ERROR" in line or "No matching distribution" in line:
+            detail = line.strip()[:220]
+            break
+    add("deps", "wheel resolve", FAIL,
+        detail or f"pip exited {p.returncode}", key="req_resolve")
+
+
+def _sys_executable() -> str:
+    return RT.python_exe() or sys.executable
 
 
 def main() -> int:
@@ -665,6 +740,10 @@ def main() -> int:
     ap.add_argument("--report-file", metavar="PATH", default=None,
                     help="write the JSON report here (the app server uses this "
                          "to read the verdict without scraping stdout)")
+    ap.add_argument("--check-deps", action="store_true",
+                    help="also resolve the pinned requirements without "
+                         "installing them (network; catches a cu130 pin that "
+                         "has no wheel for this Python/arch)")
     args = ap.parse_args()
 
     force = {"auto": None, "always": True, "never": False}[args.color]
@@ -674,7 +753,7 @@ def main() -> int:
         print(rep.c("\nSite Progress preflight", "1")
               + rep.c("  -  every line below is a live probe", "90"))
 
-    code, report = run(rep)
+    code, report = run(rep, check_deps=args.check_deps)
 
     if args.report_file:
         try:
