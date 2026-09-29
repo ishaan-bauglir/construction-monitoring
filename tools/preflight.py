@@ -516,7 +516,17 @@ def check_config(r: Results, gpu: dict) -> None:
     rep.rule("runtime")
 
     want = RT.device()
-    add("runtime", "configured device", OK, want, key="device")
+    add("runtime", "selected device", OK, want, key="device")
+    # Show the evidence for the choice, so "cuda" is never an unexplained claim.
+    raw_cfg = str(RT.load_config().get("device") or "auto").lower()
+    if raw_cfg in ("cpu", "cuda"):
+        add("runtime", "device source", INFO,
+            f"explicit '{raw_cfg}' from config/environment", key="device_source")
+    else:
+        add("runtime", "device source", INFO,
+            "auto - GPU hardware "
+            f"{'detected' if RT.gpu_present() else 'not detected'}",
+            key="device_source")
 
     # The property that matters: a GPU must actually be usable, or we must be
     # honest that we fell back.
@@ -533,19 +543,20 @@ def check_config(r: Results, gpu: dict) -> None:
             r.mode_reason = "GPU confirmed by driver and torch"
         else:
             add("runtime", "device decision", FAIL,
-                "cuda configured but NOT usable - falling back to cpu",
+                "cuda selected but NOT usable - falling back to cpu",
                 hint=("A job would fail at model load. Either fix the GPU "
-                      "stack, or set device=cpu explicitly:\n"
+                      "stack, or pin the device:\n"
                       "        CM_DEVICE=cpu  or  /etc/site-progress/runtime.json"),
                 key="mode")
             r.mode = "cpu"
-            r.mode_reason = "device=cuda configured but no usable GPU"
+            r.mode_reason = "cuda selected but no usable GPU"
     else:
         if smi_ok:
             add("runtime", "device decision", WARN,
-                "cpu configured although a GPU was found",
-                hint="Wasted hardware. Set device=cuda once torch reports the "
-                     "device as available.", key="mode")
+                "cpu selected although a GPU was found",
+                hint="Wasted hardware. Set device=cuda (or leave it on auto "
+                     "with a working driver) once torch reports the device "
+                     "as available.", key="mode")
         else:
             add("runtime", "device decision", OK,
                 f"cpu - {r.mode_reason or 'no GPU present'}", key="mode")

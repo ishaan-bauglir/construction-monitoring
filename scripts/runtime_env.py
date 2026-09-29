@@ -48,7 +48,13 @@ OVERRIDES = {
 }
 
 _DEFAULTS = {
-    "device": "cuda" if IS_LINUX else "cpu",
+    # Platform plays NO part in the device choice. "Linux therefore CUDA" is
+    # wrong: Ubuntu on a laptop is Linux, and a headless CPU-only server is
+    # Linux. The device is a property of the MACHINE, not the OS, so the
+    # default is "auto" - resolved from the hardware that is actually present.
+    # An explicit CM_DEVICE / runtime.json value still wins, which is what
+    # install.sh writes on the GPU box.
+    "device": "auto",
     "threads": 0,  # 0 = ask torch / os.cpu_count at spawn time
     "venv_dir": ".venv",
     "pg_conn_file": "",
@@ -127,9 +133,51 @@ def python_exe() -> str:
 
 # -------------------------------------------------------------------- device
 
+#: Cached hardware-presence answer. Cannot change without a reboot.
+_GPU_PRESENT: bool | None = None
+
+#: Windows exposes the driver as a DLL; present even when nvidia-smi is missing.
+RT_NVIDIA_LIB = (Path(os.environ.get("SystemRoot", r"C:\Windows"))
+                 / "System32" / "nvcuda.dll")
+
+
+def gpu_present() -> bool:
+    """Is there an NVIDIA GPU on this machine at all?
+
+    Hardware presence, NOT torch usability - answering this must not import
+    torch, because the server process deliberately never does (a broken engine
+    should show as a red banner, not a dead server). Cheap signals:
+
+      * nvidia-smi on PATH    (driver installed)
+      * /dev/nvidia0 exists   (Linux, driver loaded)
+      * nvcuda.dll exists     (Windows, driver installed)
+
+    If a GPU is present but torch cannot use it, that is an install problem,
+    not a device-selection problem, and preflight reports it as such.
+    """
+    global _GPU_PRESENT
+    if _GPU_PRESENT is not None:
+        return _GPU_PRESENT
+    import shutil
+
+    found = bool(shutil.which("nvidia-smi")) or RT_NVIDIA_LIB.exists()
+    if not found:
+        found = any(Path(f"/dev/nvidia{i}").exists() for i in range(8))
+    _GPU_PRESENT = bool(found)
+    return _GPU_PRESENT
+
+
 def device() -> str:
-    """Compute device for the pipeline: 'cpu' or 'cuda'."""
-    return str(load_config().get("device") or "cpu").lower()
+    """Compute device: 'cpu' or 'cuda'.
+
+    Resolution: explicit CM_DEVICE / runtime.json, else 'auto' which follows
+    the hardware actually present. Platform is never consulted - Linux does not
+    imply CUDA.
+    """
+    raw = str(load_config().get("device") or "auto").lower()
+    if raw in ("cpu", "cuda"):
+        return raw
+    return "cuda" if gpu_present() else "cpu"
 
 
 def threads() -> int:

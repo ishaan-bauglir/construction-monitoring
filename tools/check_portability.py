@@ -177,7 +177,7 @@ def check_shim_usable() -> list[dict]:
         return [{"file": SHIM, "line": 0, "rule": "shim-describe",
                  "severity": "error",
                  "message": f"{type(exc).__name__}: {exc}"}]
-    if info["device"] not in ("cpu", "cuda"):
+    if info["device"] not in ("cpu", "cuda", "auto"):
         out.append({"file": SHIM, "line": 0, "rule": "shim-device",
                     "severity": "error",
                     "message": f"device must be cpu|cuda, got {info['device']!r}"})

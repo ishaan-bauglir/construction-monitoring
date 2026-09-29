@@ -119,10 +119,20 @@ chmod -R g+rwX "$DATA" "$CONF"
 # Per-machine runtime overlay, generated rather than shipped: config/runtime.json
 # is read on BOTH platforms, so a literal device value in the shipped copy would
 # override the platform default on the machine it did not mean for.
+#
+# Device is set to "auto" unless a GPU was actually detected above, so the
+# overlay never asserts a capability the box does not have. "auto" resolves
+# from /dev/nvidia* or nvidia-smi at runtime; the preflight at the end of this
+# script is what confirms the final choice is usable.
 if [ ! -f "$CONF/runtime.json" ]; then
+    if command -v nvidia-smi >/dev/null 2>&1 || [ -e /dev/nvidia0 ]; then
+        DETECTED_DEVICE="auto"   # a GPU is here; let the shim confirm torch sees it
+    else
+        DETECTED_DEVICE="cpu"    # no GPU at all - say so rather than implying CUDA
+    fi
     cat > "$CONF/runtime.json" <<EOF
 {
-  "device": "cuda",
+  "device": "$DETECTED_DEVICE",
   "threads": 0,
   "venv_dir": "$VENV",
   "pg_conn_file": "$CONF/conn.json",
@@ -131,7 +141,7 @@ if [ ! -f "$CONF/runtime.json" ]; then
 EOF
     chown "$USER_NAME":"$USER_NAME" "$CONF/runtime.json"
     chmod 0640 "$CONF/runtime.json"
-    log "wrote $CONF/runtime.json"
+    log "wrote $CONF/runtime.json (device=$DETECTED_DEVICE)"
 else
     log "keeping existing $CONF/runtime.json"
 fi
