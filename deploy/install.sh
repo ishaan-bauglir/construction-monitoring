@@ -170,7 +170,17 @@ assert d["device"] in ("cpu", "cuda"), f"bad device {d['device']!r}"
 assert d["venv_python"].endswith("bin/python"), f"not a Linux venv: {d['venv_python']}"
 PYEOF
 
-"$VPY" "$PREFIX/tools/check_portability.py" || warn "portability linter reported findings"
+# Full preflight: real GPU discovery, torch build vs driver, kernel coverage.
+# --require-cuda makes a silent CPU fallback an install failure on a GPU box.
+PF_FLAGS="--require-cuda"
+if [ "${ALLOW_CPU:-0}" = "1" ]; then
+    warn "ALLOW_CPU=1 - GPU not required for this install"
+    PF_FLAGS=""
+fi
+if ! "$VPY" "$PREFIX/tools/preflight.py" $PF_FLAGS; then
+    die "preflight failed - see the errors above.
+    Fix them, or set ALLOW_CPU=1 to accept CPU-only operation."
+fi
 
 log "restarting service"
 systemctl restart "$SERVICE" || warn "systemctl restart failed - see journalctl"
