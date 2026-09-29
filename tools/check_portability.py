@@ -69,6 +69,14 @@ RULES: list[tuple[str, re.Pattern, str, str]] = [
     ("platform-branch",
      re.compile(r"""\bsys\.platform\s*==\s*["']win32["']|\bos\.name\s*==\s*["']nt["']"""),
      "inline platform branch - use runtime_env.IS_WINDOWS / IS_LINUX", "warn"),
+    # An alpha/dev version pinned in a requirements file is almost always a
+    # guess: those tags are not covered by compatibility guarantees and often
+    # are not published for every platform. See requirements/windows-arm64.txt
+    # for why the two platforms cannot share a version.
+    ("unstable-pin",
+     re.compile(r"""^\s*(torch|torchvision|numpy)\S*==[^\s#]*[.][0-9a-z]+(a|b|rc|dev)""",
+                re.M | re.I),
+     "pinned an alpha/rc/dev build - pin a stable release", "error"),
 ]
 
 #: Comment lines legitimately mention the platforms they support.

@@ -1,23 +1,37 @@
 # Red Hat Enterprise Linux - CUDA torch
 #
-# Installed from the PyTorch CUDA index. The wheel flavour must match the
-# NVIDIA driver on the box: cu128 needs a recent driver, cu121 is the
-# conservative choice for older RHEL images. Set CM_TORCH_INDEX to override,
-# and CM_TORCH_VERSIONS to pin a different pair.
+# VERIFIED against the PyTorch release index for the target server:
+#   driver 580.126.20, nvcc 13.0, x86_64, 4x NVIDIA H200 (Hopper, sm_90)
+#   -> the cu130 index is the correct match. Match the driver's MAJOR CUDA
+#      version rather than leaning on minor-version compatibility.
+#
+# torch 2.13.0 is the current stable release and publishes cu130 wheels for
+# cp310-cp314. The matching torchvision is 0.28.0 - the pair is fixed by the
+# upstream compatibility matrix, so they MUST move together.
+#
+# !! PYTHON VERSION IS A HARD CONSTRAINT HERE !!
+# torch 2.13.0 publishes NO cp39 wheels (the index starts at cp310). RHEL 9's
+# system python3 is 3.9, so `python3 -m venv .venv` produces an interpreter pip
+# cannot find any torch for. Use python3.11+:
+#     python3.11 -m venv /opt/site-progress/.venv
+# Verify before installing:  python3.11 -c "import sys; print(sys.version)"
 #
 # Full install on the server:
-#   python3 -m pip install -U pip setuptools wheel
-#   python3 -m pip install -r requirements/linux-cuda.txt
-#   python3 -m pip install -r requirements.txt
+#   python3.11 -m pip install -U pip setuptools wheel
+#   python3.11 -m pip install -r requirements/linux-cuda.txt
+#   python3.11 -m pip install -r requirements.txt
 #
 # RHEL notes:
-#   * SELinux: the venv must live under a context pip may write to
-#     (e.g. /opt/site-progress). Do not put it in a user's home.
-#   * Manylinux: torch needs a recent glibc. RHEL 9 (glibc 2.34) is fine;
-#     RHEL 8 (2.28) needs the manylinux_2_28 wheels this index defaults to.
-#   * The driver is NOT installed by pip. Verify with `nvidia-smi` first.
+#   * SELinux: keep the venv under /opt/site-progress, a context pip may write.
+#     A venv in a user home commonly fails policy checks under systemd.
+#   * glibc: these are manylinux_2_28. RHEL 8 (2.28) and RHEL 9 (2.34) both
+#     satisfy it, but RHEL 8 will need a newer Python from module streams.
+#   * The NVIDIA driver is NOT installed by pip. Confirm `nvidia-smi` shows
+#     all 4 H200s before the first install.
+#   * device count: this app runs one process on cuda:0. Three H200s will idle.
+#     That is a deliberate choice (see docs/architecture.md), not an oversight.
 
---extra-index-url https://download.pytorch.org/whl/cu128
+--extra-index-url https://download.pytorch.org/whl/cu130
 
-torch==2.14.0+cu128
-torchvision==0.29.0a0+cu128
+torch==2.13.0
+torchvision==0.28.0

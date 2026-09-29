@@ -1,18 +1,33 @@
 # Windows-on-ARM64 (Snapdragon X) - CPU-only torch
 #
-# torch/torchvision have NO win_arm64 wheels on PyPI. They come from the
-# PyTorch CPU index. This box has no CUDA and no DirectML path that the
-# Grounding DINO + SAM2 stack supports reliably, so CPU is the only option.
+# VERIFIED by downloading the wheels, not by reading an index page:
+#   torch==2.14.0+cpu  -> torch-2.14.0+cpu-cp312-cp312-win_arm64.whl (76 MB) OK
+#   pip index versions torchvision --index-url .../whl/cpu
+#       -> stable ceiling is 0.28.0 ; 0.29.0a0 is an ALPHA and is NOT published
+#          for this platform
 #
-# Full install on a fresh machine:
+# !! CAVEAT: this platform is not in upstream's release matrix. The tracker
+# pytorch/pytorch#154260 ("Pypi support for Windows arm64") is still open, so
+# win_arm64 wheels are built but not regression tested, and they can be dropped
+# without notice. There is no PyPI win_arm64 torch at all - the CPU index below
+# is the only source. Re-verify before relying on these pins:
+#   python -m pip download torch==2.14.0+cpu --no-deps -d /tmp/x \
+#       --index-url https://download.pytorch.org/whl/cpu
+#
+# NOTE: torch and torchvision do NOT share a version number (2.14.0 pairs with
+# 0.28.0). The pairing comes from the upstream compatibility matrix - install
+# them from the same release line, never independently.
+#
+# Install on a fresh machine:
 #   python -m pip install -U pip setuptools wheel
 #   python -m pip install -r requirements/windows-arm64.txt
 #   python -m pip install -r requirements.txt
 #
 # Order matters: torchvision must land with torch (SAM2's image processor
 # imports it), and -r afterwards so nothing downgrades the pinned pair.
+# SAM2 upstream requires Python >= 3.10 and torch >= 2.5.1.
 
 --extra-index-url https://download.pytorch.org/whl/cpu
 
 torch==2.14.0+cpu
-torchvision==0.29.0a0+cpu
+torchvision==0.28.0

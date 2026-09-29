@@ -1,13 +1,21 @@
 # Construction Site Monitoring - shared Python dependencies
 #
-# Platform-neutral packages only. Every one of these publishes wheels for
-# win_arm64, x86_64 (manylinux) and aarch64 (manylinux_2_28), or is pure
-# Python, so the same list installs on the laptop and on the GPU server.
+# Platform-neutral packages ONLY. torch and torchvision are deliberately NOT
+# here: they have per-platform ceilings that differ between the two targets,
+# so they live in the per-platform files:
+# The two platforms deliberately pin DIFFERENT versions:
+#   requirements/windows-arm64.txt   torch 2.14.0 / torchvision 0.28.0
+#   requirements/linux-cuda.txt      torch 2.13.0 / torchvision 0.28.0
+# (torch and torchvision never share a version number - the pair comes from the
+# upstream compatibility matrix.)
+# Every package below is either pure Python or ships wheels for win_arm64,
+# manylinux_2_28 x86_64, and aarch64.
 #
-# torch/torchvision are NOT here: they are platform-specific and are installed
-# from the PyTorch index first (see requirements/windows-arm64.txt and
-# requirements/linux-cuda.txt). SAM2's image processor needs torchvision, so
-# torchvision must be installed alongside torch, never after -r.
+# Install order on either platform:
+#   1) python -m pip install -U pip setuptools wheel
+#   2) python -m pip install -r requirements/<platform>.txt
+#   3) python -m pip install -r requirements.txt
+# Step 2 must precede step 3 so nothing here downgrades the pinned torch pair.
 
 # --- model runtime (platform wheel comes from the per-platform file) ---
 transformers==5.17.0
