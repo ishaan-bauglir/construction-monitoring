@@ -60,9 +60,27 @@ echo "$BAR"
 # torch 2.13 publishes cp310-cp314 wheels only. On RHEL 9 the system python3 is
 # 3.9, and pip then reports the failure against the torch pin rather than the
 # interpreter - the most confusing part of deploying here.
+# Prefer the venv the project would actually use. CM_VENV is the shim's own
+# override, so honour it before falling back to <repo>/.venv. Without this the
+# script imports whatever torch the SYSTEM python happens to carry, and a box
+# with a stale torch in it looks broken when the app itself is fine - which is
+# exactly the false failure this section would otherwise report.
+venv_python_path() {
+  local v="${CM_VENV:-}"
+  if [ -n "$v" ]; then
+    case "$v" in
+      /*) printf '%s' "$v/bin/python" ;;
+      *)  printf '%s' "$ROOT/$v/bin/python" ;;
+    esac
+  elif [ -x "$ROOT/.venv/bin/python" ]; then
+    printf '%s' "$ROOT/.venv/bin/python"
+  fi
+}
+
 pick_python() {
   local c
-  for c in "$ROOT/.venv/bin/python" python3.14 python3.13 python3.12 python3.11 python3.10 python3; do
+  for c in "$(venv_python_path)" python3.14 python3.13 python3.12 python3.11 python3.10 python3; do
+    [ -n "$c" ] || continue
     command -v "$c" >/dev/null 2>&1 || continue
     if "$c" -c 'import sys;raise SystemExit(0 if sys.version_info>=(3,10) else 1)' 2>/dev/null; then
       printf '%s' "$c"; return 0
