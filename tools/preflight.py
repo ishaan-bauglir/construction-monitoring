@@ -162,8 +162,20 @@ class Results:
         return [i for i in self.items if i["status"] == WARN]
 
 
-def run(cmd: list, timeout: int = 10) -> tuple[int, str]:
-    """Run a probe command. Never raises; a failure is a failed check."""
+def run_cmd(cmd: list, timeout: int = 10) -> tuple[int, str]:
+    """Run a probe command. Never raises; a failure is a failed check.
+
+    Deliberately NOT named `run`. The module also defines `run(rep, ...)`
+    further down - the programmatic entry point that app_server and the
+    site_progress launcher import - and a second module-level `def run(...)`
+    here would silently shadow it at every internal call site. That collision
+    only produced a visible crash on a Linux box that has SELinux tools: the
+    probe guarded by shutil.which("getenforce") passed a list where the
+    entry point expected a Reporter, so it died with
+    "'list' object has no attribute 'rule'" before any GPU line printed.
+    On boxes without getenforce the calls returned garbage instead, so
+    nvidia-smi / driver / gpu_name / nvcc probes were quietly wrong.
+    """
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
@@ -233,9 +245,20 @@ def check_host(r: Results) -> None:
     add("host", "memory", OK if mem else WARN,
         f"{mem} MiB" if mem else "unknown", key="mem_mib")
 
+    # Parallel workers. The analysis is CPU-bound, so the pool is sized on
+    # cores - reporting it here makes the speedup auditable before a deploy
+    # rather than a surprise on the first large job.
+    nworkers = RT.workers()
+    wstat = OK if nworkers > 1 else INFO
+    add("host", "workers", wstat, str(nworkers), key="workers",
+        hint=("One job at a time; more cores available but parallelism is "
+              "not in use yet" if nworkers == 1 else
+              f"{nworkers} images analysed in parallel "
+              f"(bounded by cores and memory, not by GPUs)"))
+
     selinux = "n/a"
     if RT.IS_LINUX and shutil.which("getenforce"):
-        rc, out = run(["getenforce"])
+        rc, out = run_cmd(["getenforce"])
         selinux = out.strip() or "unknown"
     add("host", "selinux", INFO, selinux, key="selinux")
 
@@ -303,7 +326,7 @@ def check_gpu(r: Results) -> dict:
         r.mode_reason = "no NVIDIA driver (nvidia-smi not found)"
         return info
 
-    rc, out = run([smi, "--query-gpu=driver_version", "--format=csv,noheader"])
+    rc, out = run_cmd([smi, "--query-gpu=driver_version", "--format=csv,noheader"])
     if rc != 0:
         rep.step_done("searching for nvidia-smi")
         add("gpu", "driver", FAIL, "nvidia-smi present but failed",
@@ -319,7 +342,7 @@ def check_gpu(r: Results) -> dict:
     info["driver"] = drv
     add("gpu", "driver", OK, drv or "unknown", key="driver")
 
-    rc, out = run([smi, "--query-gpu=name", "--format=csv,noheader"])
+    rc, out = run_cmd([smi, "--query-gpu=name", "--format=csv,noheader"])
     names = [x.strip() for x in out.splitlines() if x.strip()] if rc == 0 else []
     add("gpu", "devices", OK if names else WARN,
         f"{len(names)} x {names[0]}" if names else "none reported",
@@ -329,7 +352,7 @@ def check_gpu(r: Results) -> dict:
         key="n_gpu")
 
     # -- stage 2: what CUDA runtime does the driver advertise? -------------
-    rc, out = run([smi])
+    rc, out = run_cmd([smi])
     m = re.search(r"CUDA Version:\s*([0-9.]+)", out)
     if m:
         info["cuda_driver"] = m.group(1)
@@ -340,7 +363,7 @@ def check_gpu(r: Results) -> dict:
             key="cuda_driver")
 
     if shutil.which("nvcc"):
-        rc, out = run(["nvcc", "--version"])
+        rc, out = run_cmd(["nvcc", "--version"])
         m = re.search(r"release\s+([0-9.]+)", out)
         add("gpu", "nvcc", OK, m.group(1) if m else "present",
             hint="" if m else "", key="nvcc")
@@ -353,7 +376,7 @@ def check_gpu(r: Results) -> dict:
         rep.step(f"querying {len(names)} device(s)")
         q = ("name,memory.total,compute_cap,pci.bus_id,"
              "driver_version")
-        rc, out = run([smi, f"--query-gpu={q}", "--format=csv,noheader"])
+        rc, out = run_cmd([smi, f"--query-gpu={q}", "--format=csv,noheader"])
         rep.step_done(f"querying {len(names)} device(s)")
         if rc == 0:
             for line in out.splitlines():
