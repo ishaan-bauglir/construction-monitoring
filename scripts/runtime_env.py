@@ -42,6 +42,8 @@ IS_LINUX = sys.platform.startswith("linux")
 OVERRIDES = {
     "CM_DEVICE": "device",
     "CM_THREADS": "threads",
+    "CM_WORKERS": "workers",
+    "CM_WARM": "warm",
     "CM_VENV": "venv_dir",
     "CM_PG_CONN_FILE": "pg_conn_file",
     "CM_OLLAMA_HOST": "ollama_host",
@@ -56,6 +58,8 @@ _DEFAULTS = {
     # install.sh writes on the GPU box.
     "device": "auto",
     "threads": 0,  # 0 = ask torch / os.cpu_count at spawn time
+    "workers": 0,  # 0 = derive from cores and memory
+    "warm": True,  # keep a pipeline worker alive so models load once
     "venv_dir": ".venv",
     "pg_conn_file": "",
     "ollama_host": "http://127.0.0.1:11434",
@@ -188,6 +192,133 @@ def threads() -> int:
         return 0
 
 
+def warm() -> bool:
+    """Keep one pipeline worker alive so the models load once per server.
+
+    Off means every job pays the full model load again - the pre-worker
+    behaviour, kept as an escape hatch (CM_WARM=0) for debugging or for a host
+    too small to hold the models between jobs.
+    """
+    val = load_config().get("warm", True)
+    if isinstance(val, str):
+        return val.strip().lower() not in ("0", "false", "no", "off", "")
+    return bool(val)
+
+
+def cpu_count() -> int:
+    """Usable cores, or 0 if it cannot be determined."""
+    try:
+        return max(1, os.cpu_count() or 1)
+    except Exception:  # noqa: BLE001
+        return 1
+
+
+def gpu_count() -> int:
+    """Number of NVIDIA GPUs visible, counted without importing torch.
+
+    Used only for reporting and for round-robin assignment; the worker pool is
+    sized on CPU, not on this. The GPU is nowhere near saturated by this
+    workload, so treating it as the constraint would waste the machine.
+    """
+    n = 0
+    try:
+        for i in range(64):
+            if Path(f"/dev/nvidia{i}").exists():
+                n += 1
+    except Exception:  # noqa: BLE001
+        pass
+    if n == 0 and gpu_present():
+        rc, out = _smi_query("--query-gpu=name", "--format=csv,noheader")
+        n = len([x for x in out.splitlines() if x.strip()]) if rc == 0 else 1
+    return n
+
+
+def _smi_query(*args: str) -> tuple[int, str]:
+    import shutil
+    import subprocess
+
+    smi = shutil.which("nvidia-smi")
+    if not smi:
+        return 127, ""
+    try:
+        p = subprocess.run([smi, *args], capture_output=True, text=True,
+                           timeout=5)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except Exception:  # noqa: BLE001
+        return 1, ""
+
+
+def workers() -> int:
+    """How many pipeline processes to run in parallel for one job.
+
+    The analysis is CPU-bound (decode / resize / crop), with GPU inference a
+    small fraction of per-image cost, so the pool is sized on CORES and not on
+    GPUs. A Python thread cannot help - the GIL serialises exactly the work
+    that dominates - so this means processes, one per shard of the image list.
+
+    Budget: leave a couple of cores for the server, the HTTP threads and torch's
+    own intra-op pool, then never exceed the memory that per-worker model
+    loading can afford.
+    """
+    cfg = load_config()
+    explicit = cfg.get("workers")
+    if explicit not in (None, "", 0, "0"):
+        try:
+            return max(1, int(explicit))
+        except (TypeError, ValueError):
+            pass
+
+    cores = cpu_count()
+    n = max(1, cores - RESERVED_CORES)
+
+    # Each worker loads its own copy of the models (~1.7 GB) plus a CUDA
+    # context (~0.5 GB). Cap the pool so we do not OOM the host.
+    per_worker_gb = WORKER_MEMORY_GB
+    if mem_gb := total_memory_gb():
+        n = min(n, max(1, int(mem_gb // per_worker_gb)))
+    return max(1, n)
+
+
+#: Cores left for the web server, its threads, and torch intra-op parallelism.
+RESERVED_CORES = 2
+
+#: Rough per-worker RAM: model weights + CUDA context + activations.
+WORKER_MEMORY_GB = 3
+
+
+def total_memory_gb() -> float:
+    """Physical RAM in GiB, 0.0 if undeterminable."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class _M(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtVirtual", ctypes.c_ulonglong)]
+
+            m = _M()
+            m.dwLength = ctypes.sizeof(_M)
+            fn = ctypes.windll.kernel32.GlobalMemoryStatusEx
+            fn.argtypes = [ctypes.POINTER(_M)]
+            fn.restype = ctypes.c_int
+            if fn(ctypes.byref(m)):
+                return m.ullTotalPhys / (1024 ** 3)
+            return 0.0
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) / (1024 ** 2)
+    except Exception:  # noqa: BLE001
+        return 0.0
+    return 0.0
+
+
 def pipeline_device_args() -> list[str]:
     """The ``--device``/``--threads`` fragment for a pipeline spawn."""
     args = ["--device", device()]
@@ -263,6 +394,10 @@ def describe() -> dict:
         "venv_present": bool(vpy) and Path(vpy).exists(),
         "device": device(),
         "threads": threads(),
+        "workers": workers(),
+        "cpu_count": cpu_count(),
+        "gpu_count": gpu_count(),
+        "memory_gb": round(total_memory_gb(), 1),
         "pg_conn_file": cfg.get("pg_conn_file"),
         "runtime_config": str(CONFIG_PATH),
         "runtime_config_present": CONFIG_PATH.is_file(),

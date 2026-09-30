@@ -33,7 +33,7 @@ IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 ARTICLES = ("a ", "an ", "the ")
 
 
-def parse_args() -> argparse.Namespace:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Grounding DINO + SAM2 site-monitoring pipeline")
     ap.add_argument("--images", default=str(ROOT / "sample_images"), help="image file or folder")
     ap.add_argument("--manifest", help="JSON array of image paths, in capture order")
@@ -91,7 +91,18 @@ def parse_args() -> argparse.Namespace:
                          "class built from the phrase (no geometry filters, lower box "
                          "threshold) and writes to --out. Comma-separated = prompt variants.")
     ap.add_argument("--device", default="cpu")
-    return ap.parse_args()
+    ap.add_argument("--serve", action="store_true",
+                    help="warm-worker mode: load models once, then take one JSON job "
+                         "per line on stdin. Saves the per-job model load. Implied "
+                         "protocol: markers on stdout, one '[[job_done]] id=N' per job.")
+    ap.add_argument("--idle-timeout", type=int, default=900,
+                    help="with --serve, exit after this many idle seconds to free "
+                         "GPU memory (0 = stay forever)")
+    return ap
+
+
+def parse_args(argv: list | None = None) -> argparse.Namespace:
+    return build_parser().parse_args(argv)
 
 
 def load_config(path: str) -> dict:
@@ -768,7 +779,7 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     min_confirmed = float(v_cfg.get("min_confirmed_score", 0.20))
     rival_margin = float(v_cfg.get("rival_margin", 0.15))
 
-    if verifier is not None and dets:
+    if verifier is not None and cfg.get("_verify_active", True) and dets:
         from verify import build_class_captions  # local module (scripts/)
 
         # SigLIP2 is now a TIER signal, not a delete switch (the old
@@ -1013,8 +1024,16 @@ def resolve_profile(cfg: dict, profile_arg: str | None):
     return name, [c for c in classes if c["name"] in allowed_set]
 
 
-def main() -> int:
-    args = parse_args()
+def prepare_job(args: argparse.Namespace) -> dict:
+    """Resolve everything ONE job needs, except the models.
+
+    Mutates args in place: the fast and deep-scan profiles rewrite pass_mode,
+    tile and verify. Split out of main() so a warm worker can run many jobs
+    against one loaded model set without re-deriving config differently.
+
+    Returns dict(cfg, files, out_dir, profile_name, use_verify) or
+    dict(error=..., code=...) when the job cannot run.
+    """
     cfg = load_config(args.classes)
     if args.gdino:
         cfg["detection"]["model_id"] = args.gdino
@@ -1053,7 +1072,7 @@ def main() -> int:
         q = clean_query(args.query)
         if not q:
             print("[query] empty search phrase")
-            return 2
+            return {"error": "empty search phrase", "code": 2}
         classes = [query_class(q, args)]
         profile_name = "query"
         cfg["_profile_name"] = profile_name
@@ -1100,6 +1119,11 @@ def main() -> int:
     det["_deep_scan"] = bool(getattr(args, "deep_scan", False))
 
     use_verify = bool(args.verify or (cfg.get("verification", {}) or {}).get("enabled", False))
+    # A warm worker keeps SigLIP2 loaded even for jobs that do not need it, so
+    # "was a verifier loaded" can no longer stand in for "did this job ask for
+    # verification". Stamp the resolved decision on cfg and let process_image
+    # read it, which keeps warm results identical to cold ones.
+    cfg["_verify_active"] = use_verify
 
     if args.manifest:
         files = [Path(p) for p in load_config(args.manifest)]
@@ -1113,17 +1137,38 @@ def main() -> int:
         files = files[: args.limit]
     if not files:
         print("No images found")
-        return 1
+        return {"error": "No images found", "code": 1}
 
     out_dir = Path(args.out)
     print(f"images: {len(files)} -> {out_dir}")
     print(f"profile: {profile_name} ({len(classes)} classes)")
-    print("[[stage]] step=models", flush=True)
-    models = load_models(cfg, args.device, use_verify=use_verify)
+    return {"cfg": cfg, "files": files, "out_dir": out_dir,
+            "profile_name": profile_name, "use_verify": use_verify}
 
-    if args.threads > 0:
-        import torch
-        torch.set_num_threads(args.threads)
+
+def model_signature(cfg: dict, device: str) -> tuple:
+    """The part of a job that is BAKED INTO the loaded models.
+
+    A warm worker may reuse its models only when this matches. Everything else
+    (classes, thresholds, tiles, out dir, query, whether verification runs) is
+    re-read per job and is safe to vary. Model ids and device cannot be swapped
+    in-process without stranding the previous CUDA allocation, so a mismatch
+    means respawn, not reload.
+    """
+    det = cfg.get("detection", {}) or {}
+    seg = cfg.get("segmentation", {}) or {}
+    ver = cfg.get("verification", {}) or {}
+    return (
+        str(det.get("model_id")),
+        str(seg.get("model_id")),
+        str(ver.get("model_id", "google/siglip2-base-patch16-224")),
+        str(ver.get("batch_size", 16)),
+        str(device),
+    )
+
+
+def run_files(files: list, out_dir: Path, cfg: dict, models, args) -> tuple:
+    """The per-image loop. Shared by a cold run and by every warm job."""
     reports = []
     ok_files = []
     failures = 0
@@ -1137,32 +1182,183 @@ def main() -> int:
             print(f"[[done]] file={p.name} elapsed={time.perf_counter()-started:.2f}", flush=True)
         except Exception:
             import traceback
+
             traceback.print_exc()
             print(f"[[fail]] file={p.name}", flush=True)
             failures += 1
+    return reports, ok_files, failures
 
-    # Floor anchoring: ask the VLM which storey each capture frames. Runs
-    # AFTER detection so a slow or absent VLM never blocks analysis; records
-    # cache to <out>/<stem>.storey.json and progress_counts picks them up.
-    # app_server re-runs the same script as a catch-up for anything missed.
-    if ok_files and not (args.query or args.no_storey):
-        stems = [p.name.rsplit(".", 1)[0] for p in ok_files]
-        print("[[stage]] step=storey", flush=True)
+
+def run_storey(ok_files: list, out_dir: Path, args) -> None:
+    """Floor anchoring: ask the VLM which storey each capture frames.
+
+    Runs AFTER detection so a slow or absent VLM never blocks analysis; records
+    cache to <out>/<stem>.storey.json and progress_counts picks them up.
+    app_server re-runs the same script as a catch-up for anything missed.
+    """
+    if not ok_files or (args.query or args.no_storey):
+        return
+    stems = [p.name.rsplit(".", 1)[0] for p in ok_files]
+    print("[[stage]] step=storey", flush=True)
+    try:
+        import subprocess as _sub
+
+        _r = _sub.run(
+            [sys.executable, str(ROOT / "scripts" / "storey_identify.py"),
+             "--out", str(out_dir), "--stems", ",".join(stems)],
+            cwd=str(ROOT), capture_output=True, text=True,
+            timeout=120 + 90 * len(stems))
+        for line in (_r.stdout or "").strip().splitlines()[-4:]:
+            print(line, flush=True)
+        if _r.returncode != 0:
+            print(f"[storey] rc={_r.returncode} "
+                  f"{(_r.stderr or '').strip()[-200:]}", flush=True)
+    except Exception as exc:  # noqa: BLE001 - analysis already succeeded
+        print(f"[storey] skipped: {type(exc).__name__}: {exc}", flush=True)
+
+
+def _argv_from_flags(flags: dict) -> list:
+    """Turn a job's flag dict into the argv an equivalent cold run would get.
+
+    Deliberately re-uses the real parser rather than reading keys off the dict,
+    so a warm job cannot drift from what `pipeline.py <flags>` would have done.
+    Mirrors app_server._flags_to_cmd(), which renders the same dict as argv for
+    the cold fallback - one shape, two transports.
+    """
+    argv = []
+    for key, val in (flags or {}).items():
+        flag = "--" + str(key).replace("_", "-")
+        if val is True:
+            argv.append(flag)
+        elif val is False or val is None or val == "":
+            continue
+        else:
+            argv.extend([flag, str(val)])
+    return argv
+
+
+def serve(args: argparse.Namespace) -> int:
+    """Warm worker: load the models once, then run one job per line of stdin.
+
+    Protocol, deliberately the same markers a cold run prints so app_server
+    parses both identically:
+      in   one JSON object per line: {"id": N, "flags": {...}} where flags are
+           exactly the command-line flags (manifest/out/verify/fast/...)
+      out  the usual [[stage]] / [[done]] / [[fail]] / [[pass_done]] markers,
+           then "[[job_done]] id=N failures=K" to close the job
+      out  "[[ready]]" once the models are resident, "[[reseed]]" + exit 75 if a
+           job needs different models (the parent respawns us)
+      exit on stdin EOF, an idle timeout, or {"shutdown": true}
+
+    One worker serves one job at a time; parallelism comes from running several
+    workers, not from threading inside this one.
+    """
+    import threading
+    import traceback as _tb
+
+    idle = max(0, int(args.idle_timeout or 0))
+    timer = None
+
+    def _arm():
+        nonlocal timer
+        if timer:
+            timer.cancel()
+        if idle:
+            # Idle exit is a hard one: nothing is pending, and stdin is blocked.
+            timer = threading.Timer(idle, lambda: os._exit(0))
+            timer.daemon = True
+            timer.start()
+
+    models, sig = None, None
+    print("[[serve]] waiting", flush=True)
+    _arm()
+
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        if timer:
+            timer.cancel()
         try:
-            import subprocess as _sub
-            _r = _sub.run(
-                [sys.executable, str(ROOT / "scripts" / "storey_identify.py"),
-                 "--out", str(out_dir), "--stems", ",".join(stems)],
-                cwd=str(ROOT), capture_output=True, text=True,
-                timeout=120 + 90 * len(stems))
-            for line in (_r.stdout or "").strip().splitlines()[-4:]:
-                print(line, flush=True)
-            if _r.returncode != 0:
-                print(f"[storey] rc={_r.returncode} "
-                      f"{(_r.stderr or '').strip()[-200:]}", flush=True)
-        except Exception as exc:  # noqa: BLE001 - analysis already succeeded
-            print(f"[storey] skipped: {type(exc).__name__}: {exc}", flush=True)
+            spec = json.loads(line)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[[job_error]] error=unparseable spec: {exc}", flush=True)
+            _arm()
+            continue
+        if not isinstance(spec, dict):
+            print("[[job_error]] error=spec is not a JSON object", flush=True)
+            _arm()
+            continue
+        if spec.get("shutdown"):
+            return 0
+        jid = spec.get("id")
+        try:
+            job_args = parse_args(_argv_from_flags(spec.get("flags")))
+        except (SystemExit, Exception) as exc:  # noqa: BLE001
+            # A malformed spec must cost the next job nothing: report and keep
+            # the models, rather than dying on a typo in a caller's JSON.
+            print(f"[[job_error]] id={jid} error=unusable spec "
+                  f"({type(exc).__name__})", flush=True)
+            _arm()
+            continue
+        # Serve-level flags are the worker's identity, not per-job settings.
+        job_args.device = args.device
+        job_args.serve = True
+        if not job_args.threads:
+            job_args.threads = args.threads
+        try:
+            job = prepare_job(job_args)
+            if "error" in job:
+                print(f"[[job_error]] id={jid} error={job['error']}", flush=True)
+                _arm()
+                continue
+            want = model_signature(job["cfg"], args.device)
+            if sig is not None and want != sig:
+                # Swapping models in-process would strand the old CUDA
+                # allocation; say so and let the parent bring up a fresh worker.
+                print(f"[[reseed]] id={jid} reason=model set changed", flush=True)
+                return 75
+            if models is None:
+                print("[[stage]] step=models", flush=True)
+                # Always load the verifier: one worker must be able to serve
+                # both fast and thorough jobs. cfg["_verify_active"] decides
+                # per job whether it is actually used.
+                models = load_models(job["cfg"], args.device, use_verify=True)
+                sig = want
+                print("[[ready]]", flush=True)
+            reports, ok_files, failures = run_files(
+                job["files"], job["out_dir"], job["cfg"], models, job_args)
+            run_storey(ok_files, job["out_dir"], job_args)
+        except Exception as exc:  # noqa: BLE001
+            _tb.print_exc()
+            # State after an unexpected raise is unknown - do not trust it for
+            # the next job. Report, exit, and let the parent respawn.
+            print(f"[[job_error]] id={jid} error={type(exc).__name__}: {exc}",
+                  flush=True)
+            return 1
+        n_det = sum(len(r["detections"]) for r in reports)
+        print(f"[[job_done]] id={jid} failures={failures} elements={n_det}",
+              flush=True)
+        _arm()
+    return 0
 
+
+def main() -> int:
+    args = parse_args()
+    if args.serve:
+        return serve(args)
+    job = prepare_job(args)
+    if "error" in job:
+        return int(job["code"])
+    cfg, files, out_dir = job["cfg"], job["files"], job["out_dir"]
+    use_verify = job["use_verify"]
+    print("[[stage]] step=models", flush=True)
+    models = load_models(cfg, args.device, use_verify=use_verify)
+    if args.threads > 0:
+        import torch
+        torch.set_num_threads(args.threads)
+    reports, ok_files, failures = run_files(files, out_dir, cfg, models, args)
+    run_storey(ok_files, out_dir, args)
     total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
     n_det = sum(len(r["detections"]) for r in reports)
     print("\n=== SUMMARY ===")

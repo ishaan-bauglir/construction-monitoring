@@ -227,6 +227,31 @@ _JOB = {
 }
 _PROC = {"p": None}
 
+#: Long-lived pipeline worker that keeps the models loaded.
+#:
+#: Loading the three models costs tens of seconds; the inference they make
+#: possible is a fraction of a second. Paying that load once per job meant the
+#: load WAS the job. One process holds the models resident and takes jobs over
+#: stdin. If it dies, the next job runs cold and brings up a fresh worker, so
+#: the isolation property the server was built around survives a bad model.
+#: See pipeline.serve() for the protocol.
+_WORKER = {
+    "p": None,        # the subprocess
+    "thread": None,   # its stdout drainer
+    "ctx": None,      # ctx of the job now running, for marker routing
+    "ready": None,    # Event: models resident (or worker failed to start)
+    "done": None,     # Event: this job's terminal marker arrived
+    "closed": False,  # job_done was genuinely seen (vs. the worker dying)
+    "fail": "",       # error text if the worker reported one
+    "died": False,    # reader hit EOF/crash; forces a respawn
+    "gen": 0,         # bumped per spawn so a stale reader cannot clobber a new one
+}
+
+#: Idle seconds before the worker releases the models and its VRAM.
+WORKER_IDLE_S = int(os.environ.get("CM_WORKER_IDLE_S", "900"))
+#: How long to wait for a cold worker to load models before running cold instead.
+WORKER_READY_S = int(os.environ.get("CM_WORKER_READY_S", "1800"))
+
 
 def _pair_kv(text: str) -> tuple[int, int]:
     """'4/9' -> (4, 9); anything else -> (0, 0)."""
@@ -777,55 +802,72 @@ def _image_paths(ctx, stems: list, files: dict) -> list:
     return [files[s] for s in stems]
 
 
+def _mark_line(ctx, line: str) -> None:
+    """Apply one pipeline marker line to the active job.
+
+    Shared by the cold path (_consume, one process per job) and the warm worker,
+    so both drive the progress UI identically.
+    """
+    with _LOCK:
+        if line.startswith("[[pass]]"):
+            kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
+            _JOB["pass"] = kv.get("class", "")
+            _JOB["pass_idx"], _JOB["pass_total"] = _pair_kv(kv.get("index"))
+            _JOB["pass_tile"], _JOB["pass_tiles"] = _pair_kv(kv.get("tile"))
+        elif line.startswith("[[pass_done]]"):
+            kv = dict(part.split("=", 1) for part in line[13:].split() if "=" in part)
+            _JOB["beats"] = (_JOB["beats"] + [{
+                "class": kv.get("class", ""),
+                "found": int(_num_kv(kv.get("found"))),
+                "elapsed_s": round(_num_kv(kv.get("elapsed_s")), 1),
+            }])[-24:]
+        elif line.startswith("[[stage]]"):
+            kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
+            stem = kv.get("file", "").rsplit(".", 1)[0]
+            _JOB["stage"] = kv.get("step", "")
+            if stem:
+                _JOB["current"] = stem
+                _JOB["items"][stem] = "analyzing"
+        elif line.startswith("[[done]]"):
+            kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
+            stem = kv.get("file", "").rsplit(".", 1)[0]
+            if stem and stem in _JOB["items"]:
+                _JOB["items"][stem] = "done"
+                _JOB["done"] += 1
+            _JOB["img_times"] = (_JOB["img_times"] + [_num_kv(kv.get("elapsed"))])[-40:]
+            _refresh_data(ctx)
+        elif line.startswith("[[fail]]"):
+            kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
+            stem = kv.get("file", "").rsplit(".", 1)[0]
+            if stem and stem in _JOB["items"]:
+                _JOB["items"][stem] = "failed"
+                _JOB["done"] += 1
+
+
+def _finish_job(ctx, error: str = "") -> None:
+    """Settle the active job exactly once, however the pipeline ended."""
+    with _LOCK:
+        _PROC["p"] = None
+        if _JOB["state"] == "running":
+            failed = [s for s, st in _JOB["items"].items() if st == "failed"]
+            _JOB.update(state="error" if (error or failed) else "done",
+                        finished=time.time(), current=None, stage="",
+                        error=error or ("" if not failed
+                                        else f"{len(failed)} file(s) failed"))
+    _refresh_data(ctx)
+    _log("[job] finished, dashboard rebuilt")
+
+
 def _consume(ctx, proc) -> None:
     """Stream pipeline markers into the job, then ALWAYS finalise the job."""
     assert proc.stdout is not None
-
-    def _mark(line):
-        with _LOCK:
-            if line.startswith("[[pass]]"):
-                kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
-                _JOB["pass"] = kv.get("class", "")
-                _JOB["pass_idx"], _JOB["pass_total"] = _pair_kv(kv.get("index"))
-                _JOB["pass_tile"], _JOB["pass_tiles"] = _pair_kv(kv.get("tile"))
-            elif line.startswith("[[pass_done]]"):
-                kv = dict(part.split("=", 1) for part in line[13:].split() if "=" in part)
-                _JOB["beats"] = (_JOB["beats"] + [{
-                    "class": kv.get("class", ""),
-                    "found": int(_num_kv(kv.get("found"))),
-                    "elapsed_s": round(_num_kv(kv.get("elapsed_s")), 1),
-                }])[-24:]
-            elif line.startswith("[[stage]]"):
-                kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
-                stem = kv.get("file", "").rsplit(".", 1)[0]
-                _JOB["stage"] = kv.get("step", "")
-                if stem:
-                    _JOB["current"] = stem
-                    _JOB["items"][stem] = "analyzing"
-            elif line.startswith("[[done]]"):
-                kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
-                stem = kv.get("file", "").rsplit(".", 1)[0]
-                if stem and stem in _JOB["items"]:
-                    _JOB["items"][stem] = "done"
-                    _JOB["done"] += 1
-                _JOB["img_times"] = (_JOB["img_times"] + [_num_kv(kv.get("elapsed"))])[-40:]
-                _refresh_data(ctx)
-            elif line.startswith("[[fail]]"):
-                kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
-                stem = kv.get("file", "").rsplit(".", 1)[0]
-                if stem and stem in _JOB["items"]:
-                    _JOB["items"][stem] = "failed"
-                    _JOB["done"] += 1
-
-    # Reader + finaliser MUST always complete: otherwise the job stays
-    # "running" forever and every later /api/analyze returns 409.
     try:
         for line in proc.stdout:
             line = line.rstrip()
             if not line:
                 continue
             _log(line)
-            _mark(line)
+            _mark_line(ctx, line)
     except Exception as exc:  # noqa: BLE001 - job integrity beats clean logs
         _log(f"[error] reader failed: {exc}")
         with _LOCK:
@@ -838,15 +880,173 @@ def _consume(ctx, proc) -> None:
                 proc.kill()
             except Exception:  # noqa: BLE001
                 pass
-        with _LOCK:
-            _PROC["p"] = None
-            if _JOB["state"] == "running":
-                failed = [s for s, st in _JOB["items"].items() if st == "failed"]
-                _JOB.update(state="done" if not failed else "error",
-                            finished=time.time(), current=None, stage="",
-                            error="" if not failed else f"{len(failed)} file(s) failed")
-        _refresh_data(ctx)
-        _log("[job] finished, dashboard rebuilt")
+        _finish_job(ctx)
+
+
+# --- warm worker: one resident process, many jobs ---------------------------
+
+def _flags_to_cmd(flags: dict) -> list:
+    """Render a job-spec dict as pipeline.py command-line flags.
+
+    The same dict drives the warm worker (as JSON) and the cold fallback (as
+    argv), so the two paths can never disagree about what a job asked for.
+    """
+    out = []
+    for key, val in (flags or {}).items():
+        flag = "--" + str(key).replace("_", "-")
+        if val is True:
+            out.append(flag)
+        elif val is False or val is None or val == "":
+            continue
+        else:
+            out.extend([flag, str(val)])
+    return out
+
+
+def _worker_alive() -> bool:
+    p = _WORKER.get("p")
+    return bool(p) and not _WORKER.get("died") and p.poll() is None
+
+
+def _stop_worker(reason: str = "") -> None:
+    """Tear the worker down; the next job brings up a fresh one."""
+    with _LOCK:
+        p = _WORKER["p"]
+    if p is None:
+        return
+    if reason:
+        _log(f"[worker] stopping: {reason}")
+    try:
+        if p.stdin:
+            p.stdin.write('{"shutdown": true}\n')
+            p.stdin.flush()
+    except Exception:  # noqa: BLE001 - best effort, then hard stop
+        pass
+    try:
+        p.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        try:
+            p.kill()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _worker_reader() -> None:
+    """Drain the worker's stdout for the whole life of the process.
+
+    Runs continuously rather than per job: if the server stopped reading between
+    jobs, the OS pipe would fill and block the worker mid-write, hanging the next
+    job. Lines route to whichever job is currently active.
+    """
+    p = _WORKER["p"]
+    try:
+        for line in p.stdout:
+            line = line.rstrip()
+            if not line:
+                continue
+            _log(line)
+            if line.startswith("[[ready]]"):
+                if _WORKER["ready"]:
+                    _WORKER["ready"].set()
+                continue
+            if line.startswith("[[job_done]]"):
+                _WORKER["closed"] = True
+                if _WORKER["done"]:
+                    _WORKER["done"].set()
+                continue
+            if line.startswith("[[job_error]]") or line.startswith("[[reseed]]"):
+                _WORKER["fail"] = (line.split("error=", 1)[1]
+                                   if "error=" in line else line)[:300]
+                _WORKER["closed"] = True
+                if _WORKER["done"]:
+                    _WORKER["done"].set()
+                continue
+            if _WORKER["ctx"] is not None:
+                _mark_line(_WORKER["ctx"], line)
+    except Exception as exc:  # noqa: BLE001 - a dead worker must not kill the server
+        _log(f"[worker] reader ended: {type(exc).__name__}: {exc}")
+    finally:
+        # EOF means the worker is gone (idle timeout, crash, or a reseed exit).
+        # Never trust it again, and unblock anyone waiting on it.
+        _WORKER["died"] = True
+        _WORKER["p"] = None
+        for key in ("ready", "done"):
+            ev = _WORKER[key]
+            if ev:
+                ev.set()
+
+
+def _ensure_worker() -> bool:
+    """Bring the warm worker up and wait until its models are resident.
+
+    Returns False when the worker cannot be used - the caller MUST then run the
+    job cold, which is slower but always works.
+    """
+    if _worker_alive():
+        return True
+    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
+           "--serve", "--idle-timeout", str(WORKER_IDLE_S)]
+    cmd += RT.pipeline_device_args()
+    try:
+        proc = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, bufsize=1, encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
+        _log(f"[worker] spawn failed: {type(exc).__name__}: {exc}")
+        return False
+    with _LOCK:
+        _WORKER.update(p=proc, ctx=None, ready=threading.Event(), done=None,
+                       closed=False, fail="", died=False)
+        _WORKER["gen"] += 1
+        gen = _WORKER["gen"]
+    _WORKER["thread"] = threading.Thread(target=_worker_reader, daemon=True)
+    _WORKER["thread"].start()
+    _log(f"[worker] starting (gen {gen}): loading models, one time only")
+    if not _WORKER["ready"].wait(WORKER_READY_S):
+        _log(f"[worker] models not resident after {WORKER_READY_S}s; running cold")
+        _stop_worker("startup timeout")
+        return False
+    if _WORKER["died"] or proc.poll() is not None:
+        _log("[worker] exited while starting; running cold")
+        return False
+    _log("[worker] models resident")
+    return True
+
+
+def _warm_run(ctx, flags: dict) -> bool:
+    """Run one job on the warm worker.
+
+    True  = the job ran; the job state says whether it succeeded.
+    False = the worker could not be used at all; caller must run it cold.
+    """
+    if not RT.warm():
+        return False
+    if not _ensure_worker():
+        return False
+    proc = _WORKER["p"]
+    if proc is None or proc.poll() is not None or proc.stdin is None:
+        return False
+    _WORKER["ctx"] = ctx
+    _WORKER["closed"] = False
+    _WORKER["fail"] = ""
+    _WORKER["done"] = threading.Event()
+    spec = {"id": int(time.time() * 1000) % 1000000000, "flags": flags}
+    try:
+        proc.stdin.write(json.dumps(spec) + "\n")
+        proc.stdin.flush()
+    except Exception as exc:  # noqa: BLE001 - fall back rather than lose the job
+        _log(f"[worker] submit failed ({type(exc).__name__}: {exc}); running cold")
+        _stop_worker("submit failed")
+        return False
+    with _LOCK:
+        _PROC["p"] = proc        # so /api/cancel can reach it
+    _WORKER["done"].wait()
+    closed, fail = _WORKER["closed"], _WORKER["fail"]
+    _WORKER["ctx"] = None
+    if not closed:
+        _log("[worker] died mid-job")
+    _finish_job(ctx, error="" if closed else (fail or "worker exited mid-job"))
+    return True
 
 
 def _query_dir(ctx, query: str):
@@ -888,20 +1088,29 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     manifest = ctx["outputs"] / "_analysis_manifest.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps(paths), encoding="utf-8")
-    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
-           "--manifest", str(manifest), "--out", str(ctx["outputs"])]
-    cmd += RT.pipeline_device_args()
+    # One dict describes the job: the warm worker takes it as JSON, the cold
+    # fallback renders it as argv, so the two paths cannot disagree.
+    flags = {"manifest": str(manifest), "out": str(ctx["outputs"])}
     if mode == "fast":
-        cmd += ["--fast"]
+        flags["fast"] = True
     elif mode == "deep-scan":
-        cmd += ["--verify", "--deep-scan"]
+        flags["verify"] = True
+        flags["deep_scan"] = True
     else:
-        cmd += ["--verify"]
-    proc = _spawn(cmd, f"[run] {len(stems)} image(s), {mode}; models loaded once for this batch")
+        flags["verify"] = True
+    if _warm_run(ctx, flags):
+        # _warm_run has already marked the job done; the storey anchor is a
+        # best-effort follow-up, then the dashboard picks the records up.
+        _identify_storeys(ctx, stems)
+        _refresh_data(ctx)
+        return
+    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py")]
+    cmd += _flags_to_cmd(flags)
+    cmd += RT.pipeline_device_args()
+    proc = _spawn(cmd, f"[run] {len(stems)} image(s), {mode}; "
+                       "cold start - models load again for this batch")
     if proc is not None:
         _consume(ctx, proc)
-        # _consume has already marked the job done; the storey anchor is a
-        # best-effort follow-up, then the dashboard picks the records up.
         _identify_storeys(ctx, stems)
         _refresh_data(ctx)
 
@@ -917,16 +1126,18 @@ def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
     paths = _image_paths(ctx, stems, files)
     manifest = qdir / "work" / "_manifest.json"
     manifest.write_text(json.dumps(paths), encoding="utf-8")
-    cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
-           "--manifest", str(manifest), "--out", str(qdir),
-           "--query", query]
-    cmd += RT.pipeline_device_args()
+    flags = {"manifest": str(manifest), "out": str(qdir), "query": query}
     if fast:
-        cmd += ["--fast"]
-    proc = _spawn(cmd, f'[search] "{query}" over {len(stems)} image(s)')
+        flags["fast"] = True
     try:
-        if proc is not None:
-            _consume(ctx, proc)  # may raise only on truly unexpected errors
+        if not _warm_run(ctx, flags):
+            cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py")]
+            cmd += _flags_to_cmd(flags)
+            cmd += RT.pipeline_device_args()
+            proc = _spawn(cmd, f'[search] "{query}" over {len(stems)} image(s); '
+                               "cold start - models load again for this batch")
+            if proc is not None:
+                _consume(ctx, proc)  # may raise only on truly unexpected errors
     except Exception as exc:  # noqa: BLE001 - a search must always settle
         with _LOCK:
             _JOB.update(state="error", finished=time.time(),
@@ -2000,6 +2211,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with _LOCK:
                 p = _PROC.get("p")
                 if p and _JOB["state"] == "running":
+                    # A warm job runs on the shared worker, so cancelling kills
+                    # it: there is no safe way to abandon an image mid-detection.
+                    # The reader notices the death and the next job respawns it.
+                    _WORKER["ctx"] = None
                     try:
                         p.terminate()
                     except Exception:  # noqa: BLE001
@@ -2126,6 +2341,11 @@ def main() -> int:
         _log("[startup] preflight skipped (--skip-preflight)")
 
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    # The warm worker outlives a single request; make sure it does not outlive
+    # the server too, sitting on several GB of VRAM as an orphan.
+    import atexit
+
+    atexit.register(lambda: _stop_worker("server exiting"))
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
