@@ -409,6 +409,18 @@ def arch_name(cap: str) -> str:
     return _ARCH.get(str(cap), "unknown")
 
 
+def sm_name(cap: str) -> str:
+    """The spelling torch uses in cuda.get_arch_list() for a compute capability.
+
+    nvidia-smi reports capability as "9.0" / "10.0"; torch lists the kernel as
+    "sm_90" / "sm_100", with no dot. Both spellings are in circulation, and
+    conflating them made the kernel-coverage check report every GPU as
+    unsupported no matter which wheel was installed. Kept as a named function
+    so it can be tested without a GPU present.
+    """
+    return "sm_" + str(cap).strip().replace(".", "")
+
+
 def check_torch(r: Results, gpu: dict) -> None:
     """Verify the installed torch can actually use the discovered hardware.
 
@@ -514,7 +526,7 @@ def check_torch(r: Results, gpu: dict) -> None:
             archs = set(getattr(torch.cuda, "get_arch_list", lambda: [])())
             rep.step_done(f"verifying sm_{cap} kernels")
             if archs:
-                want = f"sm_{cap}"
+                want = sm_name(cap)
                 if want in archs:
                     add("torch", "kernel support", OK, f"{want} in {sorted(archs)}",
                         key="kernel_support")

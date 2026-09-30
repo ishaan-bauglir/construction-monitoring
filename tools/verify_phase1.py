@@ -86,6 +86,22 @@ def main() -> int:
                 os.environ[k] = v
         RT.load_config(reload=True)
 
+    # Regression guard, no GPU required. preflight used to build the target
+    # arch as f"sm_{cap}" from nvidia-smi's "9.0", and compare it against torch's
+    # dotless "sm_90" - a mismatch that can never succeed, so every GPU was
+    # reported as unsupported and no GPU deploy could pass the gate.
+    section("2b. compute capability maps to torch's arch spelling")
+    import preflight as PF
+    hopper = {"sm_75", "sm_80", "sm_86", "sm_90", "sm_100", "sm_120"}
+    for cap, want in (("9.0", "sm_90"), ("8.6", "sm_86"), ("10.0", "sm_100"),
+                      ("12.0", "sm_120"), ("7.5", "sm_75")):
+        got = PF.sm_name(cap)
+        check(f"cap {cap} -> {want}", got == want and got in hopper, got)
+    check("never emits a dotted sm_ string",
+          not any("." in PF.sm_name(c) for c in ("9.0", "8.6", "10.0")))
+    check("arch_name still maps 9.0 to Hopper",
+          PF.arch_name("9.0") == "Hopper", PF.arch_name("9.0"))
+
     section("3. pg_sync failure is fast, not a hang")
     import pg_sync
     t0 = time.monotonic()
