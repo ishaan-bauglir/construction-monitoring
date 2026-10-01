@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,77 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+
+# ------------------------------------------------------------------ timing
+# "What is this job spending its time on?" has to be answerable from the log
+# alone, because that is the only evidence left after the fact. These stages
+# were previously invisible or misleading:
+#   * the model load was never timed at all
+#   * the per-crop verification pass was folded into the segmentation window,
+#     so SigLIP2 and SAM2 were indistinguishable
+#   * the VLM storey step spawned its own process and its own ~3.7 GB model,
+#     and reported nothing
+#   * nothing ever said whether the run landed on a GPU or silently on the CPU
+TIMINGS: list[dict] = []
+
+
+@contextmanager
+def stage(name: str, **meta):
+    """Time a block. Records {'stage', 's', **meta} even if the block raises."""
+    rec: dict = {"stage": name, **meta}
+    t0 = time.perf_counter()
+    try:
+        yield rec
+    finally:
+        rec["s"] = round(time.perf_counter() - t0, 3)
+        TIMINGS.append(rec)
+
+
+def device_banner() -> str:
+    """One line saying exactly where the compute landed.
+
+    A job that ran on the CPU is indistinguishable from one that ran on the
+    GPU unless it says so, and that is the first thing to rule out when a run
+    is far slower than expected.
+    """
+    try:
+        import torch
+    except Exception as exc:  # noqa: BLE001
+        return f"torch unavailable ({type(exc).__name__})"
+    if not torch.cuda.is_available():
+        return f"cpu only | torch {torch.__version__} | no CUDA device visible"
+    try:
+        i = torch.cuda.current_device()
+        p = torch.cuda.get_device_properties(i)
+        gib = getattr(p, "total_memory", 0) / 1024 ** 3
+        return (f"cuda:{i} | {p.name} | {gib:.1f} GiB | "
+                f"torch {torch.__version__} (cu{torch.version.cuda})")
+    except Exception as exc:  # noqa: BLE001
+        return f"CUDA present but device query failed: {type(exc).__name__}"
+
+
+def print_timing(out_path: str = "") -> None:
+    """The full breakdown: where the job went, largest first."""
+    if not TIMINGS:
+        return
+    total = sum(float(t.get("s", 0.0)) for t in TIMINGS)
+    print("\n=== TIMING ===")
+    print(f"  device    {device_banner()}")
+    rows = sorted(TIMINGS, key=lambda t: -float(t.get("s", 0.0)))
+    for t in rows:
+        extra = " ".join(f"{k}={v}" for k, v in t.items()
+                         if k not in ("stage", "s", "banner"))
+        print(f"  {float(t.get('s', 0.0)):9.2f}s  {t['stage']:<14} {extra}")
+    print(f"  {total:9.2f}s  {'TOTAL':<14}")
+    if out_path:
+        try:
+            Path(out_path).write_text(
+                json.dumps({"total_s": round(total, 3),
+                            "device": device_banner(),
+                            "stages": TIMINGS}, indent=2), encoding="utf-8")
+            print(f"  written:  {out_path}")
+        except OSError as exc:
+            print(f"  could not write {out_path}: {exc}")
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 ARTICLES = ("a ", "an ", "the ")
@@ -91,6 +163,8 @@ def build_parser() -> argparse.ArgumentParser:
                          "class built from the phrase (no geometry filters, lower box "
                          "threshold) and writes to --out. Comma-separated = prompt variants.")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--timing-json", metavar="PATH", default=None,
+                    help="write the full stage breakdown here as JSON")
     ap.add_argument("--serve", action="store_true",
                     help="warm-worker mode: load models once, then take one JSON job "
                          "per line on stdin. Saves the per-job model load. Implied "
@@ -770,6 +844,8 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
     raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args)
     t2 = time.perf_counter()
+    TIMINGS.append({"stage": "detect", "file": path.name,
+                    "raw": len(raw), "s": round(t2 - t1, 3)})
 
     dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg, build_prompt_map(classes))
 
@@ -779,7 +855,13 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     min_confirmed = float(v_cfg.get("min_confirmed_score", 0.20))
     rival_margin = float(v_cfg.get("rival_margin", 0.15))
 
+    # Verification is timed separately. It used to sit inside the segmentation
+    # window, so a slow SigLIP2 pass over hundreds of crops was indistinguishable
+    # from a slow SAM2 pass, and the two have nothing in common cost-wise.
+    verify_s = 0.0
+    n_crops = 0
     if verifier is not None and cfg.get("_verify_active", True) and dets:
+        _v0 = time.perf_counter()
         from verify import build_class_captions  # local module (scripts/)
 
         # SigLIP2 is now a TIER signal, not a delete switch (the old
@@ -812,6 +894,10 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         if demoted_n:
             print(f"     verify: {demoted_n} crop(s) demoted to unconfirmed")
         dets = [d for d in dets if not d.get("_drop")]
+        verify_s = time.perf_counter() - _v0
+        n_crops = len(to_verify)
+        TIMINGS.append({"stage": "verify", "file": path.name,
+                        "crops": n_crops, "s": round(verify_s, 3)})
 
     if not args.no_masks and dets:
         seg_side = seg_cfg.get("max_side", 1024)
@@ -854,6 +940,8 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     n_conf = sum(1 for d in dets if d["tier"] == "confirmed")
     print(f"     tiers: {n_conf} confirmed, {len(dets) - n_conf} unconfirmed")
     t3 = time.perf_counter()
+    TIMINGS.append({"stage": "segment", "file": path.name,
+                    "dets": len(dets), "s": round((t3 - t2) - verify_s, 3)})
 
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = path.stem
@@ -888,6 +976,8 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         R.save_binary_masks(dets, out_dir / stem / "masks", stem)
 
     t4 = time.perf_counter()
+    TIMINGS.append({"stage": "render", "file": path.name,
+                    "dets": len(dets), "s": round(t4 - t3, 3)})
     report = {
         "image": str(path),
         "width": w,
@@ -917,7 +1007,11 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         "timings_s": {
             "load": round(t1 - t0, 2),
             "detection": round(t2 - t1, 2),
-            "segmentation": round(t3 - t2, 2),
+            # Split out of the segmentation window: these are different models
+            # and different costs, and conflating them hid the slow one.
+            "verify": round(verify_s, 2),
+            "verify_crops": n_crops,
+            "segmentation": round((t3 - t2) - verify_s, 2),
             "render": round(t4 - t3, 2),
         },
         "detections": [
@@ -1320,12 +1414,11 @@ def serve(args: argparse.Namespace) -> int:
                 return 75
             if models is None:
                 print("[[stage]] step=models", flush=True)
-                # Always load the verifier: one worker must be able to serve
-                # both fast and thorough jobs. cfg["_verify_active"] decides
-                # per job whether it is actually used.
-                models = load_models(job["cfg"], args.device, use_verify=True)
+                with stage("models-load", device=args.device):
+                    models = load_models(job["cfg"], args.device, use_verify=True)
                 sig = want
                 print("[[ready]]", flush=True)
+                print(f"[[device]] {device_banner()}", flush=True)
             reports, ok_files, failures = run_files(
                 job["files"], job["out_dir"], job["cfg"], models, job_args)
             run_storey(ok_files, job["out_dir"], job_args)
@@ -1339,6 +1432,11 @@ def serve(args: argparse.Namespace) -> int:
         n_det = sum(len(r["detections"]) for r in reports)
         print(f"[[job_done]] id={jid} failures={failures} elements={n_det}",
               flush=True)
+        # The web app runs its jobs through here, not through main(), so
+        # without this the UI would produce no timing evidence at all - and a
+        # slow job would be the one thing you could not account for.
+        print_timing()
+        TIMINGS.clear()
         _arm()
     return 0
 
@@ -1353,17 +1451,23 @@ def main() -> int:
     cfg, files, out_dir = job["cfg"], job["files"], job["out_dir"]
     use_verify = job["use_verify"]
     print("[[stage]] step=models", flush=True)
-    models = load_models(cfg, args.device, use_verify=use_verify)
+    with stage("models-load", device=args.device):
+        models = load_models(cfg, args.device, use_verify=use_verify)
+    # Say where the compute landed, before anything is timed. This is the
+    # single cheapest way to catch a job that silently ran on the CPU.
+    print(f"[[device]] {device_banner()}", flush=True)
     if args.threads > 0:
         import torch
         torch.set_num_threads(args.threads)
     reports, ok_files, failures = run_files(files, out_dir, cfg, models, args)
-    run_storey(ok_files, out_dir, args)
+    with stage("storey", images=len(ok_files)):
+        run_storey(ok_files, out_dir, args)
     total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
     n_det = sum(len(r["detections"]) for r in reports)
     print("\n=== SUMMARY ===")
     print(f"images: {len(reports)} | elements: {n_det} | model time: {total:.1f}s")
     print(f"outputs in: {out_dir}")
+    print_timing(getattr(args, "timing_json", "") or "")
     return 1 if failures else 0
 
 
