@@ -74,6 +74,34 @@ async function loadPending() {
   renderRail();
 }
 
+function renderTiming(j) {
+  // The breakdown has to survive the job bar being hidden, otherwise the one
+  // moment you want it - just after a slow run - is the moment it is gone.
+  const box = $("timingBox");
+  if (!box) return;
+  const t = j && j.timing;
+  if (!t || !Array.isArray(t.stages) || !t.stages.length) {
+    box.classList.add("hidden");
+    box.hidden = true;
+    return;
+  }
+  const rows = t.stages.slice()
+    .sort((a, b) => (b.s || 0) - (a.s || 0))
+    .map(s => {
+      const extra = Object.keys(s)
+        .filter(k => k !== "stage" && k !== "s")
+        .map(k => `${k}=${s[k]}`).join(" ");
+      return `${(s.s || 0).toFixed(2).padStart(8)}s  ${String(s.stage).padEnd(12)} ${extra}`.trimEnd();
+    });
+  box.textContent = [
+    `finished in ${(t.total_s || 0).toFixed(1)}s`,
+    t.device || "",
+    ...rows,
+  ].filter(Boolean).join("\n");
+  box.classList.remove("hidden");
+  box.hidden = false;
+}
+
 function pollJob() {
   if (POLL) clearInterval(POLL);
   POLL = setInterval(async () => {
@@ -104,6 +132,12 @@ function pollJob() {
         + " · " + progress;
       const jl = $("jobLog");
       if (jl && Array.isArray(j.log)) jl.textContent = j.log.slice(-8).join("\n");
+      // Say where it is running, while it is still running. A job that fell
+      // back to the CPU is otherwise indistinguishable from a slow GPU.
+      if (j.device) {
+        const dv = $("jobDevice");
+        if (dv) { dv.textContent = j.device; dv.classList.remove("hidden"); dv.hidden = false; }
+      }
       window.__jobItems = j.items || {};
       // Mirror onto surfaces that are always on screen, in case the sidebar
       // bar is scrolled away or the page is an older cached copy.
@@ -121,6 +155,7 @@ function pollJob() {
       const jb = $("jobBar");
       jb.classList.add("hidden");
       jb.hidden = true;
+      renderTiming(j);
       const ab = $("analyzeBtn");
       if (ab) { ab.disabled = false; ab.textContent = "Run Detection"; }
       const rb = $("reanalyzeBtn");

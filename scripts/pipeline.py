@@ -78,6 +78,27 @@ def device_banner() -> str:
         return f"CUDA present but device query failed: {type(exc).__name__}"
 
 
+def write_timing(out_dir) -> None:
+    """Always write the breakdown beside the outputs.
+
+    The app reads this back to put a real breakdown in front of the user, so
+    it is written unconditionally rather than only when someone remembers a
+    flag. Without it the web UI is the one surface that can never answer "why
+    was that slow?", because the only other copy is stdout nobody is reading.
+    """
+    if not TIMINGS:
+        return
+    total = sum(float(t.get("s", 0.0)) for t in TIMINGS)
+    payload = {"total_s": round(total, 3), "device": device_banner(),
+               "stages": TIMINGS}
+    try:
+        p = Path(out_dir) / "_timing.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError as exc:
+        print(f"  could not write {out_dir}/_timing.json: {exc}")
+
+
 def print_timing(out_path: str = "") -> None:
     """The full breakdown: where the job went, largest first."""
     if not TIMINGS:
@@ -1436,6 +1457,7 @@ def serve(args: argparse.Namespace) -> int:
         # without this the UI would produce no timing evidence at all - and a
         # slow job would be the one thing you could not account for.
         print_timing()
+        write_timing(job["out_dir"])
         TIMINGS.clear()
         _arm()
     return 0
@@ -1468,6 +1490,7 @@ def main() -> int:
     print(f"images: {len(reports)} | elements: {n_det} | model time: {total:.1f}s")
     print(f"outputs in: {out_dir}")
     print_timing(getattr(args, "timing_json", "") or "")
+    write_timing(out_dir)
     return 1 if failures else 0
 
 

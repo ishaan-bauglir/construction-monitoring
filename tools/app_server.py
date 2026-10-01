@@ -224,6 +224,8 @@ _JOB = {
     "pass_tiles": 0,      # tiles in the current pass
     "beats": [],          # [{"class","found","elapsed_s"}] per finished pass
     "img_times": [],      # per-image [[done]] elapsed values, for ETA
+    "device": "",         # [[device]] banner: where the compute actually landed
+    "timing": None,       # stage breakdown, read back from the outputs dir
 }
 _PROC = {"p": None}
 
@@ -809,7 +811,12 @@ def _mark_line(ctx, line: str) -> None:
     so both drive the progress UI identically.
     """
     with _LOCK:
-        if line.startswith("[[pass]]"):
+        if line.startswith("[[device]]"):
+            # Where the job is actually running. Shown live, because a job
+            # that silently fell back to the CPU is the first thing to rule
+            # out when it is mysteriously slow.
+            _JOB["device"] = line[11:].strip()[:200]
+        elif line.startswith("[[pass]]"):
             kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
             _JOB["pass"] = kv.get("class", "")
             _JOB["pass_idx"], _JOB["pass_total"] = _pair_kv(kv.get("index"))
@@ -844,6 +851,22 @@ def _mark_line(ctx, line: str) -> None:
                 _JOB["done"] += 1
 
 
+def _read_timing(ctx) -> None:
+    """Pick up the pipeline's stage breakdown so the UI can account for a job.
+
+    Best-effort by design: a missing or unreadable file must never fail a job
+    that has already produced its results.
+    """
+    try:
+        p = Path(ctx.get("outputs") or "") / "_timing.json"
+        if not p.is_file():
+            return
+        with _LOCK:
+            _JOB["timing"] = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        _log(f"[job] timing unavailable: {type(exc).__name__}: {exc}")
+
+
 def _finish_job(ctx, error: str = "") -> None:
     """Settle the active job exactly once, however the pipeline ended."""
     with _LOCK:
@@ -854,6 +877,7 @@ def _finish_job(ctx, error: str = "") -> None:
                         finished=time.time(), current=None, stage="",
                         error=error or ("" if not failed
                                         else f"{len(failed)} file(s) failed"))
+    _read_timing(ctx)
     _refresh_data(ctx)
     _log("[job] finished, dashboard rebuilt")
 
