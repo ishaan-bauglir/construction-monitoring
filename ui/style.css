@@ -328,6 +328,71 @@ body {
   font-family: monospace;
 }
 
+/* --- Live probe and the final breakdown --------------------------------------
+   These three live outside .job (see the comment in index.html), so they no
+   longer inherit .job .s / .job .log - hence their own rules here. */
+
+.probe,
+.timing,
+.dev {
+  margin-top: 8px;
+  font-size: 11px;
+  font-family: monospace;
+  background: var(--chip);
+  color: var(--subtle);
+  padding: 7px 8px;
+  border-radius: 4px;
+}
+
+.probe {
+  max-height: 240px;
+  overflow: auto;
+}
+
+.probe-row {
+  display: flex;
+  gap: 8px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* The step in flight: brighter, so your eye finds it without reading. */
+.probe-row.on {
+  color: var(--text);
+}
+
+/* Seconds, right-aligned so the digits line up down the column. */
+.probe-t {
+  min-width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.probe-m {
+  width: 9px;
+}
+
+.probe-s {
+  min-width: 88px;
+}
+
+.probe-f {
+  color: var(--subtle);
+  opacity: .7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timing {
+  white-space: pre;
+  overflow: auto;
+}
+
+.dev {
+  color: var(--muted);
+}
+
 /* Captures Rail List */
 .capture-list {
   display: flex;

@@ -156,8 +156,13 @@
           <div class=bar><i id=jobFill style=width:0%></i></div>
           <div id=jobText class=s></div>
           <div id=jobLog class=log></div>
-<div id=jobDevice class=s hidden></div>
-<div id=timingBox class="s log hidden"></div>
+</div>
+        <!-- The live probe and the final breakdown sit OUTSIDE #jobBar on purpose.
+             #jobBar is hidden the instant a job stops, and these are exactly the
+             two things you want to read after it stops. Inside it, they vanish. -->
+        <div id=probeBox class="probe hidden"></div>
+        <div id=jobDevice class="dev hidden"></div>
+<div id=timingBox class="timing hidden"></div>
         </div>
       </div>
     </div>

@@ -226,6 +226,8 @@ _JOB = {
     "img_times": [],      # per-image [[done]] elapsed values, for ETA
     "device": "",         # [[device]] banner: where the compute actually landed
     "timing": None,       # stage breakdown, read back from the outputs dir
+    # Live step timeline - see the _probe_next block below for the full story.
+    "probe": [],          # [{step, file, t0, end, s}] in execution order
 }
 _PROC = {"p": None}
 
@@ -269,6 +271,91 @@ def _num_kv(text, default: float = 0.0) -> float:
         return float(text)
     except (TypeError, ValueError):
         return default
+
+
+# --- Live probe: the authoritative step timeline --------------------------------
+#
+# WHAT THIS IS
+#   When you press "Run Detection", the pipeline does not compute silently. At
+#   the top of every step it prints one line to stdout, from inside the work:
+#
+#       [[stage]] step=models
+#       [[stage]] file=IMG_0042.jpg step=detect
+#       [[stage]] file=IMG_0042.jpg step=segment
+#       [[done]]  file=IMG_0042.jpg elapsed=41.2
+#
+#   _mark_line() parses those. Everything below turns that stream of "a step
+#   just started" announcements into a stopwatch. The moment a step announces
+#   itself IS the moment it starts, so a step can never appear to have run
+#   before it began - which is the failure mode you get from an after-the-fact
+#   timer wrapped around the wrong code.
+#
+# WHY IT IS BUILT HERE AND NOT IN THE BROWSER
+#   The UI polls /api/job about once a second. If the browser timed the steps it
+#   would round every sub-second step to "0.0s" and would drift whenever a poll
+#   arrived late. Here the timestamp is taken the instant the marker lands, so
+#   these numbers are the real ones - and you can read them with nothing but:
+#
+#       curl -s localhost:8002/api/job | python3 -m json.tool | grep -A40 probe
+#
+# HOW TO READ IT
+#   _JOB["probe"] is a list in execution order, one row per step:
+#       step  the step name from the marker (models, loading, detect, ...)
+#       file  which image it belongs to ("" for whole-job steps)
+#       t0    server epoch seconds when the step started
+#       end   epoch seconds it finished, or None while it is still running
+#       s     duration in seconds, or None while it is still running
+#   Exactly one row is open (end=None) at a time while a job runs.
+_PROBE_MAX = 200
+
+
+def _probe_next(step: str, stem: str = "") -> None:
+    """Close the running step and open a new one.
+
+    Called from _mark_line on every [[stage]] marker. _LOCK is an RLock, so
+    being called from inside that function's `with _LOCK` block is fine.
+    """
+    now = time.time()
+    rows = _JOB["probe"]
+    if rows and rows[-1]["end"] is None:
+        rows[-1]["end"] = now
+        rows[-1]["s"] = round(now - rows[-1]["t0"], 3)
+    rows.append({"step": step or "?", "file": stem or "",
+                 "t0": now, "end": None, "s": None})
+    del rows[:-_PROBE_MAX]
+
+
+def _probe_close() -> None:
+    """Close the open step when the job settles.
+
+    Without this the final step would stay "running" forever, because no
+    further [[stage]] marker ever arrives to close it. Called under _LOCK.
+    """
+    rows = _JOB["probe"]
+    if rows and rows[-1]["end"] is None:
+        now = time.time()
+        rows[-1]["end"] = now
+        rows[-1]["s"] = round(now - rows[-1]["t0"], 3)
+
+
+def _probe_view(now: float | None = None) -> list[dict]:
+    """The probe as the browser sees it, with the live step's elapsed filled in.
+
+    An open step has no duration yet - that is the entire point of a live
+    probe - so we compute it here against the server clock rather than making
+    the browser start a timer of its own.
+    """
+    now = time.time() if now is None else now
+    out = []
+    for r in _JOB["probe"]:
+        s = r.get("s")
+        if s is None:
+            s = round(max(0.0, now - r["t0"]), 3)
+        row = {"step": r["step"], "s": s, "running": r.get("end") is None}
+        if r.get("file"):
+            row["file"] = r["file"]
+        out.append(row)
+    return out
 
 
 def _job_progress(snap: dict) -> tuple[float, float | None]:
@@ -831,7 +918,9 @@ def _mark_line(ctx, line: str) -> None:
         elif line.startswith("[[stage]]"):
             kv = dict(part.split("=", 1) for part in line[9:].split() if "=" in part)
             stem = kv.get("file", "").rsplit(".", 1)[0]
-            _JOB["stage"] = kv.get("step", "")
+            step = kv.get("step", "")
+            _probe_next(step, stem)   # the stopwatch opens on this announcement
+            _JOB["stage"] = step
             if stem:
                 _JOB["current"] = stem
                 _JOB["items"][stem] = "analyzing"
@@ -872,6 +961,7 @@ def _finish_job(ctx, error: str = "") -> None:
     with _LOCK:
         _PROC["p"] = None
         if _JOB["state"] == "running":
+            _probe_close()   # no further [[stage]] marker will ever close it
             failed = [s for s, st in _JOB["items"].items() if st == "failed"]
             _JOB.update(state="error" if (error or failed) else "done",
                         finished=time.time(), current=None, stage="",
@@ -1310,6 +1400,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with _LOCK:
                 snap = dict(_JOB)
             snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            snap["probe"] = _probe_view()   # live step timeline for the UI
             if snap["state"] == "running":
                 try:
                     snap["pct"], snap["eta_s"] = _job_progress(snap)
@@ -1428,6 +1519,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with _LOCK:
                 snap = dict(_JOB)
             snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
+            snap["probe"] = _probe_view()   # live step timeline for the UI
             if snap["state"] == "running":
                 try:
                     snap["pct"], snap["eta_s"] = _job_progress(snap)
@@ -1732,7 +1824,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             items={s: "queued" for s in wanted}, log=[], error="",
                             pct=0.0, eta_s=None, beats=[], img_times=[],
                             **{"pass": ""}, pass_idx=0, pass_total=0,
-                            pass_tile=0, pass_tiles=0)
+                            pass_tile=0, pass_tiles=0,
+                            probe=[], device="", timing=None)
             threading.Thread(target=_run_query,
                              args=(ctx, wanted, query, files, bool(body.get("fast"))),
                              daemon=True).start()
@@ -2225,7 +2318,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             items={s: "queued" for s in wanted}, log=[], error="",
                             pct=0.0, eta_s=None, beats=[], img_times=[],
                             **{"pass": ""}, pass_idx=0, pass_total=0,
-                            pass_tile=0, pass_tiles=0)
+                            pass_tile=0, pass_tiles=0,
+                            probe=[], device="", timing=None)
             t = threading.Thread(target=_run_pipeline,
                                  args=(ctx, wanted, mode, files), daemon=True)
             t.start()

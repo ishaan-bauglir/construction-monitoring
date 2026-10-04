@@ -74,6 +74,52 @@ async function loadPending() {
   renderRail();
 }
 
+// --- Live probe: what the pipeline is doing, right now -------------------------
+//
+// The server records a step the instant the pipeline announces it (see the
+// _probe_next block in tools/app_server.py) and hands the whole list back on
+// every poll. Nothing in this function does any timing of its own - these
+// numbers are a recording, not the browser's estimate. The one step still in
+// flight has no duration yet, so the server fills that single row in against
+// its own clock and marks it running=true.
+//
+// Row layout:   [seconds] [mark] [step name] [image it belongs to]
+// The mark is a triangle for the live step and a tick for every finished one,
+// so the shape of the run is readable at a glance.
+
+function probeClock(s) {
+  if (s === null || s === undefined) return "?";
+  if (s < 60) return s.toFixed(1);
+  const m = Math.floor(s / 60);
+  return m + "m" + String(Math.round(s - m * 60)).padStart(2, "0");
+}
+
+function renderProbe(j) {
+  const box = $("probeBox");
+  if (!box) return;
+  const rows = (j && Array.isArray(j.probe)) ? j.probe : [];
+  if (!rows.length) {
+    box.classList.add("hidden");
+    box.hidden = true;
+    return;
+  }
+  const live = (j.state === "running" || j.state === "queued");
+  let html = "";
+  for (const r of rows) {
+    const on = live && r.running;
+    html += '<div class="probe-row' + (on ? " on" : "") + '">' +
+              '<span class="probe-t">' + probeClock(r.s) + 's</span>' +
+              '<span class="probe-m">' + (on ? "▶" : "✓") + '</span>' +
+              '<span class="probe-s">' + esc(r.step) + '</span>' +
+              (r.file ? '<span class="probe-f">' + esc(r.file) + '</span>' : "") +
+            '</div>';
+  }
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+  box.hidden = false;
+  box.scrollTop = box.scrollHeight;  // follow the newest step
+}
+
 function renderTiming(j) {
   // The breakdown has to survive the job bar being hidden, otherwise the one
   // moment you want it - just after a slow run - is the moment it is gone.
@@ -138,6 +184,7 @@ function pollJob() {
         const dv = $("jobDevice");
         if (dv) { dv.textContent = j.device; dv.classList.remove("hidden"); dv.hidden = false; }
       }
+      renderProbe(j);
       window.__jobItems = j.items || {};
       // Mirror onto surfaces that are always on screen, in case the sidebar
       // bar is scrolled away or the page is an older cached copy.
@@ -156,6 +203,7 @@ function pollJob() {
       jb.classList.add("hidden");
       jb.hidden = true;
       renderTiming(j);
+      renderProbe(j);   // keep the probe on screen after the bar goes away
       const ab = $("analyzeBtn");
       if (ab) { ab.disabled = false; ab.textContent = "Run Detection"; }
       const rb = $("reanalyzeBtn");
