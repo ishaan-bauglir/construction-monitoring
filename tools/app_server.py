@@ -841,7 +841,25 @@ def build_element_crop(ctx, stem: str, index: int, pad: float = 0.08, size: int 
     return cache, meta
 
 
+#: App-level operation costs - everything OUTSIDE the pipeline process. The
+#: pipeline times itself; this times the app around it, which is where the
+#: dashboard rebuild, the database mirror, worker startup and job dispatch
+#: live. A rolling window, because these are not per-image facts.
+_APP_TIMINGS: list[dict] = []
+
+
+def _app_time(name: str, seconds: float, **meta) -> None:
+    """Record what one app-side operation cost."""
+    rec = {"op": name, "s": round(float(seconds), 3), **meta}
+    with _LOCK:
+        _APP_TIMINGS.append(rec)
+        del _APP_TIMINGS[:-24]
+    _log(f"[time] {name} {rec['s']:.3f}s"
+         + ((" " + " ".join(f"{k}={v}" for k, v in meta.items())) if meta else ""))
+
+
 def _refresh_data(ctx=None) -> None:
+    _t0 = time.perf_counter()
     if ctx is None:  # defensive: a stale call must never kill a job thread
         ctx = _ctx(None)
     try:
@@ -852,12 +870,17 @@ def _refresh_data(ctx=None) -> None:
         _log(f"[data] refresh failed: {exc}")
     # Mirror the rewritten data.json into PostgreSQL (best-effort: a down DB
     # must never break the refresh; the read path re-syncs on staleness).
+    # Timed separately: a database that is slow rather than down costs the
+    # user seconds per job and is otherwise completely invisible.
+    _pg0 = time.perf_counter()
     try:
         import pg_sync
 
         pg_sync.sync_after_refresh(ctx["id"] or "root", ctx["data"])
     except Exception:  # noqa: BLE001
         pass
+    _app_time("pg-sync", time.perf_counter() - _pg0)
+    _app_time("dashboard-rebuild", time.perf_counter() - _t0)
 
 
 def _python_exe() -> str:
