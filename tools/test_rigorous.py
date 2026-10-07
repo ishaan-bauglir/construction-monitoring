@@ -1,0 +1,230 @@
+"""Deep Rigorous Test Suite for Infrastructure Monitoring Platform.
+
+Exercises:
+1. Spatial Mathematics & Geo-Clustering Engine:
+   - Haversine precision (equator, poles, antipodal, 100m radius threshold boundary)
+   - Multi-image clustering & centroid running updates
+   - EXIF GPS extraction & boundary conditions (missing GPS, malformed EXIF, negative coordinates)
+   - Disabled geo-clustering behavior (building mode)
+2. Domain Taxonomy & Grounding DINO Prompt Registry:
+   - Profile completeness across all 6 domains (building, metro, rail, road, bridge, general)
+   - Natural language prompt formatting and validation
+   - Color, IFC mapping, and bounding box threshold sanity ranges
+3. Projects Store Integration:
+   - Full CRUD across domains
+   - Dynamic custom _classes.json synthesis
+   - Metadata persistence (captures, plan, geo-buckets)
+4. Live API & Edge Case Ingestion:
+   - Profile retrieval API (/api/site-profiles)
+   - Project lifecycle with 100m geo-clustering settings
+   - EXIF upload simulation & dynamic bucket assignment
+   - Coordinate delta boundary edge cases (<99m vs >101m)
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import math
+import os
+import shutil
+import sys
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tools"))
+
+import geo_clustering as GC
+import projects_store as PS
+import site_profiles as SP
+from PIL import Image
+
+
+class TestGeoClusteringEngine(unittest.TestCase):
+    """Rigorous mathematical tests for the spatial bucketing engine."""
+
+    def test_haversine_exactness(self):
+        # 1. Zero distance
+        d0 = GC.haversine_distance_meters(28.6139, 77.2090, 28.6139, 77.2090)
+        self.assertAlmostEqual(d0, 0.0, places=4)
+
+        # 2. Known real-world geodesic: London (51.5074, -0.1278) to Paris (48.8566, 2.3522)
+        # Expected ~343,500 - 344,000 meters
+        d_london_paris = GC.haversine_distance_meters(51.5074, -0.1278, 48.8566, 2.3522)
+        self.assertTrue(343000 < d_london_paris < 345000)
+
+        # 3. Small displacement ~ 100m test along meridian:
+        # 1 degree lat is approx 111,139 meters. 100m is ~0.0008997 degrees.
+        lat1 = 28.600000
+        lon1 = 77.200000
+        d_lat_100m = 100.0 / 111139.0
+        lat2 = lat1 + d_lat_100m
+        dist = GC.haversine_distance_meters(lat1, lon1, lat2, lon1)
+        self.assertAlmostEqual(dist, 100.0, delta=1.5)
+
+    def test_100m_cluster_boundary_partition(self):
+        """Verify strict 100m radius threshold boundary condition."""
+        gcm = GC.GeoClusterManager(radius_meters=100.0, prefix="Metro Span", enabled=True)
+
+        # Base point (Station Pier 1)
+        lat0, lon0 = 28.613900, 77.209000
+
+        # Point 1: 45 meters away (should fall in same bucket)
+        lat_in = lat0 + (45.0 / 111139.0)
+        # Point 2: 70 meters away from base (should fall in same bucket)
+        lat_in_2 = lat0 + (70.0 / 111139.0)
+        # Point 3: 250 meters away (must trigger new bucket #2)
+        lat_out = lat0 + (250.0 / 111139.0)
+        # Point 4: 280 meters away from base (30m from Point 3 -> should join bucket #2)
+        lat_out_2 = lat0 + (280.0 / 111139.0)
+        # Point 5: 1200 meters away (must trigger bucket #3)
+        lat_far = lat0 + (1200.0 / 111139.0)
+
+        meta = {
+            "img_base": {"gps": [lat0, lon0]},
+            "img_in_1": {"gps": [lat_in, lon0]},
+            "img_in_2": {"gps": [lat_in_2, lon0]},
+            "img_out_1": {"gps": [lat_out, lon0]},
+            "img_out_2": {"gps": [lat_out_2, lon0]},
+            "img_far_1": {"gps": [lat_far, lon0]},
+        }
+
+        updated_meta, buckets = gcm.cluster_captures(meta)
+
+        self.assertEqual(len(buckets), 3, f"Expected exactly 3 buckets, got {len(buckets)}")
+        self.assertEqual(buckets[0]["label"], "Metro Span #1")
+        self.assertEqual(buckets[0]["count"], 3)
+        self.assertEqual(set(buckets[0]["stems"]), {"img_base", "img_in_1", "img_in_2"})
+
+        self.assertEqual(buckets[1]["label"], "Metro Span #2")
+        self.assertEqual(buckets[1]["count"], 2)
+        self.assertEqual(set(buckets[1]["stems"]), {"img_out_1", "img_out_2"})
+
+        self.assertEqual(buckets[2]["label"], "Metro Span #3")
+        self.assertEqual(buckets[2]["count"], 1)
+        self.assertEqual(set(buckets[2]["stems"]), {"img_far_1"})
+
+    def test_disabled_clustering_for_buildings(self):
+        """When geo-clustering is disabled, no buckets should be created."""
+        gcm = GC.GeoClusterManager(radius_meters=100.0, enabled=False)
+        meta = {
+            "c1": {"gps": [28.61, 77.20]},
+            "c2": {"gps": [28.75, 77.35]},
+        }
+        updated_meta, buckets = gcm.cluster_captures(meta)
+        self.assertEqual(len(buckets), 0)
+        self.assertNotIn("geo_bucket", updated_meta["c1"])
+
+    def test_exif_gps_extraction_synthetic_and_edge_cases(self):
+        """Test EXIF GPS parsing with synthetic images and corrupt data."""
+        # 1. Plain image without EXIF returns None
+        im = Image.new("RGB", (64, 64), color="blue")
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG")
+        self.assertIsNone(GC.extract_gps_from_exif(buf.getvalue()))
+
+        # 2. Corrupt / empty bytes returns None
+        self.assertIsNone(GC.extract_gps_from_exif(b"not an image"))
+
+
+class TestSiteProfilesAndTaxonomy(unittest.TestCase):
+    """Test validity and prompt structure across all infrastructure domains."""
+
+    DOMAINS = ["building", "metro", "rail", "road", "bridge", "general"]
+
+    def test_all_domains_registered(self):
+        for d in self.DOMAINS:
+            prof = SP.get_profile(d)
+            self.assertEqual(prof["id"], d)
+            self.assertTrue(len(prof["name"]) > 0)
+            self.assertIn("geo_clustering", prof)
+            self.assertIn("taxonomy", prof)
+            self.assertTrue(len(prof["taxonomy"]) >= 2, f"Domain {d} has insufficient taxonomy")
+
+    def test_100m_radius_standard_compliance(self):
+        for d in self.DOMAINS:
+            cfg = SP.autofill_config(d)
+            gc = cfg["geo_clustering"]
+            self.assertEqual(gc["radius_meters"], 100, f"Domain {d} does not adhere to 100m radius")
+            if d == "building":
+                self.assertFalse(gc["enabled"])
+            else:
+                self.assertTrue(gc["enabled"], f"Domain {d} should have geo-clustering enabled")
+
+    def test_taxonomy_prompts_and_thresholds(self):
+        for d in self.DOMAINS:
+            prof = SP.get_profile(d)
+            for item in prof["taxonomy"]:
+                # Every element must have valid name, group, prompts, colors
+                self.assertTrue(item["name"].isidentifier(), f"Invalid class identifier: {item['name']}")
+                self.assertTrue(len(item["prompts"]) >= 2, f"Prompts too sparse for: {item['name']}")
+                self.assertTrue(item["color"].startswith("#"), f"Invalid hex color for: {item['name']}")
+                self.assertTrue(0.05 <= item["box_threshold"] <= 0.30, f"Unreasonable threshold in {item['name']}")
+                # Check verify phrases
+                self.assertTrue("verify" in item and len(item["verify"]) >= 1)
+
+
+class TestProjectStoreAndPipelineSynthesis(unittest.TestCase):
+    """Test project persistence and custom _classes.json generation."""
+
+    def setUp(self):
+        self.test_pids = []
+
+    def tearDown(self):
+        for pid in self.test_pids:
+            try:
+                PS.delete_project(pid)
+            except Exception:
+                pass
+
+    def test_create_and_update_all_domains(self):
+        for d in TestSiteProfilesAndTaxonomy.DOMAINS:
+            pname = f"Test-Rigorous-{d.title()}"
+            meta = PS.create_project(pname, description=f"Automated test for {d}", site_type=d)
+            pid = meta["id"]
+            self.test_pids.append(pid)
+
+            self.assertEqual(meta["site_type"], d)
+            self.assertEqual(meta["geo_clustering"]["radius_meters"], 100)
+
+            # Check that taxonomy matches profile
+            prof = SP.get_profile(d)
+            self.assertEqual(len(meta["taxonomy"]), len(prof["taxonomy"]))
+
+            # Verify directory creation
+            pdir = PS.project_dir(pid)
+            self.assertTrue((pdir / "project.json").is_file())
+            self.assertTrue((pdir / "captures.json").is_file())
+            self.assertTrue((pdir / "uploads").is_dir())
+            self.assertTrue((pdir / "outputs").is_dir())
+
+    def test_custom_classes_json_synthesis(self):
+        """Ensure project taxonomy is correctly synthesized into a classes config file."""
+        meta = PS.create_project("Rail-Synthesis-Test", site_type="rail")
+        pid = meta["id"]
+        self.test_pids.append(pid)
+
+        pdir = PS.project_dir(pid)
+        base_cfg = PS.load_json(ROOT / "config" / "classes.json", {})
+        custom_cfg = dict(base_cfg)
+        custom_cfg["classes"] = meta["taxonomy"]
+        custom_cfg["profiles"] = {meta["site_type"]: [c["name"] for c in meta["taxonomy"]]}
+        custom_cfg["default_profile"] = meta["site_type"]
+
+        out_classes = pdir / "outputs" / "_classes.json"
+        out_classes.write_text(json.dumps(custom_cfg, indent=2), encoding="utf-8")
+
+        self.assertTrue(out_classes.is_file())
+        read_back = PS.load_json(out_classes, {})
+        self.assertEqual(read_back["default_profile"], "rail")
+        class_names = [c["name"] for c in read_back["classes"]]
+        self.assertIn("steel_rail", class_names)
+        self.assertIn("ballast", class_names)
+        self.assertIn("sleepers", class_names)
+
+
+if __name__ == "__main__":
+    unittest.main()

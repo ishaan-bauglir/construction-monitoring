@@ -1,0 +1,286 @@
+"""Site Profiles & Configuration Registry (autofill defaults & taxonomy rules).
+
+Defines configuration defaults, EXIF radius parameters (100m standard),
+Grounding DINO natural language prompt taxonomy, and metrics for each
+infrastructure domain (Building, Metro, Rail, Road, Bridge, General).
+"""
+
+from __future__ import annotations
+
+SITE_PROFILES = {
+    "building": {
+        "id": "building",
+        "name": "Building Construction",
+        "description": "Vertical multi-storey structures, framing, columns, walls, slabs.",
+        "geo_clustering": {
+            "enabled": False,
+            "radius_meters": 100,
+            "naming_prefix": "Tower Section"
+        },
+        "taxonomy": [
+            {
+                "name": "column", "group": "columns", "ifc": "IfcColumn", "metric": "count",
+                "color": "#FF3B30",
+                "prompts": ["a reinforced concrete column", "a concrete column", "a concrete pillar", "a column under construction"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_ratio": 1.10, "min_area_frac": 0.0001, "max_area_frac": 0.35,
+                "verify": ["a photo of a concrete column", "a photo of a concrete pillar"]
+            },
+            {
+                "name": "wall", "group": "walls", "ifc": "IfcWall", "metric": "area",
+                "color": "#FF9500",
+                "prompts": ["a vertical concrete wall", "a concrete wall", "a concrete block wall", "a red brick wall", "a brick masonry wall"],
+                "box_threshold": 0.14, "text_threshold": 0.10,
+                "min_area_frac": 0.002, "max_area_frac": 0.80,
+                "verify": ["a photo of a concrete wall", "a photo of a brick wall"]
+            },
+            {
+                "name": "slab", "group": "slabs", "ifc": "IfcSlab", "metric": "area",
+                "color": "#0A84FF",
+                "prompts": ["a concrete ceiling", "a concrete floor plate", "a suspended concrete slab", "a concrete roof slab", "a horizontal concrete surface", "a concrete floor"],
+                "box_threshold": 0.15, "text_threshold": 0.10,
+                "min_area_frac": 0.01, "max_area_frac": 0.90,
+                "verify": ["a photo of a concrete slab", "a photo of a concrete ceiling"]
+            }
+        ]
+    },
+    "metro": {
+        "id": "metro",
+        "name": "Metro Viaduct & Station",
+        "description": "Elevated metro line viaducts, pile caps, piers, pier caps, girders, and deck plinths.",
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Metro Span"
+        },
+        "taxonomy": [
+            {
+                "name": "pile_cap", "group": "foundation", "ifc": "IfcFooting", "metric": "count",
+                "color": "#AC8E68",
+                "prompts": ["concrete pile cap", "foundation pile cap", "bored pile foundation footing"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.50,
+                "verify": ["a photo of a concrete pile cap", "a photo of foundation footing"]
+            },
+            {
+                "name": "pier", "group": "piers", "ifc": "IfcColumn", "metric": "count",
+                "color": "#FF3B30",
+                "prompts": ["viaduct pier", "concrete metro pier", "bridge pier column", "circular concrete pier shaft"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.60,
+                "verify": ["a photo of a viaduct pier", "a photo of a concrete bridge pier"]
+            },
+            {
+                "name": "pier_cap", "group": "pier_caps", "ifc": "IfcBeam", "metric": "count",
+                "color": "#FF9500",
+                "prompts": ["pier cap", "hammerhead pier cap", "viaduct pier cap beam"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.45,
+                "verify": ["a photo of a hammerhead pier cap", "a photo of a viaduct pier cap"]
+            },
+            {
+                "name": "girder", "group": "girders", "ifc": "IfcBeam", "metric": "count",
+                "color": "#BF5AF2",
+                "prompts": ["u-girder", "i-girder", "segmental box girder", "concrete viaduct girder span"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.002, "max_area_frac": 0.70,
+                "verify": ["a photo of a concrete viaduct girder", "a photo of a precast girder"]
+            },
+            {
+                "name": "deck_track", "group": "deck", "ifc": "IfcSlab", "metric": "area",
+                "color": "#0A84FF",
+                "prompts": ["viaduct deck slab", "track plinth slab", "concrete viaduct deck surface"],
+                "box_threshold": 0.14, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of a viaduct deck", "a photo of a concrete track slab"]
+            }
+        ]
+    },
+    "rail": {
+        "id": "rail",
+        "name": "Railway Line & Trackbed",
+        "description": "Linear railway trackbed, subgrade, ballast layer, concrete sleepers, steel rails, and catenary masts.",
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Rail Ch."
+        },
+        "taxonomy": [
+            {
+                "name": "subgrade", "group": "formation", "ifc": "IfcEarthworkCut", "metric": "area",
+                "color": "#AC8E68",
+                "prompts": ["compacted subgrade", "formation soil bed", "geotextile blanket layer", "railway formation layer"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.95,
+                "verify": ["a photo of compacted railway subgrade", "a photo of dirt trackbed formation"]
+            },
+            {
+                "name": "ballast", "group": "ballast", "ifc": "IfcCourse", "metric": "area",
+                "color": "#8E8E93",
+                "prompts": ["crushed rock ballast", "sub-ballast gravel layer", "stone track ballast bed"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of crushed rock track ballast", "a photo of gravel railway ballast"]
+            },
+            {
+                "name": "sleepers", "group": "sleepers", "ifc": "IfcTrackElement", "metric": "count",
+                "color": "#FF9500",
+                "prompts": ["concrete railway sleepers", "railroad ties", "concrete railway ties"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.0005, "max_area_frac": 0.35,
+                "verify": ["a photo of concrete railway ties", "a photo of railroad sleepers"]
+            },
+            {
+                "name": "steel_rail", "group": "rails", "ifc": "IfcRail", "metric": "area",
+                "color": "#34C759",
+                "prompts": ["steel running rail", "railway steel track rails", "parallel steel rail lines"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.85,
+                "verify": ["a photo of steel running rails", "a photo of railway track"]
+            },
+            {
+                "name": "catenary_mast", "group": "electrification", "ifc": "IfcColumn", "metric": "count",
+                "color": "#FF375F",
+                "prompts": ["catenary mast pole", "overhead electrification mast", "traction power portal mast"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.0005, "max_area_frac": 0.35,
+                "verify": ["a photo of a catenary mast pole", "a photo of overhead electrification pole"]
+            }
+        ]
+    },
+    "road": {
+        "id": "road",
+        "name": "Road & Highway",
+        "description": "Linear surface earthworks, embankment subgrade, asphalt/concrete pavement courses, curbs, and barriers.",
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Road Ch."
+        },
+        "taxonomy": [
+            {
+                "name": "subgrade_earthwork", "group": "subgrade", "ifc": "IfcEarthworkCut", "metric": "area",
+                "color": "#AC8E68",
+                "prompts": ["compacted soil subgrade", "road embankment fill", "graded dirt subgrade", "excavated road cutting"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.95,
+                "verify": ["a photo of compacted road subgrade", "a photo of dirt roadbed"]
+            },
+            {
+                "name": "base_course", "group": "base", "ifc": "IfcCourse", "metric": "area",
+                "color": "#8E8E93",
+                "prompts": ["granular sub-base gravel", "wet mix macadam layer", "crushed stone road base course"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of gravel sub-base", "a photo of crushed stone road base"]
+            },
+            {
+                "name": "paved_surface", "group": "pavement", "ifc": "IfcCourse", "metric": "area",
+                "color": "#34C759",
+                "prompts": ["asphalt wearing course", "paved asphalt road surface", "blacktop road pavement", "concrete highway surface"],
+                "box_threshold": 0.14, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.95,
+                "verify": ["a photo of paved asphalt road", "a photo of road surface pavement"]
+            },
+            {
+                "name": "curb_barrier", "group": "barriers", "ifc": "IfcKerb", "metric": "count",
+                "color": "#64D2FF",
+                "prompts": ["concrete road curb", "w-beam guardrail crash barrier", "concrete median barrier", "drainage kerbstone"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.40,
+                "verify": ["a photo of a concrete road curb", "a photo of road guardrail"]
+            }
+        ]
+    },
+    "bridge": {
+        "id": "bridge",
+        "name": "Bridge & Flyover",
+        "description": "Concrete piers, abutments, precast girders, and bridge deck slabs.",
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Bridge Span"
+        },
+        "taxonomy": [
+            {
+                "name": "bridge_pier", "group": "piers", "ifc": "IfcColumn", "metric": "count",
+                "color": "#FF3B30",
+                "prompts": ["bridge pier column", "concrete bridge pier", "bridge abutment wall", "viaduct pillar"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.60,
+                "verify": ["a photo of a bridge pier column", "a photo of a concrete bridge pillar"]
+            },
+            {
+                "name": "pier_cap", "group": "pier_caps", "ifc": "IfcBeam", "metric": "count",
+                "color": "#FF9500",
+                "prompts": ["bridge pier cap", "pier hammerhead", "beam seat pier cap"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.45,
+                "verify": ["a photo of a bridge pier cap", "a photo of a hammerhead pier cap"]
+            },
+            {
+                "name": "bridge_girder", "group": "girders", "ifc": "IfcBeam", "metric": "count",
+                "color": "#BF5AF2",
+                "prompts": ["bridge girder beam", "precast concrete girder", "steel truss girder span"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.002, "max_area_frac": 0.70,
+                "verify": ["a photo of a bridge girder beam", "a photo of a bridge span girder"]
+            },
+            {
+                "name": "bridge_deck", "group": "deck", "ifc": "IfcSlab", "metric": "area",
+                "color": "#0A84FF",
+                "prompts": ["bridge deck slab", "concrete bridge road deck", "viaduct deck slab"],
+                "box_threshold": 0.14, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of a bridge deck slab", "a photo of a bridge road deck"]
+            }
+        ]
+    },
+    "general": {
+        "id": "general",
+        "name": "General Site / Infrastructure",
+        "description": "Multi-purpose site monitoring with generalized spatial grouping.",
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Site Sector"
+        },
+        "taxonomy": [
+            {
+                "name": "structure", "group": "structures", "ifc": "IfcBuildingElement", "metric": "count",
+                "color": "#0A84FF",
+                "prompts": ["concrete structure", "construction element", "building framework"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.85,
+                "verify": ["a photo of a concrete structure", "a photo of construction"]
+            },
+            {
+                "name": "earthwork", "group": "earthworks", "ifc": "IfcEarthworkCut", "metric": "area",
+                "color": "#AC8E68",
+                "prompts": ["excavated site ground", "earthwork excavation site", "graded soil land"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of excavated ground", "a photo of earthwork site"]
+            }
+        ]
+    }
+}
+
+
+def get_profile(site_type: str) -> dict:
+    """Return the profile dictionary for a given site type, defaulting to building."""
+    key = str(site_type or "").strip().lower()
+    if key == "metro_rail":
+        key = "metro"
+    return SITE_PROFILES.get(key, SITE_PROFILES["building"])
+
+
+def autofill_config(site_type: str) -> dict:
+    """Return complete autofill configuration dictionary for a given site type."""
+    prof = get_profile(site_type)
+    return {
+        "site_type": prof["id"],
+        "site_type_name": prof["name"],
+        "geo_clustering": dict(prof["geo_clustering"]),
+        "taxonomy": list(prof["taxonomy"]),
+    }

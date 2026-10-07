@@ -86,12 +86,38 @@
         <form id=homeNewProjectForm class=home-proj-form>
           <div class=form-grid>
             <div class=form-row>
-              <label>Job Site / Project Name</label>
-              <input id=homeProjName type=text placeholder=e.g. Tower B — Horizon Heights required>
+              <label for=homeProjName>Job Site / Project Name</label>
+              <input id=homeProjName type=text placeholder="e.g. Metro Line Corridor — Section A" required>
             </div>
             <div class=form-row>
-              <label>Location / Details</label>
-              <input id=homeProjDesc type=text placeholder=e.g. Sector 44 structural inspection>
+              <label for=homeProjType>Infrastructure / Site Type</label>
+              <div class=site-type-row>
+                <select id=homeProjType class=site-type-select>
+                  <option value="building">🏢 Building Construction</option>
+                  <option value="metro">🚆 Metro Viaduct & Station</option>
+                  <option value="rail">🛤️ Railway Line & Trackbed</option>
+                  <option value="road">🛣️ Road & Highway</option>
+                  <option value="bridge">🌉 Bridge & Flyover</option>
+                  <option value="general">🌐 General Site / Infrastructure</option>
+                </select>
+                <button type=button id=homeAutofillBtn class=autofill-btn title="Autofill standard parameters & EXIF geo-clustering radius for selected site type">✨ Autofill</button>
+              </div>
+            </div>
+            <div class=form-row>
+              <label for=homeProjDesc>Location / Details</label>
+              <input id=homeProjDesc type=text placeholder="e.g. Sector 44 structural inspection & drone survey">
+            </div>
+            <div class="form-row form-row-full">
+              <div class=geo-config-group>
+                <label class=geo-check-label>
+                  <input id=homeGeoEnable type=checkbox checked>
+                  <span>Enable EXIF Geo-Clustering (Drone GPS Radius)</span>
+                </label>
+                <div class=geo-radius-group>
+                  <label for=homeGeoRadius class=geo-radius-label>Radius (m):</label>
+                  <input id=homeGeoRadius type=number value=100 min=10 max=5000 class=geo-radius-input>
+                </div>
+              </div>
             </div>
           </div>
           <div class=form-actions>
@@ -162,8 +188,7 @@
              two things you want to read after it stops. Inside it, they vanish. -->
         <div id=probeBox class="probe hidden"></div>
         <div id=jobDevice class="dev hidden"></div>
-<div id=timingBox class="timing hidden"></div>
-        </div>
+        <div id=timingBox class="timing hidden"></div>
       </div>
     </div>
 
@@ -208,7 +233,7 @@
 
   <main>
     <!-- Executive Text Summary (Primary Overview) -->
-    <section id="summarySection" class="summary-section">
+    <section id="summarySection" class="summary-section hidden">
       <div class="summary-card">
         <div class="summary-header">
           <div class="summary-title-wrap">

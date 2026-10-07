@@ -454,6 +454,8 @@ def pending_list(ctx) -> list:
                 "label": str(m.get("label") or stem),
                 "zone": str(m.get("zone") or ""),
                 "storey": str(m.get("storey") or ""),
+                "gps": m.get("gps"),
+                "geo_bucket": str(m.get("geo_bucket") or ""),
                 "thumb": f"{ctx['url_base']}/{'uploads' if d == ctx['uploads'] else 'sample_images'}/{p.name}",
                 "analyzed": done,
                 "status": _JOB["items"].get(stem, "done" if done else "staged"),
@@ -1225,9 +1227,23 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     manifest = ctx["outputs"] / "_analysis_manifest.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps(paths), encoding="utf-8")
-    # One dict describes the job: the warm worker takes it as JSON, the cold
-    # fallback renders it as argv, so the two paths cannot disagree.
     flags = {"manifest": str(manifest), "out": str(ctx["outputs"])}
+    # If the project defines custom domain taxonomy classes, pass them to pipeline:
+    p_file = ctx["dir"] / "project.json"
+    if p_file.is_file():
+        p_meta = PS.load_json(p_file, {})
+        tax = p_meta.get("taxonomy")
+        if tax and isinstance(tax, list) and len(tax) > 0:
+            base_cfg_path = ROOT / "config" / "classes.json"
+            base_cfg = PS.load_json(base_cfg_path, {})
+            custom_cfg = dict(base_cfg)
+            custom_cfg["classes"] = tax
+            custom_cfg["profiles"] = {p_meta.get("site_type", "structure"): [c["name"] for c in tax]}
+            custom_cfg["default_profile"] = p_meta.get("site_type", "structure")
+            proj_classes_path = ctx["outputs"] / "_classes.json"
+            proj_classes_path.write_text(json.dumps(custom_cfg, indent=2), encoding="utf-8")
+            flags["classes"] = str(proj_classes_path)
+
     if mode == "fast":
         flags["fast"] = True
     elif mode == "deep-scan":
@@ -1417,6 +1433,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _do_get(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path == "/api/site-profiles":
+            import site_profiles as SP
+            qs = urllib.parse.parse_qs(u.query or "")
+            st = (qs.get("site_type") or [""])[0]
+            if st:
+                return self._json(SP.autofill_config(st))
+            return self._json({"profiles": SP.SITE_PROFILES})
         if u.path == "/api/health":
             return self._json(health(refresh="refresh" in (u.query or "")))
         if u.path == "/api/job":
@@ -1522,7 +1545,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
                 payload = pg_sync.load_payload_fresh(m.group(1), data)
             except Exception:  # noqa: BLE001 - DB absence must never 500
-                payload = None
+                pass
             if payload is None:
                 try:
                     with open(data, "r", encoding="utf-8") as f:
@@ -1530,8 +1553,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except (FileNotFoundError, json.JSONDecodeError):
                     payload = {"project": m.group(1), "n_captures": 0, "captures": [],
                                "groups": [], "group_meta": {}, "mode": "relative"}
-            return self._json({**payload, "captures_list": pending_list(ctx),
-                               "job": dict(_JOB)})
+
+            meta = _load_captures_meta(ctx)
+            p_file = ctx["dir"] / "project.json"
+            p_meta = PS.load_json(p_file, {}) if p_file.is_file() else {}
+            st = p_meta.get("site_type", "building")
+            gc_cfg = p_meta.get("geo_clustering") or {"enabled": False, "radius_meters": 100, "naming_prefix": "Area Sector"}
+
+            import geo_clustering as GC
+            gcm = GC.GeoClusterManager(
+                radius_meters=gc_cfg.get("radius_meters", 100),
+                prefix=gc_cfg.get("naming_prefix", "Area Sector"),
+                enabled=bool(gc_cfg.get("enabled", True))
+            )
+            updated_meta, buckets = gcm.cluster_captures(meta)
+            _save_captures_meta(ctx, updated_meta)
+
+            return self._json({
+                **payload,
+                "project_meta": p_meta,
+                "site_type": st,
+                "geo_clustering": gc_cfg,
+                "geo_buckets": buckets,
+                "captures_list": pending_list(ctx),
+                "job": dict(_JOB)
+            })
         m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(pending|job)", u.path)
         if m:
             ctx = _ctx(m.group(1))
@@ -1731,7 +1777,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = {}
             name = (body.get("name") or "").strip()
             desc = (body.get("description") or "").strip()
-            res = PS.update_project(pid, name, desc)
+            site_type = body.get("site_type")
+            geo_clustering = body.get("geo_clustering") if isinstance(body.get("geo_clustering"), dict) else None
+            res = PS.update_project(pid, name if name else None, desc if desc else None, site_type=site_type, geo_clustering=geo_clustering)
             if res:
                 return self._json(res)
             return self._json({"error": "project not found"}, 404)
@@ -1777,7 +1825,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = {}
             name = (body.get("name") or "Project").strip() or "Project"
             desc = (body.get("description") or "").strip()[:300]
-            meta = PS.create_project(name, desc)
+            site_type = str(body.get("site_type") or "building").strip()
+            geo_clustering = body.get("geo_clustering") if isinstance(body.get("geo_clustering"), dict) else None
+            meta = PS.create_project(name, desc, site_type=site_type, geo_clustering=geo_clustering)
             return self._json(meta)
         m_touch = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/touch", u.path)
         if m_touch:
@@ -2243,14 +2293,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 gd, gl = guess_date_label(name)
                 date = date or gd
                 label = label or gl
+            import geo_clustering as GC
+            gps = GC.extract_gps_from_exif(raw)
             meta = _load_captures_meta(ctx)
             if stem not in meta:
-                meta[stem] = {"date": date, "label": label, "zone": "", "storey": ""}
+                meta[stem] = {"date": date, "label": label, "zone": "", "storey": "", "gps": gps}
             else:
                 if date:
                     meta[stem]["date"] = date
                 if label:
                     meta[stem]["label"] = label
+                meta[stem]["gps"] = gps
             _save_captures_meta(ctx, meta)
             with _LOCK:
                 _JOB["items"].setdefault(stem, "staged")

@@ -68,21 +68,62 @@ def project_dir(pid: str) -> Path:
     return PROJECTS_DIR / pid
 
 
-def create_project(name: str, description: str = "") -> dict:
+def create_project(name: str, description: str = "", site_type: str = "building", geo_clustering: dict = None) -> dict:
     pid = unique_slug(name)
     d = project_dir(pid)
     (d / "uploads").mkdir(parents=True, exist_ok=True)
     (d / "outputs").mkdir(parents=True, exist_ok=True)
+    
+    import site_profiles as SP
+    autofill = SP.autofill_config(site_type)
+    if geo_clustering and isinstance(geo_clustering, dict):
+        autofill["geo_clustering"].update(geo_clustering)
+
     meta = {
         "id": pid,
         "name": str(name).strip() or "Untitled project",
         "description": description,
+        "site_type": autofill["site_type"],
+        "site_type_name": autofill["site_type_name"],
+        "geo_clustering": autofill["geo_clustering"],
+        "taxonomy": autofill["taxonomy"],
         "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "engine": {"mode": "thorough"},
     }
     save_json(d / "project.json", meta)
     save_json(d / "captures.json", {})
     save_json(d / "plan.json", {})
+    save_json(PROJECTS_DIR / "index.json", _refresh_index())
+    return meta
+
+def update_project(pid: str, name: str = None, description: str = None, site_type: str = None, geo_clustering: dict = None) -> dict | None:
+    try:
+        d = project_dir(pid)
+    except ValueError:
+        return None
+    p_file = d / "project.json"
+    if not p_file.is_file():
+        return None
+    meta = load_json(p_file, {})
+    if name is not None:
+        meta["name"] = str(name).strip() or meta.get("name", "Untitled project")
+    if description is not None:
+        meta["description"] = str(description).strip()
+    if site_type:
+        import site_profiles as SP
+        autofill = SP.autofill_config(site_type)
+        meta["site_type"] = autofill["site_type"]
+        meta["site_type_name"] = autofill["site_type_name"]
+        if geo_clustering and isinstance(geo_clustering, dict):
+            autofill["geo_clustering"].update(geo_clustering)
+        meta["geo_clustering"] = autofill["geo_clustering"]
+        meta["taxonomy"] = autofill["taxonomy"]
+    elif geo_clustering and isinstance(geo_clustering, dict):
+        gc = meta.get("geo_clustering", {})
+        gc.update(geo_clustering)
+        meta["geo_clustering"] = gc
+
+    save_json(p_file, meta)
     save_json(PROJECTS_DIR / "index.json", _refresh_index())
     return meta
 
@@ -114,22 +155,7 @@ def delete_project(pid: str) -> bool:
     return True
 
 
-def update_project(pid: str, name: str, description: str = "") -> dict | None:
-    try:
-        d = project_dir(pid)
-    except ValueError:
-        return None
-    if not d.is_dir():
-        return None
-    p_file = d / "project.json"
-    meta = load_json(p_file, {})
-    if name:
-        meta["name"] = str(name).strip()
-    if description:
-        meta["description"] = str(description).strip()
-    save_json(p_file, meta)
-    save_json(PROJECTS_DIR / "index.json", _refresh_index())
-    return meta
+
 
 
 

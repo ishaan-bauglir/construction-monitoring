@@ -367,6 +367,12 @@ function renderSummary(cap) {
   const heading = $("summaryHeading");
   if (heading) heading.textContent = s.title || `Progress Summary — ${cap.label || "Capture"}`;
 
+  if (s && s.text && s.text !== "Photo-to-photo summary unavailable. Rebuild the project data to generate it.") {
+    sumCard.classList.remove("hidden");
+  } else {
+    sumCard.classList.add("hidden");
+  }
+
   const body = $("summaryBody");
   if (body) body.innerHTML = s.text || "";
 
@@ -1241,11 +1247,39 @@ function wireHomePage() {
     };
   }
 
+  const autofillBtn = $("homeAutofillBtn");
+  const typeSelect = $("homeProjType");
+  const radiusInput = $("homeGeoRadius");
+  const geoEnable = $("homeGeoEnable");
+
+  if (autofillBtn && typeSelect) {
+    autofillBtn.onclick = async () => {
+      const st = typeSelect.value || "building";
+      try {
+        const r = await api("/api/site-profiles?site_type=" + encodeURIComponent(st));
+        if (r.status === 200 && r.body && r.body.geo_clustering) {
+          const gc = r.body.geo_clustering;
+          if (radiusInput) radiusInput.value = gc.radius_meters || 100;
+          if (geoEnable) geoEnable.checked = gc.enabled !== false;
+          toast(`Autofilled parameters for ${r.body.site_type_name || st}`);
+        }
+      } catch (err) {
+        toast("Autofill error: " + err.message, "error");
+      }
+    };
+  }
+
   if (form) {
     form.onsubmit = async e => {
       e.preventDefault();
-      const name = $("homeProjName").value.trim();
-      const desc = $("homeProjDesc").value.trim();
+      const name = ($("homeProjName")?.value || "").trim();
+      const desc = ($("homeProjDesc")?.value || "").trim();
+      const site_type = typeSelect ? typeSelect.value : "building";
+      const geo_clustering = {
+        enabled: geoEnable ? geoEnable.checked : true,
+        radius_meters: radiusInput ? parseFloat(radiusInput.value) || 100 : 100
+      };
+
       if (!name) return;
 
       // Optimistic placeholder
@@ -1271,12 +1305,12 @@ function wireHomePage() {
       const r = await api("/api/project", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description: desc })
+        body: JSON.stringify({ name, description: desc, site_type, geo_clustering })
       });
 
       if (r.status === 200 && r.body && r.body.id) {
         form.reset();
-        panel.hidden = true;
+        if (panel) panel.hidden = true;
         await loadProjects();
         selectProject(r.body);
         showInspectorView();
