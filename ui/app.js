@@ -97,7 +97,7 @@ function probeClock(s) {
 function renderProbe(j) {
   const box = $("probeBox");
   if (!box) return;
-  const rows = (j && Array.isArray(j.probe)) ? j.probe : [];
+  const rows = (j && Array.isArray(j.trace)) ? j.trace : [];
   if (!rows.length) {
     box.classList.add("hidden");
     box.hidden = true;
@@ -106,10 +106,12 @@ function renderProbe(j) {
   const live = (j.state === "running" || j.state === "queued");
   let html = "";
   for (const r of rows) {
-    const on = live && r.running;
+    // r.t is time since start, r.dt is duration of the step
+    const on = live && (r.end === null); // For trace, we might just show it all
     html += '<div class="probe-row' + (on ? " on" : "") + '">' +
-              '<span class="probe-t">' + probeClock(r.s) + 's</span>' +
-              '<span class="probe-m">' + (on ? "▶" : "✓") + '</span>' +
+              '<span class="probe-t">t=+' + probeClock(r.t) + '</span> ' +
+              '<span class="probe-t">dt=' + probeClock(r.dt) + 's</span> ' +
+              '<span class="probe-m">✓</span>' +
               '<span class="probe-s">' + esc(r.step) + '</span>' +
               (r.file ? '<span class="probe-f">' + esc(r.file) + '</span>' : "") +
             '</div>';
