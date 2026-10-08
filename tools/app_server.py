@@ -228,6 +228,11 @@ _JOB = {
     "timing": None,       # stage breakdown, read back from the outputs dir
     # Live step timeline - see the _probe_next block below for the full story.
     "probe": [],          # [{step, file, t0, end, s}] in execution order
+    # Fine-grained [[tstep]] rows straight from the pipeline: every sub-step
+    # with its own duration. The server terminal echoes them verbatim, so this
+    # is the machine-readable copy of exactly what you saw print live.
+    "trace": [],          # [{step, file, t, dt, ...}]
+    "gpu": None,          # latest [[gpusample]]: {t, util, mem_mb}
 }
 _PROC = {"p": None}
 
@@ -406,10 +411,39 @@ def _job_progress(snap: dict) -> tuple[float, float | None]:
     return round(pct, 1), (int(round(eta)) if eta >= 5 else None)
 
 
+#: Where the full pipeline stdout is also appended during a job (set per job
+#: to <outputs>/_pipeline.log). None = terminal echo only.
+_TEE: dict = {"path": None}
+
+
+def _tee_open(path) -> None:
+    with _LOCK:
+        _TEE["path"] = str(path) if path else None
+
+
 def _log(line: str) -> None:
+    """Record one pipeline line AND show it, in full, on the server terminal.
+
+    The in-memory ring keeps a truncated tail for the UI; the terminal gets
+    the untouched line with a timestamp, because "what did the pipeline print
+    while nobody was watching" is exactly the question a slow job raises.
+    """
+    now = time.time()
+    stamp = time.strftime("%H:%M:%S", time.localtime(now))
     with _LOCK:
         _JOB["log"].append(line[-500:])
         _JOB["log"] = _JOB["log"][-60:]
+        try:
+            print(f"{stamp}.{int(now % 1 * 1000):03d} | {line}", flush=True)
+        except Exception:  # noqa: BLE001 - never let stdout break a job
+            pass
+        path = _TEE.get("path")
+        if path:
+            try:
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(f"{now:.3f} | {line}\n")
+            except OSError:
+                _TEE["path"] = None  # disk trouble: keep the job, drop the tee
 
 
 def _load_captures_meta(ctx) -> dict:
@@ -949,6 +983,25 @@ def _mark_line(ctx, line: str) -> None:
             if stem:
                 _JOB["current"] = stem
                 _JOB["items"][stem] = "analyzing"
+        elif line.startswith("[[tstep]]"):
+            # Fine-grained per-step trace from the pipeline: every sub-step,
+            # its own duration, in execution order. Parsed for /api/job so the
+            # browser can show what the job is actually doing right now.
+            kv = dict(p.split("=", 1) for p in line[9:].split() if "=" in p)
+            row = {"step": kv.get("step", "?"),
+                   "t": _num_kv(kv.get("t")),
+                   "dt": _num_kv(kv.get("dt")),
+                   "at": time.time()}
+            if kv.get("file"):
+                row["file"] = kv["file"]
+            _JOB["trace"] = (_JOB["trace"] + [row])[-400:]
+        elif line.startswith("[[gpusample]]"):
+            # 1 Hz utilization/memory from the pipeline's GPU watcher.
+            kv = dict(p.split("=", 1) for p in line[13:].split() if "=" in p)
+            if "util" in kv:
+                _JOB["gpu"] = {"t": _num_kv(kv.get("t")),
+                               "util": int(_num_kv(kv.get("util"))),
+                               "mem_mb": int(_num_kv(kv.get("mem_mb")))}
         elif line.startswith("[[done]]"):
             kv = dict(part.split("=", 1) for part in line[8:].split() if "=" in part)
             stem = kv.get("file", "").rsplit(".", 1)[0]
@@ -983,6 +1036,7 @@ def _read_timing(ctx) -> None:
 
 def _finish_job(ctx, error: str = "") -> None:
     """Settle the active job exactly once, however the pipeline ended."""
+    wall = 0.0
     with _LOCK:
         _PROC["p"] = None
         if _JOB["state"] == "running":
@@ -992,9 +1046,12 @@ def _finish_job(ctx, error: str = "") -> None:
                         finished=time.time(), current=None, stage="",
                         error=error or ("" if not failed
                                         else f"{len(failed)} file(s) failed"))
+        wall = _JOB["finished"] - _JOB["started"] if _JOB["started"] else 0.0
+    _log(f"[time] job-wall {wall:.1f}s (server-side, submit to settle)")
     _read_timing(ctx)
     _refresh_data(ctx)
     _log("[job] finished, dashboard rebuilt")
+    _tee_open(None)
 
 
 def _consume(ctx, proc) -> None:
@@ -1084,6 +1141,12 @@ def _worker_reader() -> None:
             if not line:
                 continue
             _log(line)
+            # The first line after a submit measures the queue/parse gap that
+            # separates "I pressed analyze" from "the pipeline reacted".
+            if _WORKER.get("t_submit") and not _WORKER.get("t_first"):
+                _WORKER["t_first"] = time.perf_counter()
+                _log(f"[time] first-marker "
+                     f"{_WORKER['t_first'] - _WORKER['t_submit']:.2f}s after submit")
             if line.startswith("[[ready]]"):
                 if _WORKER["ready"]:
                     _WORKER["ready"].set()
@@ -1123,6 +1186,7 @@ def _ensure_worker() -> bool:
     """
     if _worker_alive():
         return True
+    _t0 = time.perf_counter()
     cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py"),
            "--serve", "--idle-timeout", str(WORKER_IDLE_S)]
     cmd += RT.pipeline_device_args()
@@ -1148,6 +1212,8 @@ def _ensure_worker() -> bool:
     if _WORKER["died"] or proc.poll() is not None:
         _log("[worker] exited while starting; running cold")
         return False
+    _log(f"[time] worker-boot {time.perf_counter() - _t0:.1f}s "
+         f"(spawn -> models resident, one time only)")
     _log("[worker] models resident")
     return True
 
@@ -1169,6 +1235,8 @@ def _warm_run(ctx, flags: dict) -> bool:
     _WORKER["closed"] = False
     _WORKER["fail"] = ""
     _WORKER["done"] = threading.Event()
+    _WORKER["t_submit"] = time.perf_counter()
+    _WORKER["t_first"] = None
     spec = {"id": int(time.time() * 1000) % 1000000000, "flags": flags}
     try:
         proc.stdin.write(json.dumps(spec) + "\n")
@@ -1182,6 +1250,8 @@ def _warm_run(ctx, flags: dict) -> bool:
     _WORKER["done"].wait()
     closed, fail = _WORKER["closed"], _WORKER["fail"]
     _WORKER["ctx"] = None
+    _log(f"[time] warm-job {time.perf_counter() - _WORKER['t_submit']:.1f}s "
+         f"(stdin submit -> job_done)")
     if not closed:
         _log("[worker] died mid-job")
     _finish_job(ctx, error="" if closed else (fail or "worker exited mid-job"))
@@ -1208,13 +1278,15 @@ def _identify_storeys(ctx, stems: list) -> None:
             and not (out / f"{s}.storey.json").is_file()]
     if not todo:
         return
+    _t0 = time.perf_counter()
     cmd = [_python_exe(), str(ROOT / "scripts" / "storey_identify.py"),
            "--out", str(out), "--stems", ",".join(todo)]
     try:
         res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True,
                              text=True, timeout=120 + 90 * len(todo))
         lines = (res.stdout or "").strip().splitlines()
-        _log(f"[storey] {len(todo)} capture(s): {lines[-1] if lines else ''}")
+        _log(f"[time] storey-catchup {time.perf_counter() - _t0:.1f}s over "
+             f"{len(todo)} capture(s): {lines[-1] if lines else ''}")
         if res.returncode != 0 and (res.stderr or "").strip():
             _log(f"[storey] {(res.stderr or '').strip()[-300:]}")
     except Exception as exc:  # noqa: BLE001 - a storey miss must not fail a job
@@ -1223,6 +1295,7 @@ def _identify_storeys(ctx, stems: list) -> None:
 
 def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
     """Structural analysis into the project's own outputs/ (unchanged path)."""
+    _t0 = time.perf_counter()
     paths = _image_paths(ctx, stems, files)
     manifest = ctx["outputs"] / "_analysis_manifest.json"
     manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -1256,6 +1329,7 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
         # best-effort follow-up, then the dashboard picks the records up.
         _identify_storeys(ctx, stems)
         _refresh_data(ctx)
+        _log(f"[time] run-total {time.perf_counter() - _t0:.1f}s (warm)")
         return
     cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py")]
     cmd += _flags_to_cmd(flags)
@@ -1266,6 +1340,7 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
         _consume(ctx, proc)
         _identify_storeys(ctx, stems)
         _refresh_data(ctx)
+        _log(f"[time] run-total {time.perf_counter() - _t0:.1f}s (cold)")
 
 
 def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
@@ -1275,6 +1350,7 @@ def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
     structural analysis, and leaves a query.json summary behind for the UI.
     """
     qdir = _query_dir(ctx, query)
+    _t0 = time.perf_counter()
     (qdir / "work").mkdir(parents=True, exist_ok=True)
     paths = _image_paths(ctx, stems, files)
     manifest = qdir / "work" / "_manifest.json"
@@ -1317,7 +1393,9 @@ def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
             _finalise_query(ctx, stems, query, qdir)
         except Exception as exc:  # noqa: BLE001 - summary failure must not hang UI
             _log(f"[search] summary failed: {exc}")
+        _log(f"[time] search-total {time.perf_counter() - _t0:.1f}s")
         _log(f'[search] finished: "{query}"')
+        _tee_open(None)
 
 
 def _finalise_query(ctx, stems: list, query: str, qdir) -> None:
@@ -1898,7 +1976,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             pct=0.0, eta_s=None, beats=[], img_times=[],
                             **{"pass": ""}, pass_idx=0, pass_total=0,
                             pass_tile=0, pass_tiles=0,
-                            probe=[], device="", timing=None)
+                            probe=[], device="", timing=None,
+                            trace=[], gpu=None)
+            _tee_open(ctx["outputs"] / "_pipeline.log")
             threading.Thread(target=_run_query,
                              args=(ctx, wanted, query, files, bool(body.get("fast"))),
                              daemon=True).start()
@@ -2395,7 +2475,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             pct=0.0, eta_s=None, beats=[], img_times=[],
                             **{"pass": ""}, pass_idx=0, pass_total=0,
                             pass_tile=0, pass_tiles=0,
-                            probe=[], device="", timing=None)
+                            probe=[], device="", timing=None,
+                            trace=[], gpu=None)
+            # Full pipeline stdout -> this terminal + <outputs>/_pipeline.log,
+            # so the evidence survives the process that printed it.
+            _tee_open(ctx["outputs"] / "_pipeline.log")
             t = threading.Thread(target=_run_pipeline,
                                  args=(ctx, wanted, mode, files), daemon=True)
             t.start()

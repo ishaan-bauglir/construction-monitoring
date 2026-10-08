@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -55,6 +56,186 @@ def stage(name: str, **meta):
         TIMINGS.append(rec)
 
 
+# ------------------------------------------------------------------- trace
+# Fine-grained transparency: EVERY sub-step prints, with a timestamp and its
+# own duration, so a slow job explains itself from the log alone. Two layers:
+#
+#   TIMINGS    flat, non-nested stages -> the ACCOUNT (summed vs wall time;
+#              the gap between the two is queueing/spawn/IPC nobody timed)
+#   TRACE_ROWS chronological sub-steps (nesting allowed) -> the TRACE table;
+#              each one also prints immediately as a [[tstep]] marker line
+#
+# [[tstep]] lines are parsed by app_server._mark_line into _JOB["trace"] and
+# echoed verbatim to the terminal running the server. CM_TRACE=0 silences the
+# printing (recording is always cheap).
+TRACE_ON = os.environ.get("CM_TRACE", "1").strip().lower() not in (
+    "0", "false", "off", "no", "disabled")
+_TRACE_T0 = time.perf_counter()
+_TRACE_LAST = [time.perf_counter()]
+TRACE_ROWS: list[dict] = []
+GPU_SAMPLES: list[dict] = []
+WALL = {"t0": time.perf_counter(), "s": None}
+#: timings of the last GDINO/SAM forward, filled by detect*() and consumed by
+#: the caller's trace line (one line per batch, not three).
+FWD = {"pre": 0.0, "fwd": 0.0, "post": 0.0}
+_DEVICE_MISSED: set[str] = set()
+_GPU = {"stop": None, "thread": None, "warned": False}
+
+
+def trace_reset() -> None:
+    """Start a fresh job clock. Warm workers call this once per job."""
+    global _TRACE_T0
+    _TRACE_T0 = time.perf_counter()
+    _TRACE_LAST[0] = _TRACE_T0
+    TRACE_ROWS.clear()
+    GPU_SAMPLES.clear()
+    WALL["t0"] = _TRACE_T0
+    WALL["s"] = None
+
+
+def _kv(v) -> str:
+    """Marker-safe scalar: no spaces/newlines (the parser splits on both)."""
+    s = str(v).replace("\n", " ").replace("\r", " ").replace(" ", "_")
+    return s[:80] or "-"
+
+
+def _emit(kind: str, name: str, dt: float, file: str = "", **meta) -> dict:
+    now = time.perf_counter()
+    rec: dict = {"kind": kind, "step": name,
+                 "t": round(now - _TRACE_T0, 3), "dt": round(dt, 3)}
+    if file:
+        rec["file"] = file
+    rec.update({k: v for k, v in meta.items() if v is not None})
+    TRACE_ROWS.append(rec)
+    if TRACE_ON:
+        parts = [f"t=+{rec['t']:.3f}", f"dt={rec['dt']:.3f}", f"step={name}"]
+        for k, v in rec.items():
+            if k in ("kind", "step", "t", "dt"):
+                continue
+            parts.append(f"{k}={_kv(v)}")
+        print("[[tstep]] " + " ".join(parts), flush=True)
+    _TRACE_LAST[0] = now
+    return rec
+
+
+@contextmanager
+def step(name: str, file: str = "", **meta):
+    """Trace one sub-step: prints [[tstep]] with its OWN duration on exit."""
+    t0 = time.perf_counter()
+    try:
+        yield
+    finally:
+        _emit("step", name, time.perf_counter() - t0, file=file, **meta)
+
+
+def note(name: str, file: str = "", **meta) -> None:
+    """Trace a point event; dt = time idle since the previous traced event."""
+    now = time.perf_counter()
+    _emit("note", name, now - _TRACE_LAST[0], file=file, **meta)
+
+
+def trace(name: str, file: str = "", dt: float | None = None, **meta) -> None:
+    """Trace an event with an EXPLICIT duration (dt); else gap since last event."""
+    now = time.perf_counter()
+    gap = now - _TRACE_LAST[0]
+    _emit("trace", name, gap if dt is None else float(dt), file=file, **meta)
+def gpu_watch_start() -> None:
+    """Sample utilization/memory once a second for the life of the job.
+
+    The only way to prove the GPU was actually busy (or idle) while the job
+    ran. Prints each sample as [[gpusample]] so the terminal shows it live.
+    """
+    if _GPU["thread"] is not None:
+        return
+    import shutil as _shutil
+
+    exe = _shutil.which("nvidia-smi")
+    if not exe:
+        if not _GPU["warned"]:
+            _GPU["warned"] = True
+            note("gpu.unavailable", why="nvidia-smi_not_found")
+        return
+    if not TRACE_ON:
+        return
+    stop = threading.Event()
+    _GPU["stop"] = stop
+
+    def _loop() -> None:
+        import subprocess as _sub
+
+        while not stop.wait(1.0):
+            try:
+                out = _sub.run(
+                    [exe, "--query-gpu=utilization.gpu,memory.used",
+                     "--format=csv,noheader,nounits"],
+                    capture_output=True, text=True, timeout=5,
+                ).stdout.strip().splitlines()
+            except Exception as exc:  # noqa: BLE001 - sampling must not kill a job
+                print(f"[[gpusample]] error={type(exc).__name__}", flush=True)
+                return
+            util, mem, seen = 0, 0, False
+            for ln in out:
+                bits = [b.strip() for b in ln.split(",")]
+                if len(bits) >= 2:
+                    try:
+                        util = max(util, int(bits[0]))
+                        mem += int(bits[1])
+                        seen = True
+                    except ValueError:
+                        continue
+            if not seen:
+                continue
+            rec = {"t": round(time.perf_counter() - _TRACE_T0, 3),
+                   "util": util, "mem_mb": mem}
+            GPU_SAMPLES.append(rec)
+            print(f"[[gpusample]] t=+{rec['t']:.3f} util={util} "
+                  f"mem_mb={mem}", flush=True)
+
+    t = threading.Thread(target=_loop, daemon=True)
+    t.start()
+    _GPU["thread"] = t
+
+
+def gpu_watch_stop() -> dict:
+    """Stop sampling and summarise: was the GPU ever busy? Returns {} if none."""
+    stop, thread = _GPU.get("stop"), _GPU.get("thread")
+    if stop:
+        stop.set()
+    if thread:
+        thread.join(timeout=6)
+    _GPU["stop"], _GPU["thread"] = None, None
+    if not GPU_SAMPLES:
+        return {}
+    utils = [s["util"] for s in GPU_SAMPLES]
+    summary = {"samples": len(GPU_SAMPLES), "util_max": max(utils),
+               "util_mean": round(sum(utils) / len(utils), 1),
+               "mem_peak_mb": max(s["mem_mb"] for s in GPU_SAMPLES)}
+    note("gpu.summary", **summary)
+    return summary
+
+
+def env_block() -> dict:
+    """The facts needed to interpret a timing: device, torch, threads."""
+    env = {
+        "hf_offline": os.environ.get("HF_HUB_OFFLINE") or "",
+        "cpus": os.cpu_count(),
+        "trace": "on" if TRACE_ON else "off",
+    }
+    try:
+        import torch
+
+        env.update({
+            "torch": torch.__version__,
+            "cuda_available": bool(torch.cuda.is_available()),
+            "cuda": torch.version.cuda or "",
+            "torch_threads": torch.get_num_threads(),
+        })
+    except Exception:  # noqa: BLE001
+        env["torch"] = "unavailable"
+    return env
+
+
+
 def device_banner() -> str:
     """One line saying exactly where the compute landed.
 
@@ -78,6 +259,70 @@ def device_banner() -> str:
         return f"CUDA present but device query failed: {type(exc).__name__}"
 
 
+def account_lines() -> list[str]:
+    """The ACCOUNT: stage sums vs wall time, with the unexplained gap named."""
+    sums: dict[str, float] = {}
+    for t in TIMINGS:
+        sums[t["stage"]] = sums.get(t["stage"], 0.0) + float(t.get("s", 0.0))
+    accounted = sum(sums.values())
+    lines = []
+    for name, s in sorted(sums.items(), key=lambda kv: -kv[1]):
+        lines.append(f"  {s:9.2f}s  {name}")
+    wall = WALL["s"]
+    lines.append(f"  {accounted:9.2f}s  {'accounted stages':<18}")
+    if wall:
+        gap = wall - accounted
+        pct = (100.0 * gap / wall) if wall else 0.0
+        lines.append(f"  {wall:9.2f}s  {'job wall':<18}")
+        lines.append(f"  {gap:9.2f}s  UNACCOUNTED ({pct:.0f}%)  "
+                     f"queue/spawn/IPC/IO/untimed work")
+    return lines
+
+
+def trace_report(jid: str = "") -> None:
+    """Print the chronological TRACE table + the ACCOUNT reconciliation."""
+    if TRACE_ROWS:
+        print("\n=== TRACE (per step) ===")
+        print(f"  {'t(s)':>9} {'dt(s)':>8}  step")
+        for r in TRACE_ROWS:
+            extra = " ".join(f"{k}={_kv(v)}" for k, v in r.items()
+                             if k not in ("kind", "step", "t", "dt"))
+            print(f"  +{r['t']:8.3f} {r['dt']:8.3f}  {r['step']:<26} {extra}")
+    print("\n=== ACCOUNT (where the wall clock went) ===")
+    print(f"  device: {device_banner()}")
+    for ln in account_lines():
+        print(ln)
+    print("  env: " + " ".join(f"{k}={_kv(v)}"
+                               for k, v in env_block().items()))
+    if jid:
+        print(f"  job: {jid}")
+
+
+def write_trace(out_dir, jid: str = "") -> None:
+    """Append the raw trace (plus GPU samples) to <out>/_trace.jsonl.
+
+    Machine-readable, one JSON object per line, appended so a warm worker's
+    jobs never overwrite each other's evidence.
+    """
+    if out_dir is None:
+        return
+    try:
+        p = Path(out_dir) / "_trace.jsonl"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "_job": jid, "wall_s": WALL["s"], "device": device_banner(),
+                "env": env_block(), "rows": len(TRACE_ROWS),
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }) + "\n")
+            for r in TRACE_ROWS:
+                f.write(json.dumps(r) + "\n")
+            for g in GPU_SAMPLES:
+                f.write(json.dumps({"gpu_sample": g}) + "\n")
+    except OSError as exc:
+        print(f"  could not write {out_dir}/_trace.jsonl: {exc}")
+
+
 def write_timing(out_dir) -> None:
     """Always write the breakdown beside the outputs.
 
@@ -89,7 +334,11 @@ def write_timing(out_dir) -> None:
     if not TIMINGS:
         return
     total = sum(float(t.get("s", 0.0)) for t in TIMINGS)
+    wall = WALL["s"]
     payload = {"total_s": round(total, 3), "device": device_banner(),
+               "wall_s": round(wall, 3) if wall else None,
+               "unaccounted_s": round(wall - total, 3) if wall else None,
+               "env": env_block(),
                "stages": TIMINGS}
     try:
         p = Path(out_dir) / "_timing.json"
@@ -376,20 +625,33 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
     gd_id = cfg["detection"]["model_id"]
     sam_id = cfg["segmentation"]["model_id"]
 
-    print(f"[models] grounding dino: {gd_id}")
-    gd_proc = AutoProcessor.from_pretrained(gd_id)
-    gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(device).eval()
+    print(f"[models] loading Grounding DINO processor: {gd_id}", flush=True)
+    with step("load.gd_proc"):
+        gd_proc = AutoProcessor.from_pretrained(gd_id)
+    print(f"[models] loading Grounding DINO weights onto {device}...", flush=True)
+    with step("load.gd_weights", model=gd_id):
+        gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id)
+    with step("load.gd_to", dev=str(device)):
+        gd = gd.to(device).eval()
+    print(f"[models] Grounding DINO loaded successfully on {device}", flush=True)
 
-    print(f"[models] sam2         : {sam_id}")
+    print(f"[models] loading SAM2 weights onto {device}: {sam_id}...", flush=True)
     try:
-        sam = Sam2Model.from_pretrained(sam_id).to(device).eval()
+        with step("load.sam_weights", model=sam_id):
+            sam = Sam2Model.from_pretrained(sam_id)
     except Exception as exc:  # noqa: BLE001 - video-config fallback
-        print(f"[models] Sam2Model direct load failed ({exc}); retrying with Sam2Config")
+        print(f"[models] Sam2Model direct load failed ({exc}); retrying with Sam2Config", flush=True)
         from transformers import Sam2Config
 
-        sam_cfg = Sam2Config.from_pretrained(sam_id)
-        sam = Sam2Model.from_pretrained(sam_id, config=sam_cfg).to(device).eval()
-    sam_proc = Sam2Processor.from_pretrained(sam_id)
+        with step("load.sam_weights", model=sam_id):
+            sam_cfg = Sam2Config.from_pretrained(sam_id)
+            sam = Sam2Model.from_pretrained(sam_id, config=sam_cfg)
+    with step("load.sam_to", dev=str(device)):
+        sam = sam.to(device).eval()
+    print(f"[models] loading SAM2 processor...", flush=True)
+    with step("load.sam_proc"):
+        sam_proc = Sam2Processor.from_pretrained(sam_id)
+    print(f"[models] SAM2 loaded successfully on {device}", flush=True)
 
     verifier = None
     if use_verify:
@@ -397,13 +659,31 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
             from verify import CropVerifier  # local module (scripts/)
 
             v_cfg = cfg.get("verification", {}) or {}
-            verifier = CropVerifier(
-                v_cfg.get("model_id", "google/siglip2-base-patch16-224"),
-                device=device,
-                batch_size=int(v_cfg.get("batch_size", 16)),
-            )
+            v_id = v_cfg.get("model_id", "google/siglip2-base-patch16-224")
+            print(f"[models] loading SigLIP2 verifier onto {device}: {v_id}...", flush=True)
+            with step("load.verifier",
+                      model=v_id):
+                verifier = CropVerifier(
+                    v_id,
+                    device=device,
+                    batch_size=int(v_cfg.get("batch_size", 16)),
+                )
+            print(f"[models] SigLIP2 verifier loaded successfully on {device}", flush=True)
         except Exception as exc:  # noqa: BLE001
-            print(f"[models] verifier unavailable ({exc}); continuing without")
+            print(f"[models] verifier unavailable ({exc}); continuing without", flush=True)
+
+    # Where each model physically landed - a 'cuda' flag on the command line
+    # means nothing if the model object itself is on CPU.
+    note("models.devices",
+         gd=str(_model_device(gd)), sam=str(_model_device(sam)),
+         verifier=str(_model_device(verifier)) if verifier is not None else "none")
+    try:
+        if torch.cuda.is_available():
+            note("models.cuda_mem",
+                 allocated_mb=round(torch.cuda.memory_allocated() / 1024 ** 2),
+                 reserved_mb=round(torch.cuda.memory_reserved() / 1024 ** 2))
+    except Exception:  # noqa: BLE001 - reporting must never break loading
+        pass
 
     return gd_proc, gd, sam_proc, sam, verifier
 
@@ -427,28 +707,64 @@ def _move_to_device(batch, device):
     The processors return CPU tensors; on the CPU-only laptop the model is
     also on CPU so this never mattered. On CUDA the forward explodes with
     'Expected all tensors to be on the same device' unless inputs follow.
-    Non-tensor entries are left untouched.
+    Non-tensor entries are left untouched. A FAILED move is announced - it
+    silently degrades the job to CPU speed (or crashes 100 lines later) and
+    used to leave no trace at all.
     """
+    failed: list[str] = []
     try:
         for k in list(batch.keys()):
             v = batch[k]
             if hasattr(v, "to"):
                 try:
                     batch[k] = v.to(device)
-                except Exception:  # noqa: BLE001
-                    pass
-    except Exception:  # noqa: BLE001
-        pass
+                except Exception as exc:  # noqa: BLE001
+                    failed.append(f"{k}:{type(exc).__name__}")
+    except Exception as exc:  # noqa: BLE001
+        failed.append(f"iter:{type(exc).__name__}")
+    if failed:
+        print(f"[device] WARN move to {device} failed: {','.join(failed)}",
+              flush=True)
     return batch
 
 
+def _check_device(model, batch, where: str) -> None:
+    """Assert inputs landed where the model lives, once per (where, model).
+
+    A device mismatch is THE silent performance killer: everything still
+    works, just many times slower, and nothing ever said so.
+    """
+    md = str(_model_device(model))
+    for k, v in list(batch.items()):
+        d = getattr(v, "device", None)
+        if d is None:
+            continue
+        if str(d) != md:
+            key = f"{where}:{md}"
+            if key not in _DEVICE_MISSED:
+                _DEVICE_MISSED.add(key)
+                print(f"[device] MISMATCH {where}: input '{k}' on {d} but "
+                      f"model on {md} - this runs at CPU speed!", flush=True)
+            return
+
+
 def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_thr: float):
-    """Run Grounding DINO; returns [(box_xyxy, score, label_text), ...]."""
+    """Run Grounding DINO; returns [(box_xyxy, score, label_text), ...].
+
+    Records preprocess/forward/postprocess wall time in FWD so the caller can
+    emit ONE trace line per batch (pre=.. fwd=.. post=..) instead of three.
+    """
+    t0 = time.perf_counter()
     inputs = gd_proc(images=image_det, text=text, return_tensors="pt")
     # Keep a CPU copy of input_ids for the text-label mapping in post-processing.
     input_ids_cpu = inputs["input_ids"]
     _move_to_device(inputs, _model_device(gd))
+    _check_device(gd, inputs, "gdino")
+    FWD["pre"] = time.perf_counter() - t0
+    t0 = time.perf_counter()
     outputs = gd(**inputs)
+    FWD["fwd"] = time.perf_counter() - t0
+    t0 = time.perf_counter()
     try:
         results = gd_proc.post_process_grounded_object_detection(
             outputs,
@@ -471,17 +787,26 @@ def detect(gd, gd_proc, image_det: Image.Image, text: str, box_thr: float, text_
     scores = [float(s) for s in res["scores"]]
     labels = res.get("text_labels") or res.get("labels") or [""] * len(boxes)
     labels = [str(l) for l in labels]
+    # tolist() above is where the CUDA sync hides - count it as postprocess.
+    FWD["post"] = time.perf_counter() - t0
     return list(zip(boxes, scores, labels))
 
 
 def detect_batch(gd, gd_proc, images, text: str, box_thr: float, text_thr: float):
     """Batched detect(): one forward for several tiles. Returns a list of
-    per-image [(box_xyxy, score, label), ...] in the same order as `images`."""
+    per-image [(box_xyxy, score, label), ...] in the same order as `images`.
+    Records preprocess/forward/postprocess wall time in FWD (see detect())."""
+    t0 = time.perf_counter()
     texts = [text] * len(images)
     inputs = gd_proc(images=images, text=texts, return_tensors="pt")
     input_ids_cpu = inputs["input_ids"]
     _move_to_device(inputs, _model_device(gd))
+    _check_device(gd, inputs, "gdino")
+    FWD["pre"] = time.perf_counter() - t0
+    t0 = time.perf_counter()
     outputs = gd(**inputs)
+    FWD["fwd"] = time.perf_counter() - t0
+    t0 = time.perf_counter()
     sizes = [im.size[::-1] for im in images]
     try:
         results = gd_proc.post_process_grounded_object_detection(
@@ -506,6 +831,8 @@ def detect_batch(gd, gd_proc, images, text: str, box_thr: float, text_thr: float
         scores = [float(s) for s in res["scores"]]
         labels = res.get("text_labels") or res.get("labels") or [""] * len(boxes)
         out.append(list(zip(boxes, scores, [str(l) for l in labels])))
+    # tolist() above is where the CUDA sync hides - count it as postprocess.
+    FWD["post"] = time.perf_counter() - t0
     return out
 
 
@@ -599,15 +926,26 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
             done_tiles = min(i + batch, len(tiles))
             print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} "
                   f"tile={done_tiles}/{n_tiles}", flush=True)
+            _b0 = time.perf_counter()
             imgs, placed = [], []
             for crop, x0, y0 in chunk:
                 det_img, scale = resize_keep_ratio(crop, max_side)
                 imgs.append(det_img)
                 placed.append((scale, x0, y0))
+            resize_s = time.perf_counter() - _b0
             if len(imgs) > 1:
                 results = detect_batch(gd, gd_proc, imgs, text, box_thr, text_thr)
             else:
                 results = [detect(gd, gd_proc, imgs[0], text, box_thr, text_thr)]
+            # ONE line per batch: preprocess/forward/postprocess split, so
+            # "GDINO is slow" becomes "GDINO.forward is slow" (or that the
+            # postprocess/toCPU sync is - both look identical otherwise).
+            trace("detect.batch", file=getattr(args, "_current_file", ""),
+                  dt=time.perf_counter() - _b0,
+                  group=pass_label, tile=f"{done_tiles}/{n_tiles}",
+                  n_img=len(imgs), resize=round(resize_s, 3),
+                  pre=round(FWD["pre"], 3), fwd=round(FWD["fwd"], 3),
+                  post=round(FWD["post"], 3), dev=str(_model_device(gd)))
             for (scale, x0, y0), raw_i in zip(placed, results):
                 for box, score, lab in raw_i:
                     bx1, by1, bx2, by2 = [v / scale for v in box]
@@ -623,42 +961,48 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
     if not boxes_xyxy:
         return []
     input_boxes = [[[float(v) for v in b] for b in boxes_xyxy]]
-    inputs = sam_proc(images=image_orig, input_boxes=input_boxes, return_tensors="pt")
-    _move_to_device(inputs, _model_device(sam))
-    outputs = sam(**inputs, multimask_output=multimask)
+    with step("sam.pre", n_boxes=len(boxes_xyxy)):
+        inputs = sam_proc(images=image_orig, input_boxes=input_boxes,
+                          return_tensors="pt")
+        _move_to_device(inputs, _model_device(sam))
+        _check_device(sam, inputs, "sam2")
+    with step("sam.forward", dev=str(_model_device(sam))):
+        outputs = sam(**inputs, multimask_output=multimask)
 
-    try:
-        masks_pp = sam_proc.post_process_masks(
-            outputs.pred_masks.cpu(), inputs["original_sizes"]
-        )
-    except TypeError:  # needs reshaped sizes
-        masks_pp = sam_proc.post_process_masks(
-            outputs.pred_masks.cpu(),
-            inputs["original_sizes"],
-            inputs.get("reshaped_input_sizes"),
-        )
+    with step("sam.post"):
+        try:
+            masks_pp = sam_proc.post_process_masks(
+                outputs.pred_masks.cpu(), inputs["original_sizes"]
+            )
+        except TypeError:  # needs reshaped sizes
+            masks_pp = sam_proc.post_process_masks(
+                outputs.pred_masks.cpu(),
+                inputs["original_sizes"],
+                inputs.get("reshaped_input_sizes"),
+            )
 
-    m = np.asarray(masks_pp[0])
-    if m.ndim == 3:
-        m = m[:, None, :, :]  # (K, 1, H, W)
-    iou = outputs.iou_scores.detach().cpu().numpy()
-    iou = np.squeeze(iou)
-    if iou.ndim == 1:
-        iou = iou[:, None]
+        m = np.asarray(masks_pp[0])
+        if m.ndim == 3:
+            m = m[:, None, :, :]  # (K, 1, H, W)
+        iou = outputs.iou_scores.detach().cpu().numpy()
+        iou = np.squeeze(iou)
+        if iou.ndim == 1:
+            iou = iou[:, None]
 
-    results = []
-    for i in range(m.shape[0]):
-        per_box = m[i]  # (M, H, W)
-        n_masks = per_box.shape[0]
-        if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
-            k = min(n_masks, iou.shape[1])
-            best = int(np.argmax(iou[i][:k]))
-            best_iou = float(iou[i][best])
-        else:
-            best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
-        mk = per_box[best]
-        mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
-        results.append((mask, best_iou))
+    with step("sam.pick", n_boxes=m.shape[0]):
+        results = []
+        for i in range(m.shape[0]):
+            per_box = m[i]  # (M, H, W)
+            n_masks = per_box.shape[0]
+            if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
+                k = min(n_masks, iou.shape[1])
+                best = int(np.argmax(iou[i][:k]))
+                best_iou = float(iou[i][best])
+            else:
+                best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
+            mk = per_box[best]
+            mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
+            results.append((mask, best_iou))
     return results
 
 
@@ -858,17 +1202,25 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     color_map = {c["name"]: R.hex_to_rgb(c["color"]) for c in classes}
 
     t0 = time.perf_counter()
-    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-    w, h = img.size
-
+    with step("image.decode", file=path.name):
+        img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+        w, h = img.size
     t1 = time.perf_counter()
+    TIMINGS.append({"stage": "decode", "file": path.name,
+                    "s": round(t1 - t0, 3)})
+
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
     raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args)
     t2 = time.perf_counter()
     TIMINGS.append({"stage": "detect", "file": path.name,
                     "raw": len(raw), "s": round(t2 - t1, 3)})
 
-    dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg, build_prompt_map(classes))
+    _c0 = time.perf_counter()
+    with step("collect", file=path.name, raw=len(raw)):
+        dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg,
+                                  build_prompt_map(classes))
+    TIMINGS.append({"stage": "collect", "file": path.name,
+                    "dets": len(dets), "s": round(time.perf_counter() - _c0, 3)})
 
     tiering = bool(det_cfg.get("_tiering", False))
     v_cfg = cfg.get("verification", {}) or {}
@@ -892,26 +1244,29 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         to_verify = [d for d in dets if not d.get("flags")]
         demoted_n = 0
         if to_verify:
-            verifier.verify(
-                img, to_verify, build_class_captions(classes),
-                min_class_score=min_class, action="flag",
-            )
-        for d in to_verify:
-            v = d.get("verify") or {}
-            own = float(v.get("class_score") or 0.0)
-            top_score = float(v.get("top_score") or 0.0)
-            top_owner = v.get("top_owner")
-            rival_beats = (top_owner is not None and top_owner != d["class"]
-                           and top_score >= own + rival_margin)
-            if own < min_class:
-                if rival_beats and not tiering:
-                    d["_drop"] = True  # legacy strict behaviour (--fast+verify)
-                else:
+            with step("verify.forward", file=path.name, crops=len(to_verify),
+                      dev=str(_model_device(verifier))):
+                verifier.verify(
+                    img, to_verify, build_class_captions(classes),
+                    min_class_score=min_class, action="flag",
+                )
+        with step("verify.tiers", file=path.name, crops=len(to_verify)):
+            for d in to_verify:
+                v = d.get("verify") or {}
+                own = float(v.get("class_score") or 0.0)
+                top_score = float(v.get("top_score") or 0.0)
+                top_owner = v.get("top_owner")
+                rival_beats = (top_owner is not None and top_owner != d["class"]
+                               and top_score >= own + rival_margin)
+                if own < min_class:
+                    if rival_beats and not tiering:
+                        d["_drop"] = True  # legacy strict behaviour (--fast+verify)
+                    else:
+                        demoted_n += 1
+                        d.setdefault("flags", []).append("verify_weak")
+                elif own < min_confirmed:
                     demoted_n += 1
-                    d.setdefault("flags", []).append("verify_weak")
-            elif own < min_confirmed:
-                demoted_n += 1
-                d.setdefault("flags", []).append("verify_soft")
+                    d.setdefault("flags", []).append("verify_soft")
         if demoted_n:
             print(f"     verify: {demoted_n} crop(s) demoted to unconfirmed")
         dets = [d for d in dets if not d.get("_drop")]
@@ -921,38 +1276,40 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                         "crops": n_crops, "s": round(verify_s, 3)})
 
     if not args.no_masks and dets:
-        seg_side = seg_cfg.get("max_side", 1024)
-        seg_img, seg_scale = resize_keep_ratio(img, seg_side)
-        boxes_for_sam = [[v * seg_scale for v in d["box_xyxy"]] for d in dets]
+        with step("seg.resize", file=path.name, n_boxes=len(dets)):
+            seg_side = seg_cfg.get("max_side", 1024)
+            seg_img, seg_scale = resize_keep_ratio(img, seg_side)
+            boxes_for_sam = [[v * seg_scale for v in d["box_xyxy"]] for d in dets]
         print(f"[[stage]] file={path.name} step=segmenting", flush=True)
         masks_info = segment(
             sam, sam_proc, seg_img, boxes_for_sam,
             bool(seg_cfg.get("multimask_output", True)),
         )
-        min_frac = seg_cfg.get("min_mask_area_frac", 0.0)
-        keep = []
-        for det, (mask, iou) in zip(dets, masks_info):
-            if seg_scale != 1.0:
-                m_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").resize((w, h), Image.NEAREST)
-                mask = np.asarray(m_img) > 127
-            area = float(mask.sum())
-            floor_px = min_frac * w * h
-            if area <= 0:
-                continue
-            if area < floor_px:
-                # Mask gate: demote instead of delete (tiering) — a small real
-                # element must not vanish for being small. Below half the
-                # floor it is a speck and is discarded in both modes.
-                if not tiering or area < max(64.0, 0.5 * floor_px):
+        with step("seg.masks", file=path.name, in_dets=len(dets)):
+            min_frac = seg_cfg.get("min_mask_area_frac", 0.0)
+            keep = []
+            for det, (mask, iou) in zip(dets, masks_info):
+                if seg_scale != 1.0:
+                    m_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").resize((w, h), Image.NEAREST)
+                    mask = np.asarray(m_img) > 127
+                area = float(mask.sum())
+                floor_px = min_frac * w * h
+                if area <= 0:
                     continue
-                det.setdefault("flags", []).append("small_mask")
-            det["mask"] = mask
-            det["iou"] = iou
-            ys, xs = np.nonzero(mask)
-            det["centroid"] = [float(xs.mean()), float(ys.mean())]
-            det["area_px"] = area
-            keep.append(det)
-        dets = keep
+                if area < floor_px:
+                    # Mask gate: demote instead of delete (tiering) — a small real
+                    # element must not vanish for being small. Below half the
+                    # floor it is a speck and is discarded in both modes.
+                    if not tiering or area < max(64.0, 0.5 * floor_px):
+                        continue
+                    det.setdefault("flags", []).append("small_mask")
+                det["mask"] = mask
+                det["iou"] = iou
+                ys, xs = np.nonzero(mask)
+                det["centroid"] = [float(xs.mean()), float(ys.mean())]
+                det["area_px"] = area
+                keep.append(det)
+            dets = keep
 
     # final tier stamp: flags from ANY gate (score, geometry, dedupe,
     # verifier, mask) -> unconfirmed; clean boxes -> confirmed
@@ -968,33 +1325,36 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     stem = path.stem
 
     import render as R2  # noqa: F401  (same module as R; kept for clarity)
-    annotated = R.render_annotated(
-        img, dets, color_map,
-        mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
-        draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
-    )
-    annotated.save(out_dir / f"{stem}_annotated.png")
+    with step("render.annotated", file=path.name, dets=len(dets)):
+        annotated = R.render_annotated(
+            img, dets, color_map,
+            mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
+            draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
+        )
+        annotated.save(out_dir / f"{stem}_annotated.png")
 
-    from PIL import ImageDraw
+    with step("render.boxes", file=path.name, dets=len(dets)):
+        from PIL import ImageDraw
 
-    boxes_img = img.copy()
-    draw = ImageDraw.Draw(boxes_img, "RGBA")
-    R.draw_boxes(draw, dets, R.load_font(16), color_map)
-    counts: dict = {}
-    counts_unconf: dict = {}
-    for d in dets:
-        if d.get("tier", "confirmed") == "confirmed":
-            counts[d["class"]] = counts.get(d["class"], 0) + 1
-        else:
-            counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
-    if cfg.get("output", {}).get("draw_legend", True):
-        R.draw_legend(draw, counts, color_map, R.load_font(16),
-                      extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
-    boxes_img.save(out_dir / f"{stem}_boxes.png")
+        boxes_img = img.copy()
+        draw = ImageDraw.Draw(boxes_img, "RGBA")
+        R.draw_boxes(draw, dets, R.load_font(16), color_map)
+        counts: dict = {}
+        counts_unconf: dict = {}
+        for d in dets:
+            if d.get("tier", "confirmed") == "confirmed":
+                counts[d["class"]] = counts.get(d["class"], 0) + 1
+            else:
+                counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
+        if cfg.get("output", {}).get("draw_legend", True):
+            R.draw_legend(draw, counts, color_map, R.load_font(16),
+                          extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
+        boxes_img.save(out_dir / f"{stem}_boxes.png")
 
     if dets and cfg.get("output", {}).get("save_masks", True):
-        R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
-        R.save_binary_masks(dets, out_dir / stem / "masks", stem)
+        with step("render.masks", file=path.name, dets=len(dets)):
+            R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
+            R.save_binary_masks(dets, out_dir / stem / "masks", stem)
 
     t4 = time.perf_counter()
     TIMINGS.append({"stage": "render", "file": path.name,
@@ -1067,8 +1427,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         },
     }
     if cfg.get("output", {}).get("save_json", True):
-        with open(out_dir / f"{stem}_instances.json", "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2, ensure_ascii=False)
+        with step("render.json", file=path.name, dets=len(dets)):
+            with open(out_dir / f"{stem}_instances.json", "w", encoding="utf-8") as f:
+                json.dump(report, f, indent=2, ensure_ascii=False)
 
     print(f"\n[ok] {path.name}  ({w}x{h})")
     print(f"     detect {report['timings_s']['detection']}s | "
@@ -1318,13 +1679,15 @@ def run_storey(ok_files: list, out_dir: Path, args) -> None:
     try:
         import subprocess as _sub
 
-        _r = _sub.run(
-            [sys.executable, str(ROOT / "scripts" / "storey_identify.py"),
-             "--out", str(out_dir), "--stems", ",".join(stems)],
-            cwd=str(ROOT), capture_output=True, text=True,
-            timeout=120 + 90 * len(stems))
+        with step("storey.subprocess", n=len(stems)):
+            _r = _sub.run(
+                [sys.executable, str(ROOT / "scripts" / "storey_identify.py"),
+                 "--out", str(out_dir), "--stems", ",".join(stems)],
+                cwd=str(ROOT), capture_output=True, text=True,
+                timeout=120 + 90 * len(stems))
         for line in (_r.stdout or "").strip().splitlines()[-4:]:
             print(line, flush=True)
+        note("storey.rc", rc=_r.returncode, n=len(stems))
         if _r.returncode != 0:
             print(f"[storey] rc={_r.returncode} "
                   f"{(_r.stderr or '').strip()[-200:]}", flush=True)
@@ -1386,6 +1749,17 @@ def serve(args: argparse.Namespace) -> int:
 
     models, sig = None, None
     print("[[serve]] waiting", flush=True)
+    # Eagerly load base models right at boot so models are resident immediately:
+    try:
+        base_cfg = load_config(args.classes or str(ROOT / "config" / "classes.json"))
+        print("[[stage]] step=models", flush=True)
+        with stage("models-load", device=args.device):
+            models = load_models(base_cfg, args.device, use_verify=True)
+        sig = model_signature(base_cfg, args.device)
+        print("[[ready]]", flush=True)
+        print(f"[[device]] {device_banner()}", flush=True)
+    except Exception as exc:
+        print(f"[[ready]] (eager load warning: {exc})", flush=True)
     _arm()
 
     for line in sys.stdin:
@@ -1421,10 +1795,18 @@ def serve(args: argparse.Namespace) -> int:
         job_args.serve = True
         if not job_args.threads:
             job_args.threads = args.threads
+        # Fresh transparency window per job: clock, trace rows, GPU samples.
+        job: dict = {}
+        trace_reset()
+        gpu_watch_start()
         try:
-            job = prepare_job(job_args)
+            with step("job.prepare", id=jid):
+                job = prepare_job(job_args)
             if "error" in job:
                 print(f"[[job_error]] id={jid} error={job['error']}", flush=True)
+                WALL["s"] = time.perf_counter() - WALL["t0"]
+                gpu_watch_stop()
+                trace_report(str(jid))
                 _arm()
                 continue
             want = model_signature(job["cfg"], args.device)
@@ -1442,14 +1824,21 @@ def serve(args: argparse.Namespace) -> int:
                 print(f"[[device]] {device_banner()}", flush=True)
             reports, ok_files, failures = run_files(
                 job["files"], job["out_dir"], job["cfg"], models, job_args)
-            run_storey(ok_files, job["out_dir"], job_args)
+            with stage("storey", images=len(ok_files)):
+                run_storey(ok_files, job["out_dir"], job_args)
         except Exception as exc:  # noqa: BLE001
             _tb.print_exc()
+            WALL["s"] = time.perf_counter() - WALL["t0"]
+            gpu_watch_stop()
             # State after an unexpected raise is unknown - do not trust it for
             # the next job. Report, exit, and let the parent respawn.
             print(f"[[job_error]] id={jid} error={type(exc).__name__}: {exc}",
                   flush=True)
+            trace_report(str(jid))
+            write_trace(job.get("out_dir"), str(jid))
             return 1
+        WALL["s"] = time.perf_counter() - WALL["t0"]
+        gpu_watch_stop()
         n_det = sum(len(r["detections"]) for r in reports)
         print(f"[[job_done]] id={jid} failures={failures} elements={n_det}",
               flush=True)
@@ -1458,6 +1847,8 @@ def serve(args: argparse.Namespace) -> int:
         # slow job would be the one thing you could not account for.
         print_timing()
         write_timing(job["out_dir"])
+        trace_report(str(jid))
+        write_trace(job["out_dir"], str(jid))
         TIMINGS.clear()
         _arm()
     return 0
@@ -1467,8 +1858,13 @@ def main() -> int:
     args = parse_args()
     if args.serve:
         return serve(args)
-    job = prepare_job(args)
+    trace_reset()
+    gpu_watch_start()
+    with step("job.prepare"):
+        job = prepare_job(args)
     if "error" in job:
+        WALL["s"] = time.perf_counter() - WALL["t0"]
+        gpu_watch_stop()
         return int(job["code"])
     cfg, files, out_dir = job["cfg"], job["files"], job["out_dir"]
     use_verify = job["use_verify"]
@@ -1486,11 +1882,15 @@ def main() -> int:
         run_storey(ok_files, out_dir, args)
     total = sum(r["timings_s"]["detection"] + r["timings_s"]["segmentation"] for r in reports)
     n_det = sum(len(r["detections"]) for r in reports)
+    WALL["s"] = time.perf_counter() - WALL["t0"]
+    gpu_watch_stop()
     print("\n=== SUMMARY ===")
     print(f"images: {len(reports)} | elements: {n_det} | model time: {total:.1f}s")
     print(f"outputs in: {out_dir}")
     print_timing(getattr(args, "timing_json", "") or "")
     write_timing(out_dir)
+    trace_report()
+    write_trace(out_dir)
     return 1 if failures else 0
 
 
