@@ -1062,23 +1062,27 @@ function makeProjectCard(p, isActive, goInspector) {
       <span>${p.analyzed ?? 0} captures analyzed</span>
       ${isActive ? '<span class="active-pill">Current</span>' : ""}
     </div>
-    ${isRoot ? "" : '<button class="card-del" type="button" title="Archive and delete job site \u201C' + esc(p.name) + '\">\u00d7</button>'}
+    <button class="card-del" type="button" title="${isRoot ? 'Clear and reset Main Site captures' : 'Archive and delete job site “' + esc(p.name) + '”'}">×</button>
 `;
 
   const delBtn = card.querySelector(".card-del");
   if (delBtn) {
     delBtn.addEventListener("click", e => {
       e.stopPropagation();
-      const confirmed = confirm("Delete job site \u201C" + p.name + "\"? This removes the workspace and its captures from disk. This cannot be undone.");
+      const promptText = isRoot
+        ? "Clear all uploads and analysis from Main Site? This resets the workspace to empty."
+        : "Delete job site “" + p.name + "”? This removes the workspace and its captures from disk. This cannot be undone.";
+      const confirmed = confirm(promptText);
       if (!confirmed) return;
       (async () => {
         const r = await api(`/api/projects/${p.id}`, { method: "DELETE" });
         if (r.status === 200) {
-          toast("Deleted " + p.name, "error");
+          toast(isRoot ? "Cleared Main Site" : ("Deleted " + p.name), "error");
           loadProjects();
-                    if (isActive && p.id === ACTIVE_PROJECT_ID) selectProject({ id: "root" });
+          if (isActive && p.id === ACTIVE_PROJECT_ID) selectProject({ id: "root" });
+          else if (isRoot) refreshData();
         } else {
-          toast("Delete failed: " + ((r.body && r.body.error) || r.status), "error");
+          toast("Action failed: " + ((r.body && r.body.error) || r.status), "error");
         }
       })();
     });
@@ -1313,9 +1317,9 @@ function wireHomePage() {
       if (r.status === 200 && r.body && r.body.id) {
         form.reset();
         if (panel) panel.hidden = true;
-        await loadProjects();
         selectProject(r.body);
         showInspectorView();
+        loadProjects();
       } else {
         placeholder.remove();
         toast("Could not create job site: " + ((r.body && r.body.error) || r.status), "error");

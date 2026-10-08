@@ -231,6 +231,7 @@ _JOB = {
     # Fine-grained [[tstep]] rows straight from the pipeline: every sub-step
     # with its own duration. The server terminal echoes them verbatim, so this
     # is the machine-readable copy of exactly what you saw print live.
+    "project_id": None,   # id of the project running this job ("" for root)
     "trace": [],          # [{step, file, t, dt, ...}]
     "gpu": None,          # latest [[gpusample]]: {t, util, mem_mb}
 }
@@ -479,6 +480,8 @@ def pending_list(ctx) -> list:
             stem = p.stem
             m = meta.get(stem) or {}
             done = (ctx["outputs"] / f"{stem}_instances.json").exists()
+            job_matches_proj = (_JOB.get("project_id") == ctx.get("id"))
+            status = _JOB["items"].get(stem, "done" if done else "staged") if job_matches_proj else ("done" if done else "staged")
             items.append({
                 "stem": stem,
                 "src": "uploads" if d == ctx["uploads"] else "sample_images",
@@ -492,7 +495,7 @@ def pending_list(ctx) -> list:
                 "geo_bucket": str(m.get("geo_bucket") or ""),
                 "thumb": f"{ctx['url_base']}/{'uploads' if d == ctx['uploads'] else 'sample_images'}/{p.name}",
                 "analyzed": done,
-                "status": _JOB["items"].get(stem, "done" if done else "staged"),
+                "status": status,
             })
     items.sort(key=lambda r: (r["date"] or "9999-99-99", r["stem"]))
     return items
@@ -1523,8 +1526,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path == "/api/job":
             with _LOCK:
                 snap = dict(_JOB)
+            is_our_job = (snap.get("project_id") in (None, ""))
+            if not is_our_job and snap.get("state") in ("running", "queued"):
+                snap = {"state": "idle", "kind": "analysis", "total": 0, "done": 0, "current": None,
+                        "stage": "", "started": 0.0, "finished": 0.0, "items": {}, "log": [], "error": "",
+                        "pct": 0.0, "eta_s": None, "probe": [], "trace": [], "device": "", "timing": None,
+                        "project_id": ""}
+            elif not is_our_job:
+                snap["probe"] = []
+                snap["trace"] = []
+                snap["timing"] = None
+                snap["device"] = ""
+            else:
+                snap["probe"] = _probe_view()   # live step timeline for the UI
             snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
-            snap["probe"] = _probe_view()   # live step timeline for the UI
             if snap["state"] == "running":
                 try:
                     snap["pct"], snap["eta_s"] = _job_progress(snap)
@@ -1665,8 +1680,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json({"items": pending_list(ctx), "job": _JOB["state"]})
             with _LOCK:
                 snap = dict(_JOB)
+            is_our_job = (snap.get("project_id") == ctx.get("id"))
+            if not is_our_job and snap.get("state") in ("running", "queued"):
+                # Another project is currently executing a job; this project is idle
+                snap = {"state": "idle", "kind": "analysis", "total": 0, "done": 0, "current": None,
+                        "stage": "", "started": 0.0, "finished": 0.0, "items": {}, "log": [], "error": "",
+                        "pct": 0.0, "eta_s": None, "probe": [], "trace": [], "device": "", "timing": None,
+                        "project_id": ctx.get("id")}
+            elif not is_our_job:
+                # Prior job belonged to a different project; don't bleed its timing/probe here
+                snap["probe"] = []
+                snap["trace"] = []
+                snap["timing"] = None
+                snap["device"] = ""
+            else:
+                snap["probe"] = _probe_view()   # live step timeline for the UI
             snap["elapsed"] = round(time.time() - snap["started"], 1) if snap["started"] else 0.0
-            snap["probe"] = _probe_view()   # live step timeline for the UI
             if snap["state"] == "running":
                 try:
                     snap["pct"], snap["eta_s"] = _job_progress(snap)
@@ -1874,6 +1903,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         m = re.fullmatch(r"/api/projects/(.+)", u.path)
         if m:
             pid = m.group(1)
+            if pid == "root":
+                # Clear legacy root workspace uploads & outputs
+                ctx = _ctx(None)
+                import shutil
+                for f in ctx["uploads"].glob("*"):
+                    if f.is_file():
+                        try: f.unlink()
+                        except OSError: pass
+                for f in ctx["outputs"].glob("*"):
+                    if f.is_file():
+                        try: f.unlink()
+                        except OSError: pass
+                    elif f.is_dir():
+                        shutil.rmtree(f, ignore_errors=True)
+                _save_captures_meta(ctx, {})
+                _refresh_data(ctx)
+                try:
+                    import pg_sync
+                    pg_sync.delete_project_records("root")
+                except Exception:
+                    pass
+                return self._json({"deleted": "root"})
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", pid):
                 return self._json({"error": "bad project id"}, 400)
             if PS.delete_project(pid):
@@ -1970,6 +2021,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if _JOB["state"] == "running":
                     return self._json({"error": "a job is already running"}, 409)
                 _JOB.update(state="running", kind="query", query=query, mode="search",
+                            project_id=ctx.get("id"),
                             total=len(wanted), done=0, current=None, stage="starting",
                             started=time.time(), finished=0.0,
                             items={s: "queued" for s in wanted}, log=[], error="",
@@ -2469,6 +2521,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
                     files[s] = str(base / f"{s}{it['ext']}")
                 _JOB.update(state="running", kind="analysis", query="", mode=mode,
+                            project_id=ctx.get("id"),
                             total=len(wanted), done=0, current=None, stage="queued",
                             started=time.time(), finished=0.0,
                             items={s: "queued" for s in wanted}, log=[], error="",
