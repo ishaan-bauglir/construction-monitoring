@@ -157,6 +157,40 @@ class TestGeoClusteringEngine(unittest.TestCase):
         self.assertAlmostEqual(res_se[0], -33.8688, places=4)
         self.assertAlmostEqual(res_se[1], 151.2093, places=4)
 
+    def test_full_metadata_extraction_and_formatting(self):
+        """Test full technical metadata extraction and summary logging line."""
+        # 1. Non-EXIF image
+        im_plain = Image.new("RGB", (100, 50), color="blue")
+        buf = io.BytesIO()
+        im_plain.save(buf, format="JPEG")
+        meta_plain = GC.extract_full_image_metadata(buf.getvalue())
+        self.assertFalse(meta_plain["has_exif"])
+        self.assertEqual(meta_plain["dimensions"], "100x50")
+        summary_plain = GC.format_metadata_summary("plain_test", meta_plain)
+        self.assertIn("EXIF: None", summary_plain)
+
+        # 2. Rich EXIF image with Camera and GPS
+        im_rich = Image.new("RGB", (200, 100), color="green")
+        exif = im_rich.getexif()
+        exif[271] = "DJI"
+        exif[272] = "Mavic 3 Enterprise"
+        exif[306] = "2026:10:08 15:30:00"
+        exif[ExifTags.IFD.GPSInfo] = {
+            1: 'N', 2: (28.6139, 0.0, 0.0),
+            3: 'E', 4: (77.2090, 0.0, 0.0)
+        }
+        buf_rich = io.BytesIO()
+        im_rich.save(buf_rich, format="JPEG", exif=exif)
+        meta_rich = GC.extract_full_image_metadata(buf_rich.getvalue())
+        self.assertTrue(meta_rich["has_exif"])
+        self.assertEqual(meta_rich["camera"], "DJI Mavic 3 Enterprise")
+        self.assertEqual(meta_rich["date_taken"], "2026:10:08 15:30:00")
+        self.assertIsNotNone(meta_rich["gps"])
+        self.assertAlmostEqual(meta_rich["gps"][0], 28.6139, places=4)
+        summary_rich = GC.format_metadata_summary("drone_test", meta_rich)
+        self.assertIn("DJI Mavic 3 Enterprise", summary_rich)
+        self.assertIn("GPS:", summary_rich)
+
 
 class TestSiteProfilesAndTaxonomy(unittest.TestCase):
     """Test validity and prompt structure across all infrastructure domains."""

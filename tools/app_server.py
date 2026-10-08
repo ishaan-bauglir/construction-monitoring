@@ -2449,16 +2449,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 date = date or gd
                 label = label or gl
             import geo_clustering as GC
-            gps = GC.extract_gps_from_exif(raw)
+            img_meta = GC.extract_full_image_metadata(raw)
+            gps = img_meta.get("gps")
+            _log(f"[metadata] {GC.format_metadata_summary(stem, img_meta)}")
             meta = _load_captures_meta(ctx)
             if stem not in meta:
-                meta[stem] = {"date": date, "label": label, "zone": "", "storey": "", "gps": gps}
+                meta[stem] = {"date": date, "label": label, "zone": "", "storey": "", "gps": gps, "metadata": img_meta}
             else:
                 if date:
                     meta[stem]["date"] = date
                 if label:
                     meta[stem]["label"] = label
                 meta[stem]["gps"] = gps
+                meta[stem]["metadata"] = img_meta
             _save_captures_meta(ctx, meta)
             with _LOCK:
                 _JOB["items"].setdefault(stem, "staged")

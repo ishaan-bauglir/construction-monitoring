@@ -2223,6 +2223,30 @@ function updateGeoMap() {
     }
   }
 
+  const exifBox = $("geoExifDetails");
+  if (exifBox) {
+    const meta = curCap?.metadata;
+    if (!meta) {
+      exifBox.innerHTML = `<small style="color:#94a3b8">No technical metadata parsed.</small>`;
+    } else if (meta.has_exif) {
+      exifBox.innerHTML = `
+        <div class="geo-exif-grid">
+          <div><span class="geo-meta-label">Camera</span><span class="geo-meta-val">${esc(meta.camera || "Standard Camera")}</span></div>
+          <div><span class="geo-meta-label">Date Taken</span><span class="geo-meta-val">${esc(meta.date_taken || "Not in EXIF")}</span></div>
+          <div><span class="geo-meta-label">Resolution</span><span class="geo-meta-val">${esc(meta.dimensions)} (${meta.megapixels} MP)</span></div>
+          <div><span class="geo-meta-label">Altitude</span><span class="geo-meta-val">${meta.altitude_m != null ? meta.altitude_m + " m" : "—"}</span></div>
+          <div><span class="geo-meta-label">Focal / ISO</span><span class="geo-meta-val">${[meta.focal_length, meta.iso ? "ISO " + meta.iso : null].filter(Boolean).join(" · ") || "—"}</span></div>
+          <div><span class="geo-meta-label">Software</span><span class="geo-meta-val" title="${esc(meta.software || '')}">${esc(meta.software ? meta.software.slice(0, 24) : "Standard EXIF")}</span></div>
+        </div>`;
+    } else {
+      exifBox.innerHTML = `
+        <div class="geo-exif-empty">
+          <span>Format: <b>${esc(meta.format || "IMG")}</b> · Resolution: <b>${esc(meta.dimensions || "—")}</b> (${meta.megapixels || 0} MP)</span>
+          <small style="display:block;color:#94a3b8;margin-top:2px;">EXIF header is empty or stripped. No camera or GPS tags available.</small>
+        </div>`;
+    }
+  }
+
   if (!validCaps.length) {
     GEO_MAP.setView([20.5937, 78.9629], 3);
     setTimeout(() => GEO_MAP?.invalidateSize(), 100);

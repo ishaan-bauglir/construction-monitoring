@@ -163,3 +163,137 @@ class GeoClusterManager:
                 meta["geo_bucket"] = b_label
 
         return updated_meta, buckets
+
+
+def extract_full_image_metadata(image_path_or_bytes) -> Dict[str, Any]:
+    """Inspect and extract all available technical & EXIF metadata from an image."""
+    try:
+        from PIL import Image, ExifTags
+        if isinstance(image_path_or_bytes, Image.Image):
+            img = image_path_or_bytes
+        elif isinstance(image_path_or_bytes, (str, Path)):
+            img = Image.open(image_path_or_bytes)
+        else:
+            import io
+            img = Image.open(io.BytesIO(image_path_or_bytes))
+
+        w, h = img.size
+        fmt = str(img.format or "").upper()
+        res = {
+            "format": fmt,
+            "dimensions": f"{w}x{h}",
+            "width": w,
+            "height": h,
+            "megapixels": round((w * h) / 1_000_000, 2),
+            "has_exif": False,
+            "camera": None,
+            "camera_make": None,
+            "camera_model": None,
+            "software": None,
+            "date_taken": None,
+            "gps": None,
+            "altitude_m": None,
+            "focal_length": None,
+            "iso": None,
+            "raw_tags_count": 0,
+        }
+
+        # Check GPS first
+        gps = extract_gps_from_exif(img)
+        if gps:
+            res["gps"] = [gps[0], gps[1]]
+
+        exif_obj = None
+        try:
+            exif_obj = img.getexif()
+        except Exception:
+            pass
+
+        if not exif_obj or len(exif_obj) == 0:
+            return res
+
+        res["has_exif"] = True
+        res["raw_tags_count"] = len(exif_obj)
+
+        # Make & Model
+        make = str(exif_obj.get(271) or "").strip()
+        model = str(exif_obj.get(272) or "").strip()
+        if make:
+            res["camera_make"] = make
+        if model:
+            res["camera_model"] = model
+        if make or model:
+            res["camera"] = " ".join(filter(None, [make, model]))
+
+        # Software
+        soft = str(exif_obj.get(305) or "").strip()
+        if soft:
+            res["software"] = soft
+
+        # Date
+        dt = str(exif_obj.get(306) or "").strip()
+        if dt:
+            res["date_taken"] = dt
+
+        # Sub-IFDs
+        if hasattr(ExifTags, "IFD"):
+            # Exif SubIFD
+            try:
+                exif_sub = exif_obj.get_ifd(ExifTags.IFD.Exif)
+                if exif_sub:
+                    dt_orig = exif_sub.get(36867) or exif_sub.get(36868)
+                    if dt_orig:
+                        res["date_taken"] = str(dt_orig).strip()
+                    focal = exif_sub.get(37386)
+                    if focal is not None:
+                        f_val = float(focal) if not isinstance(focal, tuple) else (float(focal[0]) / float(focal[1]))
+                        res["focal_length"] = f"{round(f_val, 1)}mm"
+                    iso = exif_sub.get(34855)
+                    if iso:
+                        res["iso"] = int(iso) if isinstance(iso, (int, str)) else iso
+            except Exception:
+                pass
+
+            # GPS SubIFD altitude
+            try:
+                gps_sub = exif_obj.get_ifd(ExifTags.IFD.GPSInfo)
+                if gps_sub and 6 in gps_sub:
+                    alt = gps_sub[6]
+                    if hasattr(alt, "numerator") and hasattr(alt, "denominator") and alt.denominator:
+                        res["altitude_m"] = round(float(alt.numerator) / float(alt.denominator), 1)
+                    elif isinstance(alt, (tuple, list)) and len(alt) >= 2 and alt[1]:
+                        res["altitude_m"] = round(float(alt[0]) / float(alt[1]), 1)
+                    elif isinstance(alt, (int, float)):
+                        res["altitude_m"] = round(float(alt), 1)
+            except Exception:
+                pass
+
+        return res
+    except Exception:
+        return {"has_exif": False, "format": "UNKNOWN", "gps": None}
+
+
+def format_metadata_summary(stem: str, meta: Dict[str, Any]) -> str:
+    """Format human-readable metadata line for terminal & server.log."""
+    if not meta:
+        return f"{stem}: No metadata available"
+
+    parts = [f"{stem}: {meta.get('format', 'IMG')} {meta.get('dimensions', '')} ({meta.get('megapixels', 0)} MP)"]
+    if meta.get("has_exif"):
+        if meta.get("camera"):
+            parts.append(f"Camera: {meta['camera']}")
+        if meta.get("date_taken"):
+            parts.append(f"Taken: {meta['date_taken']}")
+        if meta.get("gps"):
+            gps_str = f"GPS: ({meta['gps'][0]:.5f}, {meta['gps'][1]:.5f})"
+            if meta.get("altitude_m"):
+                gps_str += f" (Alt: {meta['altitude_m']}m)"
+            parts.append(gps_str)
+        else:
+            parts.append("GPS: None (no coordinates in EXIF)")
+        if meta.get("software"):
+            parts.append(f"Software: {meta['software']}")
+    else:
+        parts.append("EXIF: None (metadata stripped or format without EXIF)")
+
+    return " | ".join(parts)

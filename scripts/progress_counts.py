@@ -831,32 +831,33 @@ def main(project: Path | None = None) -> int:
                 original = orig_path(stem, suf)
         else:
             original = orig_path(stem, suf)
-        # Auto-extract GPS from image EXIF if not present in metadata
+        # Extract technical & EXIF metadata from source image
         gps = m.get("gps")
-        if gps is None:
-            try:
-                import geo_clustering as GC
-                img_file = None
-                for cand in [
-                    uploads_dir / f"{stem}{suf}",
-                    ROOT / "uploads" / f"{stem}{suf}",
-                    ROOT / "sample_images" / f"{stem}{suf}",
-                    ROOT / "sample_images" / f"{stem}.jpg",
-                    ROOT / "sample_images" / f"{stem}.png",
-                ]:
-                    if cand.is_file():
-                        img_file = cand
-                        break
-                if img_file:
-                    extracted = GC.extract_gps_from_exif(img_file)
-                    if extracted:
-                        gps = [float(extracted[0]), float(extracted[1])]
-                        m["gps"] = gps
-                        if captures_meta is not None:
-                            captures_meta.setdefault(stem, {})["gps"] = gps
-                            meta_dirty = True
-            except Exception:
-                pass
+        img_meta = {"has_exif": False, "format": "", "dimensions": f"{rep.get('width', 0)}x{rep.get('height', 0)}"}
+        try:
+            import geo_clustering as GC
+            img_file = None
+            for cand in [
+                uploads_dir / f"{stem}{suf}",
+                ROOT / "uploads" / f"{stem}{suf}",
+                ROOT / "sample_images" / f"{stem}{suf}",
+                ROOT / "sample_images" / f"{stem}.jpg",
+                ROOT / "sample_images" / f"{stem}.png",
+            ]:
+                if cand.is_file():
+                    img_file = cand
+                    break
+            if img_file:
+                img_meta = GC.extract_full_image_metadata(img_file)
+                print(f"  [metadata] {GC.format_metadata_summary(stem, img_meta)}")
+                if img_meta.get("gps"):
+                    gps = img_meta["gps"]
+                    m["gps"] = gps
+                    if captures_meta is not None and not captures_meta.get(stem, {}).get("gps"):
+                        captures_meta.setdefault(stem, {})["gps"] = gps
+                        meta_dirty = True
+        except Exception:
+            pass
 
         storey_rec = load_storey(storey_dir, stem)
         anchor = storey_anchor(storey_rec, m.get("storey"))
@@ -880,6 +881,7 @@ def main(project: Path | None = None) -> int:
             "storey": str(m.get("storey") or ""),
             "gps": gps,
             "geo_bucket": str(m.get("geo_bucket") or ""),
+            "metadata": img_meta,
             "storey_info": anchor,
             "files": {
                 "original": original,
