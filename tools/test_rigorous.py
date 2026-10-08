@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import geo_clustering as GC
 import projects_store as PS
 import site_profiles as SP
-from PIL import Image
+from PIL import Image, ExifTags
 
 
 class TestGeoClusteringEngine(unittest.TestCase):
@@ -128,6 +128,34 @@ class TestGeoClusteringEngine(unittest.TestCase):
 
         # 2. Corrupt / empty bytes returns None
         self.assertIsNone(GC.extract_gps_from_exif(b"not an image"))
+
+        # 3. Valid EXIF GPS with North/West coordinates
+        im_gps = Image.new("RGB", (32, 32), color="green")
+        exif = im_gps.getexif()
+        exif[ExifTags.IFD.GPSInfo] = {
+            1: 'N', 2: (37.0, 46.0, 29.74),
+            3: 'W', 4: (122.0, 25.0, 9.84)
+        }
+        buf_gps = io.BytesIO()
+        im_gps.save(buf_gps, format="JPEG", exif=exif)
+        res = GC.extract_gps_from_exif(buf_gps.getvalue())
+        self.assertIsNotNone(res)
+        self.assertAlmostEqual(res[0], 37.7749278, places=4)
+        self.assertAlmostEqual(res[1], -122.4194, places=4)
+
+        # 4. Valid EXIF GPS with South/East coordinates
+        im_gps_se = Image.new("RGB", (32, 32), color="red")
+        exif_se = im_gps_se.getexif()
+        exif_se[ExifTags.IFD.GPSInfo] = {
+            1: 'S', 2: (33.8688, 0.0, 0.0),
+            3: 'E', 4: (151.2093, 0.0, 0.0)
+        }
+        buf_se = io.BytesIO()
+        im_gps_se.save(buf_se, format="JPEG", exif=exif_se)
+        res_se = GC.extract_gps_from_exif(buf_se.getvalue())
+        self.assertIsNotNone(res_se)
+        self.assertAlmostEqual(res_se[0], -33.8688, places=4)
+        self.assertAlmostEqual(res_se[1], 151.2093, places=4)
 
 
 class TestSiteProfilesAndTaxonomy(unittest.TestCase):

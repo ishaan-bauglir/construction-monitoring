@@ -810,6 +810,7 @@ def main(project: Path | None = None) -> int:
         print(f"no captures yet -> wrote empty payload to {data_path.name}")
         return 0
 
+    meta_dirty = False
     rows = []
     for path in files:
         stem = path.name[: -len("_instances.json")]
@@ -830,9 +831,33 @@ def main(project: Path | None = None) -> int:
                 original = orig_path(stem, suf)
         else:
             original = orig_path(stem, suf)
-        # Which floor this photo frames: cached storey record (VLM + geometry
-        # sanity check) with the manual captures.json "storey" as override,
-        # then this capture's per-floor breakdown.
+        # Auto-extract GPS from image EXIF if not present in metadata
+        gps = m.get("gps")
+        if gps is None:
+            try:
+                import geo_clustering as GC
+                img_file = None
+                for cand in [
+                    uploads_dir / f"{stem}{suf}",
+                    ROOT / "uploads" / f"{stem}{suf}",
+                    ROOT / "sample_images" / f"{stem}{suf}",
+                    ROOT / "sample_images" / f"{stem}.jpg",
+                    ROOT / "sample_images" / f"{stem}.png",
+                ]:
+                    if cand.is_file():
+                        img_file = cand
+                        break
+                if img_file:
+                    extracted = GC.extract_gps_from_exif(img_file)
+                    if extracted:
+                        gps = [float(extracted[0]), float(extracted[1])]
+                        m["gps"] = gps
+                        if captures_meta is not None:
+                            captures_meta.setdefault(stem, {})["gps"] = gps
+                            meta_dirty = True
+            except Exception:
+                pass
+
         storey_rec = load_storey(storey_dir, stem)
         anchor = storey_anchor(storey_rec, m.get("storey"))
         w = float(rep.get("width") or 0)
@@ -853,6 +878,8 @@ def main(project: Path | None = None) -> int:
             "date": date or datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
             "zone": str(m.get("zone") or ""),
             "storey": str(m.get("storey") or ""),
+            "gps": gps,
+            "geo_bucket": str(m.get("geo_bucket") or ""),
             "storey_info": anchor,
             "files": {
                 "original": original,
@@ -869,6 +896,27 @@ def main(project: Path | None = None) -> int:
     rows.sort(key=lambda r: (r["_sort"][0], r["_sort"][1]))
     for r in rows:
         del r["_sort"]
+
+    # Geo-cluster if any capture has GPS
+    if any(r.get("gps") for r in rows):
+        try:
+            import geo_clustering as GC
+            gcm = GC.GeoClusterManager(radius_meters=100.0, prefix="Area Sector", enabled=True)
+            captures_meta, _ = gcm.cluster_captures(captures_meta)
+            for r in rows:
+                if r["stem"] in captures_meta and "geo_bucket" in captures_meta[r["stem"]]:
+                    r["geo_bucket"] = captures_meta[r["stem"]]["geo_bucket"]
+            meta_dirty = True
+        except Exception:
+            pass
+
+    if meta_dirty:
+        try:
+            target_meta = (project / "captures.json") if project is not None else (ROOT / "config" / "captures.json")
+            with open(target_meta, "w", encoding="utf-8") as f:
+                json.dump(captures_meta, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
 
     cfg_groups = list((labels.get("groups") or {}).keys())
     groups = list(cfg_groups)

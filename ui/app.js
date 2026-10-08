@@ -334,6 +334,7 @@ function renderAll() {
   if (sumSec) sumSec.classList.remove("hidden");
   renderCards(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
+  updateGeoMap();
   loadElements().then(() => drawElemLayer()).catch(() => {});
 }
 
@@ -1907,6 +1908,7 @@ async function selectElement(i) {
   const d = data.detections[i];
   const panel = $("elemPanel"), ttl = $("elemTitle"), body = $("elemBody");
   if (!panel || !body) return;
+  if (typeof setGeoMapVisibility === "function") setGeoMapVisibility(false);
   panel.classList.remove("hidden");
   if (ttl) ttl.textContent = `${d.class} #${i}`;
   body.innerHTML = `
@@ -2084,6 +2086,198 @@ function renderElementResult(res, det) {
   out.innerHTML = html || `<div class="elem-note">No analysis modes returned data.</div>`;
 }
 
+/* ---------------------------------------------------------------------------
+   Geolocation Map & Spatial Progress Tracker (Google Maps / OpenStreetMap style)
+   Renders capture GPS coordinates on an interactive Leaflet map with color-coded
+   pins reflecting completion progress (Red = low progress -> Green = high progress).
+   --------------------------------------------------------------------------- */
+
+let GEO_MAP = null;
+let GEO_MAP_MARKERS = [];
+let GEO_MAP_VISIBLE = true;
+
+function getProgressColor(pct) {
+  // Continuous smooth gradient from red (0% low) -> amber (50% mid) -> green (100% done)
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  let r, g, b;
+  if (p < 50) {
+    const t = p / 50;
+    r = Math.round(239 + (245 - 239) * t); // #ef4444 -> #f59e0b
+    g = Math.round(68 + (158 - 68) * t);
+    b = Math.round(68 + (11 - 68) * t);
+  } else {
+    const t = (p - 50) / 50;
+    r = Math.round(245 + (16 - 245) * t);  // #f59e0b -> #10b981
+    g = Math.round(158 + (185 - 158) * t);
+    b = Math.round(11 + (129 - 11) * t);
+  }
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function getCaptureProgressPercent(c) {
+  if (!c) return 0;
+  if (DATA?.mode === "plan" && c.pct_plan && typeof c.pct_plan === "object") {
+    const vals = Object.values(c.pct_plan).filter(v => typeof v === "number" && !isNaN(v));
+    if (vals.length > 0) return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+  const bestTotal = DATA?.best_observed
+    ? Object.values(DATA.best_observed).reduce((sum, v) => sum + (Number(v) || 0), 0)
+    : 0;
+  const cumTotal = c.cumulative?.cumulative_total ?? c.n_confirmed ?? c.n_detections ?? 0;
+  if (bestTotal > 0 && cumTotal > 0) {
+    return Math.min(100, Math.max(0, (cumTotal / bestTotal) * 100));
+  }
+  if (c.pct_cumulative_total != null && !isNaN(c.pct_cumulative_total)) {
+    return Math.min(100, Math.max(0, Number(c.pct_cumulative_total)));
+  }
+  if (c.n_confirmed != null) {
+    return Math.min(100, c.n_confirmed * 2.5);
+  }
+  return 0;
+}
+
+function initGeoMap() {
+  const container = $("geoMapContainer");
+  if (!container || typeof L === "undefined") return;
+  if (!GEO_MAP) {
+    // Default to a general overview
+    GEO_MAP = L.map("geoMapContainer", {
+      zoomControl: true,
+      attributionControl: false
+    }).setView([20.5937, 78.9629], 4);
+
+    // Clean Google Maps / CartoDB / OSM basemap tiles
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19,
+      subdomains: "abcd"
+    }).addTo(GEO_MAP);
+  }
+}
+
+function setGeoMapVisibility(show) {
+  GEO_MAP_VISIBLE = show;
+  const panel = $("geoMapPanel");
+  const toggleBtn = $("geoMapToggleBtn");
+  if (panel) {
+    if (show) {
+      panel.classList.remove("hidden");
+      panel.hidden = false;
+      closeElemPanel();
+      updateGeoMap();
+    } else {
+      panel.classList.add("hidden");
+      panel.hidden = true;
+    }
+  }
+  if (toggleBtn) {
+    toggleBtn.classList.toggle("active", show);
+  }
+}
+
+function updateGeoMap() {
+  const panel = $("geoMapPanel");
+  if (!panel || panel.classList.contains("hidden")) return;
+  if (!GEO_MAP) initGeoMap();
+  if (!GEO_MAP) return;
+
+  // Clear existing markers
+  GEO_MAP_MARKERS.forEach(m => m.remove());
+  GEO_MAP_MARKERS = [];
+
+  const caps = (DATA?.captures || []);
+  const curCap = caps[sel] || null;
+  const validCaps = caps.filter(c => c.gps && Array.isArray(c.gps) && c.gps.length >= 2);
+
+  const locEl = $("geoCurrentLocation");
+  if (locEl) {
+    if (curCap && curCap.gps && Array.isArray(curCap.gps)) {
+      const [lat, lon] = curCap.gps;
+      const bkt = curCap.geo_bucket ? ` · ${curCap.geo_bucket}` : "";
+      locEl.innerHTML = `<strong>Active:</strong> ${lat.toFixed(5)}°, ${lon.toFixed(5)}°${esc(bkt)}`;
+    } else {
+      locEl.innerHTML = validCaps.length
+        ? `<em>Current photo has no GPS. ${validCaps.length} other photo(s) mapped.</em>`
+        : `<em>No GPS metadata found in project photos.</em>`;
+    }
+  }
+
+  if (!validCaps.length) {
+    GEO_MAP.setView([20.5937, 78.9629], 3);
+    setTimeout(() => GEO_MAP?.invalidateSize(), 150);
+    return;
+  }
+
+  const bounds = [];
+  validCaps.forEach((c) => {
+    const [lat, lon] = c.gps;
+    bounds.push([lat, lon]);
+    const pct = getCaptureProgressPercent(c);
+    const color = getProgressColor(pct);
+    const isActive = (curCap && curCap.stem === c.stem);
+
+    // Custom circular marker with progress shade
+    const iconHtml = `<div class="geo-pin-marker${isActive ? ' active-pin' : ''}" style="background:${color};width:24px;height:24px;">` +
+      `<span>${Math.round(pct)}%</span></div>`;
+
+    const icon = L.divIcon({
+      className: "geo-pin-wrapper",
+      html: iconHtml,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    const marker = L.marker([lat, lon], { icon }).addTo(GEO_MAP);
+    marker.bindPopup(`
+      <div class="geo-pin-popup">
+        <b>${esc(c.label || c.stem)}</b><br>
+        <span style="color:#64748b">${esc(c.date || "Date unknown")}</span><br>
+        <span class="pop-badge" style="background:${color};color:#fff">${Math.round(pct)}% Complete</span><br>
+        <span style="font-size:11px;color:#475569">${c.n_detections || 0} visible elements</span><br>
+        <small style="color:#94a3b8">${lat.toFixed(5)}, ${lon.toFixed(5)}</small>
+      </div>
+    `);
+
+    marker.on("click", () => {
+      const idx = caps.findIndex(item => item.stem === c.stem);
+      if (idx >= 0 && idx !== sel) {
+        sel = idx;
+        renderRail();
+        renderAll();
+      }
+    });
+
+    GEO_MAP_MARKERS.push(marker);
+  });
+
+  // Recenter map on active capture, or fit all
+  if (curCap && curCap.gps) {
+    GEO_MAP.setView(curCap.gps, 17);
+  } else if (bounds.length) {
+    GEO_MAP.fitBounds(bounds, { padding: [25, 25], maxZoom: 17 });
+  }
+
+  setTimeout(() => GEO_MAP?.invalidateSize(), 150);
+}
+
+function wireGeoMap() {
+  const toggleBtn = $("geoMapToggleBtn");
+  const closeBtn = $("geoMapClose");
+  const panel = $("geoMapPanel");
+
+  if (toggleBtn) {
+    toggleBtn.onclick = () => {
+      const isHidden = panel ? panel.classList.contains("hidden") : false;
+      setGeoMapVisibility(isHidden);
+    };
+  }
+
+  if (closeBtn) {
+    closeBtn.onclick = () => {
+      setGeoMapVisibility(false);
+    };
+  }
+}
+
 function wireElemPanel() {
   const close = $("elemClose");
   if (close) close.onclick = closeElemPanel;
@@ -2134,6 +2328,7 @@ async function boot() {
   wireSearch();
   wireReanalyze();
   wireElemPanel();
+  wireGeoMap();
   wireProjectsPortal();
   wireHomePage();
   wireCharts();

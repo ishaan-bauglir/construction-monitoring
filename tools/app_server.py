@@ -1890,7 +1890,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 for k in ("date", "label", "zone", "storey"):
                     if k in patch:
                         meta[stem][k] = str(patch[k])[:120]
+                if "gps" in patch:
+                    val = patch["gps"]
+                    if val is None or (isinstance(val, (list, tuple)) and len(val) >= 2):
+                        meta[stem]["gps"] = [float(val[0]), float(val[1])] if val else None
                 _save_captures_meta(ctx, meta)
+                _refresh_data(ctx)
             return self._json({"ok": True, "stem": stem})
         m_proj = re.fullmatch(r"/api/project(?:s)?/([a-z0-9][a-z0-9-]{0,63})", u.path)
         if m_proj:

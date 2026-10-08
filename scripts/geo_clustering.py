@@ -7,6 +7,7 @@ into spatial area buckets based on a configurable distance radius (in meters).
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
 # Haversine distance formula (in meters) between two GPS points
@@ -27,40 +28,73 @@ def extract_gps_from_exif(image_path_or_bytes) -> Optional[Tuple[float, float]]:
     """Extract (latitude, longitude) float tuple from image EXIF metadata using Pillow."""
     try:
         from PIL import Image, ExifTags
-        if isinstance(image_path_or_bytes, (str, Image.Image)):
-            img = image_path_or_bytes if isinstance(image_path_or_bytes, Image.Image) else Image.open(image_path_or_bytes)
+        if isinstance(image_path_or_bytes, Image.Image):
+            img = image_path_or_bytes
+        elif isinstance(image_path_or_bytes, (str, Path)):
+            img = Image.open(image_path_or_bytes)
         else:
             import io
             img = Image.open(io.BytesIO(image_path_or_bytes))
 
-        exif = img._getexif()
-        if not exif:
-            return None
-
         gps_info = {}
-        for tag, value in exif.items():
-            tag_name = ExifTags.TAGS.get(tag, tag)
-            if tag_name == "GPSInfo":
-                for gps_tag in value:
-                    sub_tag_name = ExifTags.GPSTAGS.get(gps_tag, gps_tag)
-                    gps_info[sub_tag_name] = value[gps_tag]
 
-        if not gps_info:
+        # 1. Try modern Pillow IFD GPS retrieval
+        try:
+            exif_obj = img.getexif()
+            if exif_obj:
+                # Pillow 10+ uses ExifTags.IFD.GPSInfo, earlier uses 0x8825
+                ifd_id = getattr(getattr(ExifTags, "IFD", None), "GPSInfo", 0x8825)
+                raw_gps = exif_obj.get_ifd(ifd_id)
+                if raw_gps:
+                    for k, v in raw_gps.items():
+                        name = ExifTags.GPSTAGS.get(k, k)
+                        gps_info[name] = v
+        except Exception:
+            pass
+
+        # 2. Fall back to legacy _getexif()
+        if not gps_info and hasattr(img, "_getexif"):
+            try:
+                exif = img._getexif()
+                if exif:
+                    for tag, value in exif.items():
+                        tag_name = ExifTags.TAGS.get(tag, tag)
+                        if tag_name == "GPSInfo" and isinstance(value, dict):
+                            for gps_tag, val in value.items():
+                                sub_name = ExifTags.GPSTAGS.get(gps_tag, gps_tag)
+                                gps_info[sub_name] = val
+            except Exception:
+                pass
+
+        if not gps_info or "GPSLatitude" not in gps_info or "GPSLongitude" not in gps_info:
             return None
 
-        def _convert_to_degrees(value):
-            d, m, s = value
-            return float(d) + (float(m) / 60.0) + (float(s) / 3600.0)
+        def _to_float(v):
+            if hasattr(v, "numerator") and hasattr(v, "denominator"):
+                return float(v.numerator) / float(v.denominator) if v.denominator != 0 else 0.0
+            if isinstance(v, (tuple, list)) and len(v) >= 2:
+                return float(v[0]) / float(v[1]) if float(v[1]) != 0 else 0.0
+            return float(v)
+
+        def _convert_to_degrees(val):
+            if isinstance(val, (tuple, list)) and len(val) >= 3:
+                d = _to_float(val[0])
+                m = _to_float(val[1])
+                s = _to_float(val[2])
+                return d + (m / 60.0) + (s / 3600.0)
+            return _to_float(val)
 
         lat = _convert_to_degrees(gps_info["GPSLatitude"])
-        if gps_info.get("GPSLatitudeRef", "N") != "N":
-            lat = -lat
+        lat_ref = str(gps_info.get("GPSLatitudeRef") or "N").upper()
+        if "S" in lat_ref:
+            lat = -abs(lat)
 
         lon = _convert_to_degrees(gps_info["GPSLongitude"])
-        if gps_info.get("GPSLongitudeRef", "E") != "E":
-            lon = -lon
+        lon_ref = str(gps_info.get("GPSLongitudeRef") or "E").upper()
+        if "W" in lon_ref:
+            lon = -abs(lon)
 
-        return (lat, lon)
+        return (round(lat, 7), round(lon, 7))
     except Exception:
         return None
 
