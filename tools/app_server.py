@@ -1356,7 +1356,7 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
         _log(f"[time] run-total {time.perf_counter() - _t0:.1f}s (cold)")
 
 
-def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
+def _run_query(ctx, stems: list, query: str, files: dict, mode: str = "deep-scan") -> None:
     """Free-text search: the identical detect+segment path, one ad-hoc class.
 
     Writes to <project>/queries/<slug>/ so a search can never clobber the
@@ -1369,8 +1369,13 @@ def _run_query(ctx, stems: list, query: str, files: dict, fast: bool) -> None:
     manifest = qdir / "work" / "_manifest.json"
     manifest.write_text(json.dumps(paths), encoding="utf-8")
     flags = {"manifest": str(manifest), "out": str(qdir), "query": query}
-    if fast:
+    if mode == "fast":
         flags["fast"] = True
+    elif mode == "deep-scan":
+        flags["deep_scan"] = True
+        flags["verify"] = True
+    else:  # thorough
+        flags["verify"] = True
     try:
         if not _warm_run(ctx, flags):
             cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "pipeline.py")]
@@ -2054,8 +2059,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             probe=[], device="", timing=None,
                             trace=[], gpu=None)
             _tee_open(ctx["outputs"] / "_pipeline.log")
+            search_mode = str(body.get("mode") or "").strip()
+            if not search_mode:
+                search_mode = "fast" if bool(body.get("fast")) else "deep-scan"
             threading.Thread(target=_run_query,
-                             args=(ctx, wanted, query, files, bool(body.get("fast"))),
+                             args=(ctx, wanted, query, files, search_mode),
                              daemon=True).start()
             return self._json({"job": "started", "query": query, "total": len(wanted),
                                "project": ctx["id"]})

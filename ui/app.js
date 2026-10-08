@@ -1344,7 +1344,9 @@ function wireSearch() {
     const input = $("nlQuery");
     const q = (input && input.value || "").trim();
     if (!q) { if (input) input.focus(); return; }
-    const fast = !!($("nlFast") && $("nlFast").checked);
+    const modeEl = document.querySelector('input[name="nlSearchMode"]:checked');
+    const mode = modeEl ? modeEl.value : "deep-scan";
+    const fast = (mode === "fast");
     // Search the photo the user is viewing. DATA.captures[sel] is the
     // current selection; the backend runs just that one image.
     const cap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
@@ -1353,12 +1355,12 @@ function wireSearch() {
     const label = (cap && (cap.label || cap.stem)) || "this photo";
     const btn = $("nlSearchBtn");
     if (btn) { btn.disabled = true; btn.textContent = "Searching…"; }
-    setStatus(`Searching for “${q}” in ${label}…`);
+    setStatus(`Searching for “${q}” in ${label} (${mode})…`);
     try {
       const r = await api(apiUrl("/query"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: q, fast, stem: stem || undefined })
+        body: JSON.stringify({ query: q, mode, fast, stem: stem || undefined })
       });
       if (r.status !== 200) throw new Error((r.body && r.body.error) || ("HTTP " + r.status));
       LAST_QUERY = q;

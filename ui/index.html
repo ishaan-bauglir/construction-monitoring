@@ -201,9 +201,17 @@
                aria-label="Search this job site in plain language">
         <div class=nl-actions>
           <button type=submit id=nlSearchBtn class=go-sm>Search</button>
-          <label class=nl-quick title="Skip tiling: much faster, slightly lower recall">
-            <input type=checkbox id=nlFast> Quick
-          </label>
+          <div class=nl-mode-group>
+            <label class=nl-mode-label title="Deep Scan: High-accuracy 768px sliding window tiles + SigLIP2 verification">
+              <input type=radio name="nlSearchMode" value="deep-scan" checked> Deep Scan
+            </label>
+            <label class=nl-mode-label title="Thorough: Standard 1024px tiling + SigLIP2 verification">
+              <input type=radio name="nlSearchMode" value="thorough"> Thorough
+            </label>
+            <label class=nl-mode-label title="Fast: Single pass without tiling">
+              <input type=radio name="nlSearchMode" value="fast"> Fast
+            </label>
+          </div>
           <button type=button id=nlClear class="ghost-sm hidden">Clear</button>
         </div>
       </form>

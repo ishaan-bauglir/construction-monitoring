@@ -1467,8 +1467,11 @@ def query_class(query: str, args) -> dict:
     variants = [v.strip().rstrip(".") for v in re.split(r"[,;]", query) if v.strip()]
     if query not in variants:
         variants.insert(0, query)
-    box = float(args.box_threshold) if args.box_threshold is not None else 0.16
-    text = float(args.text_threshold) if args.text_threshold is not None else 0.10
+    is_deep = bool(getattr(args, "deep_scan", False))
+    default_box = 0.08 if is_deep else 0.16
+    default_text = 0.08 if is_deep else 0.10
+    box = float(args.box_threshold) if args.box_threshold is not None else default_box
+    text = float(args.text_threshold) if args.text_threshold is not None else default_text
     # SigLIP2 verify captions: the query's own variants phrased as photo
     # captions, so a rebar crop matches "a photo of a rebar bundle" etc.
     verify_caps = [f"a photo of {v}" for v in variants[:4]]

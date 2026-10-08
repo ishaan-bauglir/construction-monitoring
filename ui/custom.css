@@ -801,11 +801,24 @@ body {
   font-family: inherit;
 }
 .nl-search input[type=text]::placeholder { color: var(--text-dim); }
-.nl-actions { display: flex; align-items: center; gap: 8px; }
-.nl-quick {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; color: var(--text-muted); cursor: pointer; white-space: nowrap;
+.nl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nl-mode-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
 }
+.nl-mode-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nl-mode-label:hover { color: var(--text-main); }
+.nl-mode-label input[type=radio] { margin: 0; cursor: pointer; }
 .nl-status { font-size: 11px; color: var(--text-muted); min-height: 13px; }
 .nl-results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .nl-hit {
