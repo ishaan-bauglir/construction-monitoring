@@ -415,6 +415,7 @@ def _job_progress(snap: dict) -> tuple[float, float | None]:
 #: Where the full pipeline stdout is also appended during a job (set per job
 #: to <outputs>/_pipeline.log). None = terminal echo only.
 _TEE: dict = {"path": None}
+SERVER_LOG_FILE = ROOT / "logs" / "server.log"
 
 
 def _tee_open(path) -> None:
@@ -428,15 +429,24 @@ def _log(line: str) -> None:
     The in-memory ring keeps a truncated tail for the UI; the terminal gets
     the untouched line with a timestamp, because "what did the pipeline print
     while nobody was watching" is exactly the question a slow job raises.
+    Also appends to logs/server.log so logs can be checked, pushed, or inspected anytime.
     """
     now = time.time()
     stamp = time.strftime("%H:%M:%S", time.localtime(now))
     with _LOCK:
         _JOB["log"].append(line[-500:])
         _JOB["log"] = _JOB["log"][-60:]
+        formatted = f"{stamp}.{int(now % 1 * 1000):03d} | {line}"
         try:
-            print(f"{stamp}.{int(now % 1 * 1000):03d} | {line}", flush=True)
+            print(formatted, flush=True)
         except Exception:  # noqa: BLE001 - never let stdout break a job
+            pass
+        # Always persist to logs/server.log
+        try:
+            SERVER_LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            with open(SERVER_LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(f"{formatted}\n")
+        except OSError:
             pass
         path = _TEE.get("path")
         if path:
@@ -1548,6 +1558,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif snap["state"] == "done":
                 snap["pct"], snap["eta_s"] = 100.0, None
             return self._json(snap)
+        if u.path == "/api/logs":
+            if not SERVER_LOG_FILE.is_file():
+                return self._send_bytes(b"No logs recorded yet.\n", 200, "text/plain; charset=utf-8")
+            try:
+                content = SERVER_LOG_FILE.read_bytes()
+                return self._send_bytes(content, 200, "text/plain; charset=utf-8")
+            except OSError as exc:
+                return self._json({"error": f"failed to read log: {exc}"}, 500)
         if u.path == "/api/pending":
             return self._json({"items": pending_list(_ctx(None)), "job": _JOB["state"]})
         if u.path in ("/api/query/results", "/api/search/results"):
