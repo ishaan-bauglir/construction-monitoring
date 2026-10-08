@@ -2215,11 +2215,11 @@ function updateGeoMap() {
     if (curCap && curCap.gps && Array.isArray(curCap.gps)) {
       const [lat, lon] = curCap.gps;
       const bkt = curCap.geo_bucket ? ` · ${curCap.geo_bucket}` : "";
-      locEl.innerHTML = `<strong>Active:</strong> ${lat.toFixed(5)}°, ${lon.toFixed(5)}°${esc(bkt)}`;
+      locEl.innerHTML = `<span class="geo-gps-badge">GPS Tagged</span> <strong>${lat.toFixed(5)}°, ${lon.toFixed(5)}°</strong> <small style="color:#64748b">${esc(bkt)}</small>`;
     } else {
       locEl.innerHTML = validCaps.length
-        ? `<em>Current photo has no GPS. ${validCaps.length} other photo(s) mapped.</em>`
-        : `<em>No GPS metadata found in project photos.</em>`;
+        ? `<span class="geo-no-gps-badge">No GPS</span> <em>Photo has no EXIF coordinates (${validCaps.length} other capture mapped).</em>`
+        : `<span class="geo-no-gps-badge">No GPS</span> <em>No GPS coordinates found in image EXIF.</em>`;
     }
   }
 
