@@ -1493,6 +1493,15 @@ function selectProject(p) {
   const labelEl = $("currentProjectLabel");
   if (labelEl) labelEl.textContent = p.name;
   try { localStorage.setItem("cm_project", p.id); } catch (e) { /* private mode */ }
+
+  // Clear previous project's probe logs and timing breakdown from UI:
+  const pb = $("probeBox");
+  if (pb) { pb.innerHTML = ""; pb.classList.add("hidden"); pb.hidden = true; }
+  const tb = $("timingBox");
+  if (tb) { tb.textContent = ""; tb.classList.add("hidden"); tb.hidden = true; }
+  const db = $("jobDevice");
+  if (db) { db.textContent = ""; db.classList.add("hidden"); db.hidden = true; }
+
   closeProjectsModal();
   refreshData();
   loadPending();
