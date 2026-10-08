@@ -2140,17 +2140,36 @@ function initGeoMap() {
   const container = $("geoMapContainer");
   if (!container || typeof L === "undefined") return;
   if (!GEO_MAP) {
-    // Default to a general overview
+    // 1. Clean Street Map (Google Maps / Esri style) - 100% Free, NO API KEY
+    const streetMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: "Esri StreetMap"
+    });
+
+    // 2. High-Res Satellite Imagery - 100% Free, NO API KEY
+    const satelliteMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: "Esri Satellite"
+    });
+
+    // 3. OpenStreetMap fallback - 100% Free, NO API KEY
+    const osmMap = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "OpenStreetMap"
+    });
+
     GEO_MAP = L.map("geoMapContainer", {
       zoomControl: true,
-      attributionControl: false
+      attributionControl: false,
+      layers: [streetMap]
     }).setView([20.5937, 78.9629], 4);
 
-    // Clean Google Maps / CartoDB / OSM basemap tiles
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 19,
-      subdomains: "abcd"
-    }).addTo(GEO_MAP);
+    // Interactive layer switcher: Street Map / Satellite / OSM
+    L.control.layers({
+      "Streets": streetMap,
+      "Satellite": satelliteMap,
+      "OpenStreetMap": osmMap
+    }, null, { position: "topright" }).addTo(GEO_MAP);
   }
 }
 
@@ -2163,7 +2182,7 @@ function setGeoMapVisibility(show) {
       panel.classList.remove("hidden");
       panel.hidden = false;
       closeElemPanel();
-      updateGeoMap();
+      setTimeout(updateGeoMap, 30);
     } else {
       panel.classList.add("hidden");
       panel.hidden = true;
@@ -2179,6 +2198,9 @@ function updateGeoMap() {
   if (!panel || panel.classList.contains("hidden")) return;
   if (!GEO_MAP) initGeoMap();
   if (!GEO_MAP) return;
+
+  // Refresh viewport geometry immediately
+  GEO_MAP.invalidateSize();
 
   // Clear existing markers
   GEO_MAP_MARKERS.forEach(m => m.remove());
@@ -2203,7 +2225,7 @@ function updateGeoMap() {
 
   if (!validCaps.length) {
     GEO_MAP.setView([20.5937, 78.9629], 3);
-    setTimeout(() => GEO_MAP?.invalidateSize(), 150);
+    setTimeout(() => GEO_MAP?.invalidateSize(), 100);
     return;
   }
 
@@ -2216,17 +2238,17 @@ function updateGeoMap() {
     const isActive = (curCap && curCap.stem === c.stem);
 
     // Custom circular marker with progress shade
-    const iconHtml = `<div class="geo-pin-marker${isActive ? ' active-pin' : ''}" style="background:${color};width:24px;height:24px;">` +
+    const iconHtml = `<div class="geo-pin-marker${isActive ? ' active-pin' : ''}" style="background:${color};">` +
       `<span>${Math.round(pct)}%</span></div>`;
 
     const icon = L.divIcon({
       className: "geo-pin-wrapper",
       html: iconHtml,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
     });
 
-    const marker = L.marker([lat, lon], { icon }).addTo(GEO_MAP);
+    const marker = L.marker([lat, lon], { icon, zIndexOffset: isActive ? 1000 : 100 }).addTo(GEO_MAP);
     marker.bindPopup(`
       <div class="geo-pin-popup">
         <b>${esc(c.label || c.stem)}</b><br>
@@ -2249,14 +2271,19 @@ function updateGeoMap() {
     GEO_MAP_MARKERS.push(marker);
   });
 
-  // Recenter map on active capture, or fit all
+  // Center on active capture or fit all
   if (curCap && curCap.gps) {
-    GEO_MAP.setView(curCap.gps, 17);
+    GEO_MAP.setView(curCap.gps, 17, { animate: false });
   } else if (bounds.length) {
     GEO_MAP.fitBounds(bounds, { padding: [25, 25], maxZoom: 17 });
   }
 
-  setTimeout(() => GEO_MAP?.invalidateSize(), 150);
+  setTimeout(() => {
+    GEO_MAP?.invalidateSize();
+    if (curCap && curCap.gps) {
+      GEO_MAP.panTo(curCap.gps, { animate: false });
+    }
+  }, 100);
 }
 
 function wireGeoMap() {

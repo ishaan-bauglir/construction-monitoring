@@ -1455,6 +1455,8 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 
 /* Custom Leaflet Pin Styling */
 .geo-pin-marker {
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1462,15 +1464,16 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   color: #fff;
   font-size: 11px;
   font-weight: 700;
-  border: 2px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   cursor: pointer;
+  user-select: none;
 }
 
 .geo-pin-marker:hover, .geo-pin-marker.active-pin {
-  transform: scale(1.22);
-  box-shadow: 0 0 0 3px #0284c7, 0 4px 12px rgba(0, 0, 0, 0.45);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 3.5px #0284c7, 0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
 .geo-pin-popup {
