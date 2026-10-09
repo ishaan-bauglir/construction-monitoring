@@ -54,3 +54,433 @@
 1791450191.711 | [time] pg-sync 0.000s
 1791450191.711 | [time] dashboard-rebuild 0.003s
 1791450191.711 | [job] finished, dashboard rebuilt
+1791555536.627 | [worker] starting (gen 1): loading models, one time only
+1791555536.853 | [[serve]] waiting
+1791555536.854 | [[stage]] step=models
+1791555540.063 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791555540.110 | [[tstep]] t=+3.258 dt=0.047 step=load.gd_proc
+1791555540.110 | [models] loading Grounding DINO weights onto cuda...
+1791555540.552 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791555540.652 | Loading weights:  34%|███▍      | 331/978 [00:00<00:00, 3303.88it/s]
+1791555540.732 | Loading weights:  72%|███████▏  | 707/978 [00:00<00:00, 3571.28it/s]
+1791555540.732 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 3488.24it/s]
+1791555540.762 | [[tstep]] t=+3.911 dt=0.652 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791555541.317 | [[tstep]] t=+4.465 dt=0.554 step=load.gd_to dev=cuda
+1791555541.317 | [models] Grounding DINO loaded successfully on cuda
+1791555541.317 | [models] loading SAM2 weights onto cuda: facebook/sam2.1-hiera-tiny...
+1791555541.321 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791555541.483 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791555541.484 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 3727.82it/s]
+1791555541.502 | [[tstep]] t=+4.651 dt=0.186 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791555541.591 | [[tstep]] t=+4.740 dt=0.089 step=load.sam_to dev=cuda
+1791555541.592 | [models] loading SAM2 processor...
+1791555541.598 | [[tstep]] t=+4.746 dt=0.006 step=load.sam_proc
+1791555541.598 | [models] SAM2 loaded successfully on cuda
+1791555541.599 | [models] loading SigLIP2 verifier onto cuda: google/siglip2-base-patch16-224...
+1791555541.600 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791555541.609 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791555541.609 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791555542.650 | [models] AutoProcessor unavailable (ValueError); building SigLIP2 processor manually
+1791555542.654 | [models] manual processor: SiglipImageProcessor + Siglip2Tokenizer
+1791555542.950 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791555542.958 | Loading weights:  92%|█████████▏| 375/408 [00:00<00:00, 3745.30it/s]
+1791555542.959 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 3751.19it/s]
+1791555543.635 | [[tstep]] t=+6.783 dt=2.035 step=load.verifier model=google/siglip2-base-patch16-224
+1791555543.635 | [models] SigLIP2 verifier loaded successfully on cuda
+1791555543.636 | [[tstep]] t=+6.783 dt=0.000 step=models.devices gd=cuda:0 sam=cuda:0 verifier=cpu
+1791555543.636 | [[tstep]] t=+6.784 dt=0.001 step=models.cuda_mem allocated_mb=2212 reserved_mb=2302
+1791555543.636 | [[ready]]
+1791555543.636 | [[device]] cuda:0 | NVIDIA H200 NVL | 139.8 GiB | torch 2.13.0+cu130 (cu13.0)
+1791555543.637 | [time] worker-boot 7.0s (spawn -> models resident, one time only)
+1791555543.638 | [worker] models resident
+1791555543.647 | images: 2 -> /data1/aimlDevTeam/Construction_Monitoring/repo/projects/test-server-1/outputs
+1791555543.648 | [time] first-marker 0.01s after submit
+1791555543.648 | profile: structure (3 classes)
+1791555543.648 | [[tstep]] t=+0.003 dt=0.001 step=job.prepare id=555543637
+1791555543.649 | [[stage]] file=CMRL_Image_1_.jpg step=loading
+1791555543.882 | [[tstep]] t=+0.238 dt=0.222 step=image.decode file=CMRL_Image_1_.jpg
+1791555543.883 | [[stage]] file=CMRL_Image_1_.jpg step=detecting
+1791555543.969 | [[pass]] class=column index=1/3 tiles=20
+1791555543.970 | [[pass]] class=column index=1/3 tile=1/20
+1791555544.761 | [[gpusample]] t=+1.117 util=100 mem_mb=459939
+1791555544.816 | [[tstep]] t=+1.172 dt=0.847 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=1/20 n_img=1 resize=0.0 pre=0.067 fwd=0.771 post=0.009 dev=cuda:0
+1791555544.817 | [[pass]] class=column index=1/3 tile=2/20
+1791555544.902 | [[tstep]] t=+1.258 dt=0.086 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=2/20 n_img=1 resize=0.0 pre=0.024 fwd=0.059 post=0.003 dev=cuda:0
+1791555544.903 | [[pass]] class=column index=1/3 tile=3/20
+1791555544.984 | [[tstep]] t=+1.340 dt=0.082 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=3/20 n_img=1 resize=0.0 pre=0.023 fwd=0.056 post=0.003 dev=cuda:0
+1791555544.985 | [[pass]] class=column index=1/3 tile=4/20
+1791555545.069 | [[tstep]] t=+1.425 dt=0.085 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=4/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.003 dev=cuda:0
+1791555545.070 | [[pass]] class=column index=1/3 tile=5/20
+1791555545.154 | [[tstep]] t=+1.509 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=5/20 n_img=1 resize=0.0 pre=0.025 fwd=0.057 post=0.003 dev=cuda:0
+1791555545.154 | [[pass]] class=column index=1/3 tile=6/20
+1791555545.238 | [[tstep]] t=+1.593 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=6/20 n_img=1 resize=0.0 pre=0.025 fwd=0.056 post=0.003 dev=cuda:0
+1791555545.238 | [[pass]] class=column index=1/3 tile=7/20
+1791555545.322 | [[tstep]] t=+1.678 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=7/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.002 dev=cuda:0
+1791555545.323 | [[pass]] class=column index=1/3 tile=8/20
+1791555545.405 | [[tstep]] t=+1.761 dt=0.083 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=8/20 n_img=1 resize=0.0 pre=0.025 fwd=0.056 post=0.002 dev=cuda:0
+1791555545.406 | [[pass]] class=column index=1/3 tile=9/20
+1791555545.490 | [[tstep]] t=+1.846 dt=0.085 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=9/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.003 dev=cuda:0
+1791555545.491 | [[pass]] class=column index=1/3 tile=10/20
+1791555545.575 | [[tstep]] t=+1.931 dt=0.085 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=10/20 n_img=1 resize=0.0 pre=0.026 fwd=0.055 post=0.003 dev=cuda:0
+1791555545.576 | [[pass]] class=column index=1/3 tile=11/20
+1791555545.660 | [[tstep]] t=+2.016 dt=0.085 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=11/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.003 dev=cuda:0
+1791555545.661 | [[pass]] class=column index=1/3 tile=12/20
+1791555545.744 | [[tstep]] t=+2.099 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=12/20 n_img=1 resize=0.0 pre=0.025 fwd=0.056 post=0.002 dev=cuda:0
+1791555545.745 | [[pass]] class=column index=1/3 tile=13/20
+1791555545.829 | [[tstep]] t=+2.185 dt=0.085 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=13/20 n_img=1 resize=0.0 pre=0.027 fwd=0.056 post=0.003 dev=cuda:0
+1791555545.830 | [[pass]] class=column index=1/3 tile=14/20
+1791555545.869 | [[gpusample]] t=+2.224 util=100 mem_mb=459959
+1791555545.915 | [[tstep]] t=+2.271 dt=0.086 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=14/20 n_img=1 resize=0.0 pre=0.025 fwd=0.057 post=0.003 dev=cuda:0
+1791555545.916 | [[pass]] class=column index=1/3 tile=15/20
+1791555545.999 | [[tstep]] t=+2.355 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=15/20 n_img=1 resize=0.0 pre=0.026 fwd=0.055 post=0.003 dev=cuda:0
+1791555546.000 | [[pass]] class=column index=1/3 tile=16/20
+1791555546.081 | [[tstep]] t=+2.437 dt=0.082 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=16/20 n_img=1 resize=0.0 pre=0.024 fwd=0.055 post=0.002 dev=cuda:0
+1791555546.082 | [[pass]] class=column index=1/3 tile=17/20
+1791555546.164 | [[tstep]] t=+2.520 dt=0.083 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=17/20 n_img=1 resize=0.0 pre=0.026 fwd=0.055 post=0.002 dev=cuda:0
+1791555546.165 | [[pass]] class=column index=1/3 tile=18/20
+1791555546.248 | [[tstep]] t=+2.604 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=18/20 n_img=1 resize=0.0 pre=0.025 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.249 | [[pass]] class=column index=1/3 tile=19/20
+1791555546.333 | [[tstep]] t=+2.688 dt=0.084 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=19/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.333 | [[pass]] class=column index=1/3 tile=20/20
+1791555546.415 | [[tstep]] t=+2.771 dt=0.082 step=detect.batch file=CMRL_Image_1_.jpg group=column tile=20/20 n_img=1 resize=0.0 pre=0.024 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.416 | [[pass_done]] class=column found=437 elapsed_s=2.4
+1791555546.416 | [[pass]] class=wall index=2/3 tiles=20
+1791555546.416 | [[pass]] class=wall index=2/3 tile=1/20
+1791555546.501 | [[tstep]] t=+2.856 dt=0.086 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=1/20 n_img=1 resize=0.0 pre=0.026 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.501 | [[pass]] class=wall index=2/3 tile=2/20
+1791555546.583 | [[tstep]] t=+2.939 dt=0.082 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=2/20 n_img=1 resize=0.0 pre=0.024 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.584 | [[pass]] class=wall index=2/3 tile=3/20
+1791555546.655 | [[tstep]] t=+3.010 dt=0.071 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=3/20 n_img=1 resize=0.0 pre=0.012 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.655 | [[pass]] class=wall index=2/3 tile=4/20
+1791555546.724 | [[tstep]] t=+3.080 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=4/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.725 | [[pass]] class=wall index=2/3 tile=5/20
+1791555546.792 | [[tstep]] t=+3.148 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=5/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.002 dev=cuda:0
+1791555546.793 | [[pass]] class=wall index=2/3 tile=6/20
+1791555546.862 | [[tstep]] t=+3.218 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=6/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555546.863 | [[pass]] class=wall index=2/3 tile=7/20
+1791555546.930 | [[tstep]] t=+3.285 dt=0.067 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=7/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.002 dev=cuda:0
+1791555546.930 | [[pass]] class=wall index=2/3 tile=8/20
+1791555546.969 | [[gpusample]] t=+3.325 util=100 mem_mb=459959
+1791555547.178 | [[tstep]] t=+3.534 dt=0.248 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=8/20 n_img=1 resize=0.0 pre=0.01 fwd=0.228 post=0.01 dev=cuda:0
+1791555547.179 | [[pass]] class=wall index=2/3 tile=9/20
+1791555547.294 | [[tstep]] t=+3.650 dt=0.116 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=9/20 n_img=1 resize=0.0 pre=0.019 fwd=0.094 post=0.003 dev=cuda:0
+1791555547.295 | [[pass]] class=wall index=2/3 tile=10/20
+1791555547.363 | [[tstep]] t=+3.719 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=10/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555547.364 | [[pass]] class=wall index=2/3 tile=11/20
+1791555547.431 | [[tstep]] t=+3.786 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=11/20 n_img=1 resize=0.0 pre=0.009 fwd=0.055 post=0.003 dev=cuda:0
+1791555547.431 | [[pass]] class=wall index=2/3 tile=12/20
+1791555547.497 | [[tstep]] t=+3.852 dt=0.066 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=12/20 n_img=1 resize=0.0 pre=0.009 fwd=0.054 post=0.003 dev=cuda:0
+1791555547.497 | [[pass]] class=wall index=2/3 tile=13/20
+1791555547.567 | [[tstep]] t=+3.923 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=13/20 n_img=1 resize=0.0 pre=0.012 fwd=0.056 post=0.003 dev=cuda:0
+1791555547.568 | [[pass]] class=wall index=2/3 tile=14/20
+1791555547.635 | [[tstep]] t=+3.991 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=14/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555547.636 | [[pass]] class=wall index=2/3 tile=15/20
+1791555547.705 | [[tstep]] t=+4.061 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=15/20 n_img=1 resize=0.0 pre=0.01 fwd=0.058 post=0.002 dev=cuda:0
+1791555547.706 | [[pass]] class=wall index=2/3 tile=16/20
+1791555547.776 | [[tstep]] t=+4.131 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=16/20 n_img=1 resize=0.0 pre=0.012 fwd=0.055 post=0.003 dev=cuda:0
+1791555547.776 | [[pass]] class=wall index=2/3 tile=17/20
+1791555547.846 | [[tstep]] t=+4.201 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=17/20 n_img=1 resize=0.0 pre=0.011 fwd=0.055 post=0.004 dev=cuda:0
+1791555547.846 | [[pass]] class=wall index=2/3 tile=18/20
+1791555547.918 | [[tstep]] t=+4.274 dt=0.072 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=18/20 n_img=1 resize=0.0 pre=0.01 fwd=0.059 post=0.003 dev=cuda:0
+1791555547.919 | [[pass]] class=wall index=2/3 tile=19/20
+1791555547.987 | [[tstep]] t=+4.343 dt=0.069 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=19/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555547.988 | [[pass]] class=wall index=2/3 tile=20/20
+1791555548.054 | [[tstep]] t=+4.410 dt=0.067 step=detect.batch file=CMRL_Image_1_.jpg group=wall tile=20/20 n_img=1 resize=0.0 pre=0.011 fwd=0.053 post=0.003 dev=cuda:0
+1791555548.055 | [[pass_done]] class=wall found=432 elapsed_s=1.6
+1791555548.055 | [[pass]] class=slab index=3/3 tiles=20
+1791555548.056 | [[pass]] class=slab index=3/3 tile=1/20
+1791555548.070 | [[gpusample]] t=+4.425 util=100 mem_mb=459959
+1791555548.123 | [[tstep]] t=+4.479 dt=0.069 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=1/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555548.124 | [[pass]] class=slab index=3/3 tile=2/20
+1791555548.195 | [[tstep]] t=+4.550 dt=0.071 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=2/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.004 dev=cuda:0
+1791555548.196 | [[pass]] class=slab index=3/3 tile=3/20
+1791555548.265 | [[tstep]] t=+4.621 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=3/20 n_img=1 resize=0.0 pre=0.013 fwd=0.054 post=0.003 dev=cuda:0
+1791555548.266 | [[pass]] class=slab index=3/3 tile=4/20
+1791555548.335 | [[tstep]] t=+4.691 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=4/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555548.336 | [[pass]] class=slab index=3/3 tile=5/20
+1791555548.406 | [[tstep]] t=+4.762 dt=0.071 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=5/20 n_img=1 resize=0.0 pre=0.013 fwd=0.056 post=0.003 dev=cuda:0
+1791555548.407 | [[pass]] class=slab index=3/3 tile=6/20
+1791555548.589 | [[tstep]] t=+4.945 dt=0.183 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=6/20 n_img=1 resize=0.0 pre=0.011 fwd=0.169 post=0.003 dev=cuda:0
+1791555548.590 | [[pass]] class=slab index=3/3 tile=7/20
+1791555548.658 | [[tstep]] t=+5.014 dt=0.069 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=7/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555548.659 | [[pass]] class=slab index=3/3 tile=8/20
+1791555548.729 | [[tstep]] t=+5.085 dt=0.071 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=8/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.003 dev=cuda:0
+1791555548.730 | [[pass]] class=slab index=3/3 tile=9/20
+1791555548.800 | [[tstep]] t=+5.156 dt=0.071 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=9/20 n_img=1 resize=0.0 pre=0.012 fwd=0.056 post=0.003 dev=cuda:0
+1791555548.801 | [[pass]] class=slab index=3/3 tile=10/20
+1791555548.870 | [[tstep]] t=+5.226 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=10/20 n_img=1 resize=0.0 pre=0.011 fwd=0.057 post=0.003 dev=cuda:0
+1791555548.871 | [[pass]] class=slab index=3/3 tile=11/20
+1791555548.937 | [[tstep]] t=+5.292 dt=0.067 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=11/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555548.937 | [[pass]] class=slab index=3/3 tile=12/20
+1791555549.005 | [[tstep]] t=+5.361 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=12/20 n_img=1 resize=0.0 pre=0.012 fwd=0.054 post=0.003 dev=cuda:0
+1791555549.006 | [[pass]] class=slab index=3/3 tile=13/20
+1791555549.073 | [[tstep]] t=+5.429 dt=0.067 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=13/20 n_img=1 resize=0.0 pre=0.01 fwd=0.053 post=0.004 dev=cuda:0
+1791555549.074 | [[pass]] class=slab index=3/3 tile=14/20
+1791555549.139 | [[tstep]] t=+5.495 dt=0.066 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=14/20 n_img=1 resize=0.0 pre=0.011 fwd=0.053 post=0.002 dev=cuda:0
+1791555549.140 | [[pass]] class=slab index=3/3 tile=15/20
+1791555549.168 | [[gpusample]] t=+5.523 util=100 mem_mb=459961
+1791555549.207 | [[tstep]] t=+5.563 dt=0.068 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=15/20 n_img=1 resize=0.0 pre=0.009 fwd=0.056 post=0.003 dev=cuda:0
+1791555549.208 | [[pass]] class=slab index=3/3 tile=16/20
+1791555549.277 | [[tstep]] t=+5.632 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=16/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.004 dev=cuda:0
+1791555549.277 | [[pass]] class=slab index=3/3 tile=17/20
+1791555549.346 | [[tstep]] t=+5.702 dt=0.069 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=17/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555549.347 | [[pass]] class=slab index=3/3 tile=18/20
+1791555549.416 | [[tstep]] t=+5.772 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=18/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555549.417 | [[pass]] class=slab index=3/3 tile=19/20
+1791555549.486 | [[tstep]] t=+5.842 dt=0.070 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=19/20 n_img=1 resize=0.0 pre=0.011 fwd=0.057 post=0.002 dev=cuda:0
+1791555549.487 | [[pass]] class=slab index=3/3 tile=20/20
+1791555549.556 | [[tstep]] t=+5.912 dt=0.069 step=detect.batch file=CMRL_Image_1_.jpg group=slab tile=20/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.002 dev=cuda:0
+1791555549.557 | [[pass_done]] class=slab found=566 elapsed_s=1.5
+1791555549.927 |      gates: 562 discarded, 719 kept as unconfirmed (154 confirmed)
+1791555549.928 | [[tstep]] t=+6.283 dt=0.371 step=collect file=CMRL_Image_1_.jpg raw=1435
+1791555550.275 | [[gpusample]] t=+6.631 util=100 mem_mb=459961
+1791555550.387 | [[tstep]] t=+6.742 dt=0.459 step=verify.forward file=CMRL_Image_1_.jpg crops=154 dev=cpu
+1791555550.388 | [[tstep]] t=+6.743 dt=0.000 step=verify.tiers file=CMRL_Image_1_.jpg crops=154
+1791555550.388 |      verify: 154 crop(s) demoted to unconfirmed
+1791555550.429 | [[tstep]] t=+6.784 dt=0.042 step=seg.resize file=CMRL_Image_1_.jpg n_boxes=873
+1791555550.429 | [[stage]] file=CMRL_Image_1_.jpg step=segmenting
+1791555550.443 | [[tstep]] t=+6.799 dt=0.014 step=sam.pre n_boxes=873
+1791555550.466 | [W1009 19:49:10.921485697 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3661627392 bytes (free: 3289579520, total: 150109880320).
+1791555550.471 | [W1009 19:49:10.926333343 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3661627392 bytes (free: 431161344, total: 150109880320).
+1791555550.472 | [W1009 19:49:10.926476132 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3661627392 bytes (free: 431161344, total: 150109880320).
+1791555550.494 | [[tstep]] t=+6.850 dt=0.051 step=sam.forward dev=cuda:0
+1791555550.495 | Traceback (most recent call last):
+1791555550.496 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 1656, in run_files
+1791555550.496 |     reports.append(process_image(p, out_dir, cfg, models, args))
+1791555550.496 |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.496 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 1284, in process_image
+1791555550.496 |     masks_info = segment(
+1791555550.497 |                  ^^^^^^^^
+1791555550.497 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 970, in segment
+1791555550.497 |     outputs = sam(**inputs, multimask_output=multimask)
+1791555550.497 |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.497 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+1791555550.501 |     return self._call_impl(*args, **kwargs)
+1791555550.502 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.502 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+1791555550.502 |     return forward_call(*args, **kwargs)
+1791555550.502 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.502 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/utils/generic.py", line 1068, in wrapper
+1791555550.503 |     output = func(self, *args, **kwargs)
+1791555550.503 |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.503 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/utils/output_capturing.py", line 286, in wrapper
+1791555550.503 |     outputs = func(self, *args, **kwargs)
+1791555550.503 |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.503 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/models/sam2/modeling_sam2.py", line 1568, in forward
+1791555550.504 |     low_res_multimasks, iou_scores, _, object_score_logits = self.mask_decoder(
+1791555550.504 |                                                              ^^^^^^^^^^^^^^^^^^
+1791555550.504 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+1791555550.504 |     return self._call_impl(*args, **kwargs)
+1791555550.504 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.504 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+1791555550.505 |     return forward_call(*args, **kwargs)
+1791555550.505 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.505 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/models/sam2/modeling_sam2.py", line 1202, in forward
+1791555550.505 |     image_positional_embeddings = image_positional_embeddings.repeat_interleave(point_batch_size, 0)
+1791555550.505 |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555550.505 | torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.41 GiB. GPU 0 has a total capacity of 139.80 GiB of which 411.19 MiB is free. Process 1335956 has 25.47 GiB memory in use. Process 1573327 has 1.15 GiB memory in use. Process 3126755 has 24.91 GiB memory in use. Process 3282013 has 24.91 GiB memory in use. Process 1590687 has 19.30 GiB memory in use. Process 133649 has 1.15 GiB memory in use. Process 4152093 has 35.54 GiB memory in use. Including non-PyTorch memory, this process has 6.69 GiB memory in use. Of the allocated memory 5.73 GiB is allocated by PyTorch, and 287.11 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+1791555550.506 | [[fail]] file=CMRL_Image_1_.jpg
+1791555550.506 | [[stage]] file=CMRL_Image_2_.jpg step=loading
+1791555550.571 | [[tstep]] t=+6.926 dt=0.073 step=image.decode file=CMRL_Image_2_.jpg
+1791555550.571 | [[stage]] file=CMRL_Image_2_.jpg step=detecting
+1791555550.584 | [[pass]] class=column index=1/3 tiles=20
+1791555550.584 | [[pass]] class=column index=1/3 tile=1/20
+1791555550.662 | [[tstep]] t=+7.018 dt=0.078 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=1/20 n_img=1 resize=0.0 pre=0.012 fwd=0.062 post=0.003 dev=cuda:0
+1791555550.663 | [[pass]] class=column index=1/3 tile=2/20
+1791555550.734 | [[tstep]] t=+7.089 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=2/20 n_img=1 resize=0.0 pre=0.012 fwd=0.057 post=0.003 dev=cuda:0
+1791555550.734 | [[pass]] class=column index=1/3 tile=3/20
+1791555550.803 | [[tstep]] t=+7.159 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=3/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555550.804 | [[pass]] class=column index=1/3 tile=4/20
+1791555550.873 | [[tstep]] t=+7.229 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=4/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.004 dev=cuda:0
+1791555550.874 | [[pass]] class=column index=1/3 tile=5/20
+1791555550.942 | [[tstep]] t=+7.298 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=5/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.002 dev=cuda:0
+1791555550.943 | [[pass]] class=column index=1/3 tile=6/20
+1791555551.006 | [[tstep]] t=+7.362 dt=0.064 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=6/20 n_img=1 resize=0.0 pre=0.009 fwd=0.052 post=0.002 dev=cuda:0
+1791555551.007 | [[pass]] class=column index=1/3 tile=7/20
+1791555551.069 | [[tstep]] t=+7.424 dt=0.063 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=7/20 n_img=1 resize=0.0 pre=0.008 fwd=0.052 post=0.002 dev=cuda:0
+1791555551.069 | [[pass]] class=column index=1/3 tile=8/20
+1791555551.139 | [[tstep]] t=+7.495 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=8/20 n_img=1 resize=0.0 pre=0.008 fwd=0.059 post=0.003 dev=cuda:0
+1791555551.140 | [[pass]] class=column index=1/3 tile=9/20
+1791555551.217 | [[tstep]] t=+7.573 dt=0.078 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=9/20 n_img=1 resize=0.0 pre=0.01 fwd=0.064 post=0.004 dev=cuda:0
+1791555551.218 | [[pass]] class=column index=1/3 tile=10/20
+1791555551.288 | [[tstep]] t=+7.644 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=10/20 n_img=1 resize=0.0 pre=0.011 fwd=0.057 post=0.003 dev=cuda:0
+1791555551.289 | [[pass]] class=column index=1/3 tile=11/20
+1791555551.359 | [[tstep]] t=+7.714 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=11/20 n_img=1 resize=0.0 pre=0.011 fwd=0.057 post=0.002 dev=cuda:0
+1791555551.359 | [[pass]] class=column index=1/3 tile=12/20
+1791555551.384 | [[gpusample]] t=+7.739 util=99 mem_mb=462713
+1791555551.428 | [[tstep]] t=+7.783 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=12/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.002 dev=cuda:0
+1791555551.428 | [[pass]] class=column index=1/3 tile=13/20
+1791555551.496 | [[tstep]] t=+7.852 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=13/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555551.497 | [[pass]] class=column index=1/3 tile=14/20
+1791555551.566 | [[tstep]] t=+7.922 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=14/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555551.567 | [[pass]] class=column index=1/3 tile=15/20
+1791555551.634 | [[tstep]] t=+7.990 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=15/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555551.635 | [[pass]] class=column index=1/3 tile=16/20
+1791555551.704 | [[tstep]] t=+8.060 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=16/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.002 dev=cuda:0
+1791555551.705 | [[pass]] class=column index=1/3 tile=17/20
+1791555551.772 | [[tstep]] t=+8.128 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=17/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.002 dev=cuda:0
+1791555551.773 | [[pass]] class=column index=1/3 tile=18/20
+1791555551.840 | [[tstep]] t=+8.196 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=18/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555551.841 | [[pass]] class=column index=1/3 tile=19/20
+1791555551.912 | [[tstep]] t=+8.268 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=19/20 n_img=1 resize=0.0 pre=0.011 fwd=0.058 post=0.003 dev=cuda:0
+1791555551.913 | [[pass]] class=column index=1/3 tile=20/20
+1791555551.980 | [[tstep]] t=+8.336 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=column tile=20/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555551.981 | [[pass_done]] class=column found=428 elapsed_s=1.4
+1791555551.981 | [[pass]] class=wall index=2/3 tiles=20
+1791555551.981 | [[pass]] class=wall index=2/3 tile=1/20
+1791555552.048 | [[tstep]] t=+8.404 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=1/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.049 | [[pass]] class=wall index=2/3 tile=2/20
+1791555552.119 | [[tstep]] t=+8.474 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=2/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.003 dev=cuda:0
+1791555552.120 | [[pass]] class=wall index=2/3 tile=3/20
+1791555552.188 | [[tstep]] t=+8.544 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=3/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.189 | [[pass]] class=wall index=2/3 tile=4/20
+1791555552.257 | [[tstep]] t=+8.613 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=4/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.002 dev=cuda:0
+1791555552.258 | [[pass]] class=wall index=2/3 tile=5/20
+1791555552.326 | [[tstep]] t=+8.682 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=5/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.002 dev=cuda:0
+1791555552.327 | [[pass]] class=wall index=2/3 tile=6/20
+1791555552.397 | [[tstep]] t=+8.752 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=6/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.004 dev=cuda:0
+1791555552.397 | [[pass]] class=wall index=2/3 tile=7/20
+1791555552.466 | [[tstep]] t=+8.822 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=7/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.467 | [[pass]] class=wall index=2/3 tile=8/20
+1791555552.493 | [[gpusample]] t=+8.848 util=100 mem_mb=462713
+1791555552.535 | [[tstep]] t=+8.891 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=8/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.002 dev=cuda:0
+1791555552.536 | [[pass]] class=wall index=2/3 tile=9/20
+1791555552.607 | [[tstep]] t=+8.962 dt=0.071 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=9/20 n_img=1 resize=0.0 pre=0.013 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.607 | [[pass]] class=wall index=2/3 tile=10/20
+1791555552.675 | [[tstep]] t=+9.031 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=10/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.676 | [[pass]] class=wall index=2/3 tile=11/20
+1791555552.744 | [[tstep]] t=+9.100 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=11/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555552.745 | [[pass]] class=wall index=2/3 tile=12/20
+1791555552.812 | [[tstep]] t=+9.168 dt=0.067 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=12/20 n_img=1 resize=0.0 pre=0.009 fwd=0.055 post=0.003 dev=cuda:0
+1791555552.813 | [[pass]] class=wall index=2/3 tile=13/20
+1791555552.880 | [[tstep]] t=+9.236 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=13/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.002 dev=cuda:0
+1791555552.881 | [[pass]] class=wall index=2/3 tile=14/20
+1791555552.949 | [[tstep]] t=+9.305 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=14/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555552.950 | [[pass]] class=wall index=2/3 tile=15/20
+1791555553.016 | [[tstep]] t=+9.372 dt=0.067 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=15/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.002 dev=cuda:0
+1791555553.017 | [[pass]] class=wall index=2/3 tile=16/20
+1791555553.085 | [[tstep]] t=+9.441 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=16/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555553.086 | [[pass]] class=wall index=2/3 tile=17/20
+1791555553.153 | [[tstep]] t=+9.508 dt=0.067 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=17/20 n_img=1 resize=0.0 pre=0.009 fwd=0.055 post=0.003 dev=cuda:0
+1791555553.153 | [[pass]] class=wall index=2/3 tile=18/20
+1791555553.221 | [[tstep]] t=+9.576 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=18/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555553.221 | [[pass]] class=wall index=2/3 tile=19/20
+1791555553.290 | [[tstep]] t=+9.646 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=19/20 n_img=1 resize=0.0 pre=0.011 fwd=0.055 post=0.003 dev=cuda:0
+1791555553.292 | [[pass]] class=wall index=2/3 tile=20/20
+1791555553.359 | [[tstep]] t=+9.715 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=wall tile=20/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555553.360 | [[pass_done]] class=wall found=431 elapsed_s=1.4
+1791555553.360 | [[pass]] class=slab index=3/3 tiles=20
+1791555553.360 | [[pass]] class=slab index=3/3 tile=1/20
+1791555553.429 | [[tstep]] t=+9.784 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=1/20 n_img=1 resize=0.0 pre=0.01 fwd=0.057 post=0.003 dev=cuda:0
+1791555553.429 | [[pass]] class=slab index=3/3 tile=2/20
+1791555553.501 | [[tstep]] t=+9.856 dt=0.072 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=2/20 n_img=1 resize=0.0 pre=0.011 fwd=0.057 post=0.004 dev=cuda:0
+1791555553.502 | [[pass]] class=slab index=3/3 tile=3/20
+1791555553.571 | [[tstep]] t=+9.927 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=3/20 n_img=1 resize=0.0 pre=0.011 fwd=0.055 post=0.004 dev=cuda:0
+1791555553.572 | [[pass]] class=slab index=3/3 tile=4/20
+1791555553.599 | [[gpusample]] t=+9.955 util=95 mem_mb=462715
+1791555553.641 | [[tstep]] t=+9.997 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=4/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555553.642 | [[pass]] class=slab index=3/3 tile=5/20
+1791555553.709 | [[tstep]] t=+10.064 dt=0.067 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=5/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555553.709 | [[pass]] class=slab index=3/3 tile=6/20
+1791555553.798 | [[tstep]] t=+10.154 dt=0.089 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=6/20 n_img=1 resize=0.0 pre=0.01 fwd=0.076 post=0.004 dev=cuda:0
+1791555553.799 | [[pass]] class=slab index=3/3 tile=7/20
+1791555553.871 | [[tstep]] t=+10.226 dt=0.072 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=7/20 n_img=1 resize=0.0 pre=0.013 fwd=0.057 post=0.003 dev=cuda:0
+1791555553.872 | [[pass]] class=slab index=3/3 tile=8/20
+1791555553.940 | [[tstep]] t=+10.296 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=8/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.003 dev=cuda:0
+1791555553.941 | [[pass]] class=slab index=3/3 tile=9/20
+1791555554.011 | [[tstep]] t=+10.366 dt=0.070 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=9/20 n_img=1 resize=0.0 pre=0.011 fwd=0.056 post=0.004 dev=cuda:0
+1791555554.012 | [[pass]] class=slab index=3/3 tile=10/20
+1791555554.079 | [[tstep]] t=+10.435 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=10/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555554.080 | [[pass]] class=slab index=3/3 tile=11/20
+1791555554.154 | [[tstep]] t=+10.510 dt=0.074 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=11/20 n_img=1 resize=0.0 pre=0.01 fwd=0.061 post=0.004 dev=cuda:0
+1791555554.155 | [[pass]] class=slab index=3/3 tile=12/20
+1791555554.228 | [[tstep]] t=+10.583 dt=0.074 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=12/20 n_img=1 resize=0.0 pre=0.011 fwd=0.06 post=0.003 dev=cuda:0
+1791555554.228 | [[pass]] class=slab index=3/3 tile=13/20
+1791555554.353 | [[tstep]] t=+10.709 dt=0.125 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=13/20 n_img=1 resize=0.0 pre=0.01 fwd=0.101 post=0.013 dev=cuda:0
+1791555554.354 | [[pass]] class=slab index=3/3 tile=14/20
+1791555554.446 | [[tstep]] t=+10.802 dt=0.093 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=14/20 n_img=1 resize=0.0 pre=0.034 fwd=0.056 post=0.003 dev=cuda:0
+1791555554.447 | [[pass]] class=slab index=3/3 tile=15/20
+1791555554.514 | [[tstep]] t=+10.870 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=15/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.002 dev=cuda:0
+1791555554.515 | [[pass]] class=slab index=3/3 tile=16/20
+1791555554.583 | [[tstep]] t=+10.939 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=16/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.004 dev=cuda:0
+1791555554.584 | [[pass]] class=slab index=3/3 tile=17/20
+1791555554.651 | [[tstep]] t=+11.007 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=17/20 n_img=1 resize=0.0 pre=0.01 fwd=0.055 post=0.003 dev=cuda:0
+1791555554.651 | [[pass]] class=slab index=3/3 tile=18/20
+1791555554.706 | [[gpusample]] t=+11.062 util=100 mem_mb=462715
+1791555554.720 | [[tstep]] t=+11.076 dt=0.069 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=18/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555554.720 | [[pass]] class=slab index=3/3 tile=19/20
+1791555554.788 | [[tstep]] t=+11.144 dt=0.068 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=19/20 n_img=1 resize=0.0 pre=0.01 fwd=0.056 post=0.003 dev=cuda:0
+1791555554.788 | [[pass]] class=slab index=3/3 tile=20/20
+1791555554.890 | [[tstep]] t=+11.246 dt=0.102 step=detect.batch file=CMRL_Image_2_.jpg group=slab tile=20/20 n_img=1 resize=0.0 pre=0.01 fwd=0.089 post=0.003 dev=cuda:0
+1791555554.891 | [[pass_done]] class=slab found=531 elapsed_s=1.5
+1791555555.247 |      gates: 541 discarded, 689 kept as unconfirmed (160 confirmed)
+1791555555.248 | [[tstep]] t=+11.603 dt=0.357 step=collect file=CMRL_Image_2_.jpg raw=1390
+1791555555.675 | [[tstep]] t=+12.030 dt=0.427 step=verify.forward file=CMRL_Image_2_.jpg crops=160 dev=cpu
+1791555555.676 | [[tstep]] t=+12.031 dt=0.000 step=verify.tiers file=CMRL_Image_2_.jpg crops=160
+1791555555.676 |      verify: 160 crop(s) demoted to unconfirmed
+1791555555.715 | [[tstep]] t=+12.071 dt=0.040 step=seg.resize file=CMRL_Image_2_.jpg n_boxes=849
+1791555555.716 | [[stage]] file=CMRL_Image_2_.jpg step=segmenting
+1791555555.729 | [[tstep]] t=+12.084 dt=0.013 step=sam.pre n_boxes=849
+1791555555.736 | [W1009 19:49:15.191248562 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3560964096 bytes (free: 403898368, total: 150109880320).
+1791555555.753 | [W1009 19:49:15.208211467 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 3560964096 bytes (free: 712179712, total: 150109880320).
+1791555555.755 | [[tstep]] t=+12.111 dt=0.027 step=sam.forward dev=cuda:0
+1791555555.756 | Traceback (most recent call last):
+1791555555.756 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 1656, in run_files
+1791555555.757 |     reports.append(process_image(p, out_dir, cfg, models, args))
+1791555555.757 |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.757 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 1284, in process_image
+1791555555.757 |     masks_info = segment(
+1791555555.757 |                  ^^^^^^^^
+1791555555.758 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 970, in segment
+1791555555.758 |     outputs = sam(**inputs, multimask_output=multimask)
+1791555555.758 |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.758 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+1791555555.758 |     return self._call_impl(*args, **kwargs)
+1791555555.759 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.759 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+1791555555.759 |     return forward_call(*args, **kwargs)
+1791555555.759 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.759 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/utils/generic.py", line 1068, in wrapper
+1791555555.760 |     output = func(self, *args, **kwargs)
+1791555555.760 |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.760 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/utils/output_capturing.py", line 286, in wrapper
+1791555555.760 |     outputs = func(self, *args, **kwargs)
+1791555555.760 |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.760 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/models/sam2/modeling_sam2.py", line 1568, in forward
+1791555555.761 |     low_res_multimasks, iou_scores, _, object_score_logits = self.mask_decoder(
+1791555555.761 |                                                              ^^^^^^^^^^^^^^^^^^
+1791555555.761 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+1791555555.761 |     return self._call_impl(*args, **kwargs)
+1791555555.761 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.762 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+1791555555.762 |     return forward_call(*args, **kwargs)
+1791555555.762 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.762 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/.venv/lib64/python3.11/site-packages/transformers/models/sam2/modeling_sam2.py", line 1202, in forward
+1791555555.762 |     image_positional_embeddings = image_positional_embeddings.repeat_interleave(point_batch_size, 0)
+1791555555.762 |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791555555.763 | torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.32 GiB. GPU 0 has a total capacity of 139.80 GiB of which 679.19 MiB is free. Process 1335956 has 25.47 GiB memory in use. Process 1573327 has 1.15 GiB memory in use. Process 3126755 has 24.91 GiB memory in use. Process 3282013 has 24.91 GiB memory in use. Process 1590687 has 19.30 GiB memory in use. Process 133649 has 1.15 GiB memory in use. Process 4152093 has 35.54 GiB memory in use. Including non-PyTorch memory, this process has 6.43 GiB memory in use. Of the allocated memory 5.64 GiB is allocated by PyTorch, and 115.73 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+1791555555.763 | [[fail]] file=CMRL_Image_2_.jpg
+1791555555.828 | [[gpusample]] t=+12.184 util=100 mem_mb=462421
+1791555555.829 | [[tstep]] t=+12.185 dt=0.073 step=gpu.summary samples=11 util_max=100 util_mean=99.5 mem_peak_mb=462715
+1791555555.830 | [[job_done]] id=555543637 failures=2 elements=0
+1791555555.830 | === TIMING ===
+1791555555.830 |   device    cuda:0 | NVIDIA H200 NVL | 139.8 GiB | torch 2.13.0+cu130 (cu13.0)
+1791555555.831 |        6.78s  models-load    device=cuda
+1791555555.831 |        5.67s  detect         file=CMRL_Image_1_.jpg raw=1435
+1791555555.831 |        4.32s  detect         file=CMRL_Image_2_.jpg raw=1390
+1791555555.831 |        0.46s  verify         file=CMRL_Image_1_.jpg crops=154
+1791555555.831 |        0.43s  verify         file=CMRL_Image_2_.jpg crops=160
+1791555555.830 | [time] warm-job 12.2s (stdin submit -> job_done)
+1791555555.833 | [time] job-wall 19.2s (server-side, submit to settle)
+1791555555.832 |        0.37s  collect        file=CMRL_Image_1_.jpg dets=873
+1791555555.834 |        0.36s  collect        file=CMRL_Image_2_.jpg dets=849
+1791555555.836 |        0.22s  decode         file=CMRL_Image_1_.jpg
+1791555555.836 |        0.07s  decode         file=CMRL_Image_2_.jpg
+1791555555.837 |        0.00s  storey         images=0
+1791555555.838 |       18.69s  TOTAL
+1791555555.838 | [time] pg-sync 0.000s
+1791555555.838 | === TRACE (per step) ===
+1791555555.839 |        t(s)    dt(s)  step
+1791555555.839 | [time] dashboard-rebuild 0.004s
+1791555555.845 |   +   0.003    0.001  job.prepare                id=555543637
+1791555555.845 | [job] finished, dashboard rebuilt
