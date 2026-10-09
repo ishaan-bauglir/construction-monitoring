@@ -53,6 +53,7 @@ TS_FMT = "%Y-%m-%d"
 sys.path.insert(0, str(ROOT / "scripts"))
 import projects_store as PS  # noqa: E402  (scripts/ on the path above)
 import runtime_env as RT  # noqa: E402  (platform shim: device/venv/encoding)
+import geo_pricing as GP  # noqa: E402  (geo-localized construction costing)
 
 
 def _ctx(project_id: str | None):
@@ -1758,11 +1759,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             matched = set()
             base = f"/api/projects/{ctx['id']}/captures/{m_el.group(2)}" if ctx["id"] else \
                 f"/api/captures/{m_el.group(2)}"
+
+            # Resolve locality and localized costs for this capture based on EXIF GPS
+            cap_meta = _load_captures_meta(ctx).get(m_el.group(2)) or {}
+            locality = GP.resolve_locality_from_gps(cap_meta.get("gps"))
+            rates_file = (ctx["dir"] / "rates.json") if ctx["id"] else (ROOT / "config" / "rates.json")
+            user_overrides = None
+            if rates_file.is_file():
+                try:
+                    user_overrides = json.loads(rates_file.read_text(encoding="utf-8"))
+                except Exception:
+                    user_overrides = None
+
             items = []
             for i, d in enumerate(dets):
                 rec = _match_note_record(per, d)
                 if rec is not None:
                     matched.add(id(rec))
+                cost_item = GP.get_element_rate(d.get("class") or "element", locality, user_overrides)
                 items.append({
                     "i": i,
                     "class": d.get("class"),
@@ -1779,6 +1793,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "crop_url": f"{base}/crop?i={i}{('&q=' + urllib.parse.quote(phrase)) if qdir is not None else ''}",
                     "analyze_url": f"{base}/elements/{i}/analyze",
                     "note_url": f"{base}/elements/{i}/note",
+                    "cost": cost_item,
                     **_record_view(d, rec),
                 })
             # Records whose element no longer exists (photo re-analysed, or the
@@ -1787,12 +1802,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # count they can inspect.
             orphans = [rec for rec in per if isinstance(rec, dict)
                        and id(rec) not in matched and (rec.get("note") or rec.get("ai"))]
+            cost_summary = GP.calculate_capture_cost_summary(dets, locality, user_overrides)
             return self._json({
                 "stem": m_el.group(2), "project": ctx["id"],
                 "width": inst.get("width"), "height": inst.get("height"),
                 "count": len(items), "detections": items,
                 "profile": inst.get("profile"),
                 "model_detection": inst.get("model_detection"),
+                "locality": locality,
+                "cost_summary": cost_summary,
                 "query": phrase or None,
                 "orphan_notes": len(orphans),
             })
@@ -1838,6 +1856,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             stems = {s for s in str((qs_csv.get("stems") or [""])[0]).split(",") if s}
             fname = "elements" + (f"-{qdir.name}" if qdir is not None else "") + ".csv"
             return self._send_csv(_elements_csv(ctx, qdir=qdir, stem_filter=stems or None), fname)
+        m_rates_get = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?rates", u.path)
+        if m_rates_get:
+            ctx = _ctx(m_rates_get.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            rates_file = (ctx["dir"] / "rates.json") if ctx["id"] else (ROOT / "config" / "rates.json")
+            custom_rates = {}
+            if rates_file.is_file():
+                try:
+                    custom_rates = json.loads(rates_file.read_text(encoding="utf-8"))
+                except Exception:
+                    custom_rates = {}
+            return self._json({
+                "custom_rates": custom_rates,
+                "regional_benchmarks": GP.REGIONAL_BENCHMARKS
+            })
         if u.path == "/api/settings":
             # UI capability switches kept in one place. `external_media_search`
             # gates the "Find this product" reverse-image button (Element
@@ -2074,6 +2108,38 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                              daemon=True).start()
             return self._json({"job": "started", "query": query, "total": len(wanted),
                                "project": ctx["id"]})
+
+        m_rates_post = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?rates", u.path)
+        if m_rates_post:
+            ctx = _ctx(m_rates_post.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            rates_file = (ctx["dir"] / "rates.json") if ctx["id"] else (ROOT / "config" / "rates.json")
+            rates_file.parent.mkdir(parents=True, exist_ok=True)
+            existing = {}
+            if rates_file.is_file():
+                try:
+                    existing = json.loads(rates_file.read_text(encoding="utf-8"))
+                except Exception:
+                    existing = {}
+            if "class" in body and "rate" in body:
+                norm = GP.normalize_class_name(body["class"])
+                existing[norm] = {
+                    "class": body["class"],
+                    "rate": float(body["rate"]),
+                    "unit": str(body.get("unit") or "piece"),
+                    "basis": str(body.get("basis") or "Contractor override rate"),
+                    "updated_at": time.strftime("%Y-%m-%d %H:%M"),
+                }
+            elif isinstance(body.get("rates"), dict):
+                existing.update(body["rates"])
+            rates_file.write_text(json.dumps(existing, indent=2, ensure_ascii=False), encoding="utf-8")
+            return self._json({"ok": True, "rates": existing})
 
         m_an = re.fullmatch(
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/elements/(\d+)/analyze",

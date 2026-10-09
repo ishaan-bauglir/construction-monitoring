@@ -2031,6 +2031,35 @@ async function selectElement(i) {
   if (elemExpBtn) elemExpBtn.classList.add("hidden");
 
   if (ttl) ttl.textContent = `${d.class} #${i}`;
+  const cost = d.cost || null;
+  const sameClassCount = (data.detections || []).filter(item => item.class === d.class).length;
+  let costCardHtml = "";
+  if (cost) {
+    const totalSubtotal = (cost.unit_rate || 0) * sameClassCount;
+    const formattedSub = `${cost.symbol || "$"}${totalSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    costCardHtml = `
+      <div class="elem-cost-card">
+        <div class="elem-cost-header">
+          <div class="elem-cost-loc" title="${esc(cost.locality || '')}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>${esc(cost.locality || 'Regional Benchmark')}</span>
+          </div>
+          <span class="elem-cost-curr">${esc(cost.currency || 'USD')}</span>
+        </div>
+        <div class="elem-cost-main">
+          <div class="elem-cost-price">${esc(cost.formatted_rate || '')}</div>
+          <div class="elem-cost-sub">
+            In this photo (${sameClassCount} found): <strong>${esc(formattedSub)}</strong>
+          </div>
+        </div>
+        <div class="elem-cost-basis">
+          <span class="elem-cost-basis-txt">${esc(cost.basis || '')}</span>
+          <span class="elem-cost-src">Source: ${esc(cost.source || '')}</span>
+        </div>
+        ${cost.search_url ? `<a href="${esc(cost.search_url)}" target="_blank" rel="noopener noreferrer" class="elem-cost-link">🔍 Verify live ${esc(cost.locality || '')} market rate ↗</a>` : ''}
+      </div>`;
+  }
+
   body.innerHTML = `
     <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
     <div class="elem-meta">
@@ -2045,6 +2074,7 @@ async function selectElement(i) {
       <div><span>Centroid</span><b class="mono">${(d.centroid || []).map(v => Math.round(v)).join(", ")}</b></div>
       <div><span>Prompt</span><b>${esc(d.prompt || "—")}</b></div>
     </div>
+    ${costCardHtml}
     <div class="elem-actions">
       <button type="button" id="elemRunAi" class="go-sm">Run AI analysis</button>
       <button type="button" id="elemRunRedetect" class="ghost-sm">Re-detect</button>
@@ -2340,7 +2370,13 @@ function updateGeoMap() {
     if (curCap && curCap.gps && Array.isArray(curCap.gps)) {
       const [lat, lon] = curCap.gps;
       const bkt = curCap.geo_bucket ? ` · ${curCap.geo_bucket}` : "";
-      locEl.innerHTML = `<span class="geo-gps-badge">GPS Tagged</span> <strong>${lat.toFixed(5)}°, ${lon.toFixed(5)}°</strong> <small style="color:#64748b">${esc(bkt)}</small>`;
+      const ctx = elemCtx();
+      const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
+      const loc = elData?.locality;
+      const locText = loc && loc.formatted_location
+        ? `<div style="margin-top:4px;font-size:11px;color:#0284c7;font-weight:600;">📍 ${esc(loc.formatted_location)} · Currency: ${esc(loc.currency || 'USD')} (${esc(loc.symbol || '$')})</div>`
+        : "";
+      locEl.innerHTML = `<span class="geo-gps-badge">GPS Tagged</span> <strong>${lat.toFixed(5)}°, ${lon.toFixed(5)}°</strong> <small style="color:#64748b">${esc(bkt)}</small>${locText}`;
     } else {
       locEl.innerHTML = validCaps.length
         ? `<span class="geo-no-gps-badge">No GPS</span> <em>Photo has no EXIF coordinates (${validCaps.length} other capture mapped).</em>`

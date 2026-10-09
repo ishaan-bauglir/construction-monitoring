@@ -327,5 +327,78 @@ class TestDualTierInspectorLayout(unittest.TestCase):
         self.assertTrue(Path(src).is_file())
 
 
+class TestGeoPricingEngine(unittest.TestCase):
+    """Rigorous tests for the Geo-Localized Construction Costing Engine."""
+
+    def test_austin_locality_resolution(self):
+        import geo_pricing as GP
+        loc = GP.resolve_locality_from_gps([30.2672, -97.7431])
+        self.assertEqual(loc["country_code"], "us")
+        self.assertEqual(loc["currency"], "USD")
+        self.assertEqual(loc["symbol"], "$")
+        self.assertTrue(loc["has_gps"])
+
+    def test_delhi_locality_resolution(self):
+        import geo_pricing as GP
+        loc = GP.resolve_locality_from_gps([28.6139, 77.2090])
+        self.assertEqual(loc["country_code"], "in")
+        self.assertEqual(loc["currency"], "INR")
+        self.assertEqual(loc["symbol"], "₹")
+        self.assertTrue(loc["has_gps"])
+
+    def test_missing_gps_fallback(self):
+        import geo_pricing as GP
+        loc = GP.resolve_locality_from_gps(None)
+        self.assertEqual(loc["currency"], "USD")
+        self.assertFalse(loc["has_gps"])
+
+    def test_hard_hat_rate_mapping(self):
+        import geo_pricing as GP
+        # US Rate
+        loc_us = {"country_code": "us", "currency": "USD", "symbol": "$", "formatted_location": "Austin, TX"}
+        rate_us = GP.get_element_rate("hard hat", loc_us)
+        self.assertEqual(rate_us["unit_rate"], 24.50)
+        self.assertEqual(rate_us["currency"], "USD")
+
+        # India Rate
+        loc_in = {"country_code": "in", "currency": "INR", "symbol": "₹", "formatted_location": "Delhi, India"}
+        rate_in = GP.get_element_rate("hardhat", loc_in)
+        self.assertEqual(rate_in["unit_rate"], 450.00)
+        self.assertEqual(rate_in["currency"], "INR")
+
+    def test_custom_item_online_synthesis(self):
+        import geo_pricing as GP
+        loc = {"country_code": "us", "currency": "USD", "symbol": "$", "city": "Austin", "formatted_location": "Austin, TX"}
+        custom_rate = GP.get_element_rate("diesel generator 50kva", loc)
+        self.assertEqual(custom_rate["source"], "online_search_synthesis")
+        self.assertIn("search_url", custom_rate)
+        self.assertIn("Austin", custom_rate["search_query"])
+
+    def test_capture_cost_summary_aggregation(self):
+        import geo_pricing as GP
+        loc = {"country_code": "us", "currency": "USD", "symbol": "$", "formatted_location": "Austin, TX"}
+        dets = [
+            {"class": "hard hat"},
+            {"class": "hard hat"},
+            {"class": "column"},
+        ]
+        summary = GP.calculate_capture_cost_summary(dets, loc)
+        self.assertEqual(summary["element_count"], 3)
+        # 2 hard hats ($24.50 ea = $49.00) + 1 column ($480.00) = $529.00
+        self.assertAlmostEqual(summary["total_cost"], 529.00, places=2)
+        self.assertEqual(summary["currency"], "USD")
+
+    def test_contractor_override_precedence(self):
+        import geo_pricing as GP
+        loc = {"country_code": "us", "currency": "USD", "symbol": "$", "formatted_location": "Austin, TX"}
+        overrides = {
+            "hard hat": {"rate": 19.99, "unit": "piece", "basis": "Contracted wholesale quote"}
+        }
+        rate = GP.get_element_rate("hard hat", loc, user_overrides=overrides)
+        self.assertTrue(rate["is_override"])
+        self.assertEqual(rate["unit_rate"], 19.99)
+        self.assertEqual(rate["source"], "contractor_override")
+
+
 if __name__ == "__main__":
     unittest.main()
