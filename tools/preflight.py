@@ -570,21 +570,21 @@ def check_config(r: Results, gpu: dict) -> None:
                  for i in r.items)
     smi_ok = gpu.get("smi")
 
-    if want == "cuda":
+    if want == "cuda" or want.startswith("cuda:"):
         if usable and smi_ok:
-            add("runtime", "device decision", OK, "cuda - hardware confirmed",
+            add("runtime", "device decision", OK, f"{want} - hardware confirmed",
                 key="mode")
-            r.mode = "cuda"
-            r.mode_reason = "GPU confirmed by driver and torch"
+            r.mode = want
+            r.mode_reason = f"GPU ({want}) confirmed by driver and torch"
         else:
             add("runtime", "device decision", FAIL,
-                "cuda selected but NOT usable - falling back to cpu",
+                f"{want} selected but NOT usable - falling back to cpu",
                 hint=("A job would fail at model load. Either fix the GPU "
                       "stack, or pin the device:\n"
                       "        CM_DEVICE=cpu  or  /etc/site-progress/runtime.json"),
                 key="mode")
             r.mode = "cpu"
-            r.mode_reason = "cuda selected but no usable GPU"
+            r.mode_reason = f"{want} selected but no usable GPU"
     else:
         if smi_ok:
             add("runtime", "device decision", WARN,
