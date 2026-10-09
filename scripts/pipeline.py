@@ -697,11 +697,13 @@ def _model_device(model):
     try:
         import torch  # noqa: F401
 
-        return next(model.parameters()).device
+        target = getattr(model, "model", model)
+        return next(target.parameters()).device
     except Exception:  # noqa: BLE001
         import torch
 
         return torch.device("cpu")
+
 
 
 def _move_to_device(batch, device):
