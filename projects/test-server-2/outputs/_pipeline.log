@@ -1,0 +1,28 @@
+1791450358.325 | [worker] starting (gen 1): loading models, one time only
+1791450358.557 | [[serve]] waiting
+1791450358.558 | [[stage]] step=models
+1791450359.998 | [[ready]] (eager load warning: No module named 'transformers')
+1791450359.999 | [time] worker-boot 1.7s (spawn -> models resident, one time only)
+1791450359.999 | [worker] models resident
+1791450360.007 | images: 1 -> /data1/aimlDevTeam/Construction_Monitoring/repo/projects/test-server-2/outputs
+1791450360.008 | [time] first-marker 0.01s after submit
+1791450360.008 | profile: building (3 classes)
+1791450360.008 | [[tstep]] t=+0.002 dt=0.001 step=job.prepare id=450359999
+1791450360.008 | [[stage]] step=models
+1791450360.009 | Traceback (most recent call last):
+1791450360.009 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 1821, in serve
+1791450360.009 |     models = load_models(job["cfg"], args.device, use_verify=True)
+1791450360.009 |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1791450360.009 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 615, in load_models
+1791450360.009 |     from transformers import (
+1791450360.010 | ModuleNotFoundError: No module named 'transformers'
+1791450360.010 | [[job_error]] id=450359999 error=ModuleNotFoundError: No module named 'transformers'
+1791450360.010 | === TRACE (per step) ===
+1791450360.010 | [time] warm-job 0.0s (stdin submit -> job_done)
+1791450360.010 |        t(s)    dt(s)  step
+1791450360.011 |   +   0.002    0.001  job.prepare                id=450359999
+1791450360.011 | [time] job-wall 1.7s (server-side, submit to settle)
+1791450360.011 | === ACCOUNT (where the wall clock went) ===
+1791450360.014 | [time] pg-sync 0.000s
+1791450360.014 | [time] dashboard-rebuild 0.003s
+1791450360.014 | [job] finished, dashboard rebuilt
