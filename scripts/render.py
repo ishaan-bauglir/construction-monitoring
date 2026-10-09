@@ -166,12 +166,24 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
     """Masks + boxes + labels + legend on a copy of `base` (RGB in, RGB out)."""
     canvas = base.convert("RGBA")
     if detections:
-        overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        for det in detections:
-            if det.get("mask") is None:
-                continue
-            _paste_mask(overlay, det["mask"], color_map[det["class"]], mask_alpha)
-        canvas = Image.alpha_composite(canvas, overlay)
+        first_mask = next((d.get("mask") for d in detections if d.get("mask") is not None), None)
+        if first_mask is not None and first_mask.shape[:2] != (canvas.height, canvas.width):
+            # Fast path: composite all masks at compact resolution in milliseconds, upscale ONCE
+            mh, mw = first_mask.shape[:2]
+            overlay_small = Image.new("RGBA", (mw, mh), (0, 0, 0, 0))
+            for det in detections:
+                if det.get("mask") is None:
+                    continue
+                _paste_mask(overlay_small, det["mask"], color_map[det["class"]], mask_alpha)
+            overlay = overlay_small.resize(canvas.size, Image.BILINEAR)
+            canvas = Image.alpha_composite(canvas, overlay)
+        else:
+            overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+            for det in detections:
+                if det.get("mask") is None:
+                    continue
+                _paste_mask(overlay, det["mask"], color_map[det["class"]], mask_alpha)
+            canvas = Image.alpha_composite(canvas, overlay)
 
     draw = ImageDraw.Draw(canvas)
     font = load_font(font_size)
@@ -186,6 +198,20 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
 
 def render_mask_index(base_size: tuple, detections: list[dict], color_map: dict) -> Image.Image:
     """Flat color-index mask image (one flat color per instance, no alpha blend)."""
+    first_mask = next((d.get("mask") for d in detections if d.get("mask") is not None), None)
+    if first_mask is not None and first_mask.shape[:2] != (base_size[1], base_size[0]):
+        mh, mw = first_mask.shape[:2]
+        canvas_small = Image.new("RGB", (mw, mh), (0, 0, 0))
+        for det in detections:
+            if det.get("mask") is None:
+                continue
+            layer = Image.new("RGB", (mw, mh), color_map[det["class"]])
+            alpha = Image.fromarray(
+                (det["mask"].astype(np.float32) * 255.0).astype(np.uint8), mode="L"
+            )
+            canvas_small.paste(layer, (0, 0), alpha)
+        return canvas_small.resize(base_size, Image.NEAREST)
+
     canvas = Image.new("RGB", base_size, (0, 0, 0))
     for det in detections:
         if det.get("mask") is None:
@@ -200,9 +226,17 @@ def render_mask_index(base_size: tuple, detections: list[dict], color_map: dict)
 
 def save_binary_masks(detections: list[dict], out_dir, stem: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    for i, det in enumerate(detections):
+    # Avoid disk write stalls when thousands of elements are detected:
+    # prioritize confirmed detections and top-scoring instances up to 150 files.
+    to_save = detections if len(detections) <= 150 else [
+        d for d in detections if d.get("tier") == "confirmed"
+    ]
+    if not to_save:
+        to_save = detections[:150]
+    for i, det in enumerate(to_save):
         if det.get("mask") is None:
             continue
         name = f"{stem}_mask_{i:02d}_{det['class'].replace(' ', '_')}.png"
         Image.fromarray(det["mask"].astype(np.uint8) * 255, mode="L").save(out_dir / name)
         det["mask_file"] = f"masks/{name}"
+

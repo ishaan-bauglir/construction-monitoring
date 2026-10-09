@@ -1007,9 +1007,9 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
     if not boxes_xyxy:
         return []
 
-    # Chunk size: 48 boxes per batch keeps VRAM footprint under ~250 MB
-    # even when thousands of detections are found in ultra-high-res drone imagery.
-    chunk_size = 48
+    # Chunk size: 128 boxes per batch provides fast GPU throughput on Hopper/Ada
+    # architectures while _run_with_oom_fallback automatically halves on tighter GPUs.
+    chunk_size = 128
     all_results = []
 
     def _run_with_oom_fallback(boxes):
@@ -1340,29 +1340,26 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         )
         with step("seg.masks", file=path.name, in_dets=len(dets)):
             min_frac = seg_cfg.get("min_mask_area_frac", 0.0)
+            floor_px = min_frac * w * h
             keep = []
             for det, (mask, iou) in zip(dets, masks_info):
-                if seg_scale != 1.0:
-                    m_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").resize((w, h), Image.NEAREST)
-                    mask = np.asarray(m_img) > 127
-                area = float(mask.sum())
-                floor_px = min_frac * w * h
-                if area <= 0:
+                ys, xs = np.nonzero(mask)
+                n_px = len(xs)
+                if n_px <= 0:
                     continue
-                if area < floor_px:
-                    # Mask gate: demote instead of delete (tiering) — a small real
-                    # element must not vanish for being small. Below half the
-                    # floor it is a speck and is discarded in both modes.
-                    if not tiering or area < max(64.0, 0.5 * floor_px):
+                # Compute centroid and area in original coords without huge 20MP array resizing
+                det_area = float(n_px) / (seg_scale * seg_scale)
+                if det_area < floor_px:
+                    if not tiering or det_area < max(64.0, 0.5 * floor_px):
                         continue
                     det.setdefault("flags", []).append("small_mask")
                 det["mask"] = mask
                 det["iou"] = iou
-                ys, xs = np.nonzero(mask)
-                det["centroid"] = [float(xs.mean()), float(ys.mean())]
-                det["area_px"] = area
+                det["centroid"] = [float(xs.mean() / seg_scale), float(ys.mean() / seg_scale)]
+                det["area_px"] = det_area
                 keep.append(det)
             dets = keep
+
 
     # final tier stamp: flags from ANY gate (score, geometry, dedupe,
     # verifier, mask) -> unconfirmed; clean boxes -> confirmed
