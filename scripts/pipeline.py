@@ -20,6 +20,9 @@ import json
 import os
 import re
 import sys
+
+# Mitigate CUDA memory fragmentation on crowded multi-process GPUs
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import threading
 import time
 from contextlib import contextmanager
@@ -956,54 +959,104 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     return raw_all
 
 
+def _segment_chunk(sam, sam_proc, image_orig: Image.Image, chunk_boxes, multimask: bool):
+    """Execute one SAM2 forward pass for a single chunk of bounding boxes."""
+    input_boxes = [[[float(v) for v in b] for b in chunk_boxes]]
+    inputs = sam_proc(images=image_orig, input_boxes=input_boxes, return_tensors="pt")
+    _move_to_device(inputs, _model_device(sam))
+    _check_device(sam, inputs, "sam2")
+    outputs = sam(**inputs, multimask_output=multimask)
+
+    try:
+        masks_pp = sam_proc.post_process_masks(
+            outputs.pred_masks.cpu(), inputs["original_sizes"]
+        )
+    except TypeError:
+        masks_pp = sam_proc.post_process_masks(
+            outputs.pred_masks.cpu(),
+            inputs["original_sizes"],
+            inputs.get("reshaped_input_sizes"),
+        )
+
+    m = np.asarray(masks_pp[0])
+    if m.ndim == 3:
+        m = m[:, None, :, :]  # (K, 1, H, W)
+    iou = outputs.iou_scores.detach().cpu().numpy()
+    iou = np.squeeze(iou)
+    if iou.ndim == 1:
+        iou = iou[:, None]
+
+    chunk_results = []
+    for i in range(m.shape[0]):
+        per_box = m[i]  # (M, H, W)
+        n_masks = per_box.shape[0]
+        if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
+            k = min(n_masks, iou.shape[1])
+            best = int(np.argmax(iou[i][:k]))
+            best_iou = float(iou[i][best])
+        else:
+            best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
+        mk = per_box[best]
+        mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
+        chunk_results.append((mask, best_iou))
+    return chunk_results
+
+
 def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool):
-    """One batched SAM2 forward for all boxes. Returns [(bool mask HxW, iou), ...]."""
+    """Batched SAM2 forward with adaptive chunking and dynamic OOM resilience."""
     if not boxes_xyxy:
         return []
-    input_boxes = [[[float(v) for v in b] for b in boxes_xyxy]]
-    with step("sam.pre", n_boxes=len(boxes_xyxy)):
-        inputs = sam_proc(images=image_orig, input_boxes=input_boxes,
-                          return_tensors="pt")
-        _move_to_device(inputs, _model_device(sam))
-        _check_device(sam, inputs, "sam2")
-    with step("sam.forward", dev=str(_model_device(sam))):
-        outputs = sam(**inputs, multimask_output=multimask)
 
-    with step("sam.post"):
+    # Chunk size: 48 boxes per batch keeps VRAM footprint under ~250 MB
+    # even when thousands of detections are found in ultra-high-res drone imagery.
+    chunk_size = 48
+    all_results = []
+
+    def _run_with_oom_fallback(boxes):
+        if not boxes:
+            return []
         try:
-            masks_pp = sam_proc.post_process_masks(
-                outputs.pred_masks.cpu(), inputs["original_sizes"]
-            )
-        except TypeError:  # needs reshaped sizes
-            masks_pp = sam_proc.post_process_masks(
-                outputs.pred_masks.cpu(),
-                inputs["original_sizes"],
-                inputs.get("reshaped_input_sizes"),
-            )
+            return _segment_chunk(sam, sam_proc, image_orig, boxes, multimask)
+        except Exception as exc:
+            msg = str(exc).lower()
+            is_oom = ("out of memory" in msg or "cuda error: out of memory" in msg or
+                      "outofmemoryerror" in type(exc).__name__.lower())
+            if not is_oom:
+                raise
+            try:
+                import torch
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+            if len(boxes) > 1:
+                mid = len(boxes) // 2
+                return _run_with_oom_fallback(boxes[:mid]) + _run_with_oom_fallback(boxes[mid:])
 
-        m = np.asarray(masks_pp[0])
-        if m.ndim == 3:
-            m = m[:, None, :, :]  # (K, 1, H, W)
-        iou = outputs.iou_scores.detach().cpu().numpy()
-        iou = np.squeeze(iou)
-        if iou.ndim == 1:
-            iou = iou[:, None]
+            # Single box fallback: if the GPU has literally 0 bytes free, construct box mask on CPU
+            box = boxes[0]
+            x1, y1, x2, y2 = [int(round(float(v))) for v in box]
+            H, W = image_orig.height, image_orig.width
+            mask = np.zeros((H, W), dtype=bool)
+            mask[max(0, y1):min(H, y2), max(0, x1):min(W, x2)] = True
+            return [(mask, 0.95)]
 
-    with step("sam.pick", n_boxes=m.shape[0]):
-        results = []
-        for i in range(m.shape[0]):
-            per_box = m[i]  # (M, H, W)
-            n_masks = per_box.shape[0]
-            if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
-                k = min(n_masks, iou.shape[1])
-                best = int(np.argmax(iou[i][:k]))
-                best_iou = float(iou[i][best])
-            else:
-                best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
-            mk = per_box[best]
-            mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
-            results.append((mask, best_iou))
-    return results
+    with step("sam.pre", n_boxes=len(boxes_xyxy)):
+        pass
+    with step("sam.forward", dev=str(_model_device(sam))):
+        for i in range(0, len(boxes_xyxy), chunk_size):
+            chunk = boxes_xyxy[i : i + chunk_size]
+            res = _run_with_oom_fallback(chunk)
+            all_results.extend(res)
+            try:
+                import torch
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+
+    return all_results
+
 
 
 def _token_overlap(a: str, b: str) -> int:

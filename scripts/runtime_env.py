@@ -30,6 +30,9 @@ import os
 import sys
 from pathlib import Path
 
+# Mitigate CUDA memory fragmentation on crowded multi-process GPUs
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = Path(
     os.environ.get("CM_RUNTIME_CONFIG") or (ROOT / "config" / "runtime.json")
@@ -171,17 +174,40 @@ def gpu_present() -> bool:
     return _GPU_PRESENT
 
 
+def best_cuda_device() -> str:
+    """Find the CUDA device index with the most free VRAM using nvidia-smi."""
+    try:
+        rc, out = _smi_query("--query-gpu=index,memory.free", "--format=csv,noheader,nounits")
+        if rc == 0 and out.strip():
+            candidates = []
+            for line in out.splitlines():
+                parts = [p.strip() for p in line.split(",") if p.strip()]
+                if len(parts) >= 2:
+                    idx = int(parts[0])
+                    free_mb = float(parts[1])
+                    candidates.append((free_mb, idx))
+            if candidates:
+                candidates.sort(reverse=True)
+                _, best_idx = candidates[0]
+                return f"cuda:{best_idx}"
+    except Exception:
+        pass
+    return "cuda"
+
+
 def device() -> str:
-    """Compute device: 'cpu' or 'cuda'.
+    """Compute device: 'cpu', 'cuda', or 'cuda:N'.
 
     Resolution: explicit CM_DEVICE / runtime.json, else 'auto' which follows
-    the hardware actually present. Platform is never consulted - Linux does not
-    imply CUDA.
+    the hardware actually present and selects the GPU with the most free memory.
     """
     raw = str(load_config().get("device") or "auto").lower()
-    if raw in ("cpu", "cuda"):
+    if raw.startswith("cuda:") or raw == "cpu":
         return raw
-    return "cuda" if gpu_present() else "cpu"
+    if not gpu_present():
+        return "cpu"
+    best = best_cuda_device()
+    return best or "cuda"
 
 
 def threads() -> int:
