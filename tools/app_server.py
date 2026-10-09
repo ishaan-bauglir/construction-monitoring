@@ -518,7 +518,14 @@ def _capture_source(ctx, stem: str):
             continue
         base = ctx["uploads"] if item["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
         cand = Path(base) / f"{stem}{item['ext']}"
-        return cand if cand.is_file() else None
+        if cand.is_file():
+            return cand
+    for ext in IMG_EXTS:
+        for folder in (ctx.get("uploads"), ctx.get("builtins"), ROOT / "sample_images", ROOT / "uploads"):
+            if folder:
+                cand = Path(folder) / f"{stem}{ext}"
+                if cand.is_file():
+                    return cand
     return None
 
 

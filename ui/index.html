@@ -325,37 +325,45 @@
       </div>
       <div class=viewer-grid>
         <div id=viewer class=viewer></div>
-        <aside id=elemPanel class="elem-panel hidden" aria-label="Element inspector">
-          <div class=elem-head>
-            <span id=elemTitle class=elem-title>Element</span>
-            <button type=button id=elemClose class=close-btn aria-label="Close element inspector">✕</button>
-          </div>
-          <div id=elemBody class=elem-body></div>
-        </aside>
-        <aside id=geoMapPanel class="elem-panel geo-map-panel" aria-label="Geolocation site map">
-          <div class=elem-head>
-            <div class="geo-head-title">
-              <svg width=15 height=15 viewBox="0 0 24 24" fill=none stroke="var(--accent, #0284c7)" stroke-width=2><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              <span id=geoMapTitle class=elem-title>Spatial Geo-Tracker</span>
-            </div>
-            <button type=button id=geoMapClose class=close-btn aria-label="Close site map">✕</button>
-          </div>
-          <div class=geo-map-body>
-            <div id=geoMapContainer class=geo-map-container></div>
-            <div class=geo-legend-bar>
-              <span class="geo-legend-label">Progress:</span>
-              <div class="geo-gradient-strip" title="Continuous progress gradient: Red (Low) to Green (Done)"></div>
-              <div class="geo-legend-tags">
-                <span class="geo-pill geo-low">Low</span>
-                <span class="geo-pill geo-high">Done</span>
+        <div id="inspectorSidebar" class="inspector-sidebar">
+          <aside id=elemPanel class="elem-panel hidden" aria-label="Element inspector">
+            <div class=elem-head>
+              <span id=elemTitle class=elem-title>Element</span>
+              <div class="elem-head-actions">
+                <button type=button id=elemExpandBtn class="ghost-sm hidden" title="Expand element inspector">⛶ Expand</button>
+                <button type=button id=elemClose class=close-btn aria-label="Close element inspector">✕</button>
               </div>
             </div>
-            <div id=geoMapMeta class=geo-map-meta>
-              <div id=geoCurrentLocation class=geo-loc-txt>No GPS metadata found in photo</div>
-              <div id=geoExifDetails class=geo-exif-box></div>
+            <div id=elemBody class=elem-body></div>
+          </aside>
+          <aside id=geoMapPanel class="elem-panel geo-map-panel" aria-label="Geolocation site map">
+            <div class=elem-head>
+              <div class="geo-head-title">
+                <svg width=15 height=15 viewBox="0 0 24 24" fill=none stroke="var(--accent, #0284c7)" stroke-width=2><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span id=geoMapTitle class=elem-title>Spatial Geo-Tracker</span>
+              </div>
+              <div class="geo-head-actions">
+                <button type=button id=geoMapExpandBtn class="ghost-sm" title="Expand or squish map">⛶ Expand Map</button>
+                <button type=button id=geoMapClose class=close-btn aria-label="Close site map">✕</button>
+              </div>
             </div>
-          </div>
-        </aside>
+            <div class=geo-map-body>
+              <div id=geoMapContainer class=geo-map-container></div>
+              <div class=geo-legend-bar>
+                <span class="geo-legend-label">Progress:</span>
+                <div class="geo-gradient-strip" title="Continuous progress gradient: Red (Low) to Green (Done)"></div>
+                <div class="geo-legend-tags">
+                  <span class="geo-pill geo-low">Low</span>
+                  <span class="geo-pill geo-high">Done</span>
+                </div>
+              </div>
+              <div id=geoMapMeta class=geo-map-meta>
+                <div id=geoCurrentLocation class=geo-loc-txt>No GPS metadata found in photo</div>
+                <div id=geoExifDetails class=geo-exif-box></div>
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
       <div id=legend class=legend></div>
     </section>

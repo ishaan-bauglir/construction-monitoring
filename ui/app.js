@@ -1449,10 +1449,22 @@ function showQueryImage(query, row) {
   if (h) {
     h.textContent = `“${query}” — ${row.stem} (${row.count} ${row.count === 1 ? "match" : "matches"})`;
   }
+  // Sync the capture selection if row.stem is in DATA.captures so map & rail stay coherent
+  const matchIdx = (DATA?.captures || []).findIndex(c => c.stem === row.stem);
+  if (matchIdx >= 0 && matchIdx !== sel) {
+    sel = matchIdx;
+    renderRail();
+    updateGeoMap();
+  }
   // Load this search's detections (queries/<slug>/<stem>_instances.json via
   // ?q=) then overlay the clickable element boxes on the search image. If no
   // element data exists, say so visibly instead of leaving dead-looking boxes.
-  loadElements(query).then(() => {
+  loadElements(query).then(data => {
+    if (data && data.width && data.height && (!QUERY_VIEW.width || !QUERY_VIEW.height)) {
+      QUERY_VIEW.width = data.width;
+      QUERY_VIEW.height = data.height;
+      if (v) v.style.aspectRatio = `${data.width} / ${data.height}`;
+    }
     drawElemLayer();
     if (!ELEMS[elemKey(QUERY_VIEW.stem, QUERY_VIEW.query)]) {
       const hint = document.createElement("div");
@@ -1891,12 +1903,102 @@ function drawElemLayer() {
   v.appendChild(lay);
 }
 
+function triggerMapResize() {
+  if (typeof GEO_MAP === "undefined" || !GEO_MAP) return;
+  GEO_MAP.invalidateSize();
+  setTimeout(() => {
+    if (typeof GEO_MAP === "undefined" || !GEO_MAP) return;
+    GEO_MAP.invalidateSize();
+    const curCap = (typeof DATA !== "undefined" && DATA?.captures) ? DATA.captures[sel] : null;
+    if (curCap && curCap.gps) {
+      GEO_MAP.panTo(curCap.gps, { animate: false });
+    }
+  }, 100);
+  setTimeout(() => {
+    if (typeof GEO_MAP === "undefined" || !GEO_MAP) return;
+    GEO_MAP.invalidateSize();
+  }, 270);
+}
+
+function toggleMapExpanded() {
+  const geoPanel = $("geoMapPanel");
+  const elemPanel = $("elemPanel");
+  const expBtn = $("geoMapExpandBtn");
+  const elemExpBtn = $("elemExpandBtn");
+  if (!geoPanel) return;
+
+  const isSquished = geoPanel.classList.contains("squished");
+  if (isSquished) {
+    // Expand map to full size, squish element inspector
+    geoPanel.classList.remove("squished");
+    if (elemPanel && !elemPanel.classList.contains("hidden")) {
+      elemPanel.classList.add("squished");
+      if (elemExpBtn) elemExpBtn.classList.remove("hidden");
+    }
+    if (expBtn) {
+      expBtn.textContent = "⊟ Squish Map";
+      expBtn.title = "Squish map down below element inspector";
+    }
+  } else {
+    // Squish map back down, expand element inspector
+    geoPanel.classList.add("squished");
+    if (elemPanel && !elemPanel.classList.contains("hidden")) {
+      elemPanel.classList.remove("squished");
+      if (elemExpBtn) elemExpBtn.classList.add("hidden");
+    }
+    if (expBtn) {
+      expBtn.textContent = "⛶ Expand Map";
+      expBtn.title = "Expand map to full size";
+    }
+  }
+  triggerMapResize();
+}
+
+function expandElemPanel() {
+  const geoPanel = $("geoMapPanel");
+  const elemPanel = $("elemPanel");
+  const expBtn = $("geoMapExpandBtn");
+  const elemExpBtn = $("elemExpandBtn");
+
+  if (elemPanel) {
+    elemPanel.classList.remove("squished");
+  }
+  if (elemExpBtn) elemExpBtn.classList.add("hidden");
+
+  if (geoPanel && !geoPanel.classList.contains("hidden")) {
+    geoPanel.classList.add("squished");
+    if (expBtn) {
+      expBtn.textContent = "⛶ Expand Map";
+      expBtn.title = "Expand map to full size";
+    }
+  }
+  triggerMapResize();
+}
+
 function closeElemPanel() {
   const panel = $("elemPanel");
-  if (panel) panel.classList.add("hidden");
+  if (panel) {
+    panel.classList.add("hidden");
+    panel.classList.remove("squished");
+  }
+  const elemExpBtn = $("elemExpandBtn");
+  if (elemExpBtn) elemExpBtn.classList.add("hidden");
+
   ELEM_SEL = -1;
   const lay = document.getElementById("elemLayer");
   if (lay) lay.querySelectorAll(".elem-hit.sel").forEach(el => el.classList.remove("sel"));
+
+  // When exiting or closing the element inspector, slide the map back up into full place
+  const geoPanel = $("geoMapPanel");
+  if (geoPanel && !geoPanel.classList.contains("hidden")) {
+    geoPanel.classList.remove("squished");
+    const expBtn = $("geoMapExpandBtn");
+    if (expBtn) {
+      expBtn.textContent = "⛶ Expand Map";
+      expBtn.title = "Expand map to full size";
+    }
+    triggerMapResize();
+  }
 }
 
 async function selectElement(i) {
@@ -1910,8 +2012,24 @@ async function selectElement(i) {
   const d = data.detections[i];
   const panel = $("elemPanel"), ttl = $("elemTitle"), body = $("elemBody");
   if (!panel || !body) return;
-  if (typeof setGeoMapVisibility === "function") setGeoMapVisibility(false);
-  panel.classList.remove("hidden");
+
+  // Squish the map down below (partial view, metadata & progress bar hidden)
+  const geoPanel = $("geoMapPanel");
+  if (geoPanel && !geoPanel.classList.contains("hidden")) {
+    geoPanel.classList.add("squished");
+    const expBtn = $("geoMapExpandBtn");
+    if (expBtn) {
+      expBtn.textContent = "⛶ Expand Map";
+      expBtn.title = "Expand map to full size";
+    }
+    triggerMapResize();
+  }
+
+  // Element viewer pops up in its place
+  panel.classList.remove("hidden", "squished");
+  const elemExpBtn = $("elemExpandBtn");
+  if (elemExpBtn) elemExpBtn.classList.add("hidden");
+
   if (ttl) ttl.textContent = `${d.class} #${i}`;
   body.innerHTML = `
     <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
@@ -2183,7 +2301,12 @@ function setGeoMapVisibility(show) {
     if (show) {
       panel.classList.remove("hidden");
       panel.hidden = false;
-      closeElemPanel();
+      const elemOpen = $("elemPanel") && !$("elemPanel").classList.contains("hidden");
+      if (elemOpen) {
+        panel.classList.add("squished");
+      } else {
+        panel.classList.remove("squished");
+      }
       setTimeout(updateGeoMap, 30);
     } else {
       panel.classList.add("hidden");
@@ -2315,6 +2438,7 @@ function updateGeoMap() {
 function wireGeoMap() {
   const toggleBtn = $("geoMapToggleBtn");
   const closeBtn = $("geoMapClose");
+  const expandBtn = $("geoMapExpandBtn");
   const panel = $("geoMapPanel");
 
   if (toggleBtn) {
@@ -2329,11 +2453,19 @@ function wireGeoMap() {
       setGeoMapVisibility(false);
     };
   }
+
+  if (expandBtn) {
+    expandBtn.onclick = () => {
+      toggleMapExpanded();
+    };
+  }
 }
 
 function wireElemPanel() {
   const close = $("elemClose");
   if (close) close.onclick = closeElemPanel;
+  const elemExpBtn = $("elemExpandBtn");
+  if (elemExpBtn) elemExpBtn.onclick = expandElemPanel;
 }
 
 /* Re-run detection on the capture currently open in the viewer. The main

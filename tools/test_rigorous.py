@@ -288,5 +288,44 @@ class TestProjectStoreAndPipelineSynthesis(unittest.TestCase):
         self.assertIn("sleepers", class_names)
 
 
+class TestDualTierInspectorLayout(unittest.TestCase):
+    """Rigorous tests for the dual-tier responsive inspector and squish map system."""
+
+    def test_html_sidebar_structure(self):
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("inspectorSidebar", html)
+        self.assertIn("inspector-sidebar", html)
+        self.assertIn("elemExpandBtn", html)
+        self.assertIn("geoMapExpandBtn", html)
+        self.assertIn("elemPanel", html)
+        self.assertIn("geoMapPanel", html)
+
+    def test_css_squish_rules(self):
+        css = (ROOT / "ui" / "custom.css").read_text(encoding="utf-8")
+        self.assertIn(".inspector-sidebar", css)
+        self.assertIn(".elem-panel.squished", css)
+        self.assertIn(".geo-map-panel.squished", css)
+        self.assertIn(".geo-map-panel.squished .geo-map-container", css)
+        self.assertIn(".geo-map-panel.squished .geo-legend-bar", css)
+        self.assertIn("#geoMapExpandBtn", css)
+        self.assertIn("#elemExpandBtn", css)
+
+    def test_js_interaction_wiring(self):
+        js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("triggerMapResize()", js)
+        self.assertIn("toggleMapExpanded()", js)
+        self.assertIn("expandElemPanel()", js)
+        self.assertIn('geoPanel.classList.add("squished")', js)
+        self.assertIn('geoPanel.classList.remove("squished")', js)
+        self.assertIn("invalidateSize()", js)
+
+    def test_capture_source_resilience(self):
+        import app_server
+        ctx = app_server._ctx(None)
+        src = app_server._capture_source(ctx, "site-image1")
+        self.assertIsNotNone(src)
+        self.assertTrue(Path(src).is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
