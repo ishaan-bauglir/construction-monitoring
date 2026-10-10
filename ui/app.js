@@ -658,10 +658,11 @@ function drawViewer() {
     img.onload = () => updateElemLayerBounds();
     v.appendChild(img);
   };
-  if (cap.files.original) mk(cap.files.original, layer.original);
-  mk(cap.files.annotated, layer.annotated);
-  mk(cap.files.boxes, layer.boxes);
-  mk(cap.files.masks, layer.masks, document.getElementById("alpha").value / 100);
+  const bust = (u) => u ? `${u}${u.includes("?") ? "&" : "?"}_v=${cap.stem || "c"}_${Date.now()}` : u;
+  if (cap.files.original) mk(bust(cap.files.original), layer.original);
+  mk(bust(cap.files.annotated), layer.annotated);
+  mk(bust(cap.files.boxes), layer.boxes);
+  mk(bust(cap.files.masks), layer.masks, document.getElementById("alpha").value / 100);
   if (cap.width && cap.height) v.style.aspectRatio = `${cap.width} / ${cap.height}`;
   drawElemLayer();
 }

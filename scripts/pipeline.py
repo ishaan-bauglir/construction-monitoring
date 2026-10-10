@@ -1158,6 +1158,15 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
             continue
         ratio = max(bw / max(bh, 1e-6), bh / max(bw, 1e-6))
         frac = (bw * bh) / max(area_img, 1.0)
+        max_frac = cls.get("max_area_frac")
+        if max_frac and frac > float(max_frac):
+            # Non-physical box (e.g. whole building detected as a single column/slab)
+            n_gate_skip += 1
+            continue
+        if frac > 0.45:
+            # Hard limit: no single construction element occupies >45% of the frame
+            n_gate_skip += 1
+            continue
         if not no_geom and not geometry_ok(cls, bw, bh, area_img):
             if not tiering:
                 n_gate_skip += 1
@@ -1178,8 +1187,8 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
             }
         )
     # ---- dedupe + caps ------------------------------------------------
-    iou_thr = float(det_cfg.get("iou_dedupe", 0.55))
-    cross_thr = float(det_cfg.get("cross_class_iou", 0.60))
+    iou_thr = float(det_cfg.get("iou_dedupe", 0.45))
+    cross_thr = float(det_cfg.get("cross_class_iou", 0.45))
     if det_cfg.get("_no_dedupe", False):  # eval/ablation
         iou_thr = 1.01
         cross_thr = 1.01
@@ -1205,9 +1214,8 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
         counts[d["class"]] = counts.get(d["class"], 0) + 1
 
     # containment dedupe: a box that sits mostly inside a higher-scoring
-    # same-class box is usually a fragment (wall strip inside whole-wall).
-    # Demote instead of delete under tiering.
-    contain_thr = float(det_cfg.get("containment_dedupe", 0.0) or 0.0)
+    # same-class box is a redundant sub-fragment -> discard to prevent messy clutter.
+    contain_thr = float(det_cfg.get("containment_dedupe", 0.70) or 0.70)
     if contain_thr > 0:
         pruned = []
         for d in kept:
@@ -1227,16 +1235,12 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                     break
             if not inside:
                 pruned.append(d)
-            elif tiering:
-                d.setdefault("flags", []).append("contained")
-                pruned.append(d)
             else:
                 n_gate_skip += 1
         kept = pruned
 
     # ---- cross-class arbitration --------------------------------------
-    # Two classes claiming the same pixels: the lower-scoring claim loses.
-    # Under tiering it stays (flagged); otherwise it is removed.
+    # Two classes claiming the same pixels: the lower-scoring claim loses and is dropped.
     if cross_thr <= 1.0:
         losers: set[int] = set()
         for i, d in enumerate(kept):
@@ -1245,13 +1249,7 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                     continue
                 if (iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > cross_thr
                         and d["score"] < k["score"]):
-                    if tiering:
-                        fl = d.setdefault("flags", [])
-                        if "class_conflict" not in fl:
-                            fl.append("class_conflict")
-                            d["conflicts_with"] = k["class"]
-                    else:
-                        losers.add(i)
+                    losers.add(i)
                     break
         if losers:
             kept = [d for i, d in enumerate(kept) if i not in losers]

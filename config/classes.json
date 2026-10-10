@@ -3,12 +3,12 @@
   "default_profile": "structure",
   "detection": {
     "model_id": "IDEA-Research/grounding-dino-tiny",
-    "box_threshold": 0.12,
+    "box_threshold": 0.15,
     "text_threshold": 0.10,
     "max_side": 1024,
-    "iou_dedupe": 0.55,
-    "containment_dedupe": 0.85,
-    "cross_class_iou": 0.60,
+    "iou_dedupe": 0.45,
+    "containment_dedupe": 0.70,
+    "cross_class_iou": 0.45,
     "max_per_class": 200,
     "tiering": true,
     "pass_mode": "per_class",
@@ -43,9 +43,8 @@
     {
       "name": "column", "group": "columns", "ifc": "IfcColumn", "metric": "count",
       "color": "#FF3B30",
-      "prompts": ["a reinforced concrete column", "a concrete column",
-                   "a concrete pillar", "a column under construction"],
-      "box_threshold": 0.12, "text_threshold": 0.10,
+      "prompts": ["a reinforced concrete column", "a concrete column", "a concrete pillar"],
+      "box_threshold": 0.15, "text_threshold": 0.10,
       "min_ratio": 1.10, "min_area_frac": 0.0001, "max_area_frac": 0.35,
       "verify": ["a photo of a concrete column", "a photo of a concrete pillar"]
     },
@@ -54,8 +53,8 @@
       "color": "#FF9500",
       "prompts": ["a vertical concrete wall", "a concrete wall",
                    "a concrete block wall", "a red brick wall", "a brick masonry wall"],
-      "box_threshold": 0.14, "text_threshold": 0.10,
-      "min_area_frac": 0.002, "max_area_frac": 0.80,
+      "box_threshold": 0.16, "text_threshold": 0.10,
+      "min_area_frac": 0.002, "max_area_frac": 0.40,
       "verify": ["a photo of a concrete wall", "a photo of a brick wall"]
     },
     {
@@ -63,9 +62,9 @@
       "color": "#0A84FF",
       "prompts": ["a concrete ceiling", "a concrete floor plate",
                    "a suspended concrete slab", "a concrete roof slab",
-                   "a horizontal concrete surface", "a concrete floor"],
-      "box_threshold": 0.15, "text_threshold": 0.10,
-      "min_area_frac": 0.01, "max_area_frac": 0.90,
+                   "a concrete floor slab", "a reinforced concrete slab"],
+      "box_threshold": 0.18, "text_threshold": 0.10,
+      "min_area_frac": 0.01, "max_area_frac": 0.40,
       "verify": ["a photo of a concrete slab", "a photo of a concrete ceiling"]
     }
   ]

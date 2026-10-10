@@ -174,7 +174,9 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
             for det in detections:
                 if det.get("mask") is None:
                     continue
-                _paste_mask(overlay_small, det["mask"], color_map[det["class"]], mask_alpha)
+                unconf = (det.get("tier") == "unconfirmed") or bool(det.get("flags"))
+                cur_alpha = 0.15 if unconf else mask_alpha
+                _paste_mask(overlay_small, det["mask"], color_map[det["class"]], cur_alpha)
             overlay = overlay_small.resize(canvas.size, Image.BILINEAR)
             canvas = Image.alpha_composite(canvas, overlay)
         else:
@@ -182,7 +184,9 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
             for det in detections:
                 if det.get("mask") is None:
                     continue
-                _paste_mask(overlay, det["mask"], color_map[det["class"]], mask_alpha)
+                unconf = (det.get("tier") == "unconfirmed") or bool(det.get("flags"))
+                cur_alpha = 0.15 if unconf else mask_alpha
+                _paste_mask(overlay, det["mask"], color_map[det["class"]], cur_alpha)
             canvas = Image.alpha_composite(canvas, overlay)
 
     draw = ImageDraw.Draw(canvas)
@@ -190,9 +194,14 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
     draw_boxes(draw, detections, font, color_map)
     if draw_legend_on:
         counts: dict = {}
+        n_unconf = 0
         for det in detections:
-            counts[det["class"]] = counts.get(det["class"], 0) + 1
-        draw_legend(draw, counts, color_map, font)
+            if det.get("tier") == "unconfirmed":
+                n_unconf += 1
+            else:
+                counts[det["class"]] = counts.get(det["class"], 0) + 1
+        extra_note = f"+{n_unconf} unconfirmed" if n_unconf else None
+        draw_legend(draw, counts, color_map, font, extra=extra_note)
     return canvas.convert("RGB")
 
 
