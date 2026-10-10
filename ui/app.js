@@ -598,8 +598,8 @@ function wireSummary() {
 function renderCards(cap) {
   const box = $("cards");
   box.innerHTML = "";
-  const card = (label, n, d, pct, color) => `
-    <div class="card" style="border-left-color:${color || "var(--accent)"}">
+  const card = (label, n, d, pct, color, groupKey) => `
+    <div class="card interactive-kpi-card" style="border-left-color:${color || "var(--accent)"}; cursor:pointer;" onclick="setElementFilterByGroup('${groupKey || ""}')" title="Click to isolate and show all ${label}">
       <div><div class="n">${n}</div></div>
       <div class="l">${label}</div>
       <div class="card-footer"><div>${fmtDelta(d)}</div><div class="p">${pct}</div></div>
@@ -611,7 +611,7 @@ function renderCards(cap) {
     const n = cap.by_group?.[g] || 0;
     const d = deltas[g] ?? null;
     const p = pctOf(cap, g);
-    box.innerHTML += card(DATA.group_meta[g].label, n, d, `${p.v}% visible`, DATA.group_meta[g].color);
+    box.innerHTML += card(DATA.group_meta[g].label, n, d, `${p.v}% visible`, DATA.group_meta[g].color, g);
   });
   // Per-floor delta card so every photo shows its own comparison line
   // (change vs the previous photo), not just a cross-photo note.  The
@@ -679,10 +679,74 @@ function mapGroup(cls) {
     "curing sheet": "temporary", "scaffolding": "temporary" };
   return t[low] || low;
 }
+let ACTIVE_ELEMENT_FILTER = null; // null = all elements shown, string (e.g. "column") = filter to that class
+
+function setElementFilter(cls) {
+  if (ACTIVE_ELEMENT_FILTER === cls) {
+    ACTIVE_ELEMENT_FILTER = null; // Toggle off if clicked again
+  } else {
+    ACTIVE_ELEMENT_FILTER = cls;
+  }
+  const cap = currentCap();
+  if (cap) drawLegend(cap);
+  drawElemLayer();
+}
+
+function setElementFilterByGroup(groupKey) {
+  if (!groupKey) {
+    setElementFilter(null);
+    return;
+  }
+  const cap = currentCap();
+  // Find which class in this capture matches this group
+  let targetClass = null;
+  if (cap && cap.by_class) {
+    for (const c of Object.keys(cap.by_class)) {
+      if (mapGroup(c) === groupKey || c.toLowerCase() === groupKey.toLowerCase()) {
+        targetClass = c;
+        break;
+      }
+    }
+  }
+  setElementFilter(targetClass || groupKey);
+}
+
 function drawLegend(cap) {
-  $("legend").innerHTML = Object.entries(cap.by_class)
-    .map(([c, n]) => `<span><span class="sw" style="background:${colorFor(c)}"></span> ${esc(c)} ×${n}</span>`)
-    .join("");
+  const legendEl = $("legend");
+  if (!legendEl) return;
+  const entries = Object.entries(cap.by_class || {});
+  if (!entries.length) {
+    legendEl.innerHTML = "";
+    return;
+  }
+  
+  const allActive = ACTIVE_ELEMENT_FILTER === null;
+  const totalCount = entries.reduce((acc, [, n]) => acc + n, 0);
+
+  let html = `<div class="elem-filter-bar" role="toolbar" aria-label="Filter elements by type">
+    <span class="elem-filter-label">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+      </svg>
+      Highlight:
+    </span>
+    <button type="button" class="elem-filter-chip${allActive ? ' active' : ''}" onclick="setElementFilter(null)" title="Show all detected elements (${totalCount})">
+      <span>All Elements</span>
+      <span class="chip-count">${totalCount}</span>
+    </button>`;
+
+  entries.forEach(([c, n]) => {
+    const isAct = ACTIVE_ELEMENT_FILTER === c;
+    const color = colorFor(c);
+    html += `<button type="button" class="elem-filter-chip${isAct ? ' active' : ''}" style="${isAct ? `border-color:${color};background:${color}26;` : ''}" onclick="setElementFilter('${esc(c)}')" title="Click to isolate and show all ${esc(c)}s (${n})">
+      <span class="chip-dot" style="background:${color}"></span>
+      <span>${esc(c)}</span>
+      <span class="chip-count">${n}</span>
+    </button>`;
+  });
+
+  html += `</div>`;
+  legendEl.innerHTML = html;
 }
 
 function drawTable(cap) {
@@ -2304,7 +2368,7 @@ function drawElemLayer() {
   if (ELEM_STEM !== key) ELEM_SEL = -1;   // selection belongs to another list
   const lay = document.createElement("div");
   lay.id = "elemLayer";
-  lay.className = "elem-layer";
+  lay.className = "elem-layer" + (ACTIVE_ELEMENT_FILTER ? " filtering" : "");
 
   // Active Construction Site Perimeter
   if (data.site_roi && !data.site_roi.is_full_frame) {
@@ -2351,11 +2415,14 @@ function drawElemLayer() {
     const isOffSite = d.in_roi === false || (d.flags && d.flags.includes("off_site"));
     if (isOffSite) return; // Off-site elements are excluded from active viewer clickable boxes
 
+    const isMatch = !ACTIVE_ELEMENT_FILTER || String(d.class).toLowerCase() === String(ACTIVE_ELEMENT_FILTER).toLowerCase();
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
       (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "") +
-      (d.tier === "unconfirmed" ? " unconf" : "");
+      (d.tier === "unconfirmed" ? " unconf" : "") +
+      (isMatch ? " matched-filter" : "");
     btn.style.left = (b[0] / W * 100) + "%";
     btn.style.top = (b[1] / H * 100) + "%";
     btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
@@ -2367,6 +2434,15 @@ function drawElemLayer() {
       (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
     btn.setAttribute("aria-label", `Inspect element ${d.i} (${d.class})`);
     btn.onclick = () => selectElement(d.i);
+
+    if (ACTIVE_ELEMENT_FILTER && isMatch) {
+      const tag = document.createElement("span");
+      tag.className = "elem-hit-tag";
+      tag.style.color = colorFor(d.class);
+      tag.textContent = `${d.class} #${d.i + 1}`;
+      btn.appendChild(tag);
+    }
+
     lay.appendChild(btn);
   });
   v.appendChild(lay);
