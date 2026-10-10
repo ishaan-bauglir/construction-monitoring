@@ -1240,17 +1240,37 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
         kept = pruned
 
     # ---- cross-class arbitration --------------------------------------
-    # Two classes claiming the same pixels: the lower-scoring claim loses and is dropped.
+    # Two classes claiming the same pixels: resolve conflict using physical geometry & class scores.
+    # Columns are vertical pillars (aspect ratio bh/bw >= 1.6). Walls are extended surfaces or partitions.
     if cross_thr <= 1.0:
         losers: set[int] = set()
         for i, d in enumerate(kept):
             for j, k in enumerate(kept):
                 if j == i or k["class"] == d["class"]:
                     continue
-                if (iou_xyxy(d["box_xyxy"], k["box_xyxy"]) > cross_thr
-                        and d["score"] < k["score"]):
-                    losers.add(i)
-                    break
+                iou = iou_xyxy(d["box_xyxy"], k["box_xyxy"])
+                if iou > cross_thr:
+                    # Physical shape check: if one is column and the other is wall:
+                    d_is_col = (d["class"] == "column")
+                    k_is_col = (k["class"] == "column")
+                    if d_is_col and k["class"] == "wall":
+                        # If d has a distinct vertical aspect ratio (bh > bw * 1.5), column takes priority
+                        # unless wall score is overwhelmingly higher (> 0.25 margin)
+                        bw = d["box_xyxy"][2] - d["box_xyxy"][0]
+                        bh = d["box_xyxy"][3] - d["box_xyxy"][1]
+                        if bh >= bw * 1.5 and d["score"] >= (k["score"] - 0.25):
+                            losers.add(j)
+                            continue
+                    elif k_is_col and d["class"] == "wall":
+                        bw = k["box_xyxy"][2] - k["box_xyxy"][0]
+                        bh = k["box_xyxy"][3] - k["box_xyxy"][1]
+                        if bh >= bw * 1.5 and k["score"] >= (d["score"] - 0.25):
+                            losers.add(i)
+                            break
+                    # Default: lower-scoring claim loses
+                    if d["score"] < k["score"]:
+                        losers.add(i)
+                        break
         if losers:
             kept = [d for i, d in enumerate(kept) if i not in losers]
             n_gate_skip += len(losers)
