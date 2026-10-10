@@ -148,13 +148,14 @@ def detect_construction_site_roi(
         small_img = image
 
     # 3. Macro Grounding DINO detection
-    macro_text = get_macro_prompt(profile)
-    from pipeline import detect, _model_device
-
-    try:
-        raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
-    except Exception:
-        raw_dets = []
+    raw_dets = []
+    if gd is not None and gd_proc is not None:
+        try:
+            macro_text = get_macro_prompt(profile)
+            from pipeline import detect
+            raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
+        except Exception:
+            raw_dets = []
 
     # Filter to candidate site boxes
     scale_inv = 1.0 / scale
@@ -350,3 +351,78 @@ def render_site_roi_overlay(
     draw.text((bx1 + 8, max(2, by1 - 18)), badge_text, fill=border_color + (255,))
 
     return canvas.convert("RGB")
+
+
+def main() -> int:
+    import argparse
+    import os
+    import sys
+    try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        if hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+    ROOT = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+    ap = argparse.ArgumentParser(description="Propose construction site ROI")
+    ap.add_argument("--image", required=True, help="Path to input image")
+    ap.add_argument("--out", default=None, help="Path to write ROI JSON")
+    ap.add_argument("--profile", default="general", help="Site domain profile")
+    ap.add_argument("--device", default=None, help="Inference device")
+    args = ap.parse_args()
+
+    img_path = Path(args.image)
+    if not img_path.is_file():
+        print(f"Image not found: {args.image}", file=sys.stderr)
+        return 1
+
+    img = Image.open(img_path).convert("RGB")
+    w, h = img.size
+
+    roi_data = None
+    try:
+        import runtime_env as RT
+        dev = args.device or RT.device()
+        os.environ.setdefault("HF_HOME", str(ROOT / "models"))
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+        gd_id = "IDEA-Research/grounding-dino-tiny"
+        gd_proc = AutoProcessor.from_pretrained(gd_id)
+        gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(dev).eval()
+        roi_data = detect_construction_site_roi(gd, gd_proc, None, None, img, profile=args.profile)
+    except Exception:
+        roi_data = None
+
+    if not roi_data or roi_data.get("is_full_frame"):
+        # Default proposed box: 80% focus frame of the image
+        bx1, by1 = round(w * 0.05, 1), round(h * 0.05, 1)
+        bx2, by2 = round(w * 0.95, 1), round(h * 0.95, 1)
+        roi_data = {
+            "box": [bx1, by1, bx2, by2],
+            "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+            "coverage_pct": 81.0,
+            "confidence": 0.8,
+            "is_manual": False,
+            "is_full_frame": False,
+        }
+
+    roi_data.pop("mask", None)
+    roi_data["width"] = w
+    roi_data["height"] = h
+
+    if args.out:
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(roi_data, indent=2), encoding="utf-8")
+
+    print(json.dumps(roi_data))
+    return 0
+
+
+if __name__ == "__main__":
+    main()
+

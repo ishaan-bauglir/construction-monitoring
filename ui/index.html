@@ -441,6 +441,47 @@
   </div>
 </div>
 
+<!-- Construction Site ROI Confirmation Modal -->
+<div id="roiModal" class="modal-backdrop hidden">
+  <div class="modal-dialog roi-modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M7 17l4-8 4 6 2-3"/></svg>
+        <div>
+          <h3>Is this the construction site?</h3>
+          <p>Confirm or adjust the active construction zone perimeter before detection begins.</p>
+        </div>
+      </div>
+      <button id="closeRoiModal" class="close-btn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body roi-modal-body">
+      <div class="roi-viewer-wrap">
+        <div id="roiCanvasContainer" class="roi-canvas-container">
+          <img id="roiImage" class="roi-image" alt="Capture for ROI" draggable="false">
+          <svg id="roiSvgOverlay" class="roi-svg-overlay"></svg>
+        </div>
+        <div id="roiLoadingBadge" class="roi-loading-badge hidden">
+          <span class="pulse-dot"></span> Detecting active work zone boundary…
+        </div>
+      </div>
+
+      <div class="roi-meta-bar">
+        <div class="roi-info">
+          <span id="roiCoverageText" class="roi-cov-badge">Coverage: <b>--%</b> of frame</span>
+          <span class="roi-hint">💡 Drag box to move · Drag corners to resize · Click & drag outside to redraw</span>
+        </div>
+        <div class="roi-actions">
+          <button type="button" id="roiRedrawBtn" class="ghost-sm" title="Redraw fresh bounding box">Redraw Box</button>
+          <button type="button" id="roiFullFrameBtn" class="ghost-sm" title="Select entire image">Full Image</button>
+          <button type="button" id="roiCancelBtn" class="ghost-sm">Cancel</button>
+          <button type="button" id="roiConfirmBtn" class="go-sm roi-confirm-btn">✓ Yes, That's the Site — Analyze</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id=jsErrorBanner class="error-banner hidden" role=alert></div>
 <div id=toastBox class=toast-box aria-live=polite aria-atomic=false></div>
 

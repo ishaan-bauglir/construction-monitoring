@@ -899,39 +899,358 @@ function wireUpload() {
   };
 }
 
-async function startAnalyze() {
-  const mode = document.querySelector('input[name="amode"]:checked')?.value || "thorough";
-  const btn = $("analyzeBtn");
-  const cancelBtn = $("cancelBtn");
-  btn.disabled = true;
-  btn.textContent = "Running...";
-  cancelBtn.classList.remove("hidden");
+/* ==========================================================================
+   Active Construction Site ROI Confirmation Modal & Interactive Drawer
+   ========================================================================== */
+let ROI_MODAL_STATE = {
+  stem: "",
+  imgWidth: 1000,
+  imgHeight: 1000,
+  box: [50, 50, 950, 950],
+  isDragging: false,
+  dragMode: null, // "inside" | "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "new"
+  startPoint: { x: 0, y: 0 },
+  startBox: [0, 0, 0, 0],
+  onConfirm: null,
+};
+
+function closeRoiModal() {
+  const modal = $("roiModal");
+  if (modal) modal.classList.add("hidden");
+  ROI_MODAL_STATE.stem = "";
+  ROI_MODAL_STATE.onConfirm = null;
+}
+
+function calculateBoxCoverage(box, w, h) {
+  if (!box || w <= 0 || h <= 0) return 0;
+  const bw = Math.max(0, box[2] - box[0]);
+  const bh = Math.max(0, box[3] - box[1]);
+  return Math.min(100, Math.round(((bw * bh) / (w * h)) * 1000) / 10);
+}
+
+function renderRoiSvg() {
+  const svg = $("roiSvgOverlay");
+  if (!svg) return;
+  const { imgWidth: W, imgHeight: H, box } = ROI_MODAL_STATE;
+  if (!W || !H || !box) return;
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const x1 = Math.max(0, Math.min(box[0], box[2]));
+  const y1 = Math.max(0, Math.min(box[1], box[3]));
+  const x2 = Math.min(W, Math.max(box[0], box[2]));
+  const y2 = Math.min(H, Math.max(box[1], box[3]));
+  const bw = Math.max(1, x2 - x1);
+  const bh = Math.max(1, y2 - y1);
+  const cov = calculateBoxCoverage([x1, y1, x2, y2], W, H);
+
+  const handleSize = Math.max(14, Math.round(Math.min(W, H) * 0.016));
+  const hsHalf = handleSize / 2;
+
+  // 4 dimming masks outside the box
+  const masks = `
+    <rect class="roi-dim-mask" x="0" y="0" width="${W}" height="${y1}"/>
+    <rect class="roi-dim-mask" x="0" y="${y2}" width="${W}" height="${Math.max(0, H - y2)}"/>
+    <rect class="roi-dim-mask" x="0" y="${y1}" width="${x1}" height="${bh}"/>
+    <rect class="roi-dim-mask" x="${x2}" y="${y1}" width="${Math.max(0, W - x2)}" height="${bh}"/>
+  `;
+
+  // Top badge label
+  const badgeW = Math.min(bw, Math.max(180, Math.round(W * 0.25)));
+  const badgeH = Math.max(22, Math.round(handleSize * 1.5));
+  const badgeY = y1 >= badgeH ? y1 - badgeH : y1;
+  const badge = `
+    <rect class="roi-badge-rect" x="${x1}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="3"/>
+    <text class="roi-badge-text" x="${x1 + 6}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE SITE (${cov}%)</text>
+  `;
+
+  // 8 resizing handles
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const handleDefs = [
+    { type: "nw", x: x1 - hsHalf, y: y1 - hsHalf },
+    { type: "n",  x: mx - hsHalf, y: y1 - hsHalf },
+    { type: "ne", x: x2 - hsHalf, y: y1 - hsHalf },
+    { type: "e",  x: x2 - hsHalf, y: my - hsHalf },
+    { type: "se", x: x2 - hsHalf, y: y2 - hsHalf },
+    { type: "s",  x: mx - hsHalf, y: y2 - hsHalf },
+    { type: "sw", x: x1 - hsHalf, y: y2 - hsHalf },
+    { type: "w",  x: x1 - hsHalf, y: my - hsHalf },
+  ];
+
+  const handleEls = handleDefs.map(h =>
+    `<rect class="roi-handle ${h.type}" data-handle="${h.type}" x="${h.x}" y="${h.y}" width="${handleSize}" height="${handleSize}" rx="2"/>`
+  ).join("");
+
+  svg.innerHTML = `
+    ${masks}
+    <rect class="roi-box-rect" x="${x1}" y="${y1}" width="${bw}" height="${bh}"/>
+    ${badge}
+    ${handleEls}
+  `;
+
+  const covText = $("roiCoverageText");
+  if (covText) covText.innerHTML = `Coverage: <b>${cov}%</b> of frame`;
+}
+
+function wireRoiSvgEvents() {
+  const svg = $("roiSvgOverlay");
+  if (!svg) return;
+
+  function getCoords(e) {
+    const rect = svg.getBoundingClientRect();
+    const W = ROI_MODAL_STATE.imgWidth;
+    const H = ROI_MODAL_STATE.imgHeight;
+    const clientX = e.clientX ?? (e.touches && e.touches[0]?.clientX) ?? 0;
+    const clientY = e.clientY ?? (e.touches && e.touches[0]?.clientY) ?? 0;
+    const x = Math.max(0, Math.min(W, ((clientX - rect.left) / rect.width) * W));
+    const y = Math.max(0, Math.min(H, ((clientY - rect.top) / rect.height) * H));
+    return { x, y };
+  }
+
+  svg.onpointerdown = e => {
+    e.preventDefault();
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    const { x, y } = getCoords(e);
+    ROI_MODAL_STATE.isDragging = true;
+    ROI_MODAL_STATE.startPoint = { x, y };
+    ROI_MODAL_STATE.startBox = [...ROI_MODAL_STATE.box];
+
+    if (e.target.dataset.handle) {
+      ROI_MODAL_STATE.dragMode = e.target.dataset.handle;
+    } else if (e.target.classList.contains("roi-box-rect")) {
+      ROI_MODAL_STATE.dragMode = "inside";
+    } else {
+      // Clicked outside: redraw fresh box starting at click point
+      ROI_MODAL_STATE.dragMode = "new";
+      ROI_MODAL_STATE.box = [x, y, x, y];
+      renderRoiSvg();
+    }
+  };
+
+  svg.onpointermove = e => {
+    if (!ROI_MODAL_STATE.isDragging) return;
+    const { x, y } = getCoords(e);
+    const dx = x - ROI_MODAL_STATE.startPoint.x;
+    const dy = y - ROI_MODAL_STATE.startPoint.y;
+    const sBox = ROI_MODAL_STATE.startBox;
+    const W = ROI_MODAL_STATE.imgWidth;
+    const H = ROI_MODAL_STATE.imgHeight;
+
+    let [x1, y1, x2, y2] = [...ROI_MODAL_STATE.box];
+
+    if (ROI_MODAL_STATE.dragMode === "inside") {
+      const bw = sBox[2] - sBox[0];
+      const bh = sBox[3] - sBox[1];
+      let nx1 = Math.max(0, Math.min(W - bw, sBox[0] + dx));
+      let ny1 = Math.max(0, Math.min(H - bh, sBox[1] + dy));
+      ROI_MODAL_STATE.box = [nx1, ny1, nx1 + bw, ny1 + bh];
+    } else if (ROI_MODAL_STATE.dragMode === "new") {
+      ROI_MODAL_STATE.box = [
+        Math.min(ROI_MODAL_STATE.startPoint.x, x),
+        Math.min(ROI_MODAL_STATE.startPoint.y, y),
+        Math.max(ROI_MODAL_STATE.startPoint.x, x),
+        Math.max(ROI_MODAL_STATE.startPoint.y, y),
+      ];
+    } else {
+      const m = ROI_MODAL_STATE.dragMode;
+      if (m.includes("w")) x1 = Math.min(sBox[2] - 10, Math.max(0, sBox[0] + dx));
+      if (m.includes("e")) x2 = Math.max(sBox[0] + 10, Math.min(W, sBox[2] + dx));
+      if (m.includes("n")) y1 = Math.min(sBox[3] - 10, Math.max(0, sBox[1] + dy));
+      if (m.includes("s")) y2 = Math.max(sBox[1] + 10, Math.min(H, sBox[3] + dy));
+      ROI_MODAL_STATE.box = [x1, y1, x2, y2];
+    }
+
+    renderRoiSvg();
+  };
+
+  const endDrag = e => {
+    if (!ROI_MODAL_STATE.isDragging) return;
+    ROI_MODAL_STATE.isDragging = false;
+    ROI_MODAL_STATE.dragMode = null;
+    try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    const b = ROI_MODAL_STATE.box;
+    const nx1 = Math.round(Math.min(b[0], b[2]));
+    const ny1 = Math.round(Math.min(b[1], b[3]));
+    const nx2 = Math.round(Math.max(b[0], b[2]));
+    const ny2 = Math.round(Math.max(b[1], b[3]));
+    if (nx2 - nx1 < 10 || ny2 - ny1 < 10) {
+      ROI_MODAL_STATE.box = [...ROI_MODAL_STATE.startBox];
+    } else {
+      ROI_MODAL_STATE.box = [nx1, ny1, nx2, ny2];
+    }
+    renderRoiSvg();
+  };
+
+  svg.onpointerup = endDrag;
+  svg.onpointercancel = endDrag;
+}
+
+async function openRoiConfirmationModal(stem, options = {}) {
+  const modal = $("roiModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+
+  const badge = $("roiLoadingBadge");
+  if (badge) badge.classList.remove("hidden");
+
+  ROI_MODAL_STATE.stem = stem;
+  ROI_MODAL_STATE.onConfirm = options.onConfirm || null;
 
   try {
+    const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
+      method: "POST"
+    });
+
+    if (badge) badge.classList.add("hidden");
+
+    if (r.status !== 200 || !r.body || !r.body.roi) {
+      throw new Error((r.body && r.body.error) || "Could not load site ROI proposal");
+    }
+
+    const res = r.body;
+    const imgEl = $("roiImage");
+    if (imgEl && res.image_url) {
+      imgEl.src = res.image_url;
+      await new Promise(resolve => {
+        if (imgEl.complete && imgEl.naturalWidth) resolve();
+        else {
+          imgEl.onload = resolve;
+          imgEl.onerror = resolve;
+        }
+      });
+    }
+
+    ROI_MODAL_STATE.imgWidth = res.width || imgEl.naturalWidth || 1000;
+    ROI_MODAL_STATE.imgHeight = res.height || imgEl.naturalHeight || 1000;
+    ROI_MODAL_STATE.box = (res.roi && res.roi.box && res.roi.box.length >= 4)
+      ? [...res.roi.box]
+      : [Math.round(ROI_MODAL_STATE.imgWidth * 0.05), Math.round(ROI_MODAL_STATE.imgHeight * 0.05),
+         Math.round(ROI_MODAL_STATE.imgWidth * 0.95), Math.round(ROI_MODAL_STATE.imgHeight * 0.95)];
+
+    renderRoiSvg();
+  } catch (err) {
+    if (badge) badge.classList.add("hidden");
+    toast("Site boundary proposal: " + err.message, "error");
+    ROI_MODAL_STATE.imgWidth = 1000;
+    ROI_MODAL_STATE.imgHeight = 1000;
+    ROI_MODAL_STATE.box = [50, 50, 950, 950];
+    renderRoiSvg();
+  }
+}
+
+function wireRoiModal() {
+  const modal = $("roiModal");
+  const closeBtn = $("closeRoiModal");
+  const cancelBtn = $("roiCancelBtn");
+  const confirmBtn = $("roiConfirmBtn");
+  const redrawBtn = $("roiRedrawBtn");
+  const fullFrameBtn = $("roiFullFrameBtn");
+
+  if (closeBtn) closeBtn.onclick = closeRoiModal;
+  if (cancelBtn) cancelBtn.onclick = closeRoiModal;
+
+  if (modal) {
+    modal.onclick = e => {
+      if (e.target === modal) closeRoiModal();
+    };
+  }
+
+  if (redrawBtn) {
+    redrawBtn.onclick = () => {
+      toast("Click and drag anywhere on the photo to redraw the boundary box.");
+    };
+  }
+
+  if (fullFrameBtn) {
+    fullFrameBtn.onclick = () => {
+      ROI_MODAL_STATE.box = [0, 0, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight];
+      renderRoiSvg();
+    };
+  }
+
+  if (confirmBtn) {
+    confirmBtn.onclick = async () => {
+      const box = ROI_MODAL_STATE.box;
+      const cov = calculateBoxCoverage(box, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
+      const stem = ROI_MODAL_STATE.stem;
+      const onDone = ROI_MODAL_STATE.onConfirm;
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Confirming…";
+
+      try {
+        await api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ box, coverage_pct: cov })
+        });
+      } catch (e) {
+        // Continue even if save warns
+      }
+
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "✓ Yes, That's the Site — Analyze";
+      closeRoiModal();
+      toast("Site boundary confirmed. Starting element detection…");
+      if (onDone) onDone(box);
+    };
+  }
+
+  wireRoiSvgEvents();
+}
+
+async function triggerAnalysisRun(mode, stems) {
+  const btn = $("analyzeBtn");
+  const cancelBtn = $("cancelBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Running…"; }
+  if (cancelBtn) cancelBtn.classList.remove("hidden");
+
+  try {
+    const payload = { mode };
+    if (stems && stems.length) payload.stems = stems;
     const res = await api(apiUrl("/analyze"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode })
+      body: JSON.stringify(payload)
     });
 
     if (res.status === 200) {
-      toast("Analysis pipeline started (" + mode + " mode)...");
+      toast("Analysis pipeline running on confirmed site zone…");
       pollJob();
     } else {
       const err = (res.body && res.body.error) || ("HTTP " + res.status);
       const hint = (res.body && res.body.hint) ? `\n${res.body.hint}` : "";
       toast("Cannot start analysis: " + err + hint, "error");
-      btn.disabled = false;
-      btn.textContent = "Run Detection";
-      cancelBtn.classList.add("hidden");
+      if (btn) { btn.disabled = false; btn.textContent = "Run Detection"; }
+      if (cancelBtn) cancelBtn.classList.add("hidden");
     }
   } catch (err) {
     toast("Network error starting analysis: " + err.message, "error");
-    btn.disabled = false;
-    btn.textContent = "Run Detection";
-    cancelBtn.classList.add("hidden");
+    if (btn) { btn.disabled = false; btn.textContent = "Run Detection"; }
+    if (cancelBtn) cancelBtn.classList.add("hidden");
   }
 }
+
+async function startAnalyze() {
+  const mode = document.querySelector('input[name="amode"]:checked')?.value || "thorough";
+  const staged = PENDING.filter(p => !p.analyzed);
+  const curCap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
+    ? DATA.captures[typeof sel !== "undefined" ? sel : 0] : null;
+
+  const targetStem = staged.length ? staged[0].stem : (curCap ? curCap.stem : null);
+  if (!targetStem) {
+    toast("No captures staged or selected to analyze.", "error");
+    return;
+  }
+
+  openRoiConfirmationModal(targetStem, {
+    mode,
+    onConfirm: () => triggerAnalysisRun(mode, staged.length ? [targetStem] : (curCap ? [curCap.stem] : undefined))
+  });
+}
+
 
 
 async function sendFiles(fs) {
@@ -2538,30 +2857,11 @@ function wireReanalyze() {
     const stem = cap && cap.stem;
     if (!stem) { toast("No capture selected to re-analyze.", "error"); return; }
     const mode = document.querySelector('input[name="amode"]:checked')?.value || "thorough";
-    const label = cap.label || stem;
-    if (!confirm(`Re-run ${mode} detection on “${label}”?` +
-        (mode === "thorough" ? " This can take a few minutes on CPU." : ""))) return;
-    btn.disabled = true;
-    btn.textContent = "Re-analyzing…";
-    try {
-      const r = await api(apiUrl("/analyze"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, stems: [stem] })
-      });
-      if (r.status === 200) {
-        toast(`Re-analyzing “${label}” (${mode}) — watch the progress bar.`);
-        pollJob();
-      } else {
-        toast("Cannot re-analyze: " + ((r.body && r.body.error) || ("HTTP " + r.status)), "error");
-        btn.disabled = false;
-        btn.textContent = "Re-analyze";
-      }
-    } catch (err) {
-      toast("Network error: " + err.message, "error");
-      btn.disabled = false;
-      btn.textContent = "Re-analyze";
-    }
+
+    openRoiConfirmationModal(stem, {
+      mode,
+      onConfirm: () => triggerAnalysisRun(mode, [stem])
+    });
   };
 }
 
@@ -2569,6 +2869,7 @@ async function boot() {
   wireUpload();
   wireSearch();
   wireReanalyze();
+  wireRoiModal();
   wireElemPanel();
   wireGeoMap();
   wireProjectsPortal();

@@ -505,13 +505,55 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertIn(".elem-hit.off-site", css)
         self.assertIn(".chip-onsite", css)
         self.assertIn(".chip-offsite", css)
+        self.assertIn(".roi-box-rect", css)
+        self.assertIn(".roi-handle", css)
+        self.assertIn(".roi-confirm-btn", css)
 
         js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
         self.assertIn("site-roi-boundary", js)
         self.assertIn("chip-onsite", js)
         self.assertIn("chip-offsite", js)
+        self.assertIn("openRoiConfirmationModal", js)
+        self.assertIn("renderRoiSvg", js)
+        self.assertIn("wireRoiSvgEvents", js)
+        self.assertIn("calculateBoxCoverage", js)
+        self.assertIn("triggerAnalysisRun", js)
+
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("id=\"roiModal\"", html)
+        self.assertIn("id=\"roiSvgOverlay\"", html)
+        self.assertIn("id=\"roiImage\"", html)
+        self.assertIn("id=\"roiConfirmBtn\"", html)
+        self.assertIn("Is this the construction site?", html)
+
+    def test_site_roi_cli_execution(self):
+        import subprocess
+        # Find any sample image to test CLI invocation
+        sample_img = None
+        for cand in [ROOT / "sample_images" / "site-image1.jpg", ROOT / "sample_images" / "site-image2.jpg"]:
+            if cand.is_file():
+                sample_img = cand
+                break
+        if sample_img is None:
+            # Create a tiny dummy image in scratch
+            scratch_img = ROOT / "sample_images" / "_test_dummy.png"
+            scratch_img.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (300, 200), color=(100, 150, 200)).save(scratch_img)
+            sample_img = scratch_img
+
+        cmd = [sys.executable, str(ROOT / "scripts" / "site_roi.py"), "--image", str(sample_img), "--profile", "metro"]
+        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(proc.returncode, 0)
+        output = proc.stdout.strip().splitlines()[-1]
+        data = json.loads(output)
+        self.assertIn("box", data)
+        self.assertEqual(len(data["box"]), 4)
+        self.assertIn("coverage_pct", data)
+        self.assertIn("width", data)
+        self.assertIn("height", data)
 
 
 if __name__ == "__main__":
     unittest.main()
+
 

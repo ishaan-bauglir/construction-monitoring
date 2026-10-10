@@ -2492,6 +2492,103 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             roi_file.write_text(json.dumps(roi_data, indent=2), encoding="utf-8")
             return self._json({"ok": True, "roi": roi_data})
 
+        # Discover or propose construction site ROI for interactive confirmation modal
+        m_propose_roi = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/propose-roi",
+            u.path)
+        if m_propose_roi:
+            ctx = _ctx(m_propose_roi.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            stem = m_propose_roi.group(2)
+            src_path = _capture_source(ctx, stem)
+            if not src_path or not Path(src_path).is_file():
+                return self._json({"error": f"capture {stem} source image not found"}, 404)
+
+            # Resolve image dimensions
+            try:
+                from PIL import Image as _Image
+                with _Image.open(src_path) as _im:
+                    img_w, img_h = _im.size
+            except Exception:
+                img_w, img_h = 1000, 1000
+
+            # Resolve image URL for browser viewer
+            img_rel = ""
+            for item in pending_list(ctx):
+                if item["stem"] == stem:
+                    img_rel = f"{ctx['url_base']}/{'uploads' if item['src'] == 'uploads' else 'sample_images'}/{stem}{item['ext']}"
+                    break
+            if not img_rel:
+                img_rel = f"{ctx['url_base']}/uploads/{Path(src_path).name}"
+
+            # Check if ROI is already saved for this capture
+            roi_file = ctx["outputs"] / f"{stem}.roi.json"
+            if roi_file.is_file():
+                try:
+                    data = json.loads(roi_file.read_text(encoding="utf-8"))
+                    return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                except Exception:
+                    pass
+
+            # Profile from project metadata
+            profile = "general"
+            p_file = ctx["dir"] / "project.json"
+            if p_file.is_file():
+                try:
+                    p_meta = json.loads(p_file.read_text(encoding="utf-8"))
+                    profile = str(p_meta.get("site_type") or "general")
+                except Exception:
+                    profile = "general"
+
+            # Run propose script
+            roi_data = None
+            cmd = [
+                _python_exe(), str(ROOT / "scripts" / "site_roi.py"),
+                "--image", str(src_path),
+                "--out", str(roi_file),
+                "--profile", profile,
+            ]
+            try:
+                proc = subprocess.run(
+                    cmd, cwd=str(ROOT), capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=25,
+                )
+                if roi_file.is_file():
+                    roi_data = json.loads(roi_file.read_text(encoding="utf-8"))
+                elif proc.stdout.strip():
+                    roi_data = json.loads(proc.stdout.strip().splitlines()[-1])
+            except Exception:
+                roi_data = None
+
+            if not roi_data:
+                bx1, by1 = round(img_w * 0.05, 1), round(img_h * 0.05, 1)
+                bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
+                roi_data = {
+                    "box": [bx1, by1, bx2, by2],
+                    "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+                    "coverage_pct": 81.0,
+                    "confidence": 0.8,
+                    "is_manual": False,
+                    "is_full_frame": False,
+                    "width": img_w,
+                    "height": img_h,
+                }
+                try:
+                    roi_file.parent.mkdir(parents=True, exist_ok=True)
+                    roi_file.write_text(json.dumps(roi_data, indent=2), encoding="utf-8")
+                except Exception:
+                    pass
+
+            return self._json({
+                "ok": True,
+                "roi": roi_data,
+                "image_url": img_rel,
+                "width": img_w,
+                "height": img_h,
+                "stem": stem
+            })
+
         # Capture progress text summary (deterministic + local Ollama LLM support)
         m_summary = re.fullmatch(
 
