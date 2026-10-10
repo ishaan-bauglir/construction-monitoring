@@ -1837,7 +1837,92 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json({"ok": True, **json.loads(roi_file.read_text(encoding="utf-8"))})
                 except Exception:
                     pass
-            return self._json({"ok": False, "roi": None}, 404)
+        m_filter_layer = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/filtered-layer",
+            u.path)
+        if m_filter_layer:
+            ctx = _ctx(m_filter_layer.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            qs = urllib.parse.parse_qs(u.query or "")
+            target_cls = str((qs.get("class") or [""])[0]).strip().lower()
+            kind = str((qs.get("kind") or ["annotated"])[0]).strip().lower()  # annotated | masks | boxes
+            qdir, phrase = None, ""
+            if (qs.get("q") or [""])[0].strip():
+                qdir, phrase = _resolve_qdir(ctx, (qs.get("q") or [""])[0])
+                if qdir is None:
+                    return self._json({"error": phrase}, 404)
+            stem = m_filter_layer.group(2)
+            inst = _load_instances(ctx, stem, qdir=qdir)
+            if not inst:
+                return self._json({"error": "no instances found"}, 404)
+            src = _capture_source(ctx, stem)
+            if src is None:
+                return self._json({"error": "source image missing"}, 404)
+
+            from PIL import Image, ImageOps
+            import render as R
+            try:
+                base_img = Image.open(src)
+                base_img = ImageOps.exif_transpose(base_img).convert("RGB")
+            except Exception as exc:
+                return self._json({"error": str(exc)}, 500)
+
+            # Filter detections by target class
+            dets = inst.get("detections") or []
+            if target_cls:
+                filtered_dets = [d for d in dets if str(d.get("class") or "").lower() == target_cls]
+            else:
+                filtered_dets = dets
+
+            # Prepare render items with restored mask array if available
+            w, h = base_img.size
+            render_dets = []
+            for d in filtered_dets:
+                rd = dict(d)
+                # Ensure box_xyxy
+                if "box_xyxy" not in rd:
+                    b = rd.get("box_xywh") or [0, 0, 0, 0]
+                    rd["box_xyxy"] = [b[0], b[1], b[0] + b[2], b[1] + b[3]]
+                mask_p = _resolve_cutout_mask(ctx, stem, rd, qdir=qdir)
+                if mask_p and mask_p.is_file():
+                    try:
+                        m_img = Image.open(mask_p).convert("L")
+                        if m_img.size != (w, h):
+                            m_img = m_img.resize((w, h), Image.NEAREST)
+                        import numpy as np
+                        rd["mask"] = np.array(m_img) > 128
+                    except Exception:
+                        rd["mask"] = None
+                else:
+                    rd["mask"] = None
+                render_dets.append(rd)
+
+            # Build color map
+            classes_cfg = _load_classes_cfg(ctx)
+            color_map = {c["name"]: R.hex_to_rgb(c.get("color", "#f59e0b")) for c in classes_cfg.get("classes", [])}
+            for d in render_dets:
+                if d.get("class") and d["class"] not in color_map:
+                    color_map[d["class"]] = (245, 158, 11)
+
+            if kind == "masks":
+                out_img = R.render_mask_index((w, h), render_dets, color_map)
+            elif kind == "boxes":
+                import render as R
+                from PIL import ImageDraw
+                canvas = base_img.convert("RGBA")
+                draw = ImageDraw.Draw(canvas)
+                font = R.load_font(16)
+                R.draw_boxes(draw, render_dets, font, color_map)
+                out_img = canvas.convert("RGB")
+            else:
+                out_img = R.render_annotated(base_img, render_dets, color_map, mask_alpha=0.45, draw_legend_on=False)
+
+            import io
+            buf = io.BytesIO()
+            out_img.save(buf, format="PNG")
+            return self._send_bytes(buf.getvalue(), "image/png")
+
         m_crop = re.fullmatch(
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/crop",
             u.path)

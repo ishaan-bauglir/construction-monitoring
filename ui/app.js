@@ -660,9 +660,18 @@ function drawViewer() {
   };
   const bust = (u) => u ? `${u}${u.includes("?") ? "&" : "?"}_v=${cap.stem || "c"}_${Date.now()}` : u;
   if (cap.files.original) mk(bust(cap.files.original), layer.original);
-  mk(bust(cap.files.annotated), layer.annotated);
-  mk(bust(cap.files.boxes), layer.boxes);
-  mk(bust(cap.files.masks), layer.masks, document.getElementById("alpha").value / 100);
+
+  if (ACTIVE_ELEMENT_FILTER) {
+    const filterBase = apiUrl(`/captures/${encodeURIComponent(cap.stem)}/filtered-layer?class=${encodeURIComponent(ACTIVE_ELEMENT_FILTER)}`);
+    mk(bust(`${filterBase}&kind=annotated`), layer.annotated);
+    mk(bust(`${filterBase}&kind=boxes`), layer.boxes);
+    mk(bust(`${filterBase}&kind=masks`), layer.masks, document.getElementById("alpha").value / 100);
+  } else {
+    mk(bust(cap.files.annotated), layer.annotated);
+    mk(bust(cap.files.boxes), layer.boxes);
+    mk(bust(cap.files.masks), layer.masks, document.getElementById("alpha").value / 100);
+  }
+
   if (cap.width && cap.height) v.style.aspectRatio = `${cap.width} / ${cap.height}`;
   drawElemLayer();
 }
@@ -689,7 +698,7 @@ function setElementFilter(cls) {
   }
   const cap = currentCap();
   if (cap) drawLegend(cap);
-  drawElemLayer();
+  drawViewer();
 }
 
 function setElementFilterByGroup(groupKey) {
