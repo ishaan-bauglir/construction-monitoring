@@ -400,5 +400,118 @@ class TestGeoPricingEngine(unittest.TestCase):
         self.assertEqual(rate["source"], "contractor_override")
 
 
+class TestSiteROIEngine(unittest.TestCase):
+    """Rigorous tests for the Construction Site Region of Interest (ROI) Engine."""
+
+    def test_macro_prompts(self):
+        import site_roi as ROI
+        p_metro = ROI.get_macro_prompt("metro")
+        self.assertIn("metro viaduct", p_metro)
+        p_bldg = ROI.get_macro_prompt("building")
+        self.assertIn("building under construction", p_bldg)
+        p_gen = ROI.get_macro_prompt("unknown_domain")
+        self.assertIn("active construction site", p_gen)
+
+    def test_manual_roi_specification(self):
+        import site_roi as ROI
+        dummy_img = Image.new("RGB", (1000, 1000), color=(100, 100, 100))
+        roi = ROI.detect_construction_site_roi(
+            gd=None,
+            gd_proc=None,
+            sam=None,
+            sam_proc=None,
+            image=dummy_img,
+            profile="metro",
+            manual_box=[100.0, 150.0, 600.0, 850.0],
+        )
+        self.assertTrue(roi["is_manual"])
+        self.assertEqual(roi["box"], [100.0, 150.0, 600.0, 850.0])
+        # Area = 500 * 700 = 350,000 / 1,000,000 = 35%
+        self.assertAlmostEqual(roi["coverage_pct"], 35.0, places=1)
+        self.assertEqual(len(roi["polygon"]), 4)
+
+    def test_fallback_when_no_detector(self):
+        import site_roi as ROI
+        dummy_img = Image.new("RGB", (800, 600), color=(50, 50, 50))
+        roi = ROI.detect_construction_site_roi(
+            gd=None,
+            gd_proc=None,
+            sam=None,
+            sam_proc=None,
+            image=dummy_img,
+            profile="building",
+        )
+        self.assertTrue(roi["is_full_frame"])
+        self.assertEqual(roi["box"], [0, 0, 800, 600])
+        self.assertEqual(roi["coverage_pct"], 100.0)
+
+    def test_detection_spatial_containment_filtering(self):
+        import site_roi as ROI
+        site_roi_data = {
+            "box": [100.0, 100.0, 500.0, 500.0],
+            "coverage_pct": 25.0,
+            "is_full_frame": False,
+        }
+        detections = [
+            {"label": "column", "box": [150.0, 150.0, 250.0, 250.0], "flags": []},
+            {"label": "road_element", "box": [700.0, 700.0, 800.0, 800.0], "flags": []},
+            {"label": "boundary_straddle", "box": [450.0, 450.0, 550.0, 550.0], "flags": []},
+        ]
+        filtered, flagged_cnt = ROI.filter_detections_by_site_roi(detections, site_roi_data, min_overlap=0.40)
+        
+        # Element 1: fully contained
+        self.assertTrue(filtered[0]["in_roi"])
+        self.assertNotIn("off_site", filtered[0].get("flags", []))
+        self.assertAlmostEqual(filtered[0]["roi_overlap"], 1.0, places=2)
+
+        # Element 2: completely outside
+        self.assertFalse(filtered[1]["in_roi"])
+        self.assertIn("off_site", filtered[1].get("flags", []))
+        self.assertEqual(filtered[1]["roi_overlap"], 0.0)
+
+        # Flagged count should be at least 1 (the off-site element)
+        self.assertGreaterEqual(flagged_cnt, 1)
+
+    def test_contour_polygon_extraction(self):
+        import site_roi as ROI
+        import numpy as np
+        mask = np.zeros((100, 100), dtype=bool)
+        mask[20:80, 20:80] = True  # 60x60 square
+        poly = ROI._extract_contour_polygon(mask, max_points=16)
+        self.assertGreater(len(poly), 0)
+        self.assertLessEqual(len(poly), 16)
+        for pt in poly:
+            self.assertEqual(len(pt), 2)
+            self.assertTrue(19 <= pt[0] <= 81)
+            self.assertTrue(19 <= pt[1] <= 81)
+
+    def test_render_site_roi_overlay(self):
+        import site_roi as ROI
+        img = Image.new("RGB", (400, 400), color=(20, 20, 20))
+        roi_data = {
+            "box": [50.0, 50.0, 350.0, 350.0],
+            "polygon": [[50.0, 50.0], [350.0, 50.0], [350.0, 350.0], [50.0, 350.0]],
+            "coverage_pct": 56.2,
+            "confidence": 0.88,
+            "is_full_frame": False,
+        }
+        annotated = ROI.render_site_roi_overlay(img, roi_data)
+        self.assertIsInstance(annotated, Image.Image)
+        self.assertEqual(annotated.size, (400, 400))
+
+    def test_ui_and_css_roi_wiring(self):
+        css = (ROOT / "ui" / "custom.css").read_text(encoding="utf-8")
+        self.assertIn(".site-roi-boundary", css)
+        self.assertIn(".elem-hit.off-site", css)
+        self.assertIn(".chip-onsite", css)
+        self.assertIn(".chip-offsite", css)
+
+        js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("site-roi-boundary", js)
+        self.assertIn("chip-onsite", js)
+        self.assertIn("chip-offsite", js)
+
+
 if __name__ == "__main__":
     unittest.main()
+

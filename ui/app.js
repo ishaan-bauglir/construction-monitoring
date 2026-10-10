@@ -1879,20 +1879,38 @@ function drawElemLayer() {
   const lay = document.createElement("div");
   lay.id = "elemLayer";
   lay.className = "elem-layer";
+
+  // Active Construction Site Perimeter
+  if (data.site_roi && !data.site_roi.is_full_frame && data.site_roi.box) {
+    const sbox = data.site_roi.box;
+    const siteDiv = document.createElement("div");
+    siteDiv.className = "site-roi-boundary";
+    siteDiv.style.left = (sbox[0] / W * 100) + "%";
+    siteDiv.style.top = (sbox[1] / H * 100) + "%";
+    siteDiv.style.width = Math.max(1, (sbox[2] - sbox[0]) / W * 100) + "%";
+    siteDiv.style.height = Math.max(1, (sbox[3] - sbox[1]) / H * 100) + "%";
+    siteDiv.title = `Active Construction Work Zone (${data.site_roi.coverage_pct || 0}% of frame)`;
+    siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site (${data.site_roi.coverage_pct || 0}%)</span>`;
+    lay.appendChild(siteDiv);
+  }
+
   data.detections.forEach(d => {
     const b = d.box_xywh || [0, 0, 0, 0];
     if (!b[2] || !b[3]) return;
+    const isOffSite = d.in_roi === false || (d.flags && d.flags.includes("off_site"));
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
       (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "") +
-      (d.tier === "unconfirmed" ? " unconf" : "");
+      (d.tier === "unconfirmed" ? " unconf" : "") +
+      (isOffSite ? " off-site" : "");
     btn.style.left = (b[0] / W * 100) + "%";
     btn.style.top = (b[1] / H * 100) + "%";
     btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
     btn.style.height = Math.max(0.6, b[3] / H * 100) + "%";
     btn.style.borderColor = colorFor(d.class);
-    btn.title = (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
+    btn.title = (isOffSite ? "[OUTSIDE SITE] · " : "") +
+      (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
       `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
       (d.area_px ? ` · ${Number(d.area_px).toLocaleString()} px²` : "") +
       (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
@@ -1902,6 +1920,7 @@ function drawElemLayer() {
   });
   v.appendChild(lay);
 }
+
 
 function triggerMapResize() {
   if (typeof GEO_MAP === "undefined" || !GEO_MAP) return;
@@ -2073,7 +2092,9 @@ async function selectElement(i) {
       <div><span>Area</span><b>${d.area_px ? Number(d.area_px).toLocaleString() + " px²" : "—"}</b></div>
       <div><span>Centroid</span><b class="mono">${(d.centroid || []).map(v => Math.round(v)).join(", ")}</b></div>
       <div><span>Prompt</span><b>${esc(d.prompt || "—")}</b></div>
+      <div><span>Site Zone</span><b>${d.in_roi !== false ? '<span class="chip-onsite">Within Active Site</span>' : '<span class="chip-offsite">Outside Site Perimeter</span>'}</b></div>
     </div>
+
     ${costCardHtml}
     <div class="elem-actions">
       <button type="button" id="elemRunAi" class="go-sm">Run AI analysis</button>

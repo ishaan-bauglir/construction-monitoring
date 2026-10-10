@@ -1792,7 +1792,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "mask_file": d.get("mask_file"),
                     "crop_url": f"{base}/crop?i={i}{('&q=' + urllib.parse.quote(phrase)) if qdir is not None else ''}",
                     "analyze_url": f"{base}/elements/{i}/analyze",
-                    "note_url": f"{base}/elements/{i}/note",
+                    "in_roi": d.get("in_roi", True),
+                    "roi_overlap": d.get("roi_overlap", 1.0),
                     "cost": cost_item,
                     **_record_view(d, rec),
                 })
@@ -1803,6 +1804,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             orphans = [rec for rec in per if isinstance(rec, dict)
                        and id(rec) not in matched and (rec.get("note") or rec.get("ai"))]
             cost_summary = GP.calculate_capture_cost_summary(dets, locality, user_overrides)
+            site_roi = None
+            roi_file = ctx["outputs"] / f"{m_el.group(2)}.roi.json"
+            if roi_file.is_file():
+                try:
+                    site_roi = json.loads(roi_file.read_text(encoding="utf-8"))
+                except Exception:
+                    site_roi = None
+
             return self._json({
                 "stem": m_el.group(2), "project": ctx["id"],
                 "width": inst.get("width"), "height": inst.get("height"),
@@ -1811,12 +1820,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "model_detection": inst.get("model_detection"),
                 "locality": locality,
                 "cost_summary": cost_summary,
+                "site_roi": site_roi,
                 "query": phrase or None,
                 "orphan_notes": len(orphans),
             })
+        m_roi = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/roi",
+            u.path)
+        if m_roi:
+            ctx = _ctx(m_roi.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            roi_file = ctx["outputs"] / f"{m_roi.group(2)}.roi.json"
+            if roi_file.is_file():
+                try:
+                    return self._json({"ok": True, **json.loads(roi_file.read_text(encoding="utf-8"))})
+                except Exception:
+                    pass
+            return self._json({"ok": False, "roi": None}, 404)
         m_crop = re.fullmatch(
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/crop",
             u.path)
+
         if m_crop:
             ctx = _ctx(m_crop.group(1))
             if ctx is None:
@@ -2434,8 +2459,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json({"error": "could not save the lookup to disk"}, 500)
             return self._json({"ok": True, "index": index, **_record_view(dets[index], rec)})
 
+        # Custom/manual site ROI adjustment
+        m_roi_post = re.fullmatch(
+            r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/roi",
+            u.path)
+        if m_roi_post:
+            ctx = _ctx(m_roi_post.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            box = body.get("box")
+            if not box or len(box) < 4:
+                return self._json({"error": "box must contain [x1, y1, x2, y2]"}, 400)
+            bx1, by1, bx2, by2 = [round(float(v), 1) for v in box[:4]]
+            poly = body.get("polygon") or [
+                [bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]
+            ]
+            roi_data = {
+                "box": [bx1, by1, bx2, by2],
+                "polygon": poly,
+                "coverage_pct": float(body.get("coverage_pct") or 50.0),
+                "confidence": 1.0,
+                "is_manual": True,
+                "is_full_frame": False,
+            }
+            roi_file = ctx["outputs"] / f"{m_roi_post.group(2)}.roi.json"
+            roi_file.parent.mkdir(parents=True, exist_ok=True)
+            roi_file.write_text(json.dumps(roi_data, indent=2), encoding="utf-8")
+            return self._json({"ok": True, "roi": roi_data})
+
         # Capture progress text summary (deterministic + local Ollama LLM support)
         m_summary = re.fullmatch(
+
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/summary",
             u.path)
         if m_summary:

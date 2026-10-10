@@ -1,0 +1,352 @@
+"""Construction Site Region of Interest (ROI) Discovery and Spatial Containment Gating.
+
+Identifies the physical construction site perimeter (metro viaduct corridor,
+building site, bridge work zone) via Grounding DINO + SAM 2 macro segmentation or
+user-defined geofence, and filters out surrounding civilian elements (public roads,
+off-site buildings, utility poles, trees).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+
+# Macro prompts by project domain to discover the active construction footprint
+SITE_MACRO_PROMPTS = {
+    "metro": [
+        "active construction site",
+        "metro viaduct construction corridor",
+        "elevated guideway work zone",
+        "bridge construction work zone",
+        "concrete viaduct structure under construction",
+    ],
+    "structure": [
+        "building under construction",
+        "active construction work zone",
+        "concrete building frame under construction",
+        "structural work zone",
+    ],
+    "building": [
+        "building under construction",
+        "active construction site excavation",
+        "concrete building structure under construction",
+        "reinforced concrete construction work zone",
+    ],
+    "general": [
+        "active construction site",
+        "construction work zone",
+        "structure under construction",
+        "civil engineering construction project",
+    ],
+}
+
+
+def get_macro_prompt(profile: str = "general") -> str:
+    """Return consolidated text prompt for macro construction site identification."""
+    p_key = str(profile or "general").lower()
+    prompts = SITE_MACRO_PROMPTS.get(p_key, SITE_MACRO_PROMPTS["general"])
+    return " . ".join(prompts)
+
+
+def _extract_contour_polygon(mask: np.ndarray, max_points: int = 64) -> List[List[float]]:
+    """Extract a simplified boundary polygon [[x, y], ...] from a boolean mask."""
+    if mask is None or not mask.any():
+        return []
+    try:
+        # Find boundary pixels
+        h, w = mask.shape[:2]
+        m = mask.astype(bool)
+        inner = (
+            np.roll(m, 1, axis=0)
+            & np.roll(m, -1, axis=0)
+            & np.roll(m, 1, axis=1)
+            & np.roll(m, -1, axis=1)
+        )
+        boundary = m & ~inner
+        ys, xs = np.nonzero(boundary)
+        if len(xs) == 0:
+            return []
+
+        # Subsample boundary points radially or evenly
+        if len(xs) <= max_points:
+            pts = [[float(x), float(y)] for x, y in zip(xs, ys)]
+            return pts
+
+        # Angular sorting around centroid for a clean perimeter polygon
+        cx, cy = float(xs.mean()), float(ys.mean())
+        angles = np.arctan2(ys - cy, xs - cx)
+        order = np.argsort(angles)
+        step = max(1, len(order) // max_points)
+        selected_idx = order[::step][:max_points]
+        return [[float(xs[i]), float(ys[i])] for i in selected_idx]
+    except Exception:
+        return []
+
+
+def detect_construction_site_roi(
+    gd,
+    gd_proc,
+    sam,
+    sam_proc,
+    image: Image.Image,
+    profile: str = "general",
+    manual_box: Optional[List[float]] = None,
+    box_threshold: float = 0.10,
+    text_threshold: float = 0.10,
+    max_side: int = 1024,
+) -> Dict[str, Any]:
+    """Discover or validate the physical construction site boundary and mask.
+
+    Returns:
+      {
+        "box": [x1, y1, x2, y2], # Full image coordinates
+        "polygon": [[x, y], ...], # Boundary polygon
+        "coverage_pct": float, # Percentage of frame in work zone
+        "confidence": float,
+        "is_manual": bool,
+        "is_full_frame": bool,
+        "mask": np.ndarray (bool), # Binary mask at compact seg_scale
+        "seg_scale": float,
+      }
+    """
+    w, h = image.size
+    full_frame_box = [0.0, 0.0, float(w), float(h)]
+
+    # 1. User manual override (if provided in project captures or UI)
+    if manual_box and len(manual_box) >= 4:
+        bx1, by1, bx2, by2 = [float(v) for v in manual_box[:4]]
+        # Clamp to bounds
+        bx1 = max(0.0, min(float(w - 1), bx1))
+        by1 = max(0.0, min(float(h - 1), by1))
+        bx2 = max(bx1 + 10.0, min(float(w), bx2))
+        by2 = max(by1 + 10.0, min(float(h), by2))
+        box_area = (bx2 - bx1) * (by2 - by1)
+        cov = (box_area / float(w * h)) * 100.0
+        return {
+            "box": [round(bx1, 1), round(by1, 1), round(bx2, 1), round(by2, 1)],
+            "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+            "coverage_pct": round(cov, 1),
+            "confidence": 1.0,
+            "is_manual": True,
+            "is_full_frame": False,
+            "mask": None,
+            "seg_scale": 1.0,
+        }
+
+    # 2. Resize image for fast macro detection pass
+    scale = 1.0
+    if max(w, h) > max_side:
+        scale = max_side / float(max(w, h))
+        dw, dh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+        small_img = image.resize((dw, dh), Image.BILINEAR)
+    else:
+        small_img = image
+
+    # 3. Macro Grounding DINO detection
+    macro_text = get_macro_prompt(profile)
+    from pipeline import detect, _model_device
+
+    try:
+        raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
+    except Exception:
+        raw_dets = []
+
+    # Filter to candidate site boxes
+    scale_inv = 1.0 / scale
+    candidate_boxes = []
+    top_score = 0.0
+
+    for box, score, label in raw_dets:
+        # Scale back to original coordinates
+        bx1, by1, bx2, by2 = [v * scale_inv for v in box]
+        bw, bh = bx2 - bx1, by2 - by1
+        area_frac = (bw * bh) / float(w * h)
+        # Site boundary must represent a substantial zone (at least 3% of the image)
+        if area_frac >= 0.03:
+            candidate_boxes.append(([bx1, by1, bx2, by2], score))
+            if score > top_score:
+                top_score = float(score)
+
+    if not candidate_boxes:
+        # Fall back to full frame if no distinctive site envelope detected
+        return {
+            "box": full_frame_box,
+            "polygon": [[0.0, 0.0], [float(w), 0.0], [float(w), float(h)], [0.0, float(h)]],
+            "coverage_pct": 100.0,
+            "confidence": 0.5,
+            "is_manual": False,
+            "is_full_frame": True,
+            "mask": None,
+            "seg_scale": scale,
+        }
+
+    # Compute bounding union envelope across all detected site regions
+    # (keeps corridors/linear viaduct segments contiguous)
+    all_x1 = min(b[0][0] for b in candidate_boxes)
+    all_y1 = min(b[0][1] for b in candidate_boxes)
+    all_x2 = max(b[0][2] for b in candidate_boxes)
+    all_y2 = max(b[0][3] for b in candidate_boxes)
+
+    # Add 5% context padding around site boundary
+    pad_x = (all_x2 - all_x1) * 0.05
+    pad_y = (all_y2 - all_y1) * 0.05
+    site_x1 = max(0.0, all_x1 - pad_x)
+    site_y1 = max(0.0, all_y1 - pad_y)
+    site_x2 = min(float(w), all_x2 + pad_x)
+    site_y2 = min(float(h), all_y2 + pad_y)
+
+    site_box = [round(site_x1, 1), round(site_y1, 1), round(site_x2, 1), round(site_y2, 1)]
+    box_area = (site_x2 - site_x1) * (site_y2 - site_y1)
+    cov_pct = (box_area / float(w * h)) * 100.0
+
+    # 4. Generate fine pixel segmentation mask using SAM 2 if available
+    roi_mask = None
+    poly = []
+    if sam is not None and sam_proc is not None:
+        try:
+            from pipeline import segment
+            # Scale site box to small_img for SAM
+            sam_boxes = [[site_x1 * scale, site_y1 * scale, site_x2 * scale, site_y2 * scale]]
+            sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
+            if sam_res:
+                roi_mask, _ = sam_res[0]
+                # Extract boundary polygon scaled back to full resolution
+                pts_small = _extract_contour_polygon(roi_mask, max_points=48)
+                if pts_small:
+                    poly = [[round(px * scale_inv, 1), round(py * scale_inv, 1)] for px, py in pts_small]
+        except Exception:
+            roi_mask = None
+
+    if not poly:
+        poly = [
+            [site_x1, site_y1],
+            [site_x2, site_y1],
+            [site_x2, site_y2],
+            [site_x1, site_y2],
+        ]
+
+    return {
+        "box": site_box,
+        "polygon": poly,
+        "coverage_pct": round(cov_pct, 1),
+        "confidence": round(top_score, 3),
+        "is_manual": False,
+        "is_full_frame": cov_pct > 95.0,
+        "mask": roi_mask,
+        "seg_scale": scale,
+    }
+
+
+def filter_detections_by_site_roi(
+    detections: List[Dict[str, Any]],
+    site_roi: Dict[str, Any],
+    min_overlap: float = 0.40,
+) -> Tuple[List[Dict[str, Any]], int]:
+    """Filter detections against construction site ROI.
+
+    Detections outside the site boundary are flagged as 'off_site'.
+    Returns (updated_detections, num_dropped_or_flagged).
+    """
+    if not site_roi or site_roi.get("is_full_frame"):
+        for d in detections:
+            d["in_roi"] = True
+            d["roi_overlap"] = 1.0
+        return detections, 0
+
+    site_box = site_roi.get("box") or [0, 0, 0, 0]
+    sx1, sy1, sx2, sy2 = site_box
+    site_area = max(1.0, (sx2 - sx1) * (sy2 - sy1))
+    site_mask = site_roi.get("mask")
+    seg_scale = float(site_roi.get("seg_scale") or 1.0)
+
+    off_site_count = 0
+
+    for d in detections:
+        box_coords = d.get("box_xyxy") or d.get("box") or [0, 0, 0, 0]
+        bx1, by1, bx2, by2 = box_coords
+        bw = max(1.0, bx2 - bx1)
+        bh = max(1.0, by2 - by1)
+        b_area = bw * bh
+        cx = (bx1 + bx2) / 2.0
+        cy = (by1 + by2) / 2.0
+
+        # 1. Compute intersection area with site bounding box
+        ix1 = max(sx1, bx1)
+        iy1 = max(sy1, by1)
+        ix2 = min(sx2, bx2)
+        iy2 = min(sy2, by2)
+        iw = max(0.0, ix2 - ix1)
+        ih = max(0.0, iy2 - iy1)
+        inter_area = iw * ih
+        overlap_frac = inter_area / b_area
+
+        # 2. Check mask if pixel-level segmentation mask exists
+        inside_mask = True
+        if site_mask is not None:
+            mx = int(round(cx * seg_scale))
+            my = int(round(cy * seg_scale))
+            mh, mw = site_mask.shape[:2]
+            if 0 <= my < mh and 0 <= mx < mw:
+                inside_mask = bool(site_mask[my, mx])
+            else:
+                inside_mask = False
+
+        # Criteria: Box must have substantial overlap and center point inside site box
+        center_in_box = (sx1 <= cx <= sx2) and (sy1 <= cy <= sy2)
+        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask)
+
+        d["in_roi"] = in_site
+        d["roi_overlap"] = round(overlap_frac, 2)
+
+        if not in_site:
+            off_site_count += 1
+            d.setdefault("flags", []).append("off_site")
+
+    return detections, off_site_count
+
+
+def render_site_roi_overlay(
+    image: Image.Image,
+    site_roi: Dict[str, Any],
+    border_color: Tuple[int, int, int] = (255, 179, 0),  # Construction Amber
+    border_width: int = 3,
+) -> Image.Image:
+    """Draw a clean, dashed work zone perimeter boundary onto the image."""
+    if not site_roi or site_roi.get("is_full_frame"):
+        return image
+
+    canvas = image.convert("RGBA")
+    draw = ImageDraw.Draw(canvas)
+    poly = site_roi.get("polygon") or []
+
+    if len(poly) >= 3:
+        # Draw translucent polygon fill
+        overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        ov_draw = ImageDraw.Draw(overlay)
+        pts = [(pt[0], pt[1]) for pt in poly]
+        ov_draw.polygon(pts, fill=border_color + (25,))  # Subtle 10% amber tint
+        canvas = Image.alpha_composite(canvas, overlay)
+        draw = ImageDraw.Draw(canvas)
+
+        # Draw perimeter lines
+        for i in range(len(pts)):
+            p1 = pts[i]
+            p2 = pts[(i + 1) % len(pts)]
+            draw.line([p1, p2], fill=border_color + (240,), width=border_width)
+    else:
+        # Box fallback
+        bx1, by1, bx2, by2 = site_roi.get("box", [0, 0, 0, 0])
+        draw.rectangle([bx1, by1, bx2, by2], outline=border_color + (240,), width=border_width)
+
+    # Draw small label badge at top-left of site
+    bx1, by1 = (site_roi.get("box") or [10, 10])[:2]
+    badge_text = f"🚧 ACTIVE CONSTRUCTION ZONE ({site_roi.get('coverage_pct', 0)}% frame)"
+    draw.rectangle([bx1, max(0, by1 - 22), bx1 + 280, max(22, by1)], fill=(20, 20, 20, 220))
+    draw.text((bx1 + 8, max(2, by1 - 18)), badge_text, fill=border_color + (255,))
+
+    return canvas.convert("RGB")

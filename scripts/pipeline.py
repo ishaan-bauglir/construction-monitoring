@@ -848,26 +848,36 @@ def group_classes(classes: list[dict]) -> dict:
     return groups
 
 
-def iter_tiles(image: Image.Image, tile_size: int, overlap: float):
-    """Yield (crop, x_offset, y_offset) tiles covering the image (0 = single tile)."""
+def iter_tiles(image: Image.Image, tile_size: int, overlap: float, roi_box: Optional[List[float]] = None):
+    """Yield (crop, x_offset, y_offset) tiles covering the image (or scoped to roi_box)."""
     w, h = image.size
     if tile_size <= 0 or (w <= tile_size and h <= tile_size):
         yield image, 0.0, 0.0
         return
     ov = min(max(float(overlap), 0.05), 0.6)
     step = max(64, int(tile_size * (1.0 - ov)))
+
+    if roi_box and len(roi_box) == 4:
+        rx1, ry1, rx2, ry2 = [int(round(float(v))) for v in roi_box]
+        min_x = max(0, min(w, rx1))
+        min_y = max(0, min(h, ry1))
+        max_x = max(min_x + tile_size, min(w, rx2))
+        max_y = max(min_y + tile_size, min(h, ry2))
+    else:
+        min_x, min_y, max_x, max_y = 0, 0, w, h
+
     xs: list[int] = []
-    x = 0
+    x = min_x
     while True:
         xs.append(min(x, max(0, w - tile_size)))
-        if x + tile_size >= w:
+        if x + tile_size >= max_x or x + step > max_x:
             break
         x += step
     ys: list[int] = []
-    y = 0
+    y = min_y
     while True:
         ys.append(min(y, max(0, h - tile_size)))
-        if y + tile_size >= h:
+        if y + tile_size >= max_y or y + step > max_y:
             break
         y += step
     for y0 in ys:
@@ -876,8 +886,8 @@ def iter_tiles(image: Image.Image, tile_size: int, overlap: float):
             yield image.crop((x0, y0, x1, y1)), float(x0), float(y0)
 
 
-def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg: dict, args):
-    """Run GDINO in one or several grouped passes, optionally tiled.
+def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg: dict, args, roi_box: Optional[List[float]] = None):
+    """Run GDINO in one or several grouped passes, optionally tiled across active ROI.
 
     Returns raw detections [(box_xyxy in ORIGINAL image coords, score, label)].
     Per-pass thresholds are the most lenient among the classes in that pass;
@@ -907,7 +917,8 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     else:
         passes = {"all": list(classes)}
 
-    tiles = list(iter_tiles(image, int(tile_size), tile_overlap))
+    tiles = list(iter_tiles(image, int(tile_size), tile_overlap, roi_box=roi_box))
+
 
     raw_all: list = []
     batch_cfg = getattr(args, "batch", None)
@@ -1264,8 +1275,36 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     TIMINGS.append({"stage": "decode", "file": path.name,
                     "s": round(t1 - t0, 3)})
 
+    # ------------------ Construction Site ROI Discovery ------------------
+    site_roi_data = None
+    use_roi = cfg.get("roi", {}).get("enabled", True)
+    if use_roi:
+        manual_roi = None
+        roi_file = out_dir / f"{path.stem}.roi.json"
+        if roi_file.is_file():
+            try:
+                m_data = json.loads(roi_file.read_text(encoding="utf-8"))
+                if m_data.get("is_manual") and m_data.get("box"):
+                    manual_roi = m_data.get("box")
+            except Exception:
+                pass
+        try:
+            import site_roi as SROI
+            with step("site.roi", file=path.name):
+                site_roi_data = SROI.detect_construction_site_roi(
+                    gd, gd_proc, sam, sam_proc, img,
+                    profile=cfg.get("default_profile") or cfg.get("_profile_name", "general"),
+                    manual_box=manual_roi,
+                )
+            cov = site_roi_data.get("coverage_pct", 100.0)
+            print(f"     site roi: {cov}% frame coverage, confidence={site_roi_data.get('confidence')}", flush=True)
+        except Exception as exc:
+            print(f"     site roi warning: {exc}; proceeding full-frame", flush=True)
+            site_roi_data = None
+
+    roi_scope_box = site_roi_data.get("box") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
-    raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args)
+    raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args, roi_box=roi_scope_box)
     t2 = time.perf_counter()
     TIMINGS.append({"stage": "detect", "file": path.name,
                     "raw": len(raw), "s": round(t2 - t1, 3)})
@@ -1274,6 +1313,15 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     with step("collect", file=path.name, raw=len(raw)):
         dets = collect_detections(raw, classes, 1.0, (w, h), det_cfg,
                                   build_prompt_map(classes))
+
+    # ------------------ Spatial Gating by Site Boundary ------------------
+    if site_roi_data and not site_roi_data.get("is_full_frame"):
+        import site_roi as SROI
+        with step("site.gate", file=path.name):
+            dets, off_site_n = SROI.filter_detections_by_site_roi(dets, site_roi_data, min_overlap=0.40)
+            if off_site_n:
+                print(f"     spatial gate: {off_site_n} element(s) outside construction perimeter flagged/demoted", flush=True)
+
     TIMINGS.append({"stage": "collect", "file": path.name,
                     "dets": len(dets), "s": round(time.perf_counter() - _c0, 3)})
 
@@ -1383,6 +1431,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
             mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
             draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
         )
+        if site_roi_data and not site_roi_data.get("is_full_frame"):
+            import site_roi as SROI
+            annotated = SROI.render_site_roi_overlay(annotated, site_roi_data)
         annotated.save(out_dir / f"{stem}_annotated.png")
 
     with step("render.boxes", file=path.name, dets=len(dets)):
@@ -1401,6 +1452,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         if cfg.get("output", {}).get("draw_legend", True):
             R.draw_legend(draw, counts, color_map, R.load_font(16),
                           extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
+        if site_roi_data and not site_roi_data.get("is_full_frame"):
+            import site_roi as SROI
+            boxes_img = SROI.render_site_roi_overlay(boxes_img, site_roi_data)
         boxes_img.save(out_dir / f"{stem}_boxes.png")
 
     if dets and cfg.get("output", {}).get("save_masks", True):
@@ -1408,9 +1462,24 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
             R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
             R.save_binary_masks(dets, out_dir / stem / "masks", stem)
 
+    if site_roi_data:
+        clean_roi = {
+            "box": site_roi_data.get("box"),
+            "polygon": site_roi_data.get("polygon"),
+            "coverage_pct": site_roi_data.get("coverage_pct"),
+            "confidence": site_roi_data.get("confidence"),
+            "is_manual": bool(site_roi_data.get("is_manual")),
+            "is_full_frame": bool(site_roi_data.get("is_full_frame")),
+        }
+        try:
+            (out_dir / f"{stem}.roi.json").write_text(json.dumps(clean_roi, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
     t4 = time.perf_counter()
     TIMINGS.append({"stage": "render", "file": path.name,
                     "dets": len(dets), "s": round(t4 - t3, 3)})
+
     report = {
         "image": str(path),
         "width": w,
