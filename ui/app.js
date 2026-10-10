@@ -900,16 +900,19 @@ function wireUpload() {
 }
 
 /* ==========================================================================
-   Active Construction Site ROI Confirmation Modal & Interactive Drawer
+   Active Construction Site ROI Confirmation Modal & Pixel Polygon Drawer
    ========================================================================== */
 let ROI_MODAL_STATE = {
   stem: "",
   imgWidth: 1000,
   imgHeight: 1000,
+  polygon: [], // [[x, y], ...] in image pixel space
   box: [50, 50, 950, 950],
   isDragging: false,
-  dragMode: null, // "inside" | "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "new"
+  dragMode: null, // "inside" | "vertex" | "new"
+  activeVertexIdx: -1,
   startPoint: { x: 0, y: 0 },
+  startPolygon: [],
   startBox: [0, 0, 0, 0],
   onConfirm: null,
 };
@@ -918,79 +921,95 @@ function closeRoiModal() {
   const modal = $("roiModal");
   if (modal) modal.classList.add("hidden");
   ROI_MODAL_STATE.stem = "";
+  ROI_MODAL_STATE.polygon = [];
   ROI_MODAL_STATE.onConfirm = null;
 }
 
-function calculateBoxCoverage(box, w, h) {
-  if (!box || w <= 0 || h <= 0) return 0;
-  const bw = Math.max(0, box[2] - box[0]);
-  const bh = Math.max(0, box[3] - box[1]);
-  return Math.min(100, Math.round(((bw * bh) / (w * h)) * 1000) / 10);
+function boxToPolygon(box) {
+  if (!box || box.length < 4) return [];
+  const [x1, y1, x2, y2] = box;
+  return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+}
+
+function polygonToBox(poly) {
+  if (!poly || !poly.length) return [0, 0, 100, 100];
+  const xs = poly.map(p => p[0]);
+  const ys = poly.map(p => p[1]);
+  return [
+    Math.round(Math.min(...xs) * 10) / 10,
+    Math.round(Math.min(...ys) * 10) / 10,
+    Math.round(Math.max(...xs) * 10) / 10,
+    Math.round(Math.max(...ys) * 10) / 10,
+  ];
+}
+
+function calculatePolygonAreaAndCoverage(poly, W, H) {
+  if (!poly || poly.length < 3 || W <= 0 || H <= 0) return 0;
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const j = (i + 1) % poly.length;
+    area += poly[i][0] * poly[j][1];
+    area -= poly[j][0] * poly[i][1];
+  }
+  area = Math.abs(area) * 0.5;
+  return Math.min(100, Math.round((area / (W * H)) * 1000) / 10);
 }
 
 function renderRoiSvg() {
   const svg = $("roiSvgOverlay");
   if (!svg) return;
-  const { imgWidth: W, imgHeight: H, box } = ROI_MODAL_STATE;
-  if (!W || !H || !box) return;
+  const { imgWidth: W, imgHeight: H, polygon: poly } = ROI_MODAL_STATE;
+  if (!W || !H || !poly || poly.length < 3) return;
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-  const x1 = Math.max(0, Math.min(box[0], box[2]));
-  const y1 = Math.max(0, Math.min(box[1], box[3]));
-  const x2 = Math.min(W, Math.max(box[0], box[2]));
-  const y2 = Math.min(H, Math.max(box[1], box[3]));
-  const bw = Math.max(1, x2 - x1);
-  const bh = Math.max(1, y2 - y1);
-  const cov = calculateBoxCoverage([x1, y1, x2, y2], W, H);
+  const ptsStr = poly.map(p => `${p[0]},${p[1]}`).join(" ");
+  const cov = calculatePolygonAreaAndCoverage(poly, W, H);
+  const handleRadius = Math.max(5.5, Math.min(W, H) * 0.0075);
 
-  const handleSize = Math.max(14, Math.round(Math.min(W, H) * 0.016));
-  const hsHalf = handleSize / 2;
+  // Topmost vertex for badge placement
+  let topIdx = 0;
+  for (let i = 1; i < poly.length; i++) {
+    if (poly[i][1] < poly[topIdx][1]) topIdx = i;
+  }
+  const topX = poly[topIdx][0];
+  const topY = poly[topIdx][1];
 
-  // 4 dimming masks outside the box
-  const masks = `
-    <rect class="roi-dim-mask" x="0" y="0" width="${W}" height="${y1}"/>
-    <rect class="roi-dim-mask" x="0" y="${y2}" width="${W}" height="${Math.max(0, H - y2)}"/>
-    <rect class="roi-dim-mask" x="0" y="${y1}" width="${x1}" height="${bh}"/>
-    <rect class="roi-dim-mask" x="${x2}" y="${y1}" width="${Math.max(0, W - x2)}" height="${bh}"/>
-  `;
+  const badgeW = Math.max(190, Math.round(W * 0.24));
+  const badgeH = Math.max(22, Math.round(handleRadius * 3.2));
+  const badgeX = Math.max(10, Math.min(W - badgeW - 10, topX - badgeW / 2));
+  const badgeY = topY >= badgeH + 6 ? topY - badgeH - 4 : topY + 8;
 
-  // Top badge label
-  const badgeW = Math.min(bw, Math.max(180, Math.round(W * 0.25)));
-  const badgeH = Math.max(22, Math.round(handleSize * 1.5));
-  const badgeY = y1 >= badgeH ? y1 - badgeH : y1;
-  const badge = `
-    <rect class="roi-badge-rect" x="${x1}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="3"/>
-    <text class="roi-badge-text" x="${x1 + 6}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE SITE (${cov}%)</text>
-  `;
+  // Invisible edge stroke lines for easy click-to-add-point
+  const edgeLines = poly.map((p, i) => {
+    const next = poly[(i + 1) % poly.length];
+    return `<line class="roi-edge-line" data-edge="${i}" x1="${p[0]}" y1="${p[1]}" x2="${next[0]}" y2="${next[1]}"/>`;
+  }).join("");
 
-  // 8 resizing handles
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
-  const handleDefs = [
-    { type: "nw", x: x1 - hsHalf, y: y1 - hsHalf },
-    { type: "n",  x: mx - hsHalf, y: y1 - hsHalf },
-    { type: "ne", x: x2 - hsHalf, y: y1 - hsHalf },
-    { type: "e",  x: x2 - hsHalf, y: my - hsHalf },
-    { type: "se", x: x2 - hsHalf, y: y2 - hsHalf },
-    { type: "s",  x: mx - hsHalf, y: y2 - hsHalf },
-    { type: "sw", x: x1 - hsHalf, y: y2 - hsHalf },
-    { type: "w",  x: x1 - hsHalf, y: my - hsHalf },
-  ];
-
-  const handleEls = handleDefs.map(h =>
-    `<rect class="roi-handle ${h.type}" data-handle="${h.type}" x="${h.x}" y="${h.y}" width="${handleSize}" height="${handleSize}" rx="2"/>`
+  // Draggable vertex handles
+  const vertexHandles = poly.map((p, i) =>
+    `<circle class="roi-vertex-handle${i === ROI_MODAL_STATE.activeVertexIdx ? ' active' : ''}" data-vidx="${i}" cx="${p[0]}" cy="${p[1]}" r="${handleRadius}"/>`
   ).join("");
 
   svg.innerHTML = `
-    ${masks}
-    <rect class="roi-box-rect" x="${x1}" y="${y1}" width="${bw}" height="${bh}"/>
-    ${badge}
-    ${handleEls}
+    <defs>
+      <mask id="roiScrimMask">
+        <rect x="0" y="0" width="${W}" height="${H}" fill="white"/>
+        <polygon points="${ptsStr}" fill="black"/>
+      </mask>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" class="roi-dim-mask" mask="url(#roiScrimMask)"/>
+    <polygon points="${ptsStr}" class="roi-poly-shape"/>
+    ${edgeLines}
+    <g class="roi-badge-group">
+      <rect class="roi-badge-rect" x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="4"/>
+      <text class="roi-badge-text" x="${badgeX + 8}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE WORK ZONE (${cov}%)</text>
+    </g>
+    ${vertexHandles}
   `;
 
   const covText = $("roiCoverageText");
-  if (covText) covText.innerHTML = `Coverage: <b>${cov}%</b> of frame`;
+  if (covText) covText.innerHTML = `Coverage: <b>${cov}%</b> (${poly.length} vertices)`;
 }
 
 function wireRoiSvgEvents() {
@@ -1005,7 +1024,7 @@ function wireRoiSvgEvents() {
     const clientY = e.clientY ?? (e.touches && e.touches[0]?.clientY) ?? 0;
     const x = Math.max(0, Math.min(W, ((clientX - rect.left) / rect.width) * W));
     const y = Math.max(0, Math.min(H, ((clientY - rect.top) / rect.height) * H));
-    return { x, y };
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
   }
 
   svg.onpointerdown = e => {
@@ -1014,16 +1033,30 @@ function wireRoiSvgEvents() {
     const { x, y } = getCoords(e);
     ROI_MODAL_STATE.isDragging = true;
     ROI_MODAL_STATE.startPoint = { x, y };
-    ROI_MODAL_STATE.startBox = [...ROI_MODAL_STATE.box];
+    ROI_MODAL_STATE.startPolygon = ROI_MODAL_STATE.polygon.map(p => [...p]);
 
-    if (e.target.dataset.handle) {
-      ROI_MODAL_STATE.dragMode = e.target.dataset.handle;
-    } else if (e.target.classList.contains("roi-box-rect")) {
+    if (e.target.dataset.vidx !== undefined) {
+      // Dragging a specific vertex
+      ROI_MODAL_STATE.dragMode = "vertex";
+      ROI_MODAL_STATE.activeVertexIdx = parseInt(e.target.dataset.vidx, 10);
+      renderRoiSvg();
+    } else if (e.target.dataset.edge !== undefined) {
+      // Clicked on an edge segment: insert a new vertex!
+      const edgeIdx = parseInt(e.target.dataset.edge, 10);
+      ROI_MODAL_STATE.polygon.splice(edgeIdx + 1, 0, [x, y]);
+      ROI_MODAL_STATE.dragMode = "vertex";
+      ROI_MODAL_STATE.activeVertexIdx = edgeIdx + 1;
+      ROI_MODAL_STATE.startPolygon = ROI_MODAL_STATE.polygon.map(p => [...p]);
+      renderRoiSvg();
+    } else if (e.target.classList.contains("roi-poly-shape")) {
+      // Dragging inside polygon: translate whole polygon
       ROI_MODAL_STATE.dragMode = "inside";
+      ROI_MODAL_STATE.activeVertexIdx = -1;
     } else {
-      // Clicked outside: redraw fresh box starting at click point
+      // Clicked outside: start new rectangular boundary
       ROI_MODAL_STATE.dragMode = "new";
-      ROI_MODAL_STATE.box = [x, y, x, y];
+      ROI_MODAL_STATE.activeVertexIdx = -1;
+      ROI_MODAL_STATE.polygon = [[x, y], [x, y], [x, y], [x, y]];
       renderRoiSvg();
     }
   };
@@ -1033,32 +1066,29 @@ function wireRoiSvgEvents() {
     const { x, y } = getCoords(e);
     const dx = x - ROI_MODAL_STATE.startPoint.x;
     const dy = y - ROI_MODAL_STATE.startPoint.y;
-    const sBox = ROI_MODAL_STATE.startBox;
     const W = ROI_MODAL_STATE.imgWidth;
     const H = ROI_MODAL_STATE.imgHeight;
+    const sPoly = ROI_MODAL_STATE.startPolygon;
 
-    let [x1, y1, x2, y2] = [...ROI_MODAL_STATE.box];
-
-    if (ROI_MODAL_STATE.dragMode === "inside") {
-      const bw = sBox[2] - sBox[0];
-      const bh = sBox[3] - sBox[1];
-      let nx1 = Math.max(0, Math.min(W - bw, sBox[0] + dx));
-      let ny1 = Math.max(0, Math.min(H - bh, sBox[1] + dy));
-      ROI_MODAL_STATE.box = [nx1, ny1, nx1 + bw, ny1 + bh];
+    if (ROI_MODAL_STATE.dragMode === "vertex" && ROI_MODAL_STATE.activeVertexIdx >= 0) {
+      ROI_MODAL_STATE.polygon[ROI_MODAL_STATE.activeVertexIdx] = [x, y];
+    } else if (ROI_MODAL_STATE.dragMode === "inside") {
+      const minX = Math.min(...sPoly.map(p => p[0]));
+      const maxX = Math.max(...sPoly.map(p => p[0]));
+      const minY = Math.min(...sPoly.map(p => p[1]));
+      const maxY = Math.max(...sPoly.map(p => p[1]));
+      const clampDx = Math.max(-minX, Math.min(W - maxX, dx));
+      const clampDy = Math.max(-minY, Math.min(H - maxY, dy));
+      ROI_MODAL_STATE.polygon = sPoly.map(p => [
+        Math.round((p[0] + clampDx) * 10) / 10,
+        Math.round((p[1] + clampDy) * 10) / 10
+      ]);
     } else if (ROI_MODAL_STATE.dragMode === "new") {
-      ROI_MODAL_STATE.box = [
-        Math.min(ROI_MODAL_STATE.startPoint.x, x),
-        Math.min(ROI_MODAL_STATE.startPoint.y, y),
-        Math.max(ROI_MODAL_STATE.startPoint.x, x),
-        Math.max(ROI_MODAL_STATE.startPoint.y, y),
-      ];
-    } else {
-      const m = ROI_MODAL_STATE.dragMode;
-      if (m.includes("w")) x1 = Math.min(sBox[2] - 10, Math.max(0, sBox[0] + dx));
-      if (m.includes("e")) x2 = Math.max(sBox[0] + 10, Math.min(W, sBox[2] + dx));
-      if (m.includes("n")) y1 = Math.min(sBox[3] - 10, Math.max(0, sBox[1] + dy));
-      if (m.includes("s")) y2 = Math.max(sBox[1] + 10, Math.min(H, sBox[3] + dy));
-      ROI_MODAL_STATE.box = [x1, y1, x2, y2];
+      const sx = ROI_MODAL_STATE.startPoint.x;
+      const sy = ROI_MODAL_STATE.startPoint.y;
+      const x1 = Math.min(sx, x), y1 = Math.min(sy, y);
+      const x2 = Math.max(sx, x), y2 = Math.max(sy, y);
+      ROI_MODAL_STATE.polygon = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
     }
 
     renderRoiSvg();
@@ -1068,23 +1098,33 @@ function wireRoiSvgEvents() {
     if (!ROI_MODAL_STATE.isDragging) return;
     ROI_MODAL_STATE.isDragging = false;
     ROI_MODAL_STATE.dragMode = null;
+    ROI_MODAL_STATE.activeVertexIdx = -1;
     try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
-
-    const b = ROI_MODAL_STATE.box;
-    const nx1 = Math.round(Math.min(b[0], b[2]));
-    const ny1 = Math.round(Math.min(b[1], b[3]));
-    const nx2 = Math.round(Math.max(b[0], b[2]));
-    const ny2 = Math.round(Math.max(b[1], b[3]));
-    if (nx2 - nx1 < 10 || ny2 - ny1 < 10) {
-      ROI_MODAL_STATE.box = [...ROI_MODAL_STATE.startBox];
-    } else {
-      ROI_MODAL_STATE.box = [nx1, ny1, nx2, ny2];
-    }
     renderRoiSvg();
   };
 
   svg.onpointerup = endDrag;
   svg.onpointercancel = endDrag;
+
+  // Double-click or right-click on a vertex to delete it (if > 3 vertices)
+  svg.oncontextmenu = e => {
+    e.preventDefault();
+    if (e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
+      const idx = parseInt(e.target.dataset.vidx, 10);
+      ROI_MODAL_STATE.polygon.splice(idx, 1);
+      renderRoiSvg();
+      toast("Removed polygon vertex.");
+    }
+  };
+
+  svg.ondblclick = e => {
+    if (e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
+      const idx = parseInt(e.target.dataset.vidx, 10);
+      ROI_MODAL_STATE.polygon.splice(idx, 1);
+      renderRoiSvg();
+      toast("Removed polygon vertex.");
+    }
+  };
 }
 
 async function openRoiConfirmationModal(stem, options = {}) {
@@ -1124,10 +1164,20 @@ async function openRoiConfirmationModal(stem, options = {}) {
 
     ROI_MODAL_STATE.imgWidth = res.width || imgEl.naturalWidth || 1000;
     ROI_MODAL_STATE.imgHeight = res.height || imgEl.naturalHeight || 1000;
-    ROI_MODAL_STATE.box = (res.roi && res.roi.box && res.roi.box.length >= 4)
-      ? [...res.roi.box]
-      : [Math.round(ROI_MODAL_STATE.imgWidth * 0.05), Math.round(ROI_MODAL_STATE.imgHeight * 0.05),
-         Math.round(ROI_MODAL_STATE.imgWidth * 0.95), Math.round(ROI_MODAL_STATE.imgHeight * 0.95)];
+    const W = ROI_MODAL_STATE.imgWidth;
+    const H = ROI_MODAL_STATE.imgHeight;
+
+    if (res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
+      ROI_MODAL_STATE.polygon = res.roi.polygon.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+    } else if (res.roi && res.roi.box && res.roi.box.length >= 4) {
+      ROI_MODAL_STATE.polygon = boxToPolygon(res.roi.box);
+    } else {
+      ROI_MODAL_STATE.polygon = boxToPolygon([
+        Math.round(W * 0.05), Math.round(H * 0.05),
+        Math.round(W * 0.95), Math.round(H * 0.95)
+      ]);
+    }
+    ROI_MODAL_STATE.box = polygonToBox(ROI_MODAL_STATE.polygon);
 
     renderRoiSvg();
   } catch (err) {
@@ -1135,6 +1185,7 @@ async function openRoiConfirmationModal(stem, options = {}) {
     toast("Site boundary proposal: " + err.message, "error");
     ROI_MODAL_STATE.imgWidth = 1000;
     ROI_MODAL_STATE.imgHeight = 1000;
+    ROI_MODAL_STATE.polygon = boxToPolygon([50, 50, 950, 950]);
     ROI_MODAL_STATE.box = [50, 50, 950, 950];
     renderRoiSvg();
   }
@@ -1145,7 +1196,7 @@ function wireRoiModal() {
   const closeBtn = $("closeRoiModal");
   const cancelBtn = $("roiCancelBtn");
   const confirmBtn = $("roiConfirmBtn");
-  const redrawBtn = $("roiRedrawBtn");
+  const snapBoxBtn = $("roiSnapBoxBtn");
   const fullFrameBtn = $("roiFullFrameBtn");
 
   if (closeBtn) closeBtn.onclick = closeRoiModal;
@@ -1157,23 +1208,30 @@ function wireRoiModal() {
     };
   }
 
-  if (redrawBtn) {
-    redrawBtn.onclick = () => {
-      toast("Click and drag anywhere on the photo to redraw the boundary box.");
+  if (snapBoxBtn) {
+    snapBoxBtn.onclick = () => {
+      const box = polygonToBox(ROI_MODAL_STATE.polygon);
+      ROI_MODAL_STATE.polygon = boxToPolygon(box);
+      renderRoiSvg();
+      toast("Snapped boundary to rectangular box.");
     };
   }
 
   if (fullFrameBtn) {
     fullFrameBtn.onclick = () => {
-      ROI_MODAL_STATE.box = [0, 0, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight];
+      const W = ROI_MODAL_STATE.imgWidth;
+      const H = ROI_MODAL_STATE.imgHeight;
+      ROI_MODAL_STATE.polygon = [[0, 0], [W, 0], [W, H], [0, H]];
       renderRoiSvg();
+      toast("Selected full frame.");
     };
   }
 
   if (confirmBtn) {
     confirmBtn.onclick = async () => {
-      const box = ROI_MODAL_STATE.box;
-      const cov = calculateBoxCoverage(box, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
+      const poly = ROI_MODAL_STATE.polygon;
+      const box = polygonToBox(poly);
+      const cov = calculatePolygonAreaAndCoverage(poly, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
       const stem = ROI_MODAL_STATE.stem;
       const onDone = ROI_MODAL_STATE.onConfirm;
 
@@ -1184,7 +1242,7 @@ function wireRoiModal() {
         await api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ box, coverage_pct: cov })
+          body: JSON.stringify({ box, polygon: poly, coverage_pct: cov })
         });
       } catch (e) {
         // Continue even if save warns
@@ -1193,7 +1251,7 @@ function wireRoiModal() {
       confirmBtn.disabled = false;
       confirmBtn.textContent = "✓ Yes, That's the Site — Analyze";
       closeRoiModal();
-      toast("Site boundary confirmed. Starting element detection…");
+      toast("Site perimeter confirmed. Starting element detection…");
       if (onDone) onDone(box);
     };
   }

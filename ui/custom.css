@@ -1972,4 +1972,45 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 .roi-handle.n, .roi-handle.s { cursor: ns-resize; }
 .roi-handle.w, .roi-handle.e { cursor: ew-resize; }
 
+.roi-poly-shape {
+  stroke: #f59e0b;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  fill: rgba(245, 158, 11, 0.14);
+  cursor: move;
+  transition: fill 0.1s ease;
+}
+.roi-poly-shape:hover {
+  fill: rgba(245, 158, 11, 0.20);
+}
+
+.roi-vertex-handle {
+  fill: #f59e0b;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  cursor: grab;
+  transition: r 0.12s ease, fill 0.12s ease;
+}
+.roi-vertex-handle:hover {
+  fill: #fbbf24;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+.roi-vertex-handle.active {
+  cursor: grabbing;
+  fill: #f59e0b;
+  stroke: #ffffff;
+}
+
+.roi-edge-line {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: copy;
+  pointer-events: stroke;
+}
+.roi-edge-line:hover {
+  stroke: rgba(251, 191, 36, 0.35);
+}
+
+
 

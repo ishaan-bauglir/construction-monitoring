@@ -53,37 +53,99 @@ def get_macro_prompt(profile: str = "general") -> str:
     return " . ".join(prompts)
 
 
-def _extract_contour_polygon(mask: np.ndarray, max_points: int = 64) -> List[List[float]]:
-    """Extract a simplified boundary polygon [[x, y], ...] from a boolean mask."""
+def point_in_polygon(x: float, y: float, poly: List[List[float]]) -> bool:
+    """Ray casting algorithm to determine if point (x, y) is inside poly."""
+    n = len(poly)
+    if n < 3:
+        return False
+    inside = False
+    p1x, p1y = poly[0]
+    for i in range(1, n + 1):
+        p2x, p2y = poly[i % n]
+        if y > min(p1y, p2y):
+            if y <= max(p1y, p2y):
+                if x <= max(p1x, p2x):
+                    if p1y != p2y:
+                        xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+                    if p1x == p2x or x <= xinters:
+                        inside = not inside
+        p1x, p1y = p2x, p2y
+    return inside
+
+
+def _rdp_simplify(points: np.ndarray, epsilon: float) -> np.ndarray:
+    """Ramer-Douglas-Peucker polygon simplification in 2D."""
+    if len(points) < 3:
+        return points
+    s, e = points[0], points[-1]
+    denom = float(np.hypot(e[0] - s[0], e[1] - s[1]))
+    if denom < 1e-6:
+        dists = np.hypot(points[:, 0] - s[0], points[:, 1] - s[1])
+    else:
+        dists = np.abs((e[0] - s[0]) * (s[1] - points[:, 1]) - (s[0] - points[:, 0]) * (e[1] - s[1])) / denom
+    idx = int(np.argmax(dists))
+    max_dist = dists[idx]
+
+    if max_dist > epsilon:
+        left = _rdp_simplify(points[:idx + 1], epsilon)
+        right = _rdp_simplify(points[idx:], epsilon)
+        return np.vstack([left[:-1], right])
+    return np.array([points[0], points[-1]])
+
+
+def _extract_contour_polygon(mask: np.ndarray, max_points: int = 48) -> List[List[float]]:
+    """Extract a tight, pixel-accurate boundary contour polygon from a binary mask.
+
+    Uses Moore-Neighbor outer perimeter tracing and simplifies with 2D RDP to
+    hug the physical construction contours, curves, and angles down to the pixel level.
+    """
     if mask is None or not mask.any():
         return []
     try:
-        # Find boundary pixels
         h, w = mask.shape[:2]
-        m = mask.astype(bool)
-        inner = (
-            np.roll(m, 1, axis=0)
-            & np.roll(m, -1, axis=0)
-            & np.roll(m, 1, axis=1)
-            & np.roll(m, -1, axis=1)
-        )
-        boundary = m & ~inner
-        ys, xs = np.nonzero(boundary)
-        if len(xs) == 0:
+        padded = np.pad(mask.astype(bool), 1, mode="constant", constant_values=False)
+        ys, xs = np.nonzero(padded)
+        if len(ys) == 0:
             return []
 
-        # Subsample boundary points radially or evenly
-        if len(xs) <= max_points:
-            pts = [[float(x), float(y)] for x, y in zip(xs, ys)]
-            return pts
+        # Start at topmost, leftmost True pixel
+        start_y, start_x = int(ys[0]), int(xs[0])
+        dirs = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]
 
-        # Angular sorting around centroid for a clean perimeter polygon
-        cx, cy = float(xs.mean()), float(ys.mean())
-        angles = np.arctan2(ys - cy, xs - cx)
-        order = np.argsort(angles)
-        step = max(1, len(order) // max_points)
-        selected_idx = order[::step][:max_points]
-        return [[float(xs[i]), float(ys[i])] for i in selected_idx]
+        curr_y, curr_x = start_y, start_x
+        back_dir = 6  # entered from West
+        contour = []
+        max_steps = (h + w) * 6
+        steps = 0
+
+        while steps < max_steps:
+            contour.append((curr_x - 1, curr_y - 1))
+            found = False
+            for i in range(8):
+                d_idx = (back_dir + 1 + i) % 8
+                ny = curr_y + dirs[d_idx][0]
+                nx = curr_x + dirs[d_idx][1]
+                if 0 <= ny < padded.shape[0] and 0 <= nx < padded.shape[1] and padded[ny, nx]:
+                    curr_y, curr_x = ny, nx
+                    back_dir = (d_idx + 4) % 8
+                    found = True
+                    break
+            if not found or (curr_y == start_y and curr_x == start_x and len(contour) > 2):
+                break
+            steps += 1
+
+        if len(contour) < 3:
+            return []
+
+        pts = np.array(contour, dtype=float)
+        eps = max(1.5, max(w, h) * 0.007)
+        simp = _rdp_simplify(pts, eps)
+
+        if len(simp) > max_points:
+            step = max(1, len(simp) // max_points)
+            simp = simp[::step]
+
+        return [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
     except Exception:
         return []
 
@@ -297,12 +359,18 @@ def filter_detections_by_site_roi(
             else:
                 inside_mask = False
 
-        # Criteria: Box must have substantial overlap and center point inside site box
+        # 3. Check polygon containment if custom contour polygon exists
+        poly = site_roi.get("polygon") or []
+        inside_poly = True
+        if len(poly) >= 3:
+            inside_poly = point_in_polygon(cx, cy, poly)
+
+        # Criteria: Box must have substantial overlap and center point inside polygon/site box
         center_in_box = (sx1 <= cx <= sx2) and (sy1 <= cy <= sy2)
-        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask)
+        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask) and inside_poly
 
         d["in_roi"] = in_site
-        d["roi_overlap"] = round(overlap_frac, 2)
+        d["roi_overlap"] = round(overlap_frac if inside_poly else 0.0, 2)
 
         if not in_site:
             off_site_count += 1
@@ -392,8 +460,15 @@ def main() -> int:
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
         gd_id = "IDEA-Research/grounding-dino-tiny"
         gd_proc = AutoProcessor.from_pretrained(gd_id)
-        gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(dev).eval()
-        roi_data = detect_construction_site_roi(gd, gd_proc, None, None, img, profile=args.profile)
+        sam, sam_proc = None, None
+        try:
+            from transformers import Sam2Model, Sam2Processor
+            sam_id = "facebook/sam2.1-hiera-tiny"
+            sam_proc = Sam2Processor.from_pretrained(sam_id)
+            sam = Sam2Model.from_pretrained(sam_id).to(dev).eval()
+        except Exception:
+            sam, sam_proc = None, None
+        roi_data = detect_construction_site_roi(gd, gd_proc, sam, sam_proc, img, profile=args.profile)
     except Exception:
         roi_data = None
 

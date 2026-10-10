@@ -505,8 +505,8 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertIn(".elem-hit.off-site", css)
         self.assertIn(".chip-onsite", css)
         self.assertIn(".chip-offsite", css)
-        self.assertIn(".roi-box-rect", css)
-        self.assertIn(".roi-handle", css)
+        self.assertIn(".roi-poly-shape", css)
+        self.assertIn(".roi-vertex-handle", css)
         self.assertIn(".roi-confirm-btn", css)
 
         js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
@@ -516,7 +516,7 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertIn("openRoiConfirmationModal", js)
         self.assertIn("renderRoiSvg", js)
         self.assertIn("wireRoiSvgEvents", js)
-        self.assertIn("calculateBoxCoverage", js)
+        self.assertIn("calculatePolygonAreaAndCoverage", js)
         self.assertIn("triggerAnalysisRun", js)
 
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
@@ -525,6 +525,33 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertIn("id=\"roiImage\"", html)
         self.assertIn("id=\"roiConfirmBtn\"", html)
         self.assertIn("Is this the construction site?", html)
+
+    def test_point_in_polygon_and_irregular_site_filtering(self):
+        import site_roi as ROI
+        # Irregular triangular/trapezoid polygon
+        poly = [[100.0, 100.0], [400.0, 100.0], [250.0, 400.0]]
+        
+        # Test ray-casting algorithm directly
+        self.assertTrue(ROI.point_in_polygon(250.0, 200.0, poly))
+        self.assertFalse(ROI.point_in_polygon(50.0, 50.0, poly))
+        self.assertFalse(ROI.point_in_polygon(350.0, 350.0, poly))
+
+        # Test filtering against irregular polygon
+        site_roi_data = {
+            "box": [100.0, 100.0, 400.0, 400.0],
+            "polygon": poly,
+            "coverage_pct": 20.0,
+            "is_full_frame": False,
+        }
+        detections = [
+            {"label": "pier", "box": [240.0, 190.0, 260.0, 210.0], "flags": []},
+            {"label": "civilian_car", "box": [340.0, 340.0, 360.0, 360.0], "flags": []},
+        ]
+        filtered, flagged = ROI.filter_detections_by_site_roi(detections, site_roi_data)
+        self.assertTrue(filtered[0]["in_roi"])
+        self.assertFalse(filtered[1]["in_roi"])
+        self.assertIn("off_site", filtered[1]["flags"])
+        self.assertEqual(flagged, 1)
 
     def test_site_roi_cli_execution(self):
         import subprocess
