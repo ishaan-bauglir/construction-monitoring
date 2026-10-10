@@ -502,6 +502,8 @@ class TestSiteROIEngine(unittest.TestCase):
     def test_ui_and_css_roi_wiring(self):
         css = (ROOT / "ui" / "custom.css").read_text(encoding="utf-8")
         self.assertIn(".site-roi-boundary", css)
+        self.assertIn(".site-roi-svg", css)
+        self.assertIn(".site-roi-poly", css)
         self.assertIn(".elem-hit.off-site", css)
         self.assertIn(".chip-onsite", css)
         self.assertIn(".chip-offsite", css)
@@ -511,6 +513,10 @@ class TestSiteROIEngine(unittest.TestCase):
 
         js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
         self.assertIn("site-roi-boundary", js)
+        self.assertIn("site-roi-poly", js)
+        self.assertIn("getViewerRenderedImageRect", js)
+        self.assertIn("updateElemLayerBounds", js)
+        self.assertIn("ensureViewerObserver", js)
         self.assertIn("chip-onsite", js)
         self.assertIn("chip-offsite", js)
         self.assertIn("openRoiConfirmationModal", js)
@@ -536,7 +542,7 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertFalse(ROI.point_in_polygon(50.0, 50.0, poly))
         self.assertFalse(ROI.point_in_polygon(350.0, 350.0, poly))
 
-        # Test filtering against irregular polygon
+        # Test filtering against irregular polygon with flagging
         site_roi_data = {
             "box": [100.0, 100.0, 400.0, 400.0],
             "polygon": poly,
@@ -547,11 +553,37 @@ class TestSiteROIEngine(unittest.TestCase):
             {"label": "pier", "box": [240.0, 190.0, 260.0, 210.0], "flags": []},
             {"label": "civilian_car", "box": [340.0, 340.0, 360.0, 360.0], "flags": []},
         ]
-        filtered, flagged = ROI.filter_detections_by_site_roi(detections, site_roi_data)
+        filtered, flagged = ROI.filter_detections_by_site_roi(detections, site_roi_data, drop_off_site=False)
+        self.assertEqual(len(filtered), 2)
         self.assertTrue(filtered[0]["in_roi"])
         self.assertFalse(filtered[1]["in_roi"])
         self.assertIn("off_site", filtered[1]["flags"])
         self.assertEqual(flagged, 1)
+
+        # Test filtering with drop_off_site=True (strict spatial containment)
+        kept, dropped_cnt = ROI.filter_detections_by_site_roi(
+            [
+                {"label": "pier", "box": [240.0, 190.0, 260.0, 210.0], "flags": []},
+                {"label": "civilian_car", "box": [340.0, 340.0, 360.0, 360.0], "flags": []},
+            ],
+            site_roi_data,
+            drop_off_site=True,
+        )
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["label"], "pier")
+        self.assertEqual(dropped_cnt, 1)
+
+    def test_polygon_masking_on_image(self):
+        import site_roi as ROI
+        # Create a 200x200 solid white image
+        test_img = Image.new("RGB", (200, 200), (255, 255, 255))
+        poly = [[50.0, 50.0], [150.0, 50.0], [150.0, 150.0], [50.0, 150.0]]
+        masked = ROI.mask_image_by_polygon(test_img, poly, fill_color=(0, 0, 0))
+        # Center should remain white
+        self.assertEqual(masked.getpixel((100, 100)), (255, 255, 255))
+        # Outside should be black
+        self.assertEqual(masked.getpixel((10, 10)), (0, 0, 0))
+        self.assertEqual(masked.getpixel((190, 190)), (0, 0, 0))
 
     def test_site_roi_cli_execution(self):
         import subprocess

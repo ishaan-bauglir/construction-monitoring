@@ -158,6 +158,7 @@ def detect_construction_site_roi(
     image: Image.Image,
     profile: str = "general",
     manual_box: Optional[List[float]] = None,
+    manual_polygon: Optional[List[List[float]]] = None,
     box_threshold: float = 0.10,
     text_threshold: float = 0.10,
     max_side: int = 1024,
@@ -180,18 +181,36 @@ def detect_construction_site_roi(
     full_frame_box = [0.0, 0.0, float(w), float(h)]
 
     # 1. User manual override (if provided in project captures or UI)
-    if manual_box and len(manual_box) >= 4:
-        bx1, by1, bx2, by2 = [float(v) for v in manual_box[:4]]
+    if (manual_box and len(manual_box) >= 4) or (manual_polygon and len(manual_polygon) >= 3):
+        if manual_box and len(manual_box) >= 4:
+            bx1, by1, bx2, by2 = [float(v) for v in manual_box[:4]]
+        elif manual_polygon:
+            xs = [p[0] for p in manual_polygon]
+            ys = [p[1] for p in manual_polygon]
+            bx1, by1, bx2, by2 = min(xs), min(ys), max(xs), max(ys)
+        else:
+            bx1, by1, bx2, by2 = 0.0, 0.0, float(w), float(h)
         # Clamp to bounds
         bx1 = max(0.0, min(float(w - 1), bx1))
         by1 = max(0.0, min(float(h - 1), by1))
         bx2 = max(bx1 + 10.0, min(float(w), bx2))
         by2 = max(by1 + 10.0, min(float(h), by2))
-        box_area = (bx2 - bx1) * (by2 - by1)
-        cov = (box_area / float(w * h)) * 100.0
+        poly = manual_polygon if (manual_polygon and len(manual_polygon) >= 3) else [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]]
+        # Compute coverage
+        if manual_polygon and len(manual_polygon) >= 3:
+            poly_area = 0.0
+            n = len(poly)
+            for i in range(n):
+                j = (i + 1) % n
+                poly_area += poly[i][0] * poly[j][1]
+                poly_area -= poly[j][0] * poly[i][1]
+            cov = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
+        else:
+            box_area = (bx2 - bx1) * (by2 - by1)
+            cov = (box_area / float(w * h)) * 100.0
         return {
             "box": [round(bx1, 1), round(by1, 1), round(bx2, 1), round(by2, 1)],
-            "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+            "polygon": poly,
             "coverage_pct": round(cov, 1),
             "confidence": 1.0,
             "is_manual": True,
@@ -305,14 +324,34 @@ def detect_construction_site_roi(
     }
 
 
+def mask_image_by_polygon(
+    image: Image.Image,
+    polygon: List[List[float]],
+    fill_color: Tuple[int, int, int] = (0, 0, 0),
+) -> Image.Image:
+    """Mask image pixels outside the given polygon with fill_color (default black)."""
+    if not polygon or len(polygon) < 3:
+        return image
+    w, h = image.size
+    mask = Image.new("L", (w, h), 0)
+    draw = ImageDraw.Draw(mask)
+    pts = [(float(p[0]), float(p[1])) for p in polygon]
+    draw.polygon(pts, fill=255)
+    masked = Image.new(image.mode, (w, h), fill_color)
+    masked.paste(image, mask=mask)
+    return masked
+
+
 def filter_detections_by_site_roi(
     detections: List[Dict[str, Any]],
     site_roi: Dict[str, Any],
     min_overlap: float = 0.40,
+    drop_off_site: bool = False,
 ) -> Tuple[List[Dict[str, Any]], int]:
     """Filter detections against construction site ROI.
 
     Detections outside the site boundary are flagged as 'off_site'.
+    If drop_off_site is True, detections outside the boundary are completely removed.
     Returns (updated_detections, num_dropped_or_flagged).
     """
     if not site_roi or site_roi.get("is_full_frame"):
@@ -326,8 +365,10 @@ def filter_detections_by_site_roi(
     site_area = max(1.0, (sx2 - sx1) * (sy2 - sy1))
     site_mask = site_roi.get("mask")
     seg_scale = float(site_roi.get("seg_scale") or 1.0)
+    poly = site_roi.get("polygon") or []
 
     off_site_count = 0
+    kept: List[Dict[str, Any]] = []
 
     for d in detections:
         box_coords = d.get("box_xyxy") or d.get("box") or [0, 0, 0, 0]
@@ -360,7 +401,6 @@ def filter_detections_by_site_roi(
                 inside_mask = False
 
         # 3. Check polygon containment if custom contour polygon exists
-        poly = site_roi.get("polygon") or []
         inside_poly = True
         if len(poly) >= 3:
             inside_poly = point_in_polygon(cx, cy, poly)
@@ -375,8 +415,12 @@ def filter_detections_by_site_roi(
         if not in_site:
             off_site_count += 1
             d.setdefault("flags", []).append("off_site")
+            if not drop_off_site:
+                kept.append(d)
+        else:
+            kept.append(d)
 
-    return detections, off_site_count
+    return kept, off_site_count
 
 
 def render_site_roi_overlay(

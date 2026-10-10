@@ -887,9 +887,26 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
    intercept clicks itself; only the individual box buttons do. */
 .elem-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 5;
   pointer-events: none;
+}
+.site-roi-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+.site-roi-poly {
+  stroke: #f59e0b;
+  stroke-width: 2.2;
+  stroke-dasharray: 6 4;
+  fill: rgba(245, 158, 11, 0.08);
+  vector-effect: non-scaling-stroke;
 }
 .elem-hit {
   position: absolute;

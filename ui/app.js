@@ -655,6 +655,7 @@ function drawViewer() {
     img.className = "layer" + (on ? " on" : "");
     img.src = src;
     if (op !== undefined) img.style.opacity = op;
+    img.onload = () => updateElemLayerBounds();
     v.appendChild(img);
   };
   if (cap.files.original) mk(cap.files.original, layer.original);
@@ -1822,6 +1823,8 @@ function showQueryImage(query, row) {
   if (!v) return;
   if (row.width && row.height) v.style.aspectRatio = `${row.width} / ${row.height}`;
   v.innerHTML = `<img class="layer on" alt="${esc(query)} matches in ${esc(row.stem)}" src="${row.image}">`;
+  const qImg = v.querySelector("img");
+  if (qImg) qImg.onload = () => updateElemLayerBounds();
   const h = $("viewerHeading");
   if (h) {
     h.textContent = `“${query}” — ${row.stem} (${row.count} ${row.count === 1 ? "match" : "matches"})`;
@@ -2238,6 +2241,51 @@ async function loadElements(query) {
   return ELEMS[key];
 }
 
+function getViewerRenderedImageRect() {
+  const v = $("viewer");
+  if (!v) return null;
+  let W = 0, H = 0;
+  if (QUERY_VIEW && QUERY_VIEW.stem) { W = QUERY_VIEW.width || 0; H = QUERY_VIEW.height || 0; }
+  else { const cap = currentCap(); W = (cap && cap.width) || 0; H = (cap && cap.height) || 0; }
+  if (!W || !H) return null;
+  const Vw = v.clientWidth;
+  const Vh = v.clientHeight;
+  if (!Vw || !Vh) return null;
+  const scale = Math.min(Vw / W, Vh / H);
+  const renderW = Math.round(W * scale);
+  const renderH = Math.round(H * scale);
+  const offsetX = Math.round((Vw - renderW) / 2);
+  const offsetY = Math.round((Vh - renderH) / 2);
+  return { left: offsetX, top: offsetY, width: renderW, height: renderH, W, H };
+}
+
+function updateElemLayerBounds() {
+  const lay = document.getElementById("elemLayer");
+  if (!lay) return;
+  const rect = getViewerRenderedImageRect();
+  if (!rect) return;
+  lay.style.position = "absolute";
+  lay.style.left = `${rect.left}px`;
+  lay.style.top = `${rect.top}px`;
+  lay.style.width = `${rect.width}px`;
+  lay.style.height = `${rect.height}px`;
+  lay.style.right = "auto";
+  lay.style.bottom = "auto";
+}
+
+let VIEWER_RESIZE_OBSERVER = null;
+function ensureViewerObserver() {
+  const v = $("viewer");
+  if (!v || VIEWER_RESIZE_OBSERVER) return;
+  if (typeof ResizeObserver !== "undefined") {
+    VIEWER_RESIZE_OBSERVER = new ResizeObserver(() => {
+      updateElemLayerBounds();
+    });
+    VIEWER_RESIZE_OBSERVER.observe(v);
+  }
+  window.addEventListener("resize", updateElemLayerBounds);
+}
+
 function drawElemLayer() {
   const v = $("viewer");
   if (!v) return;
@@ -2258,36 +2306,61 @@ function drawElemLayer() {
   lay.className = "elem-layer";
 
   // Active Construction Site Perimeter
-  if (data.site_roi && !data.site_roi.is_full_frame && data.site_roi.box) {
-    const sbox = data.site_roi.box;
-    const siteDiv = document.createElement("div");
-    siteDiv.className = "site-roi-boundary";
-    siteDiv.style.left = (sbox[0] / W * 100) + "%";
-    siteDiv.style.top = (sbox[1] / H * 100) + "%";
-    siteDiv.style.width = Math.max(1, (sbox[2] - sbox[0]) / W * 100) + "%";
-    siteDiv.style.height = Math.max(1, (sbox[3] - sbox[1]) / H * 100) + "%";
-    siteDiv.title = `Active Construction Work Zone (${data.site_roi.coverage_pct || 0}% of frame)`;
-    siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site (${data.site_roi.coverage_pct || 0}%)</span>`;
-    lay.appendChild(siteDiv);
+  if (data.site_roi && !data.site_roi.is_full_frame) {
+    if (data.site_roi.polygon && data.site_roi.polygon.length >= 3) {
+      const poly = data.site_roi.polygon;
+      const ptsStr = poly.map(p => `${(p[0] / W * 100).toFixed(2)},${(p[1] / H * 100).toFixed(2)}`).join(" ");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("class", "site-roi-svg");
+
+      const polyEl = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      polyEl.setAttribute("points", ptsStr);
+      polyEl.setAttribute("class", "site-roi-poly");
+      svg.appendChild(polyEl);
+      lay.appendChild(svg);
+
+      // Topmost vertex for badge placement
+      let minY = Infinity, bestX = 0;
+      poly.forEach(p => { if (p[1] < minY) { minY = p[1]; bestX = p[0]; } });
+      const badgeDiv = document.createElement("div");
+      badgeDiv.className = "site-roi-badge";
+      badgeDiv.style.left = Math.max(0, Math.min(80, (bestX / W * 100))) + "%";
+      badgeDiv.style.top = Math.max(0, (minY / H * 100) - 3) + "%";
+      badgeDiv.innerHTML = `🚧 Active Site (${data.site_roi.coverage_pct || 0}%)`;
+      lay.appendChild(badgeDiv);
+    } else if (data.site_roi.box) {
+      const sbox = data.site_roi.box;
+      const siteDiv = document.createElement("div");
+      siteDiv.className = "site-roi-boundary";
+      siteDiv.style.left = (sbox[0] / W * 100) + "%";
+      siteDiv.style.top = (sbox[1] / H * 100) + "%";
+      siteDiv.style.width = Math.max(1, (sbox[2] - sbox[0]) / W * 100) + "%";
+      siteDiv.style.height = Math.max(1, (sbox[3] - sbox[1]) / H * 100) + "%";
+      siteDiv.title = `Active Construction Work Zone (${data.site_roi.coverage_pct || 0}% of frame)`;
+      siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site (${data.site_roi.coverage_pct || 0}%)</span>`;
+      lay.appendChild(siteDiv);
+    }
   }
 
-  data.detections.forEach(d => {
+  (data.detections || []).forEach(d => {
     const b = d.box_xywh || [0, 0, 0, 0];
     if (!b[2] || !b[3]) return;
     const isOffSite = d.in_roi === false || (d.flags && d.flags.includes("off_site"));
+    if (isOffSite) return; // Off-site elements are excluded from active viewer clickable boxes
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
       (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "") +
-      (d.tier === "unconfirmed" ? " unconf" : "") +
-      (isOffSite ? " off-site" : "");
+      (d.tier === "unconfirmed" ? " unconf" : "");
     btn.style.left = (b[0] / W * 100) + "%";
     btn.style.top = (b[1] / H * 100) + "%";
     btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
     btn.style.height = Math.max(0.6, b[3] / H * 100) + "%";
     btn.style.borderColor = colorFor(d.class);
-    btn.title = (isOffSite ? "[OUTSIDE SITE] · " : "") +
-      (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
+    btn.title = (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
       `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
       (d.area_px ? ` · ${Number(d.area_px).toLocaleString()} px²` : "") +
       (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
@@ -2296,6 +2369,8 @@ function drawElemLayer() {
     lay.appendChild(btn);
   });
   v.appendChild(lay);
+  updateElemLayerBounds();
+  ensureViewerObserver();
 }
 
 
@@ -2348,6 +2423,7 @@ function toggleMapExpanded() {
     }
   }
   triggerMapResize();
+  setTimeout(updateElemLayerBounds, 30);
 }
 
 function expandElemPanel() {
@@ -2369,6 +2445,7 @@ function expandElemPanel() {
     }
   }
   triggerMapResize();
+  setTimeout(updateElemLayerBounds, 30);
 }
 
 function closeElemPanel() {
@@ -2395,6 +2472,7 @@ function closeElemPanel() {
     }
     triggerMapResize();
   }
+  setTimeout(updateElemLayerBounds, 30);
 }
 
 async function selectElement(i) {
@@ -2425,6 +2503,7 @@ async function selectElement(i) {
   panel.classList.remove("hidden", "squished");
   const elemExpBtn = $("elemExpandBtn");
   if (elemExpBtn) elemExpBtn.classList.add("hidden");
+  setTimeout(updateElemLayerBounds, 30);
 
   if (ttl) ttl.textContent = `${d.class} #${i}`;
   const cost = d.cost || null;

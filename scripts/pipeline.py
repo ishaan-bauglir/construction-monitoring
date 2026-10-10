@@ -851,20 +851,27 @@ def group_classes(classes: list[dict]) -> dict:
 def iter_tiles(image: Image.Image, tile_size: int, overlap: float, roi_box: Optional[List[float]] = None):
     """Yield (crop, x_offset, y_offset) tiles covering the image (or scoped to roi_box)."""
     w, h = image.size
-    if tile_size <= 0 or (w <= tile_size and h <= tile_size):
-        yield image, 0.0, 0.0
-        return
-    ov = min(max(float(overlap), 0.05), 0.6)
-    step = max(64, int(tile_size * (1.0 - ov)))
 
     if roi_box and len(roi_box) == 4:
         rx1, ry1, rx2, ry2 = [int(round(float(v))) for v in roi_box]
         min_x = max(0, min(w, rx1))
         min_y = max(0, min(h, ry1))
-        max_x = max(min_x + tile_size, min(w, rx2))
-        max_y = max(min_y + tile_size, min(h, ry2))
+        max_x = max(min_x + 10, min(w, rx2))
+        max_y = max(min_y + 10, min(h, ry2))
     else:
         min_x, min_y, max_x, max_y = 0, 0, w, h
+
+    crop_w = max_x - min_x
+    crop_h = max_y - min_y
+
+    if tile_size <= 0 or (crop_w <= tile_size and crop_h <= tile_size):
+        if min_x > 0 or min_y > 0 or max_x < w or max_y < h:
+            yield image.crop((min_x, min_y, max_x, max_y)), float(min_x), float(min_y)
+        else:
+            yield image, 0.0, 0.0
+        return
+    ov = min(max(float(overlap), 0.05), 0.6)
+    step = max(64, int(tile_size * (1.0 - ov)))
 
     xs: list[int] = []
     x = min_x
@@ -1279,32 +1286,45 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     site_roi_data = None
     use_roi = cfg.get("roi", {}).get("enabled", True)
     if use_roi:
-        manual_roi = None
         roi_file = out_dir / f"{path.stem}.roi.json"
         if roi_file.is_file():
             try:
                 m_data = json.loads(roi_file.read_text(encoding="utf-8"))
-                if m_data.get("is_manual") and m_data.get("box"):
-                    manual_roi = m_data.get("box")
-            except Exception:
-                pass
+                if m_data.get("polygon") or m_data.get("box"):
+                    site_roi_data = m_data
+                    cov = site_roi_data.get("coverage_pct", 100.0)
+                    print(f"     site roi: loaded confirmed perimeter ({cov}% frame coverage)", flush=True)
+            except Exception as exc:
+                print(f"     site roi warning: error loading {roi_file}: {exc}", flush=True)
+        if site_roi_data is None:
+            try:
+                import site_roi as SROI
+                with step("site.roi", file=path.name):
+                    site_roi_data = SROI.detect_construction_site_roi(
+                        gd, gd_proc, sam, sam_proc, img,
+                        profile=cfg.get("default_profile") or cfg.get("_profile_name", "general"),
+                    )
+                cov = site_roi_data.get("coverage_pct", 100.0)
+                print(f"     site roi: auto-detected {cov}% frame coverage, confidence={site_roi_data.get('confidence')}", flush=True)
+            except Exception as exc:
+                print(f"     site roi warning: {exc}; proceeding full-frame", flush=True)
+                site_roi_data = None
+
+    roi_poly = site_roi_data.get("polygon") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
+    roi_scope_box = site_roi_data.get("box") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
+
+    # Mask image so Grounding DINO only sees active construction site pixels
+    det_input_img = img
+    if roi_poly and len(roi_poly) >= 3:
         try:
             import site_roi as SROI
-            with step("site.roi", file=path.name):
-                site_roi_data = SROI.detect_construction_site_roi(
-                    gd, gd_proc, sam, sam_proc, img,
-                    profile=cfg.get("default_profile") or cfg.get("_profile_name", "general"),
-                    manual_box=manual_roi,
-                )
-            cov = site_roi_data.get("coverage_pct", 100.0)
-            print(f"     site roi: {cov}% frame coverage, confidence={site_roi_data.get('confidence')}", flush=True)
+            det_input_img = SROI.mask_image_by_polygon(img, roi_poly)
         except Exception as exc:
-            print(f"     site roi warning: {exc}; proceeding full-frame", flush=True)
-            site_roi_data = None
+            print(f"     site roi mask warning: {exc}", flush=True)
+            det_input_img = img
 
-    roi_scope_box = site_roi_data.get("box") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
-    raw = detect_passes(gd, gd_proc, img, classes, det_cfg, args, roi_box=roi_scope_box)
+    raw = detect_passes(gd, gd_proc, det_input_img, classes, det_cfg, args, roi_box=roi_scope_box)
     t2 = time.perf_counter()
     TIMINGS.append({"stage": "detect", "file": path.name,
                     "raw": len(raw), "s": round(t2 - t1, 3)})
@@ -1318,9 +1338,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     if site_roi_data and not site_roi_data.get("is_full_frame"):
         import site_roi as SROI
         with step("site.gate", file=path.name):
-            dets, off_site_n = SROI.filter_detections_by_site_roi(dets, site_roi_data, min_overlap=0.40)
+            dets, off_site_n = SROI.filter_detections_by_site_roi(dets, site_roi_data, min_overlap=0.35, drop_off_site=True)
             if off_site_n:
-                print(f"     spatial gate: {off_site_n} element(s) outside construction perimeter flagged/demoted", flush=True)
+                print(f"     spatial gate: dropped {off_site_n} element(s) outside construction perimeter", flush=True)
 
     TIMINGS.append({"stage": "collect", "file": path.name,
                     "dets": len(dets), "s": round(time.perf_counter() - _c0, 3)})
