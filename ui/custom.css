@@ -1689,32 +1689,90 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 /* Custom Leaflet Pin Styling */
-.geo-pin-marker {
-  width: 28px;
-  height: 28px;
+.geo-drone-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.geo-drone-pin {
+  position: relative;
+  width: 36px;
+  height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.18s ease;
+}
+
+.geo-drone-pin-head {
+  width: 32px;
+  height: 26px;
+  background: #0284c7;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  cursor: pointer;
-  user-select: none;
+  gap: 3px;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.45);
+  position: relative;
+  z-index: 2;
+  transition: all 0.18s ease;
 }
 
-.geo-pin-marker:hover, .geo-pin-marker.active-pin {
-  transform: scale(1.25);
-  box-shadow: 0 0 0 3.5px #0284c7, 0 4px 14px rgba(0, 0, 0, 0.55);
+.geo-drone-pin-num {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.geo-drone-pin-tip {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #0284c7;
+  position: relative;
+  top: -1px;
+  z-index: 2;
+}
+
+.geo-drone-pin-pulse {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 6px;
+  background: rgba(2, 132, 199, 0.35);
+  border-radius: 50%;
+  z-index: 1;
+}
+
+.geo-drone-pin:hover .geo-drone-pin-head,
+.geo-drone-pin.active-pin .geo-drone-pin-head {
+  background: #0284c7;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.35), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.geo-drone-pin.active-pin .geo-drone-pin-pulse {
+  animation: geoPulse 1.8s infinite ease-out;
+}
+
+@keyframes geoPulse {
+  0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  100% { transform: translateX(-50%) scale(3.2); opacity: 0; }
 }
 
 .geo-pin-popup {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 12px;
   line-height: 1.4;
+  padding: 2px;
 }
 .geo-pin-popup b {
   font-size: 13px;

@@ -3014,22 +3014,25 @@ function initGeoMap() {
   if (!container || typeof L === "undefined") return;
   if (!GEO_MAP) {
     try {
-      // 1. Clean Street Map (Google Maps / Esri style) - 100% Free, NO API KEY
-      const streetMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 19,
-        attribution: "Esri StreetMap"
+      // 1. High-reliability Clean Street Map (CartoDB Voyager - Fast, crisp, CORS-open, no key needed)
+      const streetMap = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 20,
+        subdomains: "abcd",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        crossOrigin: true
       });
 
-      // 2. High-Res Satellite Imagery - 100% Free, NO API KEY
+      // 2. High-Res Satellite Imagery (Esri World Imagery)
       const satelliteMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19,
-        attribution: "Esri Satellite"
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
       });
 
-      // 3. OpenStreetMap fallback - 100% Free, NO API KEY
-      const osmMap = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      // 3. OpenStreetMap Standard
+      const osmMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: "OpenStreetMap"
+        attribution: "&copy; OpenStreetMap contributors",
+        crossOrigin: true
       });
 
       GEO_MAP = L.map("geoMapContainer", {
@@ -3038,12 +3041,17 @@ function initGeoMap() {
         layers: [streetMap]
       }).setView([20.5937, 78.9629], 4);
 
-      // Interactive layer switcher: Street Map / Satellite / OSM
+      // Interactive layer switcher
       L.control.layers({
-        "Streets": streetMap,
+        "Street Map": streetMap,
         "Satellite": satelliteMap,
         "OpenStreetMap": osmMap
       }, null, { position: "topright" }).addTo(GEO_MAP);
+
+      // Trigger size calculation once loaded
+      setTimeout(() => {
+        if (GEO_MAP) GEO_MAP.invalidateSize();
+      }, 50);
     } catch (err) {
       console.warn("Failed initializing Leaflet map:", err);
     }
@@ -3147,39 +3155,63 @@ function updateGeoMap() {
   }
 
   const bounds = [];
-  validCaps.forEach((c) => {
+  validCaps.forEach((c, idx) => {
     const [lat, lon] = c.gps;
     bounds.push([lat, lon]);
     const pct = getCaptureProgressPercent(c);
     const color = getProgressColor(pct);
     const isActive = (curCap && curCap.stem === c.stem);
+    const capNum = (idx + 1);
 
-    // Custom circular marker with progress shade
-    const iconHtml = `<div class="geo-pin-marker${isActive ? ' active-pin' : ''}" style="background:${color};">` +
-      `<span>${Math.round(pct)}%</span></div>`;
+    // Aesthetic Drone GPS survey marker: Pin shaped with drone camera indicator and capture number
+    const iconHtml = `
+      <div class="geo-drone-pin${isActive ? ' active-pin' : ''}">
+        <div class="geo-drone-pin-head">
+          <svg class="geo-drone-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span class="geo-drone-pin-num">#${capNum}</span>
+        </div>
+        <div class="geo-drone-pin-tip"></div>
+        <div class="geo-drone-pin-pulse"></div>
+      </div>
+    `;
 
     const icon = L.divIcon({
-      className: "geo-pin-wrapper",
+      className: "geo-drone-wrapper",
       html: iconHtml,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14]
+      iconSize: [36, 42],
+      iconAnchor: [18, 40],
+      popupAnchor: [0, -36]
     });
+
+    const isStage = (DATA?.tracking_mode === "stage" || c?.tracking_mode === "stage");
+    const stgNum = c.active_stage || (c.stage_breakdown || {}).active_stage || 1;
+    const stgName = c.active_stage_name || (c.stage_breakdown || {}).active_stage_name || `Stage ${stgNum}`;
+    const detectedTxt = `${c.n_detections ?? 0} elements detected`;
+    const subTxt = isStage ? `Stage ${stgNum}: ${stgName}` : (pct > 0 ? `${Math.round(pct)}% Progress` : `${c.n_detections ?? 0} elements`);
 
     const marker = L.marker([lat, lon], { icon, zIndexOffset: isActive ? 1000 : 100 }).addTo(GEO_MAP);
     marker.bindPopup(`
       <div class="geo-pin-popup">
-        <b>${esc(c.label || c.stem)}</b><br>
-        <span style="color:#64748b">${esc(c.date || "Date unknown")}</span><br>
-        <span class="pop-badge" style="background:${color};color:#fff">${Math.round(pct)}% Complete</span><br>
-        <span style="font-size:11px;color:#475569">${c.n_detections || 0} visible elements</span><br>
-        <small style="color:#94a3b8">${lat.toFixed(5)}, ${lon.toFixed(5)}</small>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+          <span class="geo-gps-badge" style="font-size:9.5px;padding:1px 5px;">Drone Survey #${capNum}</span>
+          <b>${esc(c.label || c.stem)}</b>
+        </div>
+        <div style="font-size:11.5px;color:#0284c7;font-weight:600;margin:2px 0;">${esc(subTxt)}</div>
+        <div style="font-size:11px;color:#475569;margin-bottom:4px;">${esc(detectedTxt)}</div>
+        <div style="font-size:10.5px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:4px;">
+          GPS: ${lat.toFixed(5)}°, ${lon.toFixed(5)}°<br>
+          ${c.metadata?.altitude_m ? `Altitude: ${c.metadata.altitude_m}m · ` : ''}${esc(c.metadata?.camera || c.date || '')}
+        </div>
       </div>
     `);
 
     marker.on("click", () => {
-      const idx = caps.findIndex(item => item.stem === c.stem);
-      if (idx >= 0 && idx !== sel) {
-        sel = idx;
+      const targetIdx = caps.findIndex(item => item.stem === c.stem);
+      if (targetIdx >= 0 && targetIdx !== sel) {
+        sel = targetIdx;
         renderRail();
         renderAll();
       }
@@ -3195,12 +3227,16 @@ function updateGeoMap() {
     GEO_MAP.fitBounds(bounds, { padding: [25, 25], maxZoom: 17 });
   }
 
+  // Double trigger size recalculation for instant rendering
   setTimeout(() => {
     GEO_MAP?.invalidateSize();
     if (curCap && curCap.gps) {
       GEO_MAP.panTo(curCap.gps, { animate: false });
     }
   }, 100);
+  setTimeout(() => {
+    GEO_MAP?.invalidateSize();
+  }, 350);
 }
 
 function wireGeoMap() {
