@@ -1,0 +1,121 @@
+{
+  "id": "metro-server",
+  "name": "metro server",
+  "description": "",
+  "site_type": "metro",
+  "site_type_name": "Metro Viaduct & Station",
+  "geo_clustering": {
+    "enabled": true,
+    "radius_meters": 100,
+    "naming_prefix": "Metro Span"
+  },
+  "taxonomy": [
+    {
+      "name": "pile_cap",
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count",
+      "color": "#AC8E68",
+      "prompts": [
+        "concrete pile cap",
+        "foundation pile cap",
+        "bored pile foundation footing"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.001,
+      "max_area_frac": 0.5,
+      "verify": [
+        "a photo of a concrete pile cap",
+        "a photo of foundation footing"
+      ]
+    },
+    {
+      "name": "pier",
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count",
+      "color": "#FF3B30",
+      "prompts": [
+        "viaduct pier",
+        "concrete metro pier",
+        "bridge pier column",
+        "circular concrete pier shaft"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.001,
+      "max_area_frac": 0.6,
+      "verify": [
+        "a photo of a viaduct pier",
+        "a photo of a concrete bridge pier"
+      ]
+    },
+    {
+      "name": "pier_cap",
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count",
+      "color": "#FF9500",
+      "prompts": [
+        "pier cap",
+        "hammerhead pier cap",
+        "viaduct pier cap beam"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.001,
+      "max_area_frac": 0.45,
+      "verify": [
+        "a photo of a hammerhead pier cap",
+        "a photo of a viaduct pier cap"
+      ]
+    },
+    {
+      "name": "girder",
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count",
+      "color": "#BF5AF2",
+      "prompts": [
+        "u-girder",
+        "i-girder",
+        "segmental box girder",
+        "concrete viaduct girder span"
+      ],
+      "box_threshold": 0.13,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.002,
+      "max_area_frac": 0.7,
+      "verify": [
+        "a photo of a concrete viaduct girder",
+        "a photo of a precast girder"
+      ]
+    },
+    {
+      "name": "deck_track",
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area",
+      "color": "#0A84FF",
+      "prompts": [
+        "viaduct deck slab",
+        "track plinth slab",
+        "concrete viaduct deck surface"
+      ],
+      "box_threshold": 0.14,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of a viaduct deck",
+        "a photo of a concrete track slab"
+      ]
+    }
+  ],
+  "created": "2026-10-12 16:53",
+  "engine": {
+    "mode": "thorough"
+  },
+  "opened": "2026-10-12 16:53:30"
+}
