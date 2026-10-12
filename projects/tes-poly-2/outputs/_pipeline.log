@@ -1,0 +1,161 @@
+1791787240.268 | [worker] starting (gen 2): loading models, one time only
+1791787240.446 | [[serve]] waiting
+1791787240.447 | [[stage]] step=models
+1791787244.336 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791787244.393 | [[tstep]] t=+3.949 dt=0.057 step=load.gd_proc
+1791787244.393 | [models] loading Grounding DINO weights onto cpu...
+1791787244.764 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791787245.095 | Loading weights:  25%|##4       | 243/978 [00:00<00:00, 2412.51it/s]
+1791787245.125 | Loading weights:  50%|####9     | 485/978 [00:00<00:00, 1024.94it/s]
+1791787245.130 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 2118.46it/s]
+1791787245.152 | [[tstep]] t=+4.710 dt=0.760 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791787245.160 | [[tstep]] t=+4.718 dt=0.008 step=load.gd_to dev=cpu
+1791787245.160 | [models] Grounding DINO loaded successfully on cpu
+1791787245.160 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1791787245.163 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791787245.338 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791787245.342 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 3480.42it/s]
+1791787245.346 | [[tstep]] t=+4.903 dt=0.185 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791787245.347 | [[tstep]] t=+4.905 dt=0.002 step=load.sam_to dev=cpu
+1791787245.347 | [models] loading SAM2 processor...
+1791787245.347 | [[tstep]] t=+4.914 dt=0.009 step=load.sam_proc
+1791787245.347 | [models] SAM2 loaded successfully on cpu
+1791787245.347 | [models] loading SigLIP2 verifier onto cpu: google/siglip2-base-patch16-224...
+1791787245.359 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791787245.375 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791787245.375 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791787247.336 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791787247.446 | Loading weights:   7%|7         | 30/408 [00:00<00:01, 285.64it/s]
+1791787247.570 | Loading weights:  18%|#8        | 74/408 [00:00<00:00, 353.11it/s]
+1791787247.672 | Loading weights:  27%|##6       | 110/408 [00:00<00:00, 322.45it/s]
+1791787247.718 | Loading weights:  41%|####1     | 169/408 [00:00<00:00, 415.86it/s]
+1791787247.718 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 838.16it/s]
+1791787247.729 | [[tstep]] t=+7.287 dt=2.373 step=load.verifier model=google/siglip2-base-patch16-224
+1791787247.729 | [models] SigLIP2 verifier loaded successfully on cpu
+1791787247.729 | [[tstep]] t=+7.288 dt=0.000 step=models.devices gd=cpu sam=cpu verifier=cpu
+1791787247.729 | [[ready]]
+1791787247.729 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791787247.729 | [time] worker-boot 7.5s (spawn -> models resident, one time only)
+1791787247.729 | [worker] models resident
+1791787247.737 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1791787247.737 | [time] first-marker 0.00s after submit
+1791787247.737 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\tes-poly-2\outputs
+1791787247.737 | profile: building (3 classes)
+1791787247.737 | [[tstep]] t=+0.002 dt=0.000 step=job.prepare id=787247729
+1791787247.737 | [[stage]] file=site-image2-2000x900.png step=loading
+1791787247.782 | [[tstep]] t=+0.049 dt=0.046 step=image.decode file=site-image2-2000x900.png
+1791787247.784 |      site roi: loaded confirmed perimeter (72.0% frame coverage)
+1791787247.790 | [[stage]] file=site-image2-2000x900.png step=detecting
+1791787247.790 | [[pass]] class=column index=1/3 tiles=3
+1791787247.790 | [[pass]] class=column index=1/3 tile=1/3
+1791787258.879 | [[tstep]] t=+11.146 dt=11.089 step=detect.batch file=site-image2-2000x900.png group=column tile=1/3 n_img=1 resize=0.0 pre=0.017 fwd=11.062 post=0.004 dev=cpu
+1791787258.881 | [[pass]] class=column index=1/3 tile=2/3
+1791787269.391 | [[tstep]] t=+21.656 dt=10.510 step=detect.batch file=site-image2-2000x900.png group=column tile=2/3 n_img=1 resize=0.0 pre=0.017 fwd=10.486 post=0.004 dev=cpu
+1791787269.391 | [[pass]] class=column index=1/3 tile=3/3
+1791787279.867 | [[tstep]] t=+32.134 dt=10.478 step=detect.batch file=site-image2-2000x900.png group=column tile=3/3 n_img=1 resize=0.0 pre=0.012 fwd=10.46 post=0.004 dev=cpu
+1791787279.869 | [[pass_done]] class=column found=143 elapsed_s=32.1
+1791787279.869 | [[pass]] class=wall index=2/3 tiles=3
+1791787279.869 | [[pass]] class=wall index=2/3 tile=1/3
+1791787290.417 | [[tstep]] t=+42.682 dt=10.548 step=detect.batch file=site-image2-2000x900.png group=wall tile=1/3 n_img=1 resize=0.0 pre=0.012 fwd=10.53 post=0.002 dev=cpu
+1791787290.417 | [[pass]] class=wall index=2/3 tile=2/3
+1791787300.997 | [[tstep]] t=+53.263 dt=10.581 step=detect.batch file=site-image2-2000x900.png group=wall tile=2/3 n_img=1 resize=0.0 pre=0.012 fwd=10.565 post=0.003 dev=cpu
+1791787300.997 | [[pass]] class=wall index=2/3 tile=3/3
+1791787311.562 | [[tstep]] t=+63.828 dt=10.565 step=detect.batch file=site-image2-2000x900.png group=wall tile=3/3 n_img=1 resize=0.0 pre=0.011 fwd=10.551 post=0.002 dev=cpu
+1791787311.564 | [[pass_done]] class=wall found=89 elapsed_s=31.7
+1791787311.565 | [[pass]] class=slab index=3/3 tiles=3
+1791787311.565 | [[pass]] class=slab index=3/3 tile=1/3
+1791787322.118 | [[tstep]] t=+74.385 dt=10.556 step=detect.batch file=site-image2-2000x900.png group=slab tile=1/3 n_img=1 resize=0.0 pre=0.011 fwd=10.54 post=0.002 dev=cpu
+1791787322.120 | [[pass]] class=slab index=3/3 tile=2/3
+1791787332.677 | [[tstep]] t=+84.944 dt=10.559 step=detect.batch file=site-image2-2000x900.png group=slab tile=2/3 n_img=1 resize=0.0 pre=0.012 fwd=10.542 post=0.003 dev=cpu
+1791787332.679 | [[pass]] class=slab index=3/3 tile=3/3
+1791787343.244 | [[tstep]] t=+95.510 dt=10.566 step=detect.batch file=site-image2-2000x900.png group=slab tile=3/3 n_img=1 resize=0.0 pre=0.011 fwd=10.55 post=0.003 dev=cpu
+1791787343.246 | [[pass_done]] class=slab found=120 elapsed_s=31.7
+1791787343.271 |      gates: 423 discarded, 70 kept as unconfirmed (46 confirmed)
+1791787343.271 | [[tstep]] t=+95.538 dt=0.027 step=collect file=site-image2-2000x900.png raw=352
+1791787343.273 |      spatial gate: dropped 2 element(s) outside construction perimeter
+1791787343.273 | [[tstep]] t=+95.539 dt=0.001 step=site.gate file=site-image2-2000x900.png
+1791787368.613 | [[tstep]] t=+120.879 dt=25.340 step=verify.forward file=site-image2-2000x900.png crops=44 dev=cpu
+1791787368.613 | [[tstep]] t=+120.879 dt=0.000 step=verify.tiers file=site-image2-2000x900.png crops=44
+1791787368.615 |      verify: 20 crop(s) demoted to unconfirmed
+1791787368.618 | [[tstep]] t=+120.884 dt=0.005 step=seg.resize file=site-image2-2000x900.png n_boxes=114
+1791787368.618 | [[stage]] file=site-image2-2000x900.png step=segmenting
+1791787368.618 | [[tstep]] t=+120.884 dt=0.000 step=sam.pre n_boxes=114
+1791787380.556 | [[tstep]] t=+132.826 dt=11.942 step=sam.forward dev=cpu
+1791787380.751 | [[tstep]] t=+133.026 dt=0.200 step=seg.masks file=site-image2-2000x900.png in_dets=114
+1791787380.751 |      tiers: 22 confirmed, 78 unconfirmed
+1791787381.265 | [[tstep]] t=+133.530 dt=0.504 step=render.annotated file=site-image2-2000x900.png dets=100
+1791787381.424 | [[tstep]] t=+133.700 dt=0.170 step=render.boxes file=site-image2-2000x900.png dets=100
+1791787381.721 | [[tstep]] t=+133.990 dt=0.289 step=render.masks file=site-image2-2000x900.png dets=100
+1791787381.730 | [[tstep]] t=+133.995 dt=0.004 step=render.json file=site-image2-2000x900.png dets=100
+1791787381.730 | [ok] site-image2-2000x900.png  (2000x900)
+1791787381.730 |      detect 95.46s | segment 12.18s | render 0.96s | 100 element(s)
+1791787381.730 |        - column: 17 (+65 to review)
+1791787381.730 |        - wall: 5 (+9 to review)
+1791787381.732 | [[done]] file=site-image2-2000x900.png elapsed=133.99
+1791787383.828 | [time] pg-sync 2.049s
+1791787383.829 | [time] dashboard-rebuild 2.097s
+1791787383.829 | [[stage]] step=storey
+1791787404.163 | [[tstep]] t=+156.431 dt=22.436 step=storey.subprocess n=1
+1791787404.167 | {"stem": "site-image2-2000x900", "status": "ok", "storey_index": 3, "storey_symbol": null, "storey_label": "3rd", "provider": "ollama"}
+1791787404.168 | {"ok": true, "summary": {"ok": 1, "cached": 0, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\tes-poly-2\\outputs"}
+1791787404.168 | [[tstep]] t=+156.431 dt=0.000 step=storey.rc rc=0 n=1
+1791787404.168 | [[job_done]] id=787247729 failures=0 elements=100
+1791787404.168 | === TIMING ===
+1791787404.168 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791787404.168 |       95.46s  detect         file=site-image2-2000x900.png raw=352
+1791787404.168 | [time] warm-job 156.4s (stdin submit -> job_done)
+1791787404.168 |       25.34s  verify         file=site-image2-2000x900.png crops=44
+1791787404.168 |       22.44s  storey         images=1
+1791787404.168 | [time] job-wall 163.9s (server-side, submit to settle)
+1791787404.168 |       12.18s  segment        file=site-image2-2000x900.png dets=100
+1791787404.172 |        7.29s  models-load    device=cpu
+1791787404.172 |        0.96s  render         file=site-image2-2000x900.png dets=100
+1791787404.172 |        0.05s  decode         file=site-image2-2000x900.png
+1791787404.172 |        0.03s  collect        file=site-image2-2000x900.png dets=114
+1791787404.172 |      163.73s  TOTAL
+1791787404.172 | === TRACE (per step) ===
+1791787404.176 |        t(s)    dt(s)  step
+1791787404.176 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+1791787404.176 |   +   0.002    0.000  job.prepare                id=787247729
+1791787404.176 |   +   0.049    0.046  image.decode               file=site-image2-2000x900.png
+1791787404.176 |   +  11.146   11.089  detect.batch               file=site-image2-2000x900.png group=column tile=1/3 n_img=1 resize=0.0 pre=0.017 fwd=11.062 post=0.004 dev=cpu
+1791787404.176 |   +  21.656   10.510  detect.batch               file=site-image2-2000x900.png group=column tile=2/3 n_img=1 resize=0.0 pre=0.017 fwd=10.486 post=0.004 dev=cpu
+1791787404.176 |   +  32.134   10.478  detect.batch               file=site-image2-2000x900.png group=column tile=3/3 n_img=1 resize=0.0 pre=0.012 fwd=10.46 post=0.004 dev=cpu
+1791787404.176 |   +  42.682   10.548  detect.batch               file=site-image2-2000x900.png group=wall tile=1/3 n_img=1 resize=0.0 pre=0.012 fwd=10.53 post=0.002 dev=cpu
+1791787404.176 |   +  53.263   10.581  detect.batch               file=site-image2-2000x900.png group=wall tile=2/3 n_img=1 resize=0.0 pre=0.012 fwd=10.565 post=0.003 dev=cpu
+1791787404.176 |   +  63.828   10.565  detect.batch               file=site-image2-2000x900.png group=wall tile=3/3 n_img=1 resize=0.0 pre=0.011 fwd=10.551 post=0.002 dev=cpu
+1791787404.176 |   +  74.385   10.556  detect.batch               file=site-image2-2000x900.png group=slab tile=1/3 n_img=1 resize=0.0 pre=0.011 fwd=10.54 post=0.002 dev=cpu
+1791787404.176 |   +  84.944   10.559  detect.batch               file=site-image2-2000x900.png group=slab tile=2/3 n_img=1 resize=0.0 pre=0.012 fwd=10.542 post=0.003 dev=cpu
+1791787404.176 |   +  95.510   10.566  detect.batch               file=site-image2-2000x900.png group=slab tile=3/3 n_img=1 resize=0.0 pre=0.011 fwd=10.55 post=0.003 dev=cpu
+1791787404.176 |   +  95.538    0.027  collect                    file=site-image2-2000x900.png raw=352
+1791787404.176 |   +  95.539    0.001  site.gate                  file=site-image2-2000x900.png
+1791787404.176 |   + 120.879   25.340  verify.forward             file=site-image2-2000x900.png crops=44 dev=cpu
+1791787404.176 |   + 120.879    0.000  verify.tiers               file=site-image2-2000x900.png crops=44
+1791787404.176 |   + 120.884    0.005  seg.resize                 file=site-image2-2000x900.png n_boxes=114
+1791787404.176 |   + 120.884    0.000  sam.pre                    n_boxes=114
+1791787404.176 |   + 132.826   11.942  sam.forward                dev=cpu
+1791787404.176 |   + 133.026    0.200  seg.masks                  file=site-image2-2000x900.png in_dets=114
+1791787404.176 |   + 133.530    0.504  render.annotated           file=site-image2-2000x900.png dets=100
+1791787404.176 |   + 133.700    0.170  render.boxes               file=site-image2-2000x900.png dets=100
+1791787404.176 |   + 133.990    0.289  render.masks               file=site-image2-2000x900.png dets=100
+1791787404.176 |   + 133.995    0.004  render.json                file=site-image2-2000x900.png dets=100
+1791787404.183 |   + 156.431   22.436  storey.subprocess          n=1
+1791787404.183 |   + 156.431    0.000  storey.rc                  rc=0 n=1
+1791787404.183 | === ACCOUNT (where the wall clock went) ===
+1791787404.183 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791787404.183 |       95.46s  detect
+1791787404.183 |       25.34s  verify
+1791787404.183 |       22.44s  storey
+1791787404.183 |       12.18s  segment
+1791787404.183 |        7.29s  models-load
+1791787404.183 |        0.96s  render
+1791787404.183 |        0.05s  decode
+1791787404.183 |        0.03s  collect
+1791787404.183 |      163.73s  accounted stages
+1791787404.183 |      156.43s  job wall
+1791787404.183 |       -7.30s  UNACCOUNTED (-5%)  queue/spawn/IPC/IO/untimed work
+1791787404.183 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1791787404.183 |   job: 787247729
+1791787406.257 | [time] pg-sync 2.041s
+1791787406.259 | [time] dashboard-rebuild 2.086s
+1791787406.259 | [job] finished, dashboard rebuilt

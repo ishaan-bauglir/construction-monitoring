@@ -1,0 +1,46 @@
+{"_job": "628681907", "wall_s": 252.48220860000583, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 24, "at": "2026-10-10T16:12:14"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.002, "dt": 0.002, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.002, "dt": 0.0, "id": 628681907}
+{"kind": "step", "step": "image.decode", "t": 0.012, "dt": 0.008, "file": "site-image1.jpg"}
+{"kind": "step", "step": "site.roi", "t": 0.013, "dt": 0.0, "file": "site-image1.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 28.713, "dt": 28.699, "file": "site-image1.jpg", "group": "column", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.058, "fwd": 28.614, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 57.393, "dt": 28.68, "file": "site-image1.jpg", "group": "column", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.053, "fwd": 28.61, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 86.0, "dt": 28.606, "file": "site-image1.jpg", "group": "wall", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.049, "fwd": 28.532, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 115.632, "dt": 29.632, "file": "site-image1.jpg", "group": "wall", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.048, "fwd": 29.575, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 145.094, "dt": 29.461, "file": "site-image1.jpg", "group": "slab", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.038, "fwd": 29.393, "post": 0.01, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 172.223, "dt": 27.129, "file": "site-image1.jpg", "group": "slab", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.055, "fwd": 27.062, "post": 0.006, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 172.239, "dt": 0.016, "file": "site-image1.jpg", "raw": 194}
+{"kind": "step", "step": "site.gate", "t": 172.24, "dt": 0.001, "file": "site-image1.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 201.949, "dt": 29.709, "file": "site-image1.jpg", "crops": 20, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 201.949, "dt": 0.0, "file": "site-image1.jpg", "crops": 20}
+{"kind": "step", "step": "seg.resize", "t": 201.96, "dt": 0.011, "file": "site-image1.jpg", "n_boxes": 78}
+{"kind": "step", "step": "sam.pre", "t": 201.96, "dt": 0.0, "n_boxes": 78}
+{"kind": "step", "step": "sam.forward", "t": 225.502, "dt": 23.542, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 225.831, "dt": 0.329, "file": "site-image1.jpg", "in_dets": 78}
+{"kind": "step", "step": "render.annotated", "t": 226.73, "dt": 0.898, "file": "site-image1.jpg", "dets": 78}
+{"kind": "step", "step": "render.boxes", "t": 226.997, "dt": 0.267, "file": "site-image1.jpg", "dets": 78}
+{"kind": "step", "step": "render.masks", "t": 227.643, "dt": 0.645, "file": "site-image1.jpg", "dets": 78}
+{"kind": "step", "step": "render.json", "t": 227.647, "dt": 0.004, "file": "site-image1.jpg", "dets": 78}
+{"kind": "step", "step": "storey.subprocess", "t": 252.482, "dt": 24.834, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 252.482, "dt": 0.0, "rc": 0, "n": 1}
+{"_job": "630420086", "wall_s": 210.82155730000522, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 20, "at": "2026-10-10T16:40:30"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.003, "dt": 0.003, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.001, "id": 630420086}
+{"kind": "step", "step": "image.decode", "t": 0.031, "dt": 0.025, "file": "site-image1.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 48.377, "dt": 48.33, "file": "site-image1.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.0, "pre": 0.089, "fwd": 48.216, "post": 0.015, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 98.217, "dt": 49.84, "file": "site-image1.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.0, "pre": 0.088, "fwd": 49.716, "post": 0.011, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 147.69, "dt": 49.472, "file": "site-image1.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.0, "pre": 0.073, "fwd": 49.362, "post": 0.012, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 147.702, "dt": 0.011, "file": "site-image1.jpg", "raw": 82}
+{"kind": "step", "step": "site.gate", "t": 147.703, "dt": 0.001, "file": "site-image1.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 180.776, "dt": 33.073, "file": "site-image1.jpg", "crops": 15, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 180.776, "dt": 0.0, "file": "site-image1.jpg", "crops": 15}
+{"kind": "step", "step": "seg.resize", "t": 180.797, "dt": 0.02, "file": "site-image1.jpg", "n_boxes": 46}
+{"kind": "step", "step": "sam.pre", "t": 180.797, "dt": 0.0, "n_boxes": 46}
+{"kind": "step", "step": "sam.forward", "t": 207.669, "dt": 26.872, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 208.008, "dt": 0.338, "file": "site-image1.jpg", "in_dets": 46}
+{"kind": "step", "step": "render.annotated", "t": 209.315, "dt": 1.306, "file": "site-image1.jpg", "dets": 46}
+{"kind": "step", "step": "render.boxes", "t": 209.73, "dt": 0.414, "file": "site-image1.jpg", "dets": 46}
+{"kind": "step", "step": "render.masks", "t": 210.614, "dt": 0.884, "file": "site-image1.jpg", "dets": 46}
+{"kind": "step", "step": "render.json", "t": 210.623, "dt": 0.008, "file": "site-image1.jpg", "dets": 46}
+{"kind": "step", "step": "storey.subprocess", "t": 210.821, "dt": 0.197, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 210.822, "dt": 0.001, "rc": 0, "n": 1}

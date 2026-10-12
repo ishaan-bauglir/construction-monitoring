@@ -1,0 +1,27 @@
+{"_job": "626138133", "wall_s": 443.1609274999937, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 26, "at": "2026-10-10T15:33:01"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.004, "dt": 0.004, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.005, "dt": 0.002, "id": 626138133}
+{"kind": "step", "step": "image.decode", "t": 0.122, "dt": 0.109, "file": "site-image2-2000x900.png"}
+{"kind": "step", "step": "site.roi", "t": 40.16, "dt": 40.037, "file": "site-image2-2000x900.png"}
+{"kind": "trace", "step": "detect.batch", "t": 66.832, "dt": 26.668, "file": "site-image2-2000x900.png", "group": "column", "tile": "1/3", "n_img": 1, "resize": 0.0, "pre": 0.039, "fwd": 26.611, "post": 0.009, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 94.662, "dt": 27.83, "file": "site-image2-2000x900.png", "group": "column", "tile": "2/3", "n_img": 1, "resize": 0.0, "pre": 0.043, "fwd": 27.752, "post": 0.009, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 121.321, "dt": 26.658, "file": "site-image2-2000x900.png", "group": "column", "tile": "3/3", "n_img": 1, "resize": 0.0, "pre": 0.037, "fwd": 26.599, "post": 0.009, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 149.133, "dt": 27.812, "file": "site-image2-2000x900.png", "group": "wall", "tile": "1/3", "n_img": 1, "resize": 0.0, "pre": 0.039, "fwd": 27.76, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 178.489, "dt": 29.356, "file": "site-image2-2000x900.png", "group": "wall", "tile": "2/3", "n_img": 1, "resize": 0.0, "pre": 0.046, "fwd": 29.279, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 208.13, "dt": 29.641, "file": "site-image2-2000x900.png", "group": "wall", "tile": "3/3", "n_img": 1, "resize": 0.0, "pre": 0.035, "fwd": 29.581, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 237.884, "dt": 29.754, "file": "site-image2-2000x900.png", "group": "slab", "tile": "1/3", "n_img": 1, "resize": 0.0, "pre": 0.047, "fwd": 29.685, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 266.491, "dt": 28.607, "file": "site-image2-2000x900.png", "group": "slab", "tile": "2/3", "n_img": 1, "resize": 0.0, "pre": 0.048, "fwd": 28.538, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 293.453, "dt": 26.962, "file": "site-image2-2000x900.png", "group": "slab", "tile": "3/3", "n_img": 1, "resize": 0.0, "pre": 0.042, "fwd": 26.909, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 293.514, "dt": 0.06, "file": "site-image2-2000x900.png", "raw": 333}
+{"kind": "step", "step": "verify.forward", "t": 362.678, "dt": 69.164, "file": "site-image2-2000x900.png", "crops": 50, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 362.678, "dt": 0.0, "file": "site-image2-2000x900.png", "crops": 50}
+{"kind": "step", "step": "seg.resize", "t": 362.691, "dt": 0.013, "file": "site-image2-2000x900.png", "n_boxes": 176}
+{"kind": "step", "step": "sam.pre", "t": 362.691, "dt": 0.0, "n_boxes": 176}
+{"kind": "step", "step": "sam.forward", "t": 413.885, "dt": 51.193, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 414.426, "dt": 0.532, "file": "site-image2-2000x900.png", "in_dets": 176}
+{"kind": "step", "step": "render.annotated", "t": 416.079, "dt": 1.651, "file": "site-image2-2000x900.png", "dets": 176}
+{"kind": "step", "step": "render.boxes", "t": 416.509, "dt": 0.429, "file": "site-image2-2000x900.png", "dets": 176}
+{"kind": "step", "step": "render.masks", "t": 417.29, "dt": 0.781, "file": "site-image2-2000x900.png", "dets": 176}
+{"kind": "step", "step": "render.json", "t": 417.311, "dt": 0.018, "file": "site-image2-2000x900.png", "dets": 176}
+{"kind": "step", "step": "storey.subprocess", "t": 443.161, "dt": 25.848, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 443.161, "dt": 0.0, "rc": 0, "n": 1}

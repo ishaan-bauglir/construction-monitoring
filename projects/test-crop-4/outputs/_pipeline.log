@@ -1,0 +1,277 @@
+1791628672.094 | [worker] starting (gen 2): loading models, one time only
+1791628672.229 | [[serve]] waiting
+1791628672.231 | [[stage]] step=models
+1791628675.571 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791628675.703 | [[tstep]] t=+3.478 dt=0.120 step=load.gd_proc
+1791628675.703 | [models] loading Grounding DINO weights onto cpu...
+1791628676.394 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791628676.495 | Loading weights:  23%|##3       | 226/978 [00:00<00:00, 2244.40it/s]
+1791628676.952 | Loading weights:  66%|######6   | 646/978 [00:00<00:00, 3380.79it/s]
+1791628676.952 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1486.60it/s]
+1791628677.017 | [[tstep]] t=+4.789 dt=1.311 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791628677.034 | [[tstep]] t=+4.806 dt=0.018 step=load.gd_to dev=cpu
+1791628677.036 | [models] Grounding DINO loaded successfully on cpu
+1791628677.037 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1791628677.037 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791628677.332 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791628677.367 | Loading weights:  89%|########8 | 275/309 [00:00<00:00, 2651.63it/s]
+1791628677.369 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 2230.48it/s]
+1791628677.371 | [[tstep]] t=+5.152 dt=0.346 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791628677.386 | [[tstep]] t=+5.157 dt=0.005 step=load.sam_to dev=cpu
+1791628677.390 | [models] loading SAM2 processor...
+1791628677.403 | [[tstep]] t=+5.174 dt=0.017 step=load.sam_proc
+1791628677.403 | [models] SAM2 loaded successfully on cpu
+1791628677.404 | [models] loading SigLIP2 verifier onto cpu: google/siglip2-base-patch16-224...
+1791628677.404 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791628677.441 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791628677.441 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791628681.304 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791628681.439 | Loading weights:  19%|#9        | 78/408 [00:00<00:00, 667.20it/s]
+1791628681.540 | Loading weights:  36%|###5      | 145/408 [00:00<00:00, 560.43it/s]
+1791628681.665 | Loading weights:  50%|#####     | 206/408 [00:00<00:00, 578.53it/s]
+1791628681.808 | Loading weights:  66%|######5   | 269/408 [00:00<00:00, 547.64it/s]
+1791628681.872 | Loading weights:  80%|#######9  | 325/408 [00:00<00:00, 483.59it/s]
+1791628681.872 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 595.52it/s]
+1791628681.904 | [[tstep]] t=+9.676 dt=4.501 step=load.verifier model=google/siglip2-base-patch16-224
+1791628681.906 | [models] SigLIP2 verifier loaded successfully on cpu
+1791628681.906 | [[tstep]] t=+9.677 dt=0.000 step=models.devices gd=cpu sam=cpu verifier=cpu
+1791628681.906 | [[ready]]
+1791628681.906 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791628681.906 | [time] worker-boot 9.8s (spawn -> models resident, one time only)
+1791628681.907 | [worker] models resident
+1791628681.911 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1791628681.911 | [time] first-marker 0.00s after submit
+1791628681.911 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\test-crop-4\outputs
+1791628681.911 | profile: building (3 classes)
+1791628681.911 | [[tstep]] t=+0.002 dt=0.000 step=job.prepare id=628681907
+1791628681.911 | [[stage]] file=site-image1.jpg step=loading
+1791628681.921 | [[tstep]] t=+0.012 dt=0.008 step=image.decode file=site-image1.jpg
+1791628681.921 | [[tstep]] t=+0.013 dt=0.000 step=site.roi file=site-image1.jpg
+1791628681.923 |      site roi: 77.5% frame coverage, confidence=1.0
+1791628681.923 | [[stage]] file=site-image1.jpg step=detecting
+1791628681.923 | [[pass]] class=column index=1/3 tiles=2
+1791628681.923 | [[pass]] class=column index=1/3 tile=1/2
+1791628710.623 | [[tstep]] t=+28.713 dt=28.699 step=detect.batch file=site-image1.jpg group=column tile=1/2 n_img=1 resize=0.0 pre=0.058 fwd=28.614 post=0.008 dev=cpu
+1791628710.623 | [[pass]] class=column index=1/3 tile=2/2
+1791628739.302 | [[tstep]] t=+57.393 dt=28.680 step=detect.batch file=site-image1.jpg group=column tile=2/2 n_img=1 resize=0.0 pre=0.053 fwd=28.61 post=0.008 dev=cpu
+1791628739.303 | [[pass_done]] class=column found=71 elapsed_s=57.4
+1791628739.303 | [[pass]] class=wall index=2/3 tiles=2
+1791628739.303 | [[pass]] class=wall index=2/3 tile=1/2
+1791628767.908 | [[tstep]] t=+86.000 dt=28.606 step=detect.batch file=site-image1.jpg group=wall tile=1/2 n_img=1 resize=0.0 pre=0.049 fwd=28.532 post=0.005 dev=cpu
+1791628767.910 | [[pass]] class=wall index=2/3 tile=2/2
+1791628797.542 | [[tstep]] t=+115.632 dt=29.632 step=detect.batch file=site-image1.jpg group=wall tile=2/2 n_img=1 resize=0.0 pre=0.048 fwd=29.575 post=0.006 dev=cpu
+1791628797.542 | [[pass_done]] class=wall found=55 elapsed_s=58.2
+1791628797.544 | [[pass]] class=slab index=3/3 tiles=2
+1791628797.544 | [[pass]] class=slab index=3/3 tile=1/2
+1791628827.002 | [[tstep]] t=+145.094 dt=29.461 step=detect.batch file=site-image1.jpg group=slab tile=1/2 n_img=1 resize=0.0 pre=0.038 fwd=29.393 post=0.01 dev=cpu
+1791628827.005 | [[pass]] class=slab index=3/3 tile=2/2
+1791628854.132 | [[tstep]] t=+172.223 dt=27.129 step=detect.batch file=site-image1.jpg group=slab tile=2/2 n_img=1 resize=0.0 pre=0.055 fwd=27.062 post=0.006 dev=cpu
+1791628854.134 | [[pass_done]] class=slab found=68 elapsed_s=56.6
+1791628854.147 |      gates: 116 discarded, 56 kept as unconfirmed (22 confirmed)
+1791628854.149 | [[tstep]] t=+172.239 dt=0.016 step=collect file=site-image1.jpg raw=194
+1791628854.149 |      spatial gate: 8 element(s) outside construction perimeter flagged/demoted
+1791628854.150 | [[tstep]] t=+172.240 dt=0.001 step=site.gate file=site-image1.jpg
+1791628883.858 | [[tstep]] t=+201.949 dt=29.709 step=verify.forward file=site-image1.jpg crops=20 dev=cpu
+1791628883.859 | [[tstep]] t=+201.949 dt=0.000 step=verify.tiers file=site-image1.jpg crops=20
+1791628883.859 |      verify: 5 crop(s) demoted to unconfirmed
+1791628883.869 | [[tstep]] t=+201.960 dt=0.011 step=seg.resize file=site-image1.jpg n_boxes=78
+1791628883.869 | [[stage]] file=site-image1.jpg step=segmenting
+1791628883.870 | [[tstep]] t=+201.960 dt=0.000 step=sam.pre n_boxes=78
+1791628907.411 | [[tstep]] t=+225.502 dt=23.542 step=sam.forward dev=cpu
+1791628907.740 | [[tstep]] t=+225.831 dt=0.329 step=seg.masks file=site-image1.jpg in_dets=78
+1791628907.741 |      tiers: 15 confirmed, 63 unconfirmed
+1791628908.639 | [[tstep]] t=+226.730 dt=0.898 step=render.annotated file=site-image1.jpg dets=78
+1791628908.904 | [[tstep]] t=+226.997 dt=0.267 step=render.boxes file=site-image1.jpg dets=78
+1791628909.551 | [[tstep]] t=+227.643 dt=0.645 step=render.masks file=site-image1.jpg dets=78
+1791628909.554 | [[tstep]] t=+227.647 dt=0.004 step=render.json file=site-image1.jpg dets=78
+1791628909.554 | [ok] site-image1.jpg  (866x1390)
+1791628909.554 |      detect 172.21s | segment 23.9s | render 1.81s | 78 element(s)
+1791628909.554 |        - column: 7 (+7 to review)
+1791628909.554 |        - wall: 7 (+9 to review)
+1791628909.554 |        - slab: 1 (+47 to review)
+1791628909.554 | [[done]] file=site-image1.jpg elapsed=227.65
+1791628911.600 | [time] pg-sync 2.034s
+1791628911.600 | [time] dashboard-rebuild 2.042s
+1791628911.601 | [[stage]] step=storey
+1791628934.391 | [[tstep]] t=+252.482 dt=24.834 step=storey.subprocess n=1
+1791628934.393 | {"stem": "site-image1", "status": "ok", "storey_index": null, "storey_symbol": "top", "storey_label": "Top floor", "provider": "ollama"}
+1791628934.393 | {"ok": true, "summary": {"ok": 1, "cached": 0, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\test-crop-4\\outputs"}
+1791628934.395 | [[tstep]] t=+252.482 dt=0.000 step=storey.rc rc=0 n=1
+1791628934.395 | [[job_done]] id=628681907 failures=0 elements=78
+1791628934.395 | === TIMING ===
+1791628934.395 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791628934.395 |      172.21s  detect         file=site-image1.jpg raw=194
+1791628934.396 |       29.71s  verify         file=site-image1.jpg crops=20
+1791628934.395 | [time] warm-job 252.5s (stdin submit -> job_done)
+1791628934.396 |       24.84s  storey         images=1
+1791628934.396 |       23.90s  segment        file=site-image1.jpg dets=78
+1791628934.396 |        9.68s  models-load    device=cpu
+1791628934.396 |        1.81s  render         file=site-image1.jpg dets=78
+1791628934.396 |        0.02s  collect        file=site-image1.jpg dets=78
+1791628934.397 |        0.01s  decode         file=site-image1.jpg
+1791628934.396 | [time] job-wall 262.3s (server-side, submit to settle)
+1791628934.397 |      262.17s  TOTAL
+1791628934.398 | === TRACE (per step) ===
+1791628934.398 |        t(s)    dt(s)  step
+1791628934.400 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+1791628934.400 |   +   0.002    0.000  job.prepare                id=628681907
+1791628934.402 |   +   0.012    0.008  image.decode               file=site-image1.jpg
+1791628934.402 |   +   0.013    0.000  site.roi                   file=site-image1.jpg
+1791628934.403 |   +  28.713   28.699  detect.batch               file=site-image1.jpg group=column tile=1/2 n_img=1 resize=0.0 pre=0.058 fwd=28.614 post=0.008 dev=cpu
+1791628934.405 |   +  57.393   28.680  detect.batch               file=site-image1.jpg group=column tile=2/2 n_img=1 resize=0.0 pre=0.053 fwd=28.61 post=0.008 dev=cpu
+1791628934.405 |   +  86.000   28.606  detect.batch               file=site-image1.jpg group=wall tile=1/2 n_img=1 resize=0.0 pre=0.049 fwd=28.532 post=0.005 dev=cpu
+1791628934.405 |   + 115.632   29.632  detect.batch               file=site-image1.jpg group=wall tile=2/2 n_img=1 resize=0.0 pre=0.048 fwd=29.575 post=0.006 dev=cpu
+1791628934.406 |   + 145.094   29.461  detect.batch               file=site-image1.jpg group=slab tile=1/2 n_img=1 resize=0.0 pre=0.038 fwd=29.393 post=0.01 dev=cpu
+1791628934.406 |   + 172.223   27.129  detect.batch               file=site-image1.jpg group=slab tile=2/2 n_img=1 resize=0.0 pre=0.055 fwd=27.062 post=0.006 dev=cpu
+1791628934.407 |   + 172.239    0.016  collect                    file=site-image1.jpg raw=194
+1791628934.407 |   + 172.240    0.001  site.gate                  file=site-image1.jpg
+1791628934.407 |   + 201.949   29.709  verify.forward             file=site-image1.jpg crops=20 dev=cpu
+1791628934.407 |   + 201.949    0.000  verify.tiers               file=site-image1.jpg crops=20
+1791628934.408 |   + 201.960    0.011  seg.resize                 file=site-image1.jpg n_boxes=78
+1791628934.408 |   + 201.960    0.000  sam.pre                    n_boxes=78
+1791628934.408 |   + 225.502   23.542  sam.forward                dev=cpu
+1791628934.408 |   + 225.831    0.329  seg.masks                  file=site-image1.jpg in_dets=78
+1791628934.408 |   + 226.730    0.898  render.annotated           file=site-image1.jpg dets=78
+1791628934.409 |   + 226.997    0.267  render.boxes               file=site-image1.jpg dets=78
+1791628934.409 |   + 227.643    0.645  render.masks               file=site-image1.jpg dets=78
+1791628934.409 |   + 227.647    0.004  render.json                file=site-image1.jpg dets=78
+1791628934.409 |   + 252.482   24.834  storey.subprocess          n=1
+1791628934.409 |   + 252.482    0.000  storey.rc                  rc=0 n=1
+1791628934.409 | === ACCOUNT (where the wall clock went) ===
+1791628934.409 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791628934.411 |      172.21s  detect
+1791628934.411 |       29.71s  verify
+1791628934.411 |       24.84s  storey
+1791628934.411 |       23.90s  segment
+1791628934.411 |        9.68s  models-load
+1791628934.411 |        1.81s  render
+1791628934.411 |        0.02s  collect
+1791628934.413 |        0.01s  decode
+1791628934.413 |      262.17s  accounted stages
+1791628934.413 |      252.48s  job wall
+1791628934.413 |       -9.68s  UNACCOUNTED (-4%)  queue/spawn/IPC/IO/untimed work
+1791628934.413 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1791628934.414 |   job: 628681907
+1791628936.441 | [time] pg-sync 2.035s
+1791628936.451 | [time] dashboard-rebuild 2.052s
+1791628936.452 | [job] finished, dashboard rebuilt
+1791630401.429 | [worker] starting (gen 3): loading models, one time only
+1791630401.649 | [[serve]] waiting
+1791630401.651 | [[stage]] step=models
+1791630410.973 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791630411.243 | [[tstep]] t=+9.596 dt=0.270 step=load.gd_proc
+1791630411.244 | [models] loading Grounding DINO weights onto cpu...
+1791630412.360 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791630412.469 | Loading weights:  14%|#4        | 140/978 [00:00<00:00, 1088.40it/s]
+1791630412.573 | Loading weights:  27%|##6       | 264/978 [00:00<00:00, 1111.32it/s]
+1791630413.135 | Loading weights:  51%|#####     | 497/978 [00:00<00:00, 1597.94it/s]
+1791630413.295 | Loading weights:  68%|######7   | 661/978 [00:00<00:00, 594.74it/s]
+1791630413.309 | Loading weights:  79%|#######8  | 772/978 [00:01<00:00, 618.31it/s]
+1791630413.309 | Loading weights: 100%|##########| 978/978 [00:01<00:00, 907.02it/s]
+1791630413.393 | [[tstep]] t=+11.749 dt=2.153 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791630413.429 | [[tstep]] t=+11.786 dt=0.037 step=load.gd_to dev=cpu
+1791630413.429 | [models] Grounding DINO loaded successfully on cpu
+1791630413.436 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1791630413.441 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791630413.848 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791630413.932 | Loading weights:  72%|#######1  | 221/309 [00:00<00:00, 1910.92it/s]
+1791630413.932 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 1551.04it/s]
+1791630413.949 | [[tstep]] t=+12.312 dt=0.526 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791630413.966 | [[tstep]] t=+12.320 dt=0.008 step=load.sam_to dev=cpu
+1791630413.966 | [models] loading SAM2 processor...
+1791630413.982 | [[tstep]] t=+12.350 dt=0.030 step=load.sam_proc
+1791630413.999 | [models] SAM2 loaded successfully on cpu
+1791630414.007 | [models] loading SigLIP2 verifier onto cpu: google/siglip2-base-patch16-224...
+1791630414.007 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791630414.082 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791630414.082 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791630419.223 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791630419.347 | Loading weights:   7%|7         | 30/408 [00:00<00:01, 273.87it/s]
+1791630419.453 | Loading weights:  25%|##5       | 104/408 [00:00<00:00, 479.81it/s]
+1791630419.603 | Loading weights:  42%|####1     | 171/408 [00:00<00:00, 539.97it/s]
+1791630419.783 | Loading weights:  55%|#####5    | 225/408 [00:00<00:00, 456.33it/s]
+1791630420.036 | Loading weights:  67%|######6   | 272/408 [00:00<00:00, 371.27it/s]
+1791630420.056 | Loading weights:  76%|#######6  | 312/408 [00:00<00:00, 269.72it/s]
+1791630420.058 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 432.67it/s]
+1791630420.083 | [[tstep]] t=+18.437 dt=6.071 step=load.verifier model=google/siglip2-base-patch16-224
+1791630420.083 | [models] SigLIP2 verifier loaded successfully on cpu
+1791630420.086 | [[tstep]] t=+18.437 dt=0.000 step=models.devices gd=cpu sam=cpu verifier=cpu
+1791630420.086 | [[ready]]
+1791630420.087 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791630420.087 | [time] worker-boot 18.7s (spawn -> models resident, one time only)
+1791630420.087 | [worker] models resident
+1791630420.092 | [[tstep]] t=+0.003 dt=0.003 step=gpu.unavailable why=nvidia-smi_not_found
+1791630420.094 | [time] first-marker 0.01s after submit
+1791630420.094 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\test-crop-4\outputs
+1791630420.094 | profile: building (3 classes)
+1791630420.094 | [[tstep]] t=+0.004 dt=0.001 step=job.prepare id=630420086
+1791630420.094 | [[stage]] file=site-image1.jpg step=loading
+1791630420.120 | [[tstep]] t=+0.031 dt=0.025 step=image.decode file=site-image1.jpg
+1791630420.121 |      site roi: loaded confirmed perimeter (49.5% frame coverage)
+1791630420.133 | [[stage]] file=site-image1.jpg step=detecting
+1791630420.136 | [[pass]] class=column index=1/3 tiles=1
+1791630420.137 | [[pass]] class=column index=1/3 tile=1/1
+1791630468.467 | [[tstep]] t=+48.377 dt=48.330 step=detect.batch file=site-image1.jpg group=column tile=1/1 n_img=1 resize=0.0 pre=0.089 fwd=48.216 post=0.015 dev=cpu
+1791630468.468 | [[pass_done]] class=column found=27 elapsed_s=48.3
+1791630468.470 | [[pass]] class=wall index=2/3 tiles=1
+1791630468.470 | [[pass]] class=wall index=2/3 tile=1/1
+1791630518.307 | [[tstep]] t=+98.217 dt=49.840 step=detect.batch file=site-image1.jpg group=wall tile=1/1 n_img=1 resize=0.0 pre=0.088 fwd=49.716 post=0.011 dev=cpu
+1791630518.310 | [[pass_done]] class=wall found=25 elapsed_s=49.8
+1791630518.312 | [[pass]] class=slab index=3/3 tiles=1
+1791630518.314 | [[pass]] class=slab index=3/3 tile=1/1
+1791630567.780 | [[tstep]] t=+147.690 dt=49.472 step=detect.batch file=site-image1.jpg group=slab tile=1/1 n_img=1 resize=0.0 pre=0.073 fwd=49.362 post=0.012 dev=cpu
+1791630567.782 | [[pass_done]] class=slab found=30 elapsed_s=49.5
+1791630567.791 |      gates: 35 discarded, 31 kept as unconfirmed (16 confirmed)
+1791630567.792 | [[tstep]] t=+147.702 dt=0.011 step=collect file=site-image1.jpg raw=82
+1791630567.792 |      spatial gate: dropped 1 element(s) outside construction perimeter
+1791630567.794 | [[tstep]] t=+147.703 dt=0.001 step=site.gate file=site-image1.jpg
+1791630600.866 | [[tstep]] t=+180.776 dt=33.073 step=verify.forward file=site-image1.jpg crops=15 dev=cpu
+1791630600.868 | [[tstep]] t=+180.776 dt=0.000 step=verify.tiers file=site-image1.jpg crops=15
+1791630600.868 |      verify: 4 crop(s) demoted to unconfirmed
+1791630600.886 | [[tstep]] t=+180.797 dt=0.020 step=seg.resize file=site-image1.jpg n_boxes=46
+1791630600.888 | [[stage]] file=site-image1.jpg step=segmenting
+1791630600.888 | [[tstep]] t=+180.797 dt=0.000 step=sam.pre n_boxes=46
+1791630627.758 | [[tstep]] t=+207.669 dt=26.872 step=sam.forward dev=cpu
+1791630628.097 | [[tstep]] t=+208.008 dt=0.338 step=seg.masks file=site-image1.jpg in_dets=46
+1791630628.099 |      tiers: 11 confirmed, 35 unconfirmed
+1791630629.403 | [[tstep]] t=+209.315 dt=1.306 step=render.annotated file=site-image1.jpg dets=46
+1791630629.819 | [[tstep]] t=+209.730 dt=0.414 step=render.boxes file=site-image1.jpg dets=46
+1791630630.703 | [[tstep]] t=+210.614 dt=0.884 step=render.masks file=site-image1.jpg dets=46
+1791630630.711 | [[tstep]] t=+210.623 dt=0.008 step=render.json file=site-image1.jpg dets=46
+1791630630.714 | [ok] site-image1.jpg  (866x1390)
+1791630630.716 |      detect 147.66s | segment 27.24s | render 2.61s | 46 element(s)
+1791630630.716 |        - wall: 7 (+6 to review)
+1791630630.717 |        - column: 3 (+5 to review)
+1791630630.718 |        - slab: 1 (+24 to review)
+1791630630.718 | [[done]] file=site-image1.jpg elapsed=210.62
+1791630632.776 | [time] pg-sync 2.041s
+1791630632.780 | [time] dashboard-rebuild 2.063s
+1791630632.785 | [[stage]] step=storey
+1791630632.787 | [[tstep]] t=+210.821 dt=0.197 step=storey.subprocess n=1
+1791630632.789 | {"stem": "site-image1", "status": "cached"}
+1791630632.792 | {"ok": true, "summary": {"ok": 0, "cached": 1, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\test-crop-4\\outputs"}
+1791630632.794 | [[tstep]] t=+210.822 dt=0.001 step=storey.rc rc=0 n=1
+1791630632.800 | [[job_done]] id=630420086 failures=0 elements=46
+1791630632.802 | === TIMING ===
+1791630632.802 | [time] warm-job 212.7s (stdin submit -> job_done)
+1791630632.803 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791630632.806 |      147.66s  detect         file=site-image1.jpg raw=82
+1791630632.806 | [time] job-wall 231.4s (server-side, submit to settle)
+1791630632.807 |       33.07s  verify         file=site-image1.jpg crops=15
+1791630632.813 |       27.24s  segment        file=site-image1.jpg dets=46
+1791630632.817 |       18.43s  models-load    device=cpu
+1791630632.818 |        2.61s  render         file=site-image1.jpg dets=46
+1791630632.820 |        0.20s  storey         images=1
+1791630632.821 |        0.03s  decode         file=site-image1.jpg
+1791630632.830 |        0.01s  collect        file=site-image1.jpg dets=46
+1791630632.834 |      229.25s  TOTAL
+1791630632.835 | === TRACE (per step) ===
+1791630632.836 |        t(s)    dt(s)  step
+1791630632.836 |   +   0.003    0.003  gpu.unavailable            why=nvidia-smi_not_found
+1791630632.836 |   +   0.004    0.001  job.prepare                id=630420086
+1791630632.836 | [time] pg-sync 0.000s
+1791630632.836 |   +   0.031    0.025  image.decode               file=site-image1.jpg
+1791630632.839 |   +  48.377   48.330  detect.batch               file=site-image1.jpg group=column tile=1/1 n_img=1 resize=0.0 pre=0.089 fwd=48.216 post=0.015 dev=cpu
+1791630632.839 | [time] dashboard-rebuild 0.021s
+1791630632.839 |   +  98.217   49.840  detect.batch               file=site-image1.jpg group=wall tile=1/1 n_img=1 resize=0.0 pre=0.088 fwd=49.716 post=0.011 dev=cpu
+1791630632.839 | [job] finished, dashboard rebuilt

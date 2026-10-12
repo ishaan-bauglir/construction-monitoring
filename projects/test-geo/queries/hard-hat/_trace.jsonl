@@ -1,0 +1,18 @@
+{"_job": "535555787", "wall_s": 38.22047340000063, "device": "cpu only | torch 2.14.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.14.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 17, "at": "2026-10-09T14:16:33"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.003, "dt": 0.003, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.003, "dt": 0.0, "id": 535555787}
+{"kind": "step", "step": "image.decode", "t": 0.022, "dt": 0.017, "file": "site-image2-1200x562.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 14.237, "dt": 14.215, "file": "site-image2-1200x562.jpg", "group": "hard hat", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.034, "fwd": 14.177, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 28.013, "dt": 13.776, "file": "site-image2-1200x562.jpg", "group": "hard hat", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.013, "fwd": 13.759, "post": 0.001, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 28.014, "dt": 0.0, "file": "site-image2-1200x562.jpg", "raw": 18}
+{"kind": "step", "step": "verify.forward", "t": 33.763, "dt": 5.75, "file": "site-image2-1200x562.jpg", "crops": 10, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 33.763, "dt": 0.0, "file": "site-image2-1200x562.jpg", "crops": 10}
+{"kind": "step", "step": "seg.resize", "t": 33.767, "dt": 0.004, "file": "site-image2-1200x562.jpg", "n_boxes": 10}
+{"kind": "step", "step": "sam.pre", "t": 33.784, "dt": 0.017, "n_boxes": 10}
+{"kind": "step", "step": "sam.forward", "t": 37.991, "dt": 4.207, "dev": "cpu"}
+{"kind": "step", "step": "sam.post", "t": 38.003, "dt": 0.012}
+{"kind": "step", "step": "sam.pick", "t": 38.004, "dt": 0.001, "n_boxes": 10}
+{"kind": "step", "step": "seg.masks", "t": 38.034, "dt": 0.026, "file": "site-image2-1200x562.jpg", "in_dets": 10}
+{"kind": "step", "step": "render.annotated", "t": 38.153, "dt": 0.119, "file": "site-image2-1200x562.jpg", "dets": 10}
+{"kind": "step", "step": "render.boxes", "t": 38.219, "dt": 0.066, "file": "site-image2-1200x562.jpg", "dets": 10}
+{"kind": "step", "step": "render.json", "t": 38.22, "dt": 0.001, "file": "site-image2-1200x562.jpg", "dets": 10}

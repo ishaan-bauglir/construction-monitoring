@@ -1,0 +1,120 @@
+{
+  "id": "test-geo",
+  "name": "test geo",
+  "description": "",
+  "site_type": "rail",
+  "site_type_name": "Railway Line & Trackbed",
+  "geo_clustering": {
+    "enabled": true,
+    "radius_meters": 100,
+    "naming_prefix": "Rail Ch."
+  },
+  "taxonomy": [
+    {
+      "name": "subgrade",
+      "group": "formation",
+      "ifc": "IfcEarthworkCut",
+      "metric": "area",
+      "color": "#AC8E68",
+      "prompts": [
+        "compacted subgrade",
+        "formation soil bed",
+        "geotextile blanket layer",
+        "railway formation layer"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.005,
+      "max_area_frac": 0.95,
+      "verify": [
+        "a photo of compacted railway subgrade",
+        "a photo of dirt trackbed formation"
+      ]
+    },
+    {
+      "name": "ballast",
+      "group": "ballast",
+      "ifc": "IfcCourse",
+      "metric": "area",
+      "color": "#8E8E93",
+      "prompts": [
+        "crushed rock ballast",
+        "sub-ballast gravel layer",
+        "stone track ballast bed"
+      ],
+      "box_threshold": 0.13,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of crushed rock track ballast",
+        "a photo of gravel railway ballast"
+      ]
+    },
+    {
+      "name": "sleepers",
+      "group": "sleepers",
+      "ifc": "IfcTrackElement",
+      "metric": "count",
+      "color": "#FF9500",
+      "prompts": [
+        "concrete railway sleepers",
+        "railroad ties",
+        "concrete railway ties"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.35,
+      "verify": [
+        "a photo of concrete railway ties",
+        "a photo of railroad sleepers"
+      ]
+    },
+    {
+      "name": "steel_rail",
+      "group": "rails",
+      "ifc": "IfcRail",
+      "metric": "area",
+      "color": "#34C759",
+      "prompts": [
+        "steel running rail",
+        "railway steel track rails",
+        "parallel steel rail lines"
+      ],
+      "box_threshold": 0.13,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.001,
+      "max_area_frac": 0.85,
+      "verify": [
+        "a photo of steel running rails",
+        "a photo of railway track"
+      ]
+    },
+    {
+      "name": "catenary_mast",
+      "group": "electrification",
+      "ifc": "IfcColumn",
+      "metric": "count",
+      "color": "#FF375F",
+      "prompts": [
+        "catenary mast pole",
+        "overhead electrification mast",
+        "traction power portal mast"
+      ],
+      "box_threshold": 0.13,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.35,
+      "verify": [
+        "a photo of a catenary mast pole",
+        "a photo of overhead electrification pole"
+      ]
+    }
+  ],
+  "created": "2026-10-09 00:09",
+  "engine": {
+    "mode": "thorough"
+  },
+  "opened": "2026-10-09 18:17:22"
+}

@@ -1,0 +1,1422 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\test-crop-4\\uploads\\site-image1.jpg",
+  "width": 866,
+  "height": 1390,
+  "profile": "building",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1024,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 1,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "column": {
+      "group": "columns",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "wall": {
+      "group": "walls",
+      "ifc": "IfcWall",
+      "metric": "area"
+    },
+    "slab": {
+      "group": "slabs",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.02,
+    "detection": 147.66,
+    "verify": 33.07,
+    "verify_crops": 15,
+    "segmentation": 27.24,
+    "render": 2.61
+  },
+  "detections": [
+    {
+      "class": "column",
+      "score": 0.2224,
+      "iou": 0.9246,
+      "box_xywh": [
+        26.5,
+        125.7,
+        800.0,
+        942.9
+      ],
+      "area_px": 459519,
+      "centroid": [
+        520.4,
+        625.8
+      ],
+      "prompt": "column construction",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.179,
+        "area_frac": 0.62665
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_00_column.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1986,
+      "iou": 0.9202,
+      "box_xywh": [
+        27.1,
+        126.3,
+        797.6,
+        902.9
+      ],
+      "area_px": 439967,
+      "centroid": [
+        519.5,
+        608.1
+      ],
+      "prompt": "concrete ceiling a horizontal concrete surface a concrete floor",
+      "tier": "unconfirmed",
+      "flags": [
+        "class_conflict"
+      ],
+      "conflicts_with": "column",
+      "geometry": {
+        "ratio": 1.132,
+        "area_frac": 0.59829
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_01_slab.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1918,
+      "iou": 0.929,
+      "box_xywh": [
+        37.7,
+        134.7,
+        320.0,
+        915.1
+      ],
+      "area_px": 161201,
+      "centroid": [
+        153.2,
+        558.8
+      ],
+      "prompt": "vertical concrete wall a concrete wall a concrete block wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.859,
+        "area_frac": 0.2433
+      },
+      "verify": {
+        "top": "a scaffolding structure",
+        "top_owner": null,
+        "top_score": 0.3362,
+        "class_score": 0.0351
+      },
+      "mask_file": "masks/site-image1_mask_02_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1907,
+      "iou": 0.9312,
+      "box_xywh": [
+        55.6,
+        142.9,
+        151.6,
+        883.6
+      ],
+      "area_px": 112628,
+      "centroid": [
+        127.6,
+        606.0
+      ],
+      "prompt": "vertical concrete wall a concrete wall concrete block wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.827,
+        "area_frac": 0.11129
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_03_wall.png"
+    },
+    {
+      "class": "column",
+      "score": 0.3246,
+      "iou": 0.8959,
+      "box_xywh": [
+        188.3,
+        156.1,
+        82.0,
+        912.5
+      ],
+      "area_px": 36971,
+      "centroid": [
+        221.7,
+        560.6
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "unconfirmed",
+      "flags": [
+        "class_conflict"
+      ],
+      "conflicts_with": "wall",
+      "geometry": {
+        "ratio": 11.126,
+        "area_frac": 0.06217
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_04_column.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.3296,
+      "iou": 0.8963,
+      "box_xywh": [
+        189.6,
+        158.3,
+        79.2,
+        907.1
+      ],
+      "area_px": 36470,
+      "centroid": [
+        221.8,
+        554.6
+      ],
+      "prompt": "vertical concrete wall a concrete wall a concrete block wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_soft"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 11.451,
+        "area_frac": 0.0597
+      },
+      "verify": {
+        "top": "a scaffolding structure",
+        "top_owner": null,
+        "top_score": 0.4919,
+        "class_score": 0.1478
+      },
+      "mask_file": "masks/site-image1_mask_05_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1863,
+      "iou": 0.7321,
+      "box_xywh": [
+        189.7,
+        161.1,
+        169.2,
+        894.9
+      ],
+      "area_px": 47857,
+      "centroid": [
+        241.4,
+        491.9
+      ],
+      "prompt": "vertical concrete wall a concrete wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.287,
+        "area_frac": 0.12582
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_06_wall.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1718,
+      "iou": 0.9255,
+      "box_xywh": [
+        392.6,
+        249.9,
+        34.1,
+        263.7
+      ],
+      "area_px": 4781,
+      "centroid": [
+        410.3,
+        377.8
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 7.735,
+        "area_frac": 0.00747
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_07_slab.png"
+    },
+    {
+      "class": "column",
+      "score": 0.2796,
+      "iou": 0.8722,
+      "box_xywh": [
+        390.4,
+        250.1,
+        41.5,
+        821.1
+      ],
+      "area_px": 18466,
+      "centroid": [
+        411.0,
+        707.2
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 19.786,
+        "area_frac": 0.0283
+      },
+      "verify": {
+        "top": "a photo of a concrete column",
+        "top_owner": "column",
+        "top_score": 0.3139,
+        "class_score": 0.3139
+      },
+      "mask_file": "masks/site-image1_mask_08_column.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1648,
+      "iou": 0.9574,
+      "box_xywh": [
+        89.7,
+        251.4,
+        111.8,
+        90.2
+      ],
+      "area_px": 6578,
+      "centroid": [
+        145.8,
+        298.9
+      ],
+      "prompt": "concrete floor plate a horizontal concrete surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.24,
+        "area_frac": 0.00838
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_09_slab.png"
+    },
+    {
+      "class": "column",
+      "score": 0.2739,
+      "iou": 0.8979,
+      "box_xywh": [
+        584.1,
+        261.7,
+        42.3,
+        809.4
+      ],
+      "area_px": 20244,
+      "centroid": [
+        605.0,
+        708.1
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 19.154,
+        "area_frac": 0.02841
+      },
+      "verify": {
+        "top": "a photo of a concrete column",
+        "top_owner": "column",
+        "top_score": 0.2958,
+        "class_score": 0.2958
+      },
+      "mask_file": "masks/site-image1_mask_10_column.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1665,
+      "iou": 0.9382,
+      "box_xywh": [
+        584.2,
+        261.8,
+        36.9,
+        106.5
+      ],
+      "area_px": 2940,
+      "centroid": [
+        601.7,
+        315.8
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.883,
+        "area_frac": 0.00327
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_11_slab.png"
+    },
+    {
+      "class": "column",
+      "score": 0.2185,
+      "iou": 0.8936,
+      "box_xywh": [
+        700.1,
+        300.3,
+        45.0,
+        710.7
+      ],
+      "area_px": 18678,
+      "centroid": [
+        723.7,
+        642.3
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 15.788,
+        "area_frac": 0.02658
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_12_column.png"
+    },
+    {
+      "class": "column",
+      "score": 0.1294,
+      "iou": 0.9316,
+      "box_xywh": [
+        701.3,
+        301.2,
+        41.7,
+        385.0
+      ],
+      "area_px": 10781,
+      "centroid": [
+        722.2,
+        503.8
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 9.234,
+        "area_frac": 0.01334
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_13_column.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1552,
+      "iou": 0.9149,
+      "box_xywh": [
+        384.3,
+        311.7,
+        343.5,
+        171.4
+      ],
+      "area_px": 29291,
+      "centroid": [
+        536.1,
+        400.0
+      ],
+      "prompt": "concrete roof slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.004,
+        "area_frac": 0.04892
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_14_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1804,
+      "iou": 0.9546,
+      "box_xywh": [
+        89.8,
+        319.9,
+        110.7,
+        87.8
+      ],
+      "area_px": 6426,
+      "centroid": [
+        145.0,
+        365.1
+      ],
+      "prompt": "concrete floor plate a horizontal concrete surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.26,
+        "area_frac": 0.00807
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_15_slab.png"
+    },
+    {
+      "class": "column",
+      "score": 0.2967,
+      "iou": 0.9005,
+      "box_xywh": [
+        339.9,
+        320.9,
+        36.5,
+        749.0
+      ],
+      "area_px": 16277,
+      "centroid": [
+        357.3,
+        702.1
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 20.517,
+        "area_frac": 0.02272
+      },
+      "verify": {
+        "top": "a photo of a concrete column",
+        "top_owner": "column",
+        "top_score": 0.4873,
+        "class_score": 0.4873
+      },
+      "mask_file": "masks/site-image1_mask_16_column.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.171,
+      "iou": 0.9099,
+      "box_xywh": [
+        341.7,
+        322.1,
+        34.8,
+        645.0
+      ],
+      "area_px": 14326,
+      "centroid": [
+        357.9,
+        655.1
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained",
+        "class_conflict"
+      ],
+      "conflicts_with": "column",
+      "geometry": {
+        "ratio": 18.535,
+        "area_frac": 0.01864
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_17_slab.png"
+    },
+    {
+      "class": "column",
+      "score": 0.1889,
+      "iou": 0.9568,
+      "box_xywh": [
+        75.2,
+        381.8,
+        127.8,
+        642.3
+      ],
+      "area_px": 66532,
+      "centroid": [
+        140.8,
+        702.8
+      ],
+      "prompt": "reinforced concrete column a concrete column a concrete pillar a column",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained",
+        "class_conflict"
+      ],
+      "conflicts_with": "wall",
+      "geometry": {
+        "ratio": 5.024,
+        "area_frac": 0.06821
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_18_column.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.4003,
+      "iou": 0.9565,
+      "box_xywh": [
+        83.4,
+        386.8,
+        117.2,
+        625.9
+      ],
+      "area_px": 64706,
+      "centroid": [
+        142.2,
+        703.5
+      ],
+      "prompt": "vertical concrete wall a concrete wall a concrete block wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.342,
+        "area_frac": 0.06093
+      },
+      "verify": {
+        "top": "a photo of a concrete wall",
+        "top_owner": "wall",
+        "top_score": 0.4582,
+        "class_score": 0.4582
+      },
+      "mask_file": "masks/site-image1_mask_19_wall.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.3821,
+      "iou": 0.9608,
+      "box_xywh": [
+        81.6,
+        386.9,
+        121.8,
+        630.2
+      ],
+      "area_px": 64874,
+      "centroid": [
+        142.2,
+        703.5
+      ],
+      "prompt": "concrete floor plate a concrete a concrete floor",
+      "tier": "unconfirmed",
+      "flags": [
+        "class_conflict"
+      ],
+      "conflicts_with": "wall",
+      "geometry": {
+        "ratio": 5.175,
+        "area_frac": 0.06375
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_20_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.2212,
+      "iou": 0.9554,
+      "box_xywh": [
+        87.2,
+        387.9,
+        114.1,
+        84.8
+      ],
+      "area_px": 6861,
+      "centroid": [
+        145.8,
+        431.3
+      ],
+      "prompt": "concrete floor plate a concrete surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.345,
+        "area_frac": 0.00804
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_21_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.2038,
+      "iou": 0.951,
+      "box_xywh": [
+        88.6,
+        454.5,
+        112.3,
+        83.9
+      ],
+      "area_px": 6743,
+      "centroid": [
+        145.0,
+        498.1
+      ],
+      "prompt": "concrete floor plate a concrete floor",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.338,
+        "area_frac": 0.00782
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_22_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1568,
+      "iou": 0.8932,
+      "box_xywh": [
+        392.6,
+        475.0,
+        227.2,
+        63.7
+      ],
+      "area_px": 7460,
+      "centroid": [
+        498.4,
+        512.2
+      ],
+      "prompt": "concrete roof slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.568,
+        "area_frac": 0.01202
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_23_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.3177,
+      "iou": 0.9212,
+      "box_xywh": [
+        391.8,
+        476.4,
+        230.9,
+        186.4
+      ],
+      "area_px": 27204,
+      "centroid": [
+        508.2,
+        566.2
+      ],
+      "prompt": "suspended concrete slab a concrete roof slab a horizontal concrete surface",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.239,
+        "area_frac": 0.03577
+      },
+      "verify": {
+        "top": "a photo of a concrete ceiling",
+        "top_owner": "slab",
+        "top_score": 0.3767,
+        "class_score": 0.3767
+      },
+      "mask_file": "masks/site-image1_mask_24_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.3007,
+      "iou": 0.817,
+      "box_xywh": [
+        249.4,
+        476.9,
+        493.2,
+        209.6
+      ],
+      "area_px": 59197,
+      "centroid": [
+        523.9,
+        591.2
+      ],
+      "prompt": "concrete roof slab a horizontal concrete surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_soft"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.353,
+        "area_frac": 0.08587
+      },
+      "verify": {
+        "top": "a photo of a concrete column",
+        "top_owner": "column",
+        "top_score": 0.2259,
+        "class_score": 0.1367
+      },
+      "mask_file": "masks/site-image1_mask_25_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.2019,
+      "iou": 0.9523,
+      "box_xywh": [
+        87.1,
+        522.3,
+        113.8,
+        85.0
+      ],
+      "area_px": 6935,
+      "centroid": [
+        144.7,
+        565.8
+      ],
+      "prompt": "concrete floor plate a concrete",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.338,
+        "area_frac": 0.00803
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_26_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1511,
+      "iou": 0.9237,
+      "box_xywh": [
+        393.4,
+        525.4,
+        36.3,
+        277.0
+      ],
+      "area_px": 7108,
+      "centroid": [
+        410.8,
+        666.7
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 7.639,
+        "area_frac": 0.00834
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_27_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1701,
+      "iou": 0.8962,
+      "box_xywh": [
+        393.6,
+        526.0,
+        36.1,
+        147.4
+      ],
+      "area_px": 3670,
+      "centroid": [
+        411.1,
+        597.3
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.078,
+        "area_frac": 0.00442
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_28_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1949,
+      "iou": 0.9526,
+      "box_xywh": [
+        587.2,
+        532.7,
+        36.1,
+        132.1
+      ],
+      "area_px": 3617,
+      "centroid": [
+        604.3,
+        601.6
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.662,
+        "area_frac": 0.00396
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_29_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.2045,
+      "iou": 0.9472,
+      "box_xywh": [
+        85.7,
+        591.8,
+        114.3,
+        82.4
+      ],
+      "area_px": 6928,
+      "centroid": [
+        144.0,
+        634.2
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.387,
+        "area_frac": 0.00782
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_30_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1682,
+      "iou": 0.9422,
+      "box_xywh": [
+        85.1,
+        659.7,
+        113.9,
+        82.1
+      ],
+      "area_px": 6920,
+      "centroid": [
+        142.1,
+        703.0
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.387,
+        "area_frac": 0.00777
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_31_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1751,
+      "iou": 0.9541,
+      "box_xywh": [
+        84.8,
+        728.3,
+        112.7,
+        79.8
+      ],
+      "area_px": 6788,
+      "centroid": [
+        141.7,
+        770.3
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.413,
+        "area_frac": 0.00748
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_32_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1758,
+      "iou": 0.9495,
+      "box_xywh": [
+        85.4,
+        798.9,
+        112.8,
+        77.6
+      ],
+      "area_px": 7081,
+      "centroid": [
+        141.5,
+        839.2
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.455,
+        "area_frac": 0.00727
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_33_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1799,
+      "iou": 0.9405,
+      "box_xywh": [
+        86.0,
+        869.1,
+        110.3,
+        75.3
+      ],
+      "area_px": 6766,
+      "centroid": [
+        139.9,
+        907.9
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.464,
+        "area_frac": 0.0069
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_34_slab.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.2689,
+      "iou": 0.9329,
+      "box_xywh": [
+        422.3,
+        893.3,
+        73.2,
+        53.3
+      ],
+      "area_px": 3226,
+      "centroid": [
+        457.9,
+        921.6
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.373,
+        "area_frac": 0.00324
+      },
+      "verify": {
+        "top": "a photo of a brick wall",
+        "top_owner": "wall",
+        "top_score": 0.4596,
+        "class_score": 0.4596
+      },
+      "mask_file": "masks/site-image1_mask_35_wall.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1669,
+      "iou": 0.9471,
+      "box_xywh": [
+        87.5,
+        938.2,
+        108.8,
+        72.3
+      ],
+      "area_px": 6963,
+      "centroid": [
+        139.5,
+        977.0
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.506,
+        "area_frac": 0.00654
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_36_slab.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1914,
+      "iou": 0.7643,
+      "box_xywh": [
+        320.3,
+        963.3,
+        87.1,
+        106.6
+      ],
+      "area_px": 6517,
+      "centroid": [
+        363.0,
+        1022.4
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.223,
+        "area_frac": 0.00771
+      },
+      "verify": {
+        "top": "a photo of a brick wall",
+        "top_owner": "wall",
+        "top_score": 0.7548,
+        "class_score": 0.7548
+      },
+      "mask_file": "masks/site-image1_mask_37_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1404,
+      "iou": 0.6659,
+      "box_xywh": [
+        320.8,
+        964.4,
+        157.7,
+        106.1
+      ],
+      "area_px": 8455,
+      "centroid": [
+        386.2,
+        1021.7
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.487,
+        "area_frac": 0.0139
+      },
+      "verify": {
+        "top": "a photo of a concrete pillar",
+        "top_owner": "column",
+        "top_score": 0.3041,
+        "class_score": 0.2591
+      },
+      "mask_file": "masks/site-image1_mask_38_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.3051,
+      "iou": 0.9134,
+      "box_xywh": [
+        358.3,
+        965.9,
+        43.7,
+        103.6
+      ],
+      "area_px": 3974,
+      "centroid": [
+        380.5,
+        1023.2
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.373,
+        "area_frac": 0.00376
+      },
+      "verify": {
+        "top": "a photo of a brick wall",
+        "top_owner": "wall",
+        "top_score": 0.9157,
+        "class_score": 0.9157
+      },
+      "mask_file": "masks/site-image1_mask_39_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1945,
+      "iou": 0.8898,
+      "box_xywh": [
+        320.2,
+        980.9,
+        27.9,
+        88.8
+      ],
+      "area_px": 2319,
+      "centroid": [
+        334.3,
+        1031.0
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.187,
+        "area_frac": 0.00205
+      },
+      "verify": {
+        "top": "a photo of a brick wall",
+        "top_owner": "wall",
+        "top_score": 0.9618,
+        "class_score": 0.9618
+      },
+      "mask_file": "masks/site-image1_mask_40_wall.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1685,
+      "iou": 0.9237,
+      "box_xywh": [
+        189.8,
+        1004.8,
+        52.9,
+        66.1
+      ],
+      "area_px": 3578,
+      "centroid": [
+        215.1,
+        1044.4
+      ],
+      "prompt": "suspended concrete slab",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.25,
+        "area_frac": 0.0029
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_41_slab.png"
+    },
+    {
+      "class": "slab",
+      "score": 0.1609,
+      "iou": 0.819,
+      "box_xywh": [
+        704.9,
+        1005.8,
+        35.5,
+        16.8
+      ],
+      "area_px": 563,
+      "centroid": [
+        723.5,
+        1015.2
+      ],
+      "prompt": "concrete floor plate",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "contained"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.119,
+        "area_frac": 0.00049
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_42_slab.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1611,
+      "iou": 0.8892,
+      "box_xywh": [
+        647.1,
+        1019.6,
+        91.7,
+        51.3
+      ],
+      "area_px": 4781,
+      "centroid": [
+        694.9,
+        1048.4
+      ],
+      "prompt": "vertical concrete wall a concrete wall a concrete block wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_soft"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.789,
+        "area_frac": 0.00391
+      },
+      "verify": {
+        "top": "a photo of a concrete ceiling",
+        "top_owner": "slab",
+        "top_score": 0.613,
+        "class_score": 0.1555
+      },
+      "mask_file": "masks/site-image1_mask_43_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.2946,
+      "iou": 0.9091,
+      "box_xywh": [
+        423.8,
+        1024.7,
+        53.1,
+        45.7
+      ],
+      "area_px": 2211,
+      "centroid": [
+        448.9,
+        1050.8
+      ],
+      "prompt": "red brick wall a brick masonry wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.163,
+        "area_frac": 0.00202
+      },
+      "verify": {
+        "top": "a photo of a brick wall",
+        "top_owner": "wall",
+        "top_score": 0.9596,
+        "class_score": 0.9596
+      },
+      "mask_file": "masks/site-image1_mask_44_wall.png"
+    },
+    {
+      "class": "wall",
+      "score": 0.1509,
+      "iou": 0.839,
+      "box_xywh": [
+        531.3,
+        1048.1,
+        63.4,
+        23.7
+      ],
+      "area_px": 1510,
+      "centroid": [
+        563.5,
+        1064.2
+      ],
+      "prompt": "red brick wall a brick wall",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.679,
+        "area_frac": 0.00125
+      },
+      "verify": null,
+      "mask_file": "masks/site-image1_mask_45_wall.png"
+    }
+  ],
+  "counts_confirmed": {
+    "column": 3,
+    "wall": 7,
+    "slab": 1
+  },
+  "counts_unconfirmed": {
+    "column": 5,
+    "slab": 24,
+    "wall": 6
+  },
+  "review": {
+    "n_confirmed": 11,
+    "n_unconfirmed": 35,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

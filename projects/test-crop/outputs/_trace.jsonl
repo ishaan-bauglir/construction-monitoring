@@ -1,0 +1,25 @@
+{"_job": "627406947", "wall_s": 256.40555300000415, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 24, "at": "2026-10-10T15:51:03"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.004, "dt": 0.004, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.001, "id": 627406947}
+{"kind": "step", "step": "image.decode", "t": 0.023, "dt": 0.016, "file": "site-image1.jpg"}
+{"kind": "step", "step": "site.roi", "t": 0.025, "dt": 0.0, "file": "site-image1.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 30.955, "dt": 30.929, "file": "site-image1.jpg", "group": "column", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.057, "fwd": 30.834, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 59.214, "dt": 28.258, "file": "site-image1.jpg", "group": "column", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.04, "fwd": 28.209, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 83.644, "dt": 24.43, "file": "site-image1.jpg", "group": "wall", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.031, "fwd": 24.377, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 112.449, "dt": 28.804, "file": "site-image1.jpg", "group": "wall", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.053, "fwd": 28.716, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 143.15, "dt": 30.701, "file": "site-image1.jpg", "group": "slab", "tile": "1/2", "n_img": 1, "resize": 0.0, "pre": 0.05, "fwd": 30.615, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 173.538, "dt": 30.388, "file": "site-image1.jpg", "group": "slab", "tile": "2/2", "n_img": 1, "resize": 0.0, "pre": 0.057, "fwd": 30.324, "post": 0.006, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 173.546, "dt": 0.008, "file": "site-image1.jpg", "raw": 186}
+{"kind": "step", "step": "site.gate", "t": 173.546, "dt": 0.0, "file": "site-image1.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 207.409, "dt": 33.863, "file": "site-image1.jpg", "crops": 21, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 207.409, "dt": 0.0, "file": "site-image1.jpg", "crops": 21}
+{"kind": "step", "step": "seg.resize", "t": 207.422, "dt": 0.013, "file": "site-image1.jpg", "n_boxes": 69}
+{"kind": "step", "step": "sam.pre", "t": 207.422, "dt": 0.0, "n_boxes": 69}
+{"kind": "step", "step": "sam.forward", "t": 231.384, "dt": 23.961, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 231.673, "dt": 0.289, "file": "site-image1.jpg", "in_dets": 69}
+{"kind": "step", "step": "render.annotated", "t": 232.611, "dt": 0.937, "file": "site-image1.jpg", "dets": 69}
+{"kind": "step", "step": "render.boxes", "t": 232.904, "dt": 0.293, "file": "site-image1.jpg", "dets": 69}
+{"kind": "step", "step": "render.masks", "t": 233.473, "dt": 0.569, "file": "site-image1.jpg", "dets": 69}
+{"kind": "step", "step": "render.json", "t": 233.478, "dt": 0.004, "file": "site-image1.jpg", "dets": 69}
+{"kind": "step", "step": "storey.subprocess", "t": 256.405, "dt": 22.927, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 256.406, "dt": 0.0, "rc": 0, "n": 1}
