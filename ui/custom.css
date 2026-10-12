@@ -2350,4 +2350,237 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   color: var(--text-main, #f8fafc);
 }
 
+/* ==========================================================================
+   Chronological Progress & Delta Inspector (Below Viewer)
+   ========================================================================== */
+.chrono-progress-section {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  width: 100%;
+}
+
+.chrono-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 9px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chrono-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.chrono-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chrono-title-icon {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+}
+
+.chrono-headings {
+  display: flex;
+  flex-direction: column;
+}
+
+.chrono-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+}
+
+.chrono-headline {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.chrono-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+}
+
+.chrono-tab {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.chrono-tab:hover {
+  color: #0f172a;
+}
+
+.chrono-tab.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.chrono-delta-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chrono-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.chrono-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.chrono-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+}
+
+.chrono-btn .chrono-btn-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.chrono-btn.active .chrono-btn-badge {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.chrono-date-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chrono-date-chip {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chrono-date-chip:hover {
+  border-color: #0284c7;
+  color: #0284c7;
+}
+
+.chrono-date-chip.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.chrono-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.chrono-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #475569;
+}
+
+.chrono-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+/* Dimming & highlighting state on the viewer element layer */
+.elem-layer.chrono-filtering .elem-hit:not(.chrono-highlighted) {
+  opacity: 0.12 !important;
+  pointer-events: none !important;
+  border-style: dotted !important;
+}
+
+.elem-layer.chrono-filtering .elem-hit.chrono-highlighted {
+  opacity: 1 !important;
+  z-index: 10 !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px currentColor, 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Badges stamped directly onto bounding boxes */
+.elem-chrono-badge {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  z-index: 12;
+  letter-spacing: 0.2px;
+}
+
 

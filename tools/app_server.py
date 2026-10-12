@@ -1771,6 +1771,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except Exception:
                     user_overrides = None
 
+            cap_date = cap_meta.get("date") or cap_meta.get("metadata", {}).get("date_taken") or ""
+            cap_camera = cap_meta.get("metadata", {}).get("camera") or ""
+            cap_label = cap_meta.get("label") or m_el.group(2)
+
             items = []
             for i, d in enumerate(dets):
                 rec = _match_note_record(per, d)
@@ -1795,6 +1799,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "in_roi": d.get("in_roi", True),
                     "roi_overlap": d.get("roi_overlap", 1.0),
                     "cost": cost_item,
+                    "installed_date": cap_date,
+                    "capture_date": cap_date,
+                    "capture_label": cap_label,
+                    "capture_camera": cap_camera,
                     **_record_view(d, rec),
                 })
             # Records whose element no longer exists (photo re-analysed, or the
@@ -1821,6 +1829,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "locality": locality,
                 "cost_summary": cost_summary,
                 "site_roi": site_roi,
+                "capture_date": cap_date,
+                "capture_label": cap_label,
+                "capture_camera": cap_camera,
                 "query": phrase or None,
                 "orphan_notes": len(orphans),
             })

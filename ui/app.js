@@ -333,7 +333,9 @@ function renderAll() {
   }
   const sumSec = $("summarySection");
   if (sumSec) sumSec.classList.remove("hidden");
-  renderCards(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
+  renderCards(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary();
+  renderChronologicalProgress(cap);
+  drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
   syncGeoMapAvailability();
   loadElements().then(() => drawElemLayer()).catch(() => {});
@@ -684,6 +686,170 @@ function renderStageTracker(cap) {
       </div>
     `;
   }).join("");
+function renderChronologicalProgress(cap) {
+  const section = $("chronologicalProgressSection");
+  if (!section) return;
+  if (!cap) {
+    section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+
+  const eyebrow = $("chronoEyebrow");
+  const headline = $("chronoHeadline");
+  const deltaBar = $("chronoDeltaBar");
+  const legendBox = $("chronoHeatmapLegend");
+  const modeDeltaBtn = $("chronoModeDeltaBtn");
+  const modeDailyBtn = $("chronoModeDailyBtn");
+  const modeAllDatesBtn = $("chronoModeAllDatesBtn");
+
+  if (modeDeltaBtn) modeDeltaBtn.classList.toggle("active", CHRONO_MODE === "delta");
+  if (modeDailyBtn) modeDailyBtn.classList.toggle("active", CHRONO_MODE === "daily");
+  if (modeAllDatesBtn) modeAllDatesBtn.classList.toggle("active", CHRONO_MODE === "all_dates");
+
+  const change = cap.progress_vs_previous || {};
+  const prevDate = change.previous_label || (DATA.captures && DATA.captures[sel - 1]?.date) || "previous survey";
+  const curDate = cap.date || cap.metadata?.date_taken || "Current Survey";
+  const additions = change.additions_by_group || {};
+  const addsTotal = change.additions_total ?? 0;
+  const isFirst = (sel === 0 || !change.previous_stem);
+
+  if (CHRONO_MODE === "delta") {
+    if (legendBox) legendBox.classList.add("hidden");
+    if (eyebrow) eyebrow.textContent = isFirst ? "Baseline Inspection" : `Delta Progress · Since ${prevDate}`;
+    if (headline) {
+      headline.textContent = isFirst
+        ? `Inaugural Survey Baseline (${cap.n_detections || 0} initial elements on ${curDate})`
+        : `Progress Since ${prevDate} (${addsTotal > 0 ? `+${addsTotal} new elements installed` : "No new additions"})`;
+    }
+
+    if (deltaBar) {
+      if (isFirst) {
+        deltaBar.innerHTML = `
+          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
+            <span>All Baseline Elements</span>
+            <span class="chrono-btn-badge">${cap.n_detections || 0}</span>
+          </button>
+          <span style="font-size:11.5px;color:#64748b;margin-left:6px;">Baseline survey — all elements marked with install date ${esc(curDate)}</span>
+        `;
+      } else {
+        const groups = change.groups || Object.keys(additions);
+        let buttonsHtml = `
+          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === 'all_new' ? 'active' : ''}" onclick="setChronoFilter('all_new')">
+            <span>⚡ Highlight All New</span>
+            <span class="chrono-btn-badge">+${addsTotal}</span>
+          </button>
+        `;
+
+        groups.forEach(g => {
+          const count = additions[g] || 0;
+          if (count > 0) {
+            const meta = DATA.group_meta?.[g] || {};
+            const label = meta.label || g;
+            const isSel = (CHRONO_ACTIVE_FILTER === g);
+            buttonsHtml += `
+              <button type="button" class="chrono-btn ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 3.5px solid ${meta.color || '#0284c7'}`}" onclick="setChronoFilter('${esc(g)}')">
+                <span>+${count} New ${esc(label)}</span>
+                <span class="chrono-btn-badge">${esc(curDate)}</span>
+              </button>
+            `;
+          }
+        });
+
+        buttonsHtml += `
+          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)" style="margin-left:auto;">
+            <span>Show All Site Elements</span>
+          </button>
+        `;
+
+        deltaBar.innerHTML = buttonsHtml;
+      }
+    }
+  } else if (CHRONO_MODE === "daily") {
+    if (legendBox) legendBox.classList.add("hidden");
+    if (eyebrow) eyebrow.textContent = "Date by Date Isolation";
+    if (headline) headline.textContent = `Survey Date: ${curDate} (${cap.n_detections || 0} elements recorded)`;
+
+    if (deltaBar) {
+      const allDates = (DATA.captures || []).map((c, i) => ({
+        date: c.date || c.metadata?.date_taken || `Survey #${i + 1}`,
+        stem: c.stem,
+        idx: i,
+        count: c.n_detections || 0
+      }));
+
+      let dateChips = `<div class="chrono-date-selector">`;
+      allDates.forEach(d => {
+        const isCur = (d.idx === sel);
+        dateChips += `
+          <button type="button" class="chrono-date-chip ${isCur ? 'active' : ''}" onclick="selectCaptureIndex(${d.idx})">
+            📅 ${esc(d.date)} (${d.count})
+          </button>
+        `;
+      });
+      dateChips += `</div>`;
+      deltaBar.innerHTML = dateChips;
+    }
+  } else if (CHRONO_MODE === "all_dates") {
+    if (eyebrow) eyebrow.textContent = "All-Time Progression Heatmap";
+    if (headline) headline.textContent = "Color-Graded Site Elements by Installation Date";
+
+    const allDates = Array.from(new Set((DATA.captures || []).map(c => c.date || c.metadata?.date_taken || "Baseline").filter(Boolean)));
+    if (deltaBar) {
+      deltaBar.innerHTML = `
+        <span style="font-size:12px;color:#334155;font-weight:600;">Site Lifespan: Every detected element is color-graded and stamped by the date & time it was built.</span>
+      `;
+    }
+
+    if (legendBox) {
+      legendBox.classList.remove("hidden");
+      legendBox.innerHTML = allDates.map((d, i) => {
+        const color = CHRONO_PALETTE[i % CHRONO_PALETTE.length];
+        return `
+          <div class="chrono-legend-item">
+            <span class="chrono-legend-dot" style="background:${color}"></span>
+            <strong>${esc(d)}</strong>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+}
+
+function setChronoMode(mode) {
+  CHRONO_MODE = mode;
+  CHRONO_ACTIVE_FILTER = (mode === "delta") ? "all_new" : null;
+  const cap = currentCap();
+  if (cap) renderChronologicalProgress(cap);
+  drawElemLayer();
+}
+
+function setChronoFilter(filter) {
+  if (CHRONO_ACTIVE_FILTER === filter && filter !== null) {
+    CHRONO_ACTIVE_FILTER = null; // Toggle off if clicked again
+  } else {
+    CHRONO_ACTIVE_FILTER = filter;
+  }
+  const cap = currentCap();
+  if (cap) renderChronologicalProgress(cap);
+  drawElemLayer();
+}
+
+function selectCaptureIndex(idx) {
+  if (DATA?.captures?.[idx] && idx !== sel) {
+    sel = idx;
+    renderRail();
+    renderAll();
+  }
+}
+
+function wireChronologicalProgress() {
+  const btnDelta = $("chronoModeDeltaBtn");
+  const btnDaily = $("chronoModeDailyBtn");
+  const btnAllDates = $("chronoModeAllDatesBtn");
+  if (btnDelta) btnDelta.onclick = () => setChronoMode("delta");
+  if (btnDaily) btnDaily.onclick = () => setChronoMode("daily");
+  if (btnAllDates) btnAllDates.onclick = () => setChronoMode("all_dates");
 }
 
 function drawViewer() {
@@ -2383,6 +2549,19 @@ let ELEM_QUERY = "";   // NL search phrase the elements belong to ("" = structur
 let ELEM_KEY = "";     // cache key: "<stem>" or "q::<phrase>::<stem>"
 let ELEM_BUSY = false; // an analysis request is in flight
 
+// Chronological Progress & Delta Inspector State
+let CHRONO_MODE = "delta"; // "delta" | "daily" | "all_dates"
+let CHRONO_ACTIVE_FILTER = null; // null (all) | group/class string | "all_new" | date string
+let CHRONO_DAILY_DATE = null; // selected date in daily mode
+const CHRONO_PALETTE = [
+  "#2563eb", // Royal Blue (Oldest / Baseline)
+  "#059669", // Emerald Green
+  "#d97706", // Amber
+  "#dc2626", // Bright Red / Coral (Latest installation)
+  "#7c3aed", // Violet
+  "#0891b2"  // Cyan
+];
+
 function currentCap() {
   return (DATA && Array.isArray(DATA.captures)) ? DATA.captures[sel] : null;
 }
@@ -2411,7 +2590,32 @@ async function loadElements(query) {
   const key = elemKey(ctx.stem, q);
   if (ELEMS[key] !== undefined) return ELEMS[key];
   const r = await api(elemUrl(ctx.stem, q, "/elements"));
-  ELEMS[key] = (r.status === 200) ? r.body : null;
+  if (r.status === 200 && r.body) {
+    const data = r.body;
+    const curC = currentCap();
+    const change = curC?.progress_vs_previous || {};
+    const adds = change.additions_by_group || {};
+    const prevStem = change.previous_stem;
+
+    // Track which elements are newly installed vs previous inspection
+    const addedQuota = { ...adds };
+    (data.detections || []).forEach(d => {
+      const g = mapGroup(d.class);
+      if (prevStem && (addedQuota[g] || 0) > 0) {
+        d.is_new_vs_prev = true;
+        addedQuota[g]--;
+      } else if (!prevStem) {
+        // Inaugural baseline photo
+        d.is_new_vs_prev = true;
+      } else {
+        d.is_new_vs_prev = false;
+      }
+    });
+
+    ELEMS[key] = data;
+  } else {
+    ELEMS[key] = null;
+  }
   return ELEMS[key];
 }
 
@@ -2518,33 +2722,84 @@ function drawElemLayer() {
     }
   }
 
+  const isChronoActive = (CHRONO_ACTIVE_FILTER !== null);
+  const curCap = currentCap();
+  const allCaptures = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  const uniqueDates = Array.from(new Set(allCaptures.map(c => c.date || c.metadata?.date_taken || "Baseline").filter(Boolean)));
+  const curCapDate = (curCap && (curCap.date || curCap.metadata?.date_taken)) || "Current Survey";
+
+  // Check if layer should apply dimming
+  if (isChronoActive) {
+    lay.classList.add("chrono-filtering");
+  }
+
   (data.detections || []).forEach(d => {
     const b = d.box_xywh || [0, 0, 0, 0];
     if (!b[2] || !b[3]) return;
     const isOffSite = d.in_roi === false || (d.flags && d.flags.includes("off_site"));
     if (isOffSite) return; // Off-site elements are excluded from active viewer clickable boxes
 
-    const isMatch = !ACTIVE_ELEMENT_FILTER || String(d.class).toLowerCase() === String(ACTIVE_ELEMENT_FILTER).toLowerCase();
+    // 1. Standard class filter match
+    const isClassMatch = !ACTIVE_ELEMENT_FILTER || String(d.class).toLowerCase() === String(ACTIVE_ELEMENT_FILTER).toLowerCase();
+
+    // 2. Chronological filter match
+    let isChronoMatch = true;
+    const elemDate = d.installed_date || curCapDate;
+    if (CHRONO_MODE === "delta") {
+      if (CHRONO_ACTIVE_FILTER === "all_new") {
+        isChronoMatch = !!d.is_new_vs_prev;
+      } else if (CHRONO_ACTIVE_FILTER) {
+        // Group or class string (e.g. "columns" or "column")
+        const group = mapGroup(d.class);
+        isChronoMatch = (d.is_new_vs_prev && (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase()));
+      }
+    } else if (CHRONO_MODE === "daily") {
+      if (CHRONO_DAILY_DATE) {
+        isChronoMatch = (elemDate === CHRONO_DAILY_DATE);
+      }
+    }
+
+    const isHighlighted = isClassMatch && (!isChronoActive || isChronoMatch);
+
+    // Color resolution: In All Dates mode, color-code by installation date
+    let boxBorderColor = colorFor(d.class);
+    let dateBadgeColor = "#0284c7";
+    if (CHRONO_MODE === "all_dates" && uniqueDates.length > 0) {
+      const dateIdx = uniqueDates.indexOf(elemDate);
+      const colorIdx = (dateIdx >= 0 ? dateIdx : 0) % CHRONO_PALETTE.length;
+      boxBorderColor = CHRONO_PALETTE[colorIdx];
+      dateBadgeColor = boxBorderColor;
+    }
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "elem-hit" + (d.i === ELEM_SEL ? " sel" : "") +
       (d.note ? " has-note" : "") + (d.ai ? " has-ai" : "") +
       (d.tier === "unconfirmed" ? " unconf" : "") +
-      (isMatch ? " matched-filter" : "");
+      (isHighlighted ? " chrono-highlighted matched-filter" : "");
     btn.style.left = (b[0] / W * 100) + "%";
     btn.style.top = (b[1] / H * 100) + "%";
     btn.style.width = Math.max(0.6, b[2] / W * 100) + "%";
     btn.style.height = Math.max(0.6, b[3] / H * 100) + "%";
-    btn.style.borderColor = colorFor(d.class);
+    btn.style.borderColor = boxBorderColor;
     btn.title = (d.tier === "unconfirmed" ? "TO REVIEW · " : "") +
-      `${d.class} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
+      `${d.class} · Installed: ${elemDate} · ${d.score != null ? Number(d.score).toFixed(2) : "?"}` +
       (d.area_px ? ` · ${Number(d.area_px).toLocaleString()} px²` : "") +
       (d.note ? ` · note: ${String(d.note).slice(0, 80)}` : "");
     btn.setAttribute("aria-label", `Inspect element ${d.i} (${d.class})`);
     btn.onclick = () => selectElement(d.i);
 
-    if (ACTIVE_ELEMENT_FILTER && isMatch) {
+    // Add Date / New badge when highlighted in delta or all-dates mode
+    if ((CHRONO_MODE === "delta" && isChronoActive && isHighlighted && d.is_new_vs_prev) ||
+        (CHRONO_MODE === "all_dates") ||
+        (CHRONO_MODE === "daily" && isHighlighted)) {
+      const dateBadge = document.createElement("span");
+      dateBadge.className = "elem-chrono-badge";
+      dateBadge.style.background = dateBadgeColor;
+      const newTag = d.is_new_vs_prev ? "🆕 " : "";
+      dateBadge.textContent = `${newTag}${d.class} · ${elemDate}`;
+      btn.appendChild(dateBadge);
+    } else if (ACTIVE_ELEMENT_FILTER && isClassMatch) {
       const tag = document.createElement("span");
       tag.className = "elem-hit-tag";
       tag.style.color = colorFor(d.class);
@@ -2725,6 +2980,8 @@ async function selectElement(i) {
     <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
     <div class="elem-meta">
       <div><span>Class</span><b style="color:${colorFor(d.class)}">${esc(d.class)}</b></div>
+      <div><span>Installation Date</span><b style="color:#0284c7">📅 ${esc(d.installed_date || (curCap && (curCap.date || curCap.metadata?.date_taken)) || "Inaugural Baseline")}</b></div>
+      <div><span>Survey Capture</span><b>${esc(d.capture_label || (curCap && (curCap.label || curCap.stem)) || "Current Survey")}</b></div>
       <div><span>Tier</span><b>${d.tier === "unconfirmed"
         ? `to review${(d.flags || []).length ? " (" + esc(d.flags.join(", ")) + ")" : ""}`
         : "confirmed"}</b></div>
@@ -3320,6 +3577,7 @@ async function boot() {
   wireHomePage();
   wireCharts();
   wireSummary();
+  wireChronologicalProgress();
   initNav();
   // Restore the last-used job site BEFORE the first data load: without this
   // every refresh silently dropped the user back to the legacy root site,

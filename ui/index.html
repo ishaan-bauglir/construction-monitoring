@@ -385,6 +385,44 @@
         </div>
       </div>
       <div id=legend class=legend></div>
+
+      <!-- Chronological Progress & Delta Inspector (Placed Below Viewer) -->
+      <section id="chronologicalProgressSection" class="chrono-progress-section" aria-label="Chronological installation progress & deltas">
+        <div class="chrono-card">
+          <div class="chrono-header">
+            <div class="chrono-title-wrap">
+              <span class="chrono-title-icon">⚡</span>
+              <div class="chrono-headings">
+                <div class="chrono-eyebrow" id="chronoEyebrow">Chronological Progress Inspector</div>
+                <div class="chrono-headline" id="chronoHeadline">Progress Since Last Inspection</div>
+              </div>
+            </div>
+
+            <!-- View Modes: What's New | Date by Date | All Dates Heatmap -->
+            <div class="chrono-mode-tabs" role="tablist">
+              <button type="button" id="chronoModeDeltaBtn" class="chrono-tab active" title="Show elements added since the previous inspection">
+                ⚡ What's New
+              </button>
+              <button type="button" id="chronoModeDailyBtn" class="chrono-tab" title="Isolate elements installed on this inspection date">
+                📅 Date by Date
+              </button>
+              <button type="button" id="chronoModeAllDatesBtn" class="chrono-tab" title="Color-code and label all elements by their installation date">
+                🌈 All Dates Heatmap
+              </button>
+            </div>
+          </div>
+
+          <!-- Delta Action Bar: 5 new columns, 2 walls, etc. as interactive buttons -->
+          <div id="chronoDeltaBar" class="chrono-delta-bar">
+            <!-- Dynamically populated buttons -->
+          </div>
+
+          <!-- Heatmap Legend (shown in All Dates mode) -->
+          <div id="chronoHeatmapLegend" class="chrono-heatmap-legend hidden">
+            <!-- Dynamically populated dates gradient -->
+          </div>
+        </div>
+      </section>
     </section>
 
     <section class=charts>
