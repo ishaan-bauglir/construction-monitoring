@@ -686,6 +686,8 @@ function renderStageTracker(cap) {
       </div>
     `;
   }).join("");
+}
+
 function renderChronologicalProgress(cap) {
   const section = $("chronologicalProgressSection");
   if (!section) return;
