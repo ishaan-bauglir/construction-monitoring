@@ -132,37 +132,16 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
         floor_name = raw_lbl if "floor" in raw_lbl.lower() else f"{raw_lbl} floor"
 
     if previous is None:
-        if is_stage_mode and active_stg_num is not None:
-            text = (
-                f"<strong>Site Inspection Baseline ({date} — {label}):</strong> "
-                f"Initial infrastructure survey identified active construction at <strong>Stage {active_stg_num}: {escape(active_stg_name)}</strong>, "
-                f"logging <strong>{current_total} verified elements</strong> ({_count_text(current_groups)})."
-                f" This establishes the milestone baseline for subsequent stage progression."
-            )
-            highlights = [
-                {"label": f"Baseline: {current_total} elements", "type": "neutral"},
-                {"label": f"Active: Stage {active_stg_num} ({active_stg_name})", "type": "neutral"},
-            ]
-            for g, cnt in current_groups.items():
+        counts_str = _count_text(current_groups)
+        breakdown = f"There are {counts_str} detected across the site." if counts_str else f"There are {current_total} elements detected."
+        text = f"This is the first uploaded image. {breakdown} Upload more images to see progress."
+        highlights = [
+            {"label": f"Date: {date}", "type": "neutral"},
+            {"label": f"First Upload: {current_total} elements", "type": "neutral"},
+        ]
+        for g, cnt in current_groups.items():
+            if cnt > 0:
                 highlights.append({"label": f"{g.title()}: {cnt}", "type": "neutral"})
-        else:
-            text = (
-                f"<strong>Site Inspection Baseline ({date} — {label}):</strong> "
-                f"Initial survey logged <strong>{current_total} structural elements</strong> "
-                f"({_count_text(current_groups)})"
-                + (f" on the <strong>{escape(floor_name)}</strong>." if floor_name else ".")
-                + (f" Active construction is underway on <strong>Floor {active_floor}</strong>."
-                   if active_floor is not None else "")
-                + " This establishes the starting baseline for subsequent progress tracking."
-            )
-            highlights = [
-                {"label": f"Baseline: {current_total} elements", "type": "neutral"},
-                {"label": (f"Active: Floor {active_floor}" if active_floor is not None else "Baseline survey"),
-                 "type": "neutral"},
-                {"label": f"Columns: {current_groups.get('columns', 0)}", "type": "col"},
-                {"label": f"Slabs: {current_groups.get('floors', 0)}", "type": "slab"},
-                {"label": f"Walls: {current_groups.get('walls', 0)}", "type": "wall"},
-            ]
     else:
         previous_label = escape(str(change["previous_label"] or "previous inspection"))
         prev_cum_total = _int((previous.get("cumulative") or {}).get("cumulative_total", 0))

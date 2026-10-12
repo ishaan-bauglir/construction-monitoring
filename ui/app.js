@@ -363,21 +363,17 @@ function renderSummary(cap) {
   const sumCard = $("summarySection");
   if (!sumCard) return;
   const prev = sel > 0 ? DATA.captures[sel - 1] : null;
-  const s = cap.summary || {
-    title: `Photo Progress — ${cap.label || cap.stem || "Capture"}`,
-    text: "Photo-to-photo summary unavailable. Rebuild the project data to generate it.",
-    highlights: [],
-    source: "photo-delta"
-  };
+
+  // For the first uploaded image, always present clean simple English breakdown
+  let s = cap.summary;
+  if (!prev || !s || !s.text || s.text.includes("Initial site inspection") || s.text.includes("Initial infrastructure survey") || s.text.includes("Site Inspection Baseline")) {
+    s = generateClientSummary(cap, prev);
+  }
 
   const heading = $("summaryHeading");
   if (heading) heading.textContent = s.title || `Progress Summary — ${cap.label || "Capture"}`;
 
-  if (s && s.text && s.text !== "Photo-to-photo summary unavailable. Rebuild the project data to generate it.") {
-    sumCard.classList.remove("hidden");
-  } else {
-    sumCard.classList.add("hidden");
-  }
+  sumCard.classList.remove("hidden");
 
   const body = $("summaryBody");
   if (body) body.innerHTML = s.text || "";
@@ -432,16 +428,28 @@ function generateClientSummary(cap, prev) {
   const pctWalls = Math.round(pct.walls || 0);
 
   if (!prev) {
+    const parts = [];
+    if (cap.by_class) {
+      for (const [cls, cnt] of Object.entries(cap.by_class)) {
+        if (cnt > 0) parts.push(`<strong>${cnt} ${cls}${cnt > 1 ? 's' : ''}</strong>`);
+      }
+    }
+    if (!parts.length) {
+      if (cols > 0) parts.push(`<strong>${cols} column${cols > 1 ? 's' : ''}</strong>`);
+      if (walls > 0) parts.push(`<strong>${walls} wall${walls > 1 ? 's' : ''}</strong>`);
+      if (slabs > 0) parts.push(`<strong>${slabs} slab${slabs > 1 ? 's' : ''}</strong>`);
+    }
+    const breakdown = parts.length ? parts.join(", ") : `<strong>${total} elements</strong>`;
+
     return {
-      title: `Construction Progress — ${label} (${dateStr})`,
-      text: `<strong>Site Survey (${dateStr}) — ${label}:</strong> Initial site inspection identified <strong>${total} structural elements</strong> with an average detection confidence of <strong>${meanScore}</strong> across <strong>${levels} floor level${levels > 1 ? "s" : ""}</strong>. The site currently shows <strong>${cols} columns</strong> (${colCov}% of frame area, ${pctCols}% of target), <strong>${walls} walls</strong>, and <strong>${slabs} floor/roof slabs</strong> covering <strong>${slabCov}%</strong> of the plan area. This survey sets the starting baseline for tracking construction progress going forward.`,
+      title: `First Upload — ${label} (${dateStr})`,
+      text: `This is the first uploaded image. There are ${breakdown} detected across the site. Upload more images to track progress over time.`,
       highlights: [
         { label: `Date: ${dateStr}`, type: "neutral" },
-        { label: `Baseline: ${total} Elements`, type: "neutral" },
-        { label: `${cols} Columns (${pctCols}%)`, type: "col" },
-        { label: `${slabs} Slabs (${slabCov}% Coverage)`, type: "slab" },
-        { label: `${walls} Walls`, type: "wall" },
-        { label: `Level ${levels}`, type: "neutral" },
+        { label: `First Upload: ${total} Elements`, type: "neutral" },
+        ...(cols > 0 ? [{ label: `${cols} Columns`, type: "col" }] : []),
+        ...(slabs > 0 ? [{ label: `${slabs} Slabs`, type: "slab" }] : []),
+        ...(walls > 0 ? [{ label: `${walls} Walls`, type: "wall" }] : []),
       ]
     };
   }
@@ -718,10 +726,10 @@ function renderChronologicalProgress(cap) {
 
   if (CHRONO_MODE === "delta") {
     if (legendBox) legendBox.classList.add("hidden");
-    if (eyebrow) eyebrow.textContent = isFirst ? "Baseline Inspection" : `Delta Progress · Since ${prevDate}`;
+    if (eyebrow) eyebrow.textContent = isFirst ? "First Upload" : `Delta Progress · Since ${prevDate}`;
     if (headline) {
       headline.textContent = isFirst
-        ? `Inaugural Survey Baseline (${cap.n_detections || 0} initial elements on ${curDate})`
+        ? `First Uploaded Image (${cap.n_detections || 0} elements detected)`
         : `Progress Since ${prevDate} (${addsTotal > 0 ? `+${addsTotal} new elements installed` : "No new additions"})`;
     }
 
@@ -729,10 +737,10 @@ function renderChronologicalProgress(cap) {
       if (isFirst) {
         deltaBar.innerHTML = `
           <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
-            <span>All Baseline Elements</span>
+            <span>All Elements in this Photo</span>
             <span class="chrono-btn-badge">${cap.n_detections || 0}</span>
           </button>
-          <span style="font-size:11.5px;color:#64748b;margin-left:6px;">Baseline survey — all elements marked with install date ${esc(curDate)}</span>
+          <span style="font-size:12px;color:#475569;margin-left:6px;">This is the first uploaded image. Upload more images to track progress.</span>
         `;
       } else {
         const groups = change.groups || Object.keys(additions);
