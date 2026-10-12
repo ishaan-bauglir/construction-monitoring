@@ -935,8 +935,16 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   gap: 10px;
   position: sticky;
   top: 12px;
-  min-width: 0;
+  min-width: 320px;
+  max-width: 380px;
+  width: 100%;
   max-height: calc(100vh - 24px);
+}
+.viewer-grid:has(#elemPanel.hidden):has(#geoMapPanel.hidden) {
+  grid-template-columns: 1fr;
+}
+.viewer-grid:has(#elemPanel.hidden):has(#geoMapPanel.hidden) .inspector-sidebar {
+  display: none;
 }
 .elem-panel {
   display: flex;
@@ -960,6 +968,9 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   max-height: calc(100vh - 240px);
 }
 .inspector-sidebar:has(.geo-map-panel.hidden) .elem-panel:not(.squished) {
+  max-height: calc(100vh - 40px);
+}
+.inspector-sidebar:has(#elemPanel.hidden) .geo-map-panel:not(.squished) {
   max-height: calc(100vh - 40px);
 }
 .elem-head-actions, .geo-head-actions {

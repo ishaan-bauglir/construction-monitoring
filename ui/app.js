@@ -1764,6 +1764,8 @@ function showInspectorView() {
   homeBtn.setAttribute("aria-selected", "false");
   inspectorView.classList.remove("hidden");
   homeView.classList.add("hidden");
+  syncGeoMapAvailability();
+  triggerMapResize();
 }
 
 function wireHomePage() {
@@ -2052,7 +2054,7 @@ function initNav() {
   }
 
   homeBtn?.addEventListener("click", () => setActive("home"));
-  inspectorBtn?.addEventListener("click", () => setActive("inspector"));
+  inspectorBtn?.addEventListener("click", () => showInspectorView());
 }
 
 
@@ -3011,36 +3013,40 @@ function initGeoMap() {
   const container = $("geoMapContainer");
   if (!container || typeof L === "undefined") return;
   if (!GEO_MAP) {
-    // 1. Clean Street Map (Google Maps / Esri style) - 100% Free, NO API KEY
-    const streetMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 19,
-      attribution: "Esri StreetMap"
-    });
+    try {
+      // 1. Clean Street Map (Google Maps / Esri style) - 100% Free, NO API KEY
+      const streetMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Esri StreetMap"
+      });
 
-    // 2. High-Res Satellite Imagery - 100% Free, NO API KEY
-    const satelliteMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 19,
-      attribution: "Esri Satellite"
-    });
+      // 2. High-Res Satellite Imagery - 100% Free, NO API KEY
+      const satelliteMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Esri Satellite"
+      });
 
-    // 3. OpenStreetMap fallback - 100% Free, NO API KEY
-    const osmMap = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "OpenStreetMap"
-    });
+      // 3. OpenStreetMap fallback - 100% Free, NO API KEY
+      const osmMap = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "OpenStreetMap"
+      });
 
-    GEO_MAP = L.map("geoMapContainer", {
-      zoomControl: true,
-      attributionControl: false,
-      layers: [streetMap]
-    }).setView([20.5937, 78.9629], 4);
+      GEO_MAP = L.map("geoMapContainer", {
+        zoomControl: true,
+        attributionControl: false,
+        layers: [streetMap]
+      }).setView([20.5937, 78.9629], 4);
 
-    // Interactive layer switcher: Street Map / Satellite / OSM
-    L.control.layers({
-      "Streets": streetMap,
-      "Satellite": satelliteMap,
-      "OpenStreetMap": osmMap
-    }, null, { position: "topright" }).addTo(GEO_MAP);
+      // Interactive layer switcher: Street Map / Satellite / OSM
+      L.control.layers({
+        "Streets": streetMap,
+        "Satellite": satelliteMap,
+        "OpenStreetMap": osmMap
+      }, null, { position: "topright" }).addTo(GEO_MAP);
+    } catch (err) {
+      console.warn("Failed initializing Leaflet map:", err);
+    }
   }
 }
 
