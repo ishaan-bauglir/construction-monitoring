@@ -142,8 +142,8 @@ def _extract_contour_polygon(mask: np.ndarray, max_points: int = 48) -> List[Lis
         simp = _rdp_simplify(pts, eps)
 
         if len(simp) > max_points:
-            step = max(1, len(simp) // max_points)
-            simp = simp[::step]
+            idx = np.round(np.linspace(0, len(simp) - 1, max_points)).astype(int)
+            simp = simp[idx]
 
         return [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
     except Exception:
@@ -298,19 +298,28 @@ def detect_construction_site_roi(
             if sam_res:
                 roi_mask, _ = sam_res[0]
                 # Extract boundary polygon scaled back to full resolution
-                pts_small = _extract_contour_polygon(roi_mask, max_points=48)
-                if pts_small:
+                pts_small = _extract_contour_polygon(roi_mask, max_points=28)
+                if pts_small and len(pts_small) >= 3:
                     poly = [[round(px * scale_inv, 1), round(py * scale_inv, 1)] for px, py in pts_small]
         except Exception:
             roi_mask = None
 
-    if not poly:
+    if poly and len(poly) >= 3:
+        poly_area = 0.0
+        n_p = len(poly)
+        for i in range(n_p):
+            j = (i + 1) % n_p
+            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
+        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
+        is_full = False
+    else:
         poly = [
             [site_x1, site_y1],
             [site_x2, site_y1],
             [site_x2, site_y2],
             [site_x1, site_y2],
         ]
+        is_full = cov_pct > 95.0
 
     return {
         "box": site_box,
@@ -318,7 +327,7 @@ def detect_construction_site_roi(
         "coverage_pct": round(cov_pct, 1),
         "confidence": round(top_score, 3),
         "is_manual": False,
-        "is_full_frame": cov_pct > 95.0,
+        "is_full_frame": is_full,
         "mask": roi_mask,
         "seg_scale": scale,
     }
@@ -504,6 +513,7 @@ def main() -> int:
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
         gd_id = "IDEA-Research/grounding-dino-tiny"
         gd_proc = AutoProcessor.from_pretrained(gd_id)
+        gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(dev).eval()
         sam, sam_proc = None, None
         try:
             from transformers import Sam2Model, Sam2Processor
@@ -516,7 +526,7 @@ def main() -> int:
     except Exception:
         roi_data = None
 
-    if not roi_data or roi_data.get("is_full_frame"):
+    if not roi_data or (roi_data.get("is_full_frame") and len(roi_data.get("polygon", [])) <= 4):
         # Default proposed box: 80% focus frame of the image
         bx1, by1 = round(w * 0.05, 1), round(h * 0.05, 1)
         bx2, by2 = round(w * 0.95, 1), round(h * 0.95, 1)

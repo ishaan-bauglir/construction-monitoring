@@ -2637,7 +2637,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             try:
                 proc = subprocess.run(
                     cmd, cwd=str(ROOT), capture_output=True, text=True,
-                    encoding="utf-8", errors="replace", timeout=25,
+                    encoding="utf-8", errors="replace", timeout=75,
                 )
                 if roi_file.is_file():
                     roi_data = json.loads(roi_file.read_text(encoding="utf-8"))

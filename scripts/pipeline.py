@@ -1002,24 +1002,36 @@ def _segment_chunk(sam, sam_proc, image_orig: Image.Image, chunk_boxes, multimas
     if m.ndim == 3:
         m = m[:, None, :, :]  # (K, 1, H, W)
     iou = outputs.iou_scores.detach().cpu().numpy()
-    iou = np.squeeze(iou)
-    if iou.ndim == 1:
-        iou = iou[:, None]
+    if iou.ndim == 3 and iou.shape[0] == 1:
+        iou = iou[0]
+    elif iou.ndim > 2:
+        iou = iou.reshape(m.shape[0], -1)
+    elif iou.ndim == 1:
+        iou = iou[None, :] if m.shape[0] == 1 else iou[:, None]
+    elif iou.ndim == 0:
+        iou = iou.reshape(1, 1)
 
     chunk_results = []
     for i in range(m.shape[0]):
         per_box = m[i]  # (M, H, W)
         n_masks = per_box.shape[0]
-        if multimask and n_masks > 1 and iou.shape[0] == m.shape[0]:
+        if multimask and n_masks > 1 and iou.ndim >= 2 and i < iou.shape[0] and iou.shape[1] > 1:
             k = min(n_masks, iou.shape[1])
             best = int(np.argmax(iou[i][:k]))
             best_iou = float(iou[i][best])
         else:
-            best, best_iou = 0, float(iou[i][0]) if iou.size else 0.0
+            best = 0
+            if iou.ndim >= 2 and i < iou.shape[0] and iou.shape[1] > 0:
+                best_iou = float(iou[i][0])
+            elif iou.size > 0:
+                best_iou = float(iou.flat[0])
+            else:
+                best_iou = 0.0
         mk = per_box[best]
         mask = mk.astype(bool) if mk.dtype == bool else (mk > 0.5)
         chunk_results.append((mask, best_iou))
     return chunk_results
+
 
 
 def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool):
