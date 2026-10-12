@@ -251,6 +251,7 @@ async function refreshData() {
     if (!Array.isArray(DATA.captures)) DATA.captures = [];
     const index = DATA.captures.findIndex(c => c.stem === previous);
     sel = index >= 0 ? index : Math.max(0, DATA.captures.length - 1);
+    GEO_USER_CLOSED = false;
     ELEMS = {};  // instances may have been rewritten by a re-analyze
     const mb = $("modeBadge");
     if (mb) {
@@ -334,7 +335,7 @@ function renderAll() {
   if (sumSec) sumSec.classList.remove("hidden");
   renderCards(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
-  updateGeoMap();
+  syncGeoMapAvailability();
   loadElements().then(() => drawElemLayer()).catch(() => {});
 }
 
@@ -1908,7 +1909,7 @@ function showQueryImage(query, row) {
   if (matchIdx >= 0 && matchIdx !== sel) {
     sel = matchIdx;
     renderRail();
-    updateGeoMap();
+    syncGeoMapAvailability();
   }
   // Load this search's detections (queries/<slug>/<stem>_instances.json via
   // ?q=) then overlay the clickable element boxes on the search image. If no
@@ -2807,7 +2808,67 @@ function renderElementResult(res, det) {
 
 let GEO_MAP = null;
 let GEO_MAP_MARKERS = [];
-let GEO_MAP_VISIBLE = true;
+let GEO_MAP_VISIBLE = false;
+let GEO_USER_CLOSED = false;
+
+function hasSpatialGeoData(target) {
+  if (!target) return false;
+  if (Array.isArray(target)) {
+    return target.some(c => c && Array.isArray(c.gps) && c.gps.length >= 2 &&
+      typeof c.gps[0] === "number" && typeof c.gps[1] === "number" &&
+      !isNaN(c.gps[0]) && !isNaN(c.gps[1]));
+  }
+  if (target.gps && Array.isArray(target.gps) && target.gps.length >= 2) {
+    const [lat, lon] = target.gps;
+    return typeof lat === "number" && typeof lon === "number" && !isNaN(lat) && !isNaN(lon);
+  }
+  if (Array.isArray(target.captures)) {
+    return target.captures.some(c => c && Array.isArray(c.gps) && c.gps.length >= 2 &&
+      typeof c.gps[0] === "number" && typeof c.gps[1] === "number" &&
+      !isNaN(c.gps[0]) && !isNaN(c.gps[1]));
+  }
+  return false;
+}
+
+function syncGeoMapAvailability() {
+  const caps = (DATA?.captures || []);
+  const curCap = caps[sel] || null;
+  const hasCurGeo = hasSpatialGeoData(curCap);
+  const hasAnyGeo = hasSpatialGeoData(caps);
+  const toggleBtn = $("geoMapToggleBtn");
+  const toggleText = $("geoMapToggleText");
+
+  if (toggleBtn) {
+    if (!hasAnyGeo) {
+      toggleBtn.classList.add("disabled");
+      toggleBtn.classList.remove("active");
+      toggleBtn.title = "No geospatial GPS data found in captures";
+      if (toggleText) toggleText.textContent = "No GPS";
+    } else {
+      toggleBtn.classList.remove("disabled");
+      toggleBtn.title = "Toggle interactive drone GPS geolocation map";
+      if (toggleText) toggleText.textContent = "Site Map";
+    }
+  }
+
+  // If there is NO geospatial data anywhere in the project or photo, do NOT open redundantly
+  if (!hasAnyGeo) {
+    setGeoMapVisibility(false);
+    return;
+  }
+
+  // If geospatial data is present:
+  if (!GEO_USER_CLOSED) {
+    if (hasCurGeo) {
+      setGeoMapVisibility(true);
+    } else {
+      // Photo has no GPS: close redundantly open map
+      setGeoMapVisibility(false);
+    }
+  } else if (GEO_MAP_VISIBLE) {
+    updateGeoMap();
+  }
+}
 
 function getProgressColor(pct) {
   // Continuous smooth gradient from red (0% low) -> amber (50% mid) -> green (100% done)
@@ -2887,6 +2948,11 @@ function initGeoMap() {
 }
 
 function setGeoMapVisibility(show) {
+  const caps = (DATA?.captures || []);
+  const hasAnyGeo = hasSpatialGeoData(caps);
+  if (show && !hasAnyGeo) {
+    show = false;
+  }
   GEO_MAP_VISIBLE = show;
   const panel = $("geoMapPanel");
   const toggleBtn = $("geoMapToggleBtn");
@@ -3042,13 +3108,29 @@ function wireGeoMap() {
 
   if (toggleBtn) {
     toggleBtn.onclick = () => {
-      const isHidden = panel ? panel.classList.contains("hidden") : false;
-      setGeoMapVisibility(isHidden);
+      const caps = (DATA?.captures || []);
+      const hasAnyGeo = hasSpatialGeoData(caps);
+
+      if (!hasAnyGeo) {
+        toast("No geospatial GPS data found in captures.", "warning");
+        setGeoMapVisibility(false);
+        return;
+      }
+
+      const isHidden = panel ? panel.classList.contains("hidden") : true;
+      if (isHidden) {
+        GEO_USER_CLOSED = false;
+        setGeoMapVisibility(true);
+      } else {
+        GEO_USER_CLOSED = true;
+        setGeoMapVisibility(false);
+      }
     };
   }
 
   if (closeBtn) {
     closeBtn.onclick = () => {
+      GEO_USER_CLOSED = true;
       setGeoMapVisibility(false);
     };
   }
