@@ -612,6 +612,77 @@ class TestSiteROIEngine(unittest.TestCase):
         self.assertIn("height", data)
 
 
+class TestStageByStageTracking(unittest.TestCase):
+    """Rigorous tests for Stage-by-Stage detection and progress tracking."""
+
+    def test_metro_stage_breakdown(self):
+        import progress_counts
+        import site_profiles
+
+        prof = site_profiles.get_profile("metro")
+        self.assertEqual(prof["tracking_mode"], "stage")
+        self.assertEqual(len(prof["stages"]), 5)
+
+        # Baseline: only piers visible -> Stage 2 in-progress, Stage 1 completed
+        dets = [
+            {"class": "pier", "score": 0.82, "tier": "confirmed"},
+            {"class": "pier", "score": 0.79, "tier": "confirmed"},
+        ]
+        res = progress_counts.stage_breakdown(dets, prof)
+        self.assertEqual(res["active_stage"], 2)
+        self.assertEqual(res["active_stage_name"], "Pier Substructure")
+        self.assertEqual(res["stages_completed"], 1)
+
+        # Pier caps added -> Stage 3 active, Stages 1 & 2 completed
+        dets_cap = [
+            {"class": "pier", "score": 0.82, "tier": "confirmed"},
+            {"class": "pier_cap", "score": 0.75, "tier": "confirmed"},
+        ]
+        res_cap = progress_counts.stage_breakdown(dets_cap, prof)
+        self.assertEqual(res_cap["active_stage"], 3)
+        self.assertEqual(res_cap["active_stage_name"], "Pier Cap & Crosshead")
+        self.assertEqual(res_cap["stages_completed"], 2)
+
+        # Girders launched -> Stage 4 active
+        dets_girder = [
+            {"class": "pier", "score": 0.82, "tier": "confirmed"},
+            {"class": "pier_cap", "score": 0.75, "tier": "confirmed"},
+            {"class": "girder", "score": 0.88, "tier": "confirmed"},
+        ]
+        res_girder = progress_counts.stage_breakdown(dets_girder, prof)
+        self.assertEqual(res_girder["active_stage"], 4)
+        self.assertEqual(res_girder["active_stage_name"], "Girder Superstructure")
+        self.assertEqual(res_girder["stages_completed"], 3)
+
+    def test_stage_narrative_summarization(self):
+        import photo_progress_summary
+        import site_profiles
+
+        prof = site_profiles.get_profile("metro")
+        cap1 = {
+            "stem": "cap1", "label": "Milestone 1", "date": "2026-10-01",
+            "tracking_mode": "stage", "active_stage": 2, "active_stage_name": "Pier Substructure",
+            "by_group": {"piers": 2}, "stages": prof["stages"],
+            "cumulative": {"cumulative_total": 2, "stages_completed": 1, "stages_total": 5, "active_stage": 2, "active_stage_name": "Pier Substructure"}
+        }
+        cap2 = {
+            "stem": "cap2", "label": "Milestone 2", "date": "2026-10-08",
+            "tracking_mode": "stage", "active_stage": 3, "active_stage_name": "Pier Cap & Crosshead",
+            "by_group": {"piers": 2, "pier_caps": 1}, "stages": prof["stages"],
+            "cumulative": {"cumulative_total": 3, "stages_completed": 2, "stages_total": 5, "active_stage": 3, "active_stage_name": "Pier Cap & Crosshead"}
+        }
+
+        s1 = photo_progress_summary.summarize_capture(cap1, None)
+        self.assertIn("Stage 2: Pier Substructure", s1["text"])
+
+        s2 = photo_progress_summary.summarize_capture(cap2, cap1)
+        self.assertIn("Stage 3: Pier Cap &amp; Crosshead", s2["text"])
+
+        seq = photo_progress_summary.summarize_sequence([cap1, cap2])
+        self.assertIn("Stage 2", seq["text"])
+        self.assertIn("Stage 3", seq["text"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -333,7 +333,7 @@ function renderAll() {
   }
   const sumSec = $("summarySection");
   if (sumSec) sumSec.classList.remove("hidden");
-  renderCards(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
+  renderCards(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary(); drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
   syncGeoMapAvailability();
   loadElements().then(() => drawElemLayer()).catch(() => {});
@@ -614,29 +614,76 @@ function renderCards(cap) {
     const p = pctOf(cap, g);
     box.innerHTML += card(DATA.group_meta[g].label, n, d, `${p.v}% visible`, DATA.group_meta[g].color, g);
   });
-  // Per-floor delta card so every photo shows its own comparison line
-  // (change vs the previous photo), not just a cross-photo note.  The
-  // per-floor ledger written by progress_counts.py lives in
-  // floor_progress; its delta_* fields are the change against the
-  // previous capture.  Prefer the active floor's row, else the visible
-  // floor that moved the most, so the card never names a floor the
-  // photo does not show.
-  const fps = cap.floor_progress || [];
-  const moved = f => (f.delta_columns || 0) + (f.delta_walls || 0) + (f.delta_slabs || 0);
-  const fd = fps.find(f => f.visible_now && f.floor === cap.active_floor) ||
-             fps.filter(f => f.visible_now).sort((a, b) => moved(b) - moved(a))[0];
-  // The first photo has no previous capture: its delta_* are opening
-  // totals, not a comparison, so the card stays off there.
-  const isFirst = !!(DATA.captures && DATA.captures[0] &&
-                     cap.stem === DATA.captures[0].stem);
-  if (!isFirst && fd) {
-    box.innerHTML += card(`Floor F${fd.floor} vs previous`, moved(fd), moved(fd),
-                          "floor delta", "var(--accent)");
+  const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
+  if (isStageMode) {
+    const activeStg = cap.active_stage || (cap.cumulative || {}).active_stage || 1;
+    const activeStgName = cap.active_stage_name || (cap.cumulative || {}).active_stage_name || `Stage ${activeStg}`;
+    const stgDelta = (cap.cumulative || {}).active_stage_new ?? 0;
+    const isFirst = !!(DATA.captures && DATA.captures[0] && cap.stem === DATA.captures[0].stem);
+    if (!isFirst && stgDelta !== undefined) {
+      box.innerHTML += card(`Stage ${activeStg}: ${activeStgName}`, stgDelta, stgDelta,
+                            "stage delta", "var(--accent)");
+    }
+  } else {
+    // Per-floor delta card so every photo shows its own comparison line
+    const fps = cap.floor_progress || [];
+    const moved = f => (f.delta_columns || 0) + (f.delta_walls || 0) + (f.delta_slabs || 0);
+    const fd = fps.find(f => f.visible_now && f.floor === cap.active_floor) ||
+               fps.filter(f => f.visible_now).sort((a, b) => moved(b) - moved(a))[0];
+    const isFirst = !!(DATA.captures && DATA.captures[0] &&
+                       cap.stem === DATA.captures[0].stem);
+    if (!isFirst && fd) {
+      box.innerHTML += card(`Floor F${fd.floor} vs previous`, moved(fd), moved(fd),
+                            "floor delta", "var(--accent)");
+    }
   }
   const additions = change.additions_total ?? 0;
   const net = change.net_delta_total;
   box.innerHTML += card("Total Visible", cap.n_confirmed ?? cap.n_detections ?? 0, net,
     additions ? `${additions} added vs prev` : "photo total", "var(--accent)");
+}
+
+function renderStageTracker(cap) {
+  const section = $("stageTrackerSection");
+  const list = $("stageTrackerList");
+  const badge = $("stageTrackerBadge");
+  if (!section || !list) return;
+
+  const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
+  const stages = cap?.stages || cap?.stage_breakdown?.stages || DATA?.stages || [];
+
+  if (!isStageMode || !stages.length) {
+    section.classList.add("hidden");
+    return;
+  }
+
+  section.classList.remove("hidden");
+  const activeStg = cap.active_stage || (cap.cumulative || {}).active_stage || 1;
+  const activeStgName = cap.active_stage_name || (cap.cumulative || {}).active_stage_name || `Stage ${activeStg}`;
+  if (badge) {
+    badge.textContent = `Active: Stage ${activeStg} (${activeStgName})`;
+  }
+
+  list.innerHTML = stages.map(s => {
+    const isAct = (s.stage === activeStg);
+    const statusClass = s.status || (s.stage < activeStg ? "completed" : (isAct ? "in-progress" : "pending"));
+    const statusIcon = statusClass === "completed" ? "✓ Done" : (statusClass === "in-progress" ? "● Active" : "○ Pending");
+    const countTxt = (s.n !== undefined) ? `${s.n} detected` : "";
+
+    return `
+      <div class="stage-step-pill ${statusClass}" title="Stage ${s.stage}: ${esc(s.name)} — ${statusIcon}">
+        <div class="stage-step-top">
+          <span class="stage-step-num">Stage ${s.stage}</span>
+          <span class="stage-step-status-icon">${statusIcon}</span>
+        </div>
+        <div class="stage-step-name">${esc(s.name)}</div>
+        <div class="stage-step-count">
+          <span>Elements:</span>
+          <b>${s.n ?? 0}</b>
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
 function drawViewer() {
@@ -762,29 +809,55 @@ function drawLegend(cap) {
 function drawTable(cap) {
   const prev = sel > 0 ? DATA.captures[sel - 1] : null;
   const cum = cap.cumulative || {};
-  const activeFloor = cum.active_floor ?? cum.rising_floor ?? 0;
-  const prevCum = prev?.cumulative || {};
-  const prevFloor = prevCum.active_floor ?? prevCum.rising_floor ?? 0;
-  const currentRow = (cum.floors || []).find(f => f.floor === activeFloor) || cum.rising || {};
-  const prevRow = (prevCum.floors || []).find(f => f.floor === activeFloor) || null;
-  const metricMap = { columns: "columns", walls: "walls", floors: "slabs" };
-  $("thPrev").textContent = prev ? `Prev F${activeFloor}` : "Prev";
-  $("thCur").textContent = `Current F${activeFloor}`;
+  const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
+
   const tb = $("deltaTable").querySelector("tbody");
   tb.innerHTML = "";
-  DATA.groups.forEach(g => {
-    const key = metricMap[g] || g;
-    const n = currentRow[key] || 0;
-    const p = prevRow ? (prevRow[key] || 0) : null;
-    const d = cum.active_floor_delta?.[key] ?? (p === null ? null : n - p);
-    const pct = pctOf(cap, g);
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g].color}"></span> ` +
-      `${esc(DATA.group_meta[g].label)} · F${activeFloor}</td>` +
-      `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
-      `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
-    tb.appendChild(tr);
-  });
+
+  if (isStageMode) {
+    const activeStg = cap.active_stage || cum.active_stage || 1;
+    const activeStgName = cap.active_stage_name || cum.active_stage_name || `Stage ${activeStg}`;
+    const prevStg = prev?.active_stage || prev?.cumulative?.active_stage || 1;
+
+    $("thPrev").textContent = prev ? `Prev Stage ${prevStg}` : "Prev";
+    $("thCur").textContent = `Current Stage ${activeStg}`;
+
+    DATA.groups.forEach(g => {
+      const n = cap.by_group?.[g] || 0;
+      const p = prev ? (prev.by_group?.[g] || 0) : null;
+      const change = cap.progress_vs_previous || {};
+      const deltas = change.additions_by_group || change.delta_by_group || {};
+      const d = deltas[g] ?? (p === null ? null : n - p);
+      const pct = pctOf(cap, g);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
+        `${esc(DATA.group_meta[g]?.label || g)}</td>` +
+        `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
+        `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
+      tb.appendChild(tr);
+    });
+  } else {
+    const activeFloor = cum.active_floor ?? cum.rising_floor ?? 0;
+    const prevCum = prev?.cumulative || {};
+    const currentRow = (cum.floors || []).find(f => f.floor === activeFloor) || cum.rising || {};
+    const prevRow = (prevCum.floors || []).find(f => f.floor === activeFloor) || null;
+    const metricMap = { columns: "columns", walls: "walls", floors: "slabs" };
+    $("thPrev").textContent = prev ? `Prev F${activeFloor}` : "Prev";
+    $("thCur").textContent = `Current F${activeFloor}`;
+    DATA.groups.forEach(g => {
+      const key = metricMap[g] || g;
+      const n = currentRow[key] || 0;
+      const p = prevRow ? (prevRow[key] || 0) : null;
+      const d = cum.active_floor_delta?.[key] ?? (p === null ? null : n - p);
+      const pct = pctOf(cap, g);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
+        `${esc(DATA.group_meta[g]?.label || g)} · F${activeFloor}</td>` +
+        `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
+        `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
+      tb.appendChild(tr);
+    });
+  }
 }
 
 
@@ -884,37 +957,61 @@ function wireCharts() {
   });
 }
 function drawCountsChart() {
-  const cumulativeKey = { columns: "cumulative_columns", walls: "cumulative_walls", floors: "cumulative_slabs" };
-  const series = SHOW.filter(g => DATA.groups.includes(g)).map(g => ({
-    name: DATA.group_meta[g].label, color: DATA.group_meta[g].color,
-    vals: DATA.captures.map(c => c.cumulative?.[cumulativeKey[g]] || 0),
-  }));
-  series.push({ name: "Active Floor", color: "#8b949e",
-    vals: DATA.captures.map(c => (c.cumulative?.active_floor ?? c.active_floor ?? 0) + 1) });
-  lineChart("chartCounts", series, v => Math.round(v));
+  const isStageMode = (DATA?.tracking_mode === "stage");
+  if (isStageMode) {
+    const series = DATA.groups.map(g => ({
+      name: DATA.group_meta[g]?.label || g,
+      color: DATA.group_meta[g]?.color || "#38bdf8",
+      vals: DATA.captures.map(c => c.by_group?.[g] || 0),
+    }));
+    series.push({
+      name: "Active Stage",
+      color: "#8b949e",
+      vals: DATA.captures.map(c => (c.active_stage || c.cumulative?.active_stage || 1))
+    });
+    lineChart("chartCounts", series, v => Math.round(v));
+  } else {
+    const cumulativeKey = { columns: "cumulative_columns", walls: "cumulative_walls", floors: "cumulative_slabs" };
+    const series = SHOW.filter(g => DATA.groups.includes(g)).map(g => ({
+      name: DATA.group_meta[g].label, color: DATA.group_meta[g].color,
+      vals: DATA.captures.map(c => c.cumulative?.[cumulativeKey[g]] || 0),
+    }));
+    series.push({ name: "Active Floor", color: "#8b949e",
+      vals: DATA.captures.map(c => (c.cumulative?.active_floor ?? c.active_floor ?? 0) + 1) });
+    lineChart("chartCounts", series, v => Math.round(v));
+  }
 }
 function drawPctChart() {
-  const series = SHOW.filter(g => DATA.groups.includes(g)).map(g => ({
-    name: DATA.group_meta[g].label, color: DATA.group_meta[g].color,
+  const series = (DATA.tracking_mode === "stage" ? DATA.groups : SHOW.filter(g => DATA.groups.includes(g))).map(g => ({
+    name: DATA.group_meta[g]?.label || g, color: DATA.group_meta[g]?.color || "#38bdf8",
     vals: DATA.captures.map(c => pctOf(c, g).v),
   }));
   lineChart("chartPct", series, v => Math.round(v) + "%");
 }
 function pctAvg(c) {
-  const gs = SHOW.filter(g => DATA.groups.includes(g));
+  const gs = (DATA.tracking_mode === "stage" ? DATA.groups : SHOW.filter(g => DATA.groups.includes(g)));
   if (!gs.length) return 0;
   return Math.round(gs.reduce((a, g) => a + pctOf(c, g).v, 0) / gs.length);
 }
 function drawTimeline() {
   const t = $("timeline");
   t.innerHTML = "";
+  const isStageMode = (DATA?.tracking_mode === "stage");
   DATA.captures.forEach((c, i) => {
     const cum = c.cumulative || {};
-    const af = cum.active_floor ?? cum.rising_floor ?? 0;
-    const add = cum.active_floor_new ?? 0;
+    let subTxt = "";
+    if (isStageMode) {
+      const stg = c.active_stage ?? cum.active_stage ?? 1;
+      const add = cum.active_stage_new ?? 0;
+      subTxt = `${esc(c.label)} · Stage ${stg} ${add ? `+${add}` : ""}`.trim();
+    } else {
+      const af = cum.active_floor ?? cum.rising_floor ?? 0;
+      const add = cum.active_floor_new ?? 0;
+      subTxt = `${esc(c.label)} · F${af} +${add}`;
+    }
     const d = document.createElement("div");
     d.className = "tdot" + (i === sel ? " active" : "");
-    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${esc(c.label)} · F${af} +${add}</div>` +
+    d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${subTxt}</div>` +
       `<div class="bar"><i style="width:${pctAvg(c)}%"></i></div>`;
     d.onclick = () => { sel = i; renderRail(); renderAll(); };
     t.appendChild(d);

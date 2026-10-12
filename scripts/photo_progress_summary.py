@@ -110,10 +110,19 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
 
     cum = current.get("cumulative") or {}
     storey_info = current.get("storey_info") or {}
+    tracking_mode = current.get("tracking_mode", "floor")
+    is_stage_mode = (tracking_mode == "stage")
+
     active_floor = cum.get("active_floor", cum.get("rising_floor"))
-    active_new = _int(cum.get("active_floor_new", 0))
+    active_new = _int(cum.get("active_floor_new", cum.get("active_stage_new", 0)))
     active_delta = cum.get("active_floor_delta") or {}
     cum_total = _int(cum.get("cumulative_total", 0)) or current_total
+
+    active_stg_num = current.get("active_stage", cum.get("active_stage"))
+    active_stg_name = current.get("active_stage_name", cum.get("active_stage_name", f"Stage {active_stg_num}"))
+    stages_done = _int(cum.get("stages_completed", 0))
+    stages_total = _int(cum.get("stages_total", len(current.get("stages") or [])))
+
     floors_done = _int(cum.get("floors_completed", 0))
     floors_seen = max(1, _int(cum.get("floors_seen", 0)))
 
@@ -123,78 +132,117 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
         floor_name = raw_lbl if "floor" in raw_lbl.lower() else f"{raw_lbl} floor"
 
     if previous is None:
-        text = (
-            f"<strong>Site Inspection Baseline ({date} — {label}):</strong> "
-            f"Initial survey logged <strong>{current_total} structural elements</strong> "
-            f"({_count_text(current_groups)})"
-            + (f" on the <strong>{escape(floor_name)}</strong>." if floor_name else ".")
-            + (f" Active construction is underway on <strong>Floor {active_floor}</strong>."
-               if active_floor is not None else "")
-            + " This establishes the starting baseline for subsequent progress tracking."
-        )
-        highlights = [
-            {"label": f"Baseline: {current_total} elements", "type": "neutral"},
-            {"label": (f"Active: Floor {active_floor}" if active_floor is not None else "Baseline survey"),
-             "type": "neutral"},
-            {"label": f"Columns: {current_groups.get('columns', 0)}", "type": "col"},
-            {"label": f"Slabs: {current_groups.get('floors', 0)}", "type": "slab"},
-            {"label": f"Walls: {current_groups.get('walls', 0)}", "type": "wall"},
-        ]
+        if is_stage_mode and active_stg_num is not None:
+            text = (
+                f"<strong>Site Inspection Baseline ({date} — {label}):</strong> "
+                f"Initial infrastructure survey identified active construction at <strong>Stage {active_stg_num}: {escape(active_stg_name)}</strong>, "
+                f"logging <strong>{current_total} verified elements</strong> ({_count_text(current_groups)})."
+                f" This establishes the milestone baseline for subsequent stage progression."
+            )
+            highlights = [
+                {"label": f"Baseline: {current_total} elements", "type": "neutral"},
+                {"label": f"Active: Stage {active_stg_num} ({active_stg_name})", "type": "neutral"},
+            ]
+            for g, cnt in current_groups.items():
+                highlights.append({"label": f"{g.title()}: {cnt}", "type": "neutral"})
+        else:
+            text = (
+                f"<strong>Site Inspection Baseline ({date} — {label}):</strong> "
+                f"Initial survey logged <strong>{current_total} structural elements</strong> "
+                f"({_count_text(current_groups)})"
+                + (f" on the <strong>{escape(floor_name)}</strong>." if floor_name else ".")
+                + (f" Active construction is underway on <strong>Floor {active_floor}</strong>."
+                   if active_floor is not None else "")
+                + " This establishes the starting baseline for subsequent progress tracking."
+            )
+            highlights = [
+                {"label": f"Baseline: {current_total} elements", "type": "neutral"},
+                {"label": (f"Active: Floor {active_floor}" if active_floor is not None else "Baseline survey"),
+                 "type": "neutral"},
+                {"label": f"Columns: {current_groups.get('columns', 0)}", "type": "col"},
+                {"label": f"Slabs: {current_groups.get('floors', 0)}", "type": "slab"},
+                {"label": f"Walls: {current_groups.get('walls', 0)}", "type": "wall"},
+            ]
     else:
         previous_label = escape(str(change["previous_label"] or "previous inspection"))
         prev_cum_total = _int((previous.get("cumulative") or {}).get("cumulative_total", 0))
         d_cum = cum_total - prev_cum_total if prev_cum_total else None
 
-        work_items = []
-        c_add = _int(active_delta.get("columns", 0))
-        w_add = _int(active_delta.get("walls", 0))
-        s_add = _int(active_delta.get("slabs", 0))
-        if c_add > 0:
-            work_items.append(f"<strong>{c_add} new column{'s' if c_add > 1 else ''}</strong>")
-        if w_add > 0:
-            work_items.append(f"<strong>{w_add} new wall section{'s' if w_add > 1 else ''}</strong>")
-        if s_add > 0:
-            work_items.append(f"<strong>{s_add} new floor/deck slab{'s' if s_add > 1 else ''}</strong>")
+        if is_stage_mode and active_stg_num is not None:
+            prev_stg = previous.get("active_stage", (previous.get("cumulative") or {}).get("active_stage"))
+            stg_advanced = (prev_stg is not None and active_stg_num > prev_stg)
+            add_txt = f"<strong>{change['additions_total']} new elements</strong> verified" if change['additions_total'] else "steady state"
+            if stg_advanced:
+                headline = f"Site advanced from <strong>Stage {prev_stg}</strong> to <strong>Stage {active_stg_num}: {escape(active_stg_name)}</strong> ({add_txt} since {previous_label})."
+            else:
+                headline = f"Active works ongoing at <strong>Stage {active_stg_num}: {escape(active_stg_name)}</strong> ({add_txt} since {previous_label})."
 
-        floor_str = f"Floor {active_floor}" if active_floor is not None else "the active floor"
+            cum_str = f"Total site infrastructure count stands at <strong>{cum_total} elements</strong>"
+            if d_cum is not None and d_cum != 0:
+                cum_str += f" ({d_cum:+d} net change)"
+            cum_str += f", with <strong>{stages_done} of {stages_total} sequential stages</strong> verified complete."
 
-        if work_items:
-            work_str = ", ".join(work_items)
-            headline = f"Progress on <strong>{floor_str}</strong>: {work_str} added since {previous_label}."
-        elif active_new > 0:
-            headline = f"Progress on <strong>{floor_str}</strong>: <strong>{active_new} new elements</strong> added since {previous_label}."
+            text = f"<strong>Progress Update ({date} — {label}):</strong> {headline} {cum_str}"
+
+            highlights = [
+                {"label": f"Stage {active_stg_num}: {active_stg_name}", "type": "up" if stg_advanced else "neutral"},
+                {"label": f"Total: {cum_total}" + (f" ({d_cum:+d})" if d_cum else ""), "type": "up" if (d_cum or 0) > 0 else "neutral"},
+                {"label": f"{stages_done}/{stages_total} Stages Complete", "type": "neutral"}
+            ]
+            for g, cnt in change.get("additions_by_group", {}).items():
+                if cnt > 0:
+                    highlights.append({"label": f"+{cnt} {g.title()}", "type": "col"})
         else:
-            headline = f"No new structural elements added on <strong>{floor_str}</strong> since {previous_label} (steady state / ongoing curing or rebar prep)."
+            work_items = []
+            c_add = _int(active_delta.get("columns", 0))
+            w_add = _int(active_delta.get("walls", 0))
+            s_add = _int(active_delta.get("slabs", 0))
+            if c_add > 0:
+                work_items.append(f"<strong>{c_add} new column{'s' if c_add > 1 else ''}</strong>")
+            if w_add > 0:
+                work_items.append(f"<strong>{w_add} new wall section{'s' if w_add > 1 else ''}</strong>")
+            if s_add > 0:
+                work_items.append(f"<strong>{s_add} new floor/deck slab{'s' if s_add > 1 else ''}</strong>")
 
-        cum_str = f"Total site progress stands at <strong>{cum_total} elements</strong>"
-        if d_cum is not None and d_cum != 0:
-            cum_str += f" ({d_cum:+d} net overall)"
-        cum_str += f", with <strong>{floors_done} of {floors_seen} floors</strong> structurally completed."
+            floor_str = f"Floor {active_floor}" if active_floor is not None else "the active floor"
 
-        framing_str = f" Current camera angle frames the <strong>{escape(floor_name)}</strong>." if floor_name else ""
+            if work_items:
+                work_str = ", ".join(work_items)
+                headline = f"Progress on <strong>{floor_str}</strong>: {work_str} added since {previous_label}."
+            elif active_new > 0:
+                headline = f"Progress on <strong>{floor_str}</strong>: <strong>{active_new} new elements</strong> added since {previous_label}."
+            else:
+                headline = f"No new structural elements added on <strong>{floor_str}</strong> since {previous_label} (steady state / ongoing curing or rebar prep)."
 
-        text = (
-            f"<strong>Progress Update ({date} — {label}):</strong> "
-            f"{headline} {cum_str}{framing_str}"
-        )
+            cum_str = f"Total site progress stands at <strong>{cum_total} elements</strong>"
+            if d_cum is not None and d_cum != 0:
+                cum_str += f" ({d_cum:+d} net overall)"
+            cum_str += f", with <strong>{floors_done} of {floors_seen} floors</strong> structurally completed."
 
-        highlights = []
-        if active_floor is not None:
+            framing_str = f" Current camera angle frames the <strong>{escape(floor_name)}</strong>." if floor_name else ""
+
+            text = (
+                f"<strong>Progress Update ({date} — {label}):</strong> "
+                f"{headline} {cum_str}{framing_str}"
+            )
+
+            highlights = []
+            if active_floor is not None:
+                highlights.append({
+                    "label": f"Floor {active_floor} (+{active_new} new)" if active_new else f"Floor {active_floor} (steady)",
+                    "type": "up" if active_new else "neutral"
+                })
             highlights.append({
-                "label": f"Floor {active_floor} (+{active_new} new)" if active_new else f"Floor {active_floor} (steady)",
-                "type": "up" if active_new else "neutral"
+                "label": f"Site Total: {cum_total}" + (f" ({d_cum:+d})" if d_cum else ""),
+                "type": "up" if (d_cum or 0) > 0 else "neutral"
             })
-        highlights.append({
-            "label": f"Site Total: {cum_total}" + (f" ({d_cum:+d})" if d_cum else ""),
-            "type": "up" if (d_cum or 0) > 0 else "neutral"
-        })
-        if c_add:
-            highlights.append({"label": f"+{c_add} Columns", "type": "col"})
-        if s_add:
-            highlights.append({"label": f"+{s_add} Slabs", "type": "slab"})
-        if w_add:
-            highlights.append({"label": f"+{w_add} Walls", "type": "wall"})
-        highlights.append({"label": f"{floors_done}/{floors_seen} floors done", "type": "neutral"})
+            if c_add:
+                highlights.append({"label": f"+{c_add} Columns", "type": "col"})
+            if s_add:
+                highlights.append({"label": f"+{s_add} Slabs", "type": "slab"})
+            if w_add:
+                highlights.append({"label": f"+{w_add} Walls", "type": "wall"})
+            highlights.append({"label": f"{floors_done}/{floors_seen} floors done", "type": "neutral"})
 
     return {
         "title": f"Site Progress — {current.get('label') or current.get('stem') or 'Capture'}",
@@ -259,13 +307,29 @@ def summarize_sequence(captures: Iterable[dict]) -> dict:
     last_total = sum(last_groups.values())
     net_total = last_total - first_total
     comparisons = max(0, len(rows) - 1)
+    is_stage_mode = any(r.get("tracking_mode") == "stage" for r in rows)
+    first_stg = first.get("active_stage", first_cum.get("active_stage"))
+    first_stg_name = first.get("active_stage_name", first_cum.get("active_stage_name", f"Stage {first_stg}"))
+    last_stg = last.get("active_stage", last_cum.get("active_stage"))
+    last_stg_name = last.get("active_stage_name", last_cum.get("active_stage_name", f"Stage {last_stg}"))
+    stages_done = _int(last_cum.get("stages_completed", 0))
+    stages_total = _int(last_cum.get("stages_total", len(last.get("stages") or [])))
+
     if len(rows) == 1:
-        text = (
-            f"<strong>Baseline Project State ({first.get('date') or 'Initial inspection'}):</strong> "
-            f"Recorded <strong>{last_cum_total} structural elements</strong> on site."
-            + (f" Active construction is on <strong>Floor {last_active}</strong>." if last_active is not None else "")
-            + " Upload subsequent milestone photos to track progress deltas."
-        )
+        if is_stage_mode and last_stg is not None:
+            text = (
+                f"<strong>Baseline Project State ({first.get('date') or 'Initial inspection'}):</strong> "
+                f"Recorded <strong>{last_cum_total} infrastructure elements</strong> on site."
+                f" Active construction is at <strong>Stage {last_stg}: {escape(last_stg_name)}</strong>."
+                f" Upload subsequent milestone photos to track stage completion."
+            )
+        else:
+            text = (
+                f"<strong>Baseline Project State ({first.get('date') or 'Initial inspection'}):</strong> "
+                f"Recorded <strong>{last_cum_total} structural elements</strong> on site."
+                + (f" Active construction is on <strong>Floor {last_active}</strong>." if last_active is not None else "")
+                + " Upload subsequent milestone photos to track progress deltas."
+            )
     else:
         first_label = escape(str(first.get("label") or first.get("stem") or "Start"))
         last_label = escape(str(last.get("label") or last.get("stem") or "Current"))
@@ -273,31 +337,62 @@ def summarize_sequence(captures: Iterable[dict]) -> dict:
         date_end = escape(str(last.get("date") or "latest survey"))
         date_span = f"from {date_start} to {date_end}" if date_start != date_end else f"on {date_start}"
 
-        if first_active is not None and last_active is not None and first_active != last_active:
+        if is_stage_mode and first_stg is not None and last_stg is not None:
+            if first_stg != last_stg:
+                stage_str = f"construction advanced sequentially from <strong>Stage {first_stg} ({escape(first_stg_name)})</strong> to <strong>Stage {last_stg} ({escape(last_stg_name)})</strong>"
+            else:
+                stage_str = f"construction focused on <strong>Stage {last_stg} ({escape(last_stg_name)})</strong>"
+            text = (
+                f"<strong>Overall Infrastructure Progress Summary across {len(rows)} Milestones ({date_span}):</strong> "
+                f"Over this monitoring window, {stage_str}. "
+                f"A total of <strong>{positive_step_total or active_additions} new structural elements</strong> were verified across milestone inspections, "
+                f"bringing the cumulative total to <strong>{last_cum_total} elements</strong> with "
+                f"<strong>{stages_done} of {stages_total} stages</strong> completed ({first_label} → {last_label})."
+            )
+        elif first_active is not None and last_active is not None and first_active != last_active:
             stage_str = f"construction advanced vertically from <strong>Floor {first_active}</strong> to <strong>Floor {last_active}</strong>"
+            text = (
+                f"<strong>Overall Project Summary across {len(rows)} Milestones ({date_span}):</strong> "
+                f"Over this period, {stage_str}. "
+                f"A total of <strong>{active_additions} new structural elements</strong> were added across the milestones, "
+                f"bringing the cumulative site total to <strong>{last_cum_total} elements</strong> with "
+                f"<strong>{floors_done} of {floors_seen} floors</strong> structurally completed ({first_label} → {last_label})."
+            )
         elif last_active is not None:
             stage_str = f"construction focused primarily on <strong>Floor {last_active}</strong>"
+            text = (
+                f"<strong>Overall Project Summary across {len(rows)} Milestones ({date_span}):</strong> "
+                f"Over this period, {stage_str}. "
+                f"A total of <strong>{active_additions} new structural elements</strong> were added across the milestones, "
+                f"bringing the cumulative site total to <strong>{last_cum_total} elements</strong> with "
+                f"<strong>{floors_done} of {floors_seen} floors</strong> structurally completed ({first_label} → {last_label})."
+            )
         else:
             stage_str = "construction progressed across the observed levels"
+            text = (
+                f"<strong>Overall Project Summary across {len(rows)} Milestones ({date_span}):</strong> "
+                f"Over this period, {stage_str}. "
+                f"A total of <strong>{active_additions} new structural elements</strong> were added across the milestones, "
+                f"bringing the cumulative site total to <strong>{last_cum_total} elements</strong> with "
+                f"<strong>{floors_done} of {floors_seen} floors</strong> structurally completed ({first_label} → {last_label})."
+            )
 
-        text = (
-            f"<strong>Overall Project Summary across {len(rows)} Milestones ({date_span}):</strong> "
-            f"Over this period, {stage_str}. "
-            f"A total of <strong>{active_additions} new structural elements</strong> were added across the milestones, "
-            f"bringing the cumulative site total to <strong>{last_cum_total} elements</strong> with "
-            f"<strong>{floors_done} of {floors_seen} floors</strong> structurally completed ({first_label} → {last_label})."
-        )
+    highlights = [
+        {"label": f"Milestones: {len(rows)} photos", "type": "neutral"},
+    ]
+    if is_stage_mode and last_stg is not None:
+        highlights.append({"label": f"Active: Stage {last_stg} ({last_stg_name})", "type": "neutral"})
+        highlights.append({"label": f"+{positive_step_total or active_additions} Elements Added", "type": "up" if (positive_step_total or active_additions) else "neutral"})
+        highlights.append({"label": f"Site Total: {last_cum_total}", "type": "neutral"})
+        highlights.append({"label": f"{stages_done} of {stages_total} Stages Complete", "type": "neutral"})
+    else:
+        highlights.append({"label": (f"Active Level: Floor {last_active}" if last_active is not None else "Active Level: —"), "type": "neutral"})
+        highlights.append({"label": f"+{active_additions} Elements Added", "type": "up" if active_additions else "neutral"})
+        highlights.append({"label": f"Site Total: {last_cum_total}", "type": "neutral"})
     return {
         "title": "Overall Site Progress Summary",
         "text": text,
-        "highlights": [
-            {"label": f"Milestones: {len(rows)} photos", "type": "neutral"},
-            {"label": (f"Active Level: Floor {last_active}" if last_active is not None else "Active Level: —"),
-             "type": "neutral"},
-            {"label": f"+{active_additions} Elements Added", "type": "up" if active_additions else "neutral"},
-            {"label": f"Site Total: {last_cum_total}", "type": "neutral"},
-            {"label": f"{floors_done} of {floors_seen} Floors Complete", "type": "neutral"},
-        ],
+        "highlights": highlights,
         "source": "photo-delta",
         "model": None,
         "generated_at": datetime.now().isoformat(timespec="seconds"),

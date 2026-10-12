@@ -12,6 +12,7 @@ SITE_PROFILES = {
         "id": "building",
         "name": "Building Construction",
         "description": "Vertical multi-storey structures, framing, columns, walls, slabs.",
+        "tracking_mode": "floor",
         "geo_clustering": {
             "enabled": False,
             "radius_meters": 100,
@@ -48,6 +49,14 @@ SITE_PROFILES = {
         "id": "metro",
         "name": "Metro Viaduct & Station",
         "description": "Elevated metro line viaducts, pile caps, piers, pier caps, girders, and deck plinths.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "foundation", "name": "Piling & Foundation", "classes": ["pile_cap"], "required_for_complete": ["pile_cap"]},
+            {"stage": 2, "id": "substructure", "name": "Pier Substructure", "classes": ["pier"], "required_for_complete": ["pier"]},
+            {"stage": 3, "id": "crosshead", "name": "Pier Cap & Crosshead", "classes": ["pier_cap"], "required_for_complete": ["pier_cap"]},
+            {"stage": 4, "id": "superstructure", "name": "Girder Superstructure", "classes": ["girder"], "required_for_complete": ["girder"]},
+            {"stage": 5, "id": "deck", "name": "Viaduct Deck & Plinth", "classes": ["deck_track"], "required_for_complete": ["deck_track"]}
+        ],
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -100,6 +109,14 @@ SITE_PROFILES = {
         "id": "rail",
         "name": "Railway Line & Trackbed",
         "description": "Linear railway trackbed, subgrade, ballast layer, concrete sleepers, steel rails, and catenary masts.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "formation", "name": "Earthwork & Subgrade", "classes": ["subgrade"], "required_for_complete": ["subgrade"]},
+            {"stage": 2, "id": "ballast", "name": "Ballast Bed Course", "classes": ["ballast"], "required_for_complete": ["ballast"]},
+            {"stage": 3, "id": "sleepers", "name": "Track Sleepers / Ties", "classes": ["sleepers"], "required_for_complete": ["sleepers"]},
+            {"stage": 4, "id": "rails", "name": "Steel Rail Linking", "classes": ["steel_rail"], "required_for_complete": ["steel_rail"]},
+            {"stage": 5, "id": "catenary", "name": "Electrification Masts", "classes": ["catenary_mast"], "required_for_complete": ["catenary_mast"]}
+        ],
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -152,6 +169,13 @@ SITE_PROFILES = {
         "id": "road",
         "name": "Road & Highway",
         "description": "Linear surface earthworks, embankment subgrade, asphalt/concrete pavement courses, curbs, and barriers.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "subgrade", "name": "Earthwork & Subgrade", "classes": ["subgrade_earthwork"], "required_for_complete": ["subgrade_earthwork"]},
+            {"stage": 2, "id": "base", "name": "Granular Base Course", "classes": ["base_course"], "required_for_complete": ["base_course"]},
+            {"stage": 3, "id": "pavement", "name": "Paved Surface Course", "classes": ["paved_surface"], "required_for_complete": ["paved_surface"]},
+            {"stage": 4, "id": "appurtenances", "name": "Curbs & Crash Barriers", "classes": ["curb_barrier"], "required_for_complete": ["curb_barrier"]}
+        ],
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -196,6 +220,13 @@ SITE_PROFILES = {
         "id": "bridge",
         "name": "Bridge & Flyover",
         "description": "Concrete piers, abutments, precast girders, and bridge deck slabs.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "piers", "name": "Pier Substructure", "classes": ["bridge_pier"], "required_for_complete": ["bridge_pier"]},
+            {"stage": 2, "id": "caps", "name": "Pier Cap Crosshead", "classes": ["pier_cap"], "required_for_complete": ["pier_cap"]},
+            {"stage": 3, "id": "girders", "name": "Girder Superstructure", "classes": ["bridge_girder"], "required_for_complete": ["bridge_girder"]},
+            {"stage": 4, "id": "deck", "name": "Deck Slab & Plinth", "classes": ["bridge_deck"], "required_for_complete": ["bridge_deck"]}
+        ],
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -240,6 +271,7 @@ SITE_PROFILES = {
         "id": "general",
         "name": "General Site / Infrastructure",
         "description": "Multi-purpose site monitoring with generalized spatial grouping.",
+        "tracking_mode": "floor",
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -278,9 +310,13 @@ def get_profile(site_type: str) -> dict:
 def autofill_config(site_type: str) -> dict:
     """Return complete autofill configuration dictionary for a given site type."""
     prof = get_profile(site_type)
-    return {
+    res = {
         "site_type": prof["id"],
         "site_type_name": prof["name"],
+        "tracking_mode": prof.get("tracking_mode", "floor"),
         "geo_clustering": dict(prof["geo_clustering"]),
         "taxonomy": list(prof["taxonomy"]),
     }
+    if "stages" in prof:
+        res["stages"] = list(prof["stages"])
+    return res

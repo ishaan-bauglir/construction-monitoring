@@ -37,6 +37,11 @@ try:
 except Exception:
     photo_progress_summary = None
 
+try:
+    import site_profiles as SP
+except Exception:
+    SP = None
+
 OUT_DIR = ROOT / "outputs"
 UI_DIR = ROOT / "ui"
 
@@ -338,6 +343,157 @@ def top_band_elements(dets: list, width: float, height: float, labels: dict,
     return {"floor": top["floor"], "columns": top["columns"],
             "walls": top["walls"], "slabs": top["slabs"], "n": top["n"],
             "complete": bool(top["complete"])}
+
+
+def stage_breakdown(dets: list, profile: dict) -> dict:
+    """Stage-by-stage analysis for infrastructure sites (Metro, Rail, Road, Bridge).
+
+    Determines the active construction stage first, completed prior stages,
+    and partitions element counts per stage: 'stage detection first, then element count'.
+    """
+    stages_def = profile.get("stages") or []
+    if not stages_def:
+        return {"stages": [], "active_stage": None, "active_stage_name": None, "stages_completed": 0}
+
+    conf_dets = [d for d in dets if det_tier(d) == "confirmed"]
+    class_counts: dict[str, int] = {}
+    for d in conf_dets:
+        c = det_class(d)
+        class_counts[c] = class_counts.get(c, 0) + 1
+
+    stage_rows = []
+    max_active_stage_num = 1
+    has_any_detection = False
+
+    for s_def in stages_def:
+        s_num = int(s_def.get("stage", 1))
+        s_id = s_def.get("id", "")
+        s_name = s_def.get("name", f"Stage {s_num}")
+        s_classes = s_def.get("classes", [])
+        req_classes = s_def.get("required_for_complete", s_classes)
+
+        by_class = {c: class_counts.get(c, 0) for c in s_classes}
+        n_elements = sum(by_class.values())
+
+        # Complete if required element classes have positive detections
+        complete = any(class_counts.get(rc, 0) > 0 for rc in req_classes) if req_classes else (n_elements > 0)
+        has_elements = n_elements > 0
+
+        if has_elements:
+            has_any_detection = True
+            if s_num > max_active_stage_num:
+                max_active_stage_num = s_num
+
+        stage_rows.append({
+            "stage": s_num,
+            "id": s_id,
+            "name": s_name,
+            "classes": s_classes,
+            "by_class": by_class,
+            "n": n_elements,
+            "has_elements": has_elements,
+            "complete": complete,
+            "status": "pending"  # updated below
+        })
+
+    active_stage_num = max_active_stage_num if has_any_detection else (stages_def[0]["stage"] if stages_def else 1)
+    active_stage_name = ""
+
+    # Status transition: stages below active are completed, active is in-progress, above are pending
+    completed_count = 0
+    for row in stage_rows:
+        s_num = row["stage"]
+        if s_num < active_stage_num:
+            row["status"] = "completed"
+            row["complete"] = True
+            completed_count += 1
+        elif s_num == active_stage_num:
+            active_stage_name = row["name"]
+            if row["complete"] and s_num == len(stage_rows):
+                row["status"] = "completed"
+                completed_count += 1
+            else:
+                row["status"] = "in-progress"
+        else:
+            row["status"] = "pending"
+            row["complete"] = False
+
+    return {
+        "stages": stage_rows,
+        "active_stage": active_stage_num,
+        "active_stage_name": active_stage_name,
+        "stages_completed": completed_count,
+        "stages_total": len(stage_rows)
+    }
+
+
+def cumulative_stages(rows: list, profile: dict) -> list:
+    """Stable per-stage ledger with monotonic progress tracking across captures."""
+    stages_def = profile.get("stages") or []
+    out = []
+    stage_ledger: dict[int, dict] = {}
+
+    for r in rows:
+        stg_breakdown = r.get("stage_breakdown") or {}
+        stg_list = stg_breakdown.get("stages") or []
+        visible_map = {int(s["stage"]): s for s in stg_list}
+        date = r.get("date") or ""
+
+        for s_num, snap in visible_map.items():
+            prev = stage_ledger.get(s_num)
+            current_n = int(snap.get("n", 0) or 0)
+            if prev is None:
+                stage_ledger[s_num] = {
+                    "stage": s_num,
+                    "id": snap["id"],
+                    "name": snap["name"],
+                    "n": current_n,
+                    "by_class": dict(snap.get("by_class", {})),
+                    "complete": bool(snap.get("complete")),
+                    "status": snap.get("status", "pending"),
+                    "first_seen": date,
+                    "last_seen": date,
+                    "delta_n": current_n
+                }
+            else:
+                delta_n = max(0, current_n - int(prev.get("n", 0)))
+                prev["n"] = max(prev["n"], current_n)
+                # merge by_class
+                for c, count in (snap.get("by_class") or {}).items():
+                    prev["by_class"][c] = max(prev["by_class"].get(c, 0), count)
+                prev["complete"] = prev["complete"] or bool(snap.get("complete"))
+                if snap.get("status") in ("completed", "in-progress"):
+                    prev["status"] = snap["status"]
+                prev["last_seen"] = date or prev.get("last_seen", "")
+                prev["delta_n"] = delta_n
+
+        active_stg = stg_breakdown.get("active_stage") or 1
+        active_stg_name = stg_breakdown.get("active_stage_name") or ""
+        snapshots = [dict(v) for v in sorted(stage_ledger.values(), key=lambda v: v["stage"])]
+        cum_total = sum(v["n"] for v in stage_ledger.values())
+        active_delta_n = int((stage_ledger.get(active_stg) or {}).get("delta_n", 0))
+
+        cum_record = {
+            "cumulative_total": cum_total,
+            "stages_completed": sum(1 for v in stage_ledger.values() if v.get("status") == "completed"),
+            "stages_total": len(stages_def),
+            "active_stage": active_stg,
+            "active_stage_name": active_stg_name,
+            "active_stage_delta_n": active_delta_n,
+            "active_stage_new": active_delta_n,
+            "stages": snapshots
+        }
+        r["cumulative"] = cum_record
+        r["stage_progress"] = snapshots
+        out.append(cum_record)
+
+    previous = None
+    for cumulative in out:
+        cumulative["delta_cumulative"] = (None if previous is None else
+                                         cumulative["cumulative_total"] -
+                                         previous["cumulative_total"])
+        previous = cumulative
+    return out
 
 
 def _floor_supported(floor: dict) -> bool:
@@ -864,6 +1020,16 @@ def main(project: Path | None = None) -> int:
         w = float(rep.get("width") or 0)
         h = float(rep.get("height") or 0)
         dets = rep.get("detections", []) or []
+
+        # Site profile & tracking mode (floor for building, stage for metro/infrastructure)
+        cap_site_type = str(m.get("site_type") or rep.get("site_type") or meta.get("site_type") or "building").strip().lower()
+        cap_prof = SP.get_profile(cap_site_type) if SP is not None else {"id": "building", "tracking_mode": "floor"}
+        cap_track_mode = cap_prof.get("tracking_mode", "floor")
+
+        stg_breakdown = {}
+        if cap_track_mode == "stage" and cap_prof.get("stages"):
+            stg_breakdown = stage_breakdown(dets, cap_prof)
+
         try:
             floors = floor_breakdown(dets, w, h, labels, anchor)
             rising = top_band_elements(dets, w, h, labels, anchor)
@@ -879,6 +1045,8 @@ def main(project: Path | None = None) -> int:
             "date": date or datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
             "zone": str(m.get("zone") or ""),
             "storey": str(m.get("storey") or ""),
+            "site_type": cap_site_type,
+            "tracking_mode": cap_track_mode,
             "gps": gps,
             "geo_bucket": str(m.get("geo_bucket") or ""),
             "metadata": img_meta,
@@ -892,6 +1060,10 @@ def main(project: Path | None = None) -> int:
             "taxonomy": rep.get("taxonomy", {}),
             "floors": floors,
             "rising_floor": rising,
+            "stage_breakdown": stg_breakdown,
+            "active_stage": stg_breakdown.get("active_stage"),
+            "active_stage_name": stg_breakdown.get("active_stage_name"),
+            "stages": stg_breakdown.get("stages", []),
             **agg,
             "_sort": (sort_date, mtime),
         })
@@ -928,11 +1100,19 @@ def main(project: Path | None = None) -> int:
                 groups.append(g)
     classes = sorted({c for r in rows for c in r["by_class"]})
 
-    # Assign stable floor identities first, then build the monotonic ledger.
-    # The old per-photo bottom-up numbering is retained only as geometry inside
-    # floor_breakdown; it is not allowed to define the site's timeline.
-    assign_floor_sequence(rows)
-    cumulative_floors(rows)
+    # Tracking mode check (floor for buildings, stage for metro/linear infrastructure)
+    proj_site_type = str(meta.get("site_type") or (rows[0].get("site_type") if rows else "building")).strip().lower()
+    proj_prof = SP.get_profile(proj_site_type) if SP is not None else {"id": "building", "tracking_mode": "floor"}
+    tracking_mode = proj_prof.get("tracking_mode", "floor")
+
+    if tracking_mode == "stage" and proj_prof.get("stages"):
+        cumulative_stages(rows, proj_prof)
+    else:
+        # Assign stable floor identities first, then build the monotonic floor ledger.
+        # The old per-photo bottom-up numbering is retained only as geometry inside
+        # floor_breakdown; it is not allowed to define the site's timeline.
+        assign_floor_sequence(rows)
+        cumulative_floors(rows)
 
     # Ledger groups: the three structural groups the per-floor logic covers
     # (group name -> cumulative key).  Other groups stay per-photo.
@@ -942,7 +1122,7 @@ def main(project: Path | None = None) -> int:
     def group_value(row, g: str) -> int:
         """Progress value for a group: cumulative when the ledger covers it."""
         key = CUM_KEY.get(g)
-        if key:
+        if key and tracking_mode == "floor":
             return int((row.get("cumulative") or {}).get(key, 0))
         return int((row.get("by_group") or {}).get(g, 0))
 
@@ -971,7 +1151,7 @@ def main(project: Path | None = None) -> int:
             exp = plan.get(group_meta[g]["label"]) or plan.get(g)
             # pct_relative is measured on the cumulative value for the groups
             # the ledger covers, so it can only rise as floors are completed.
-            pct_rel[g] = relative_pct(cum_n if g in CUM_KEY else n, best.get(g, 0))
+            pct_rel[g] = relative_pct(cum_n if (g in CUM_KEY and tracking_mode == "floor") else n, best.get(g, 0))
             pct_plan[g] = plan_pct(cum_n, float(exp)) if exp else None
             pct_cum[g] = plan_pct(cum_n, float(exp)) if exp else None
             deltas[g] = (n - prev["by_group"].get(g, 0)) if prev else None
@@ -1010,6 +1190,9 @@ def main(project: Path | None = None) -> int:
     payload = {
         "project": proj_name,
         "project_id": project.name if project is not None else "",
+        "site_type": proj_site_type,
+        "tracking_mode": tracking_mode,
+        "stages": proj_prof.get("stages", []),
         "mode": "plan" if has_plan else "relative",
         "n_captures": len(rows),
         "groups": groups,

@@ -2140,3 +2140,145 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
+/* Linear Infrastructure Stage Tracker */
+.stage-tracker-section {
+  margin: 12px 0 16px 0;
+}
+
+.stage-tracker-card {
+  background: var(--panel, #0f172a);
+  border: 1px solid var(--border-subtle, #1e293b);
+  border-radius: 8px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.stage-tracker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stage-tracker-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-main, #f8fafc);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+}
+
+.stage-icon {
+  color: var(--accent, #38bdf8);
+}
+
+.stage-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent, #38bdf8);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.stage-tracker-list {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stage-step-pill {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  transition: all 0.15s ease;
+  cursor: default;
+}
+
+.stage-step-pill:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stage-step-pill.completed {
+  border-color: rgba(52, 199, 89, 0.4);
+  background: rgba(52, 199, 89, 0.06);
+}
+
+.stage-step-pill.in-progress {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.08);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.12);
+}
+
+.stage-step-pill.pending {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.stage-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.stage-step-num {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted, #94a3b8);
+}
+
+.stage-step-status-icon {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stage-step-pill.completed .stage-step-status-icon {
+  color: #34c759;
+}
+
+.stage-step-pill.in-progress .stage-step-status-icon {
+  color: #f59e0b;
+}
+
+.stage-step-pill.pending .stage-step-status-icon {
+  color: #64748b;
+}
+
+.stage-step-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main, #f8fafc);
+  margin-bottom: 6px;
+  line-height: 1.25;
+}
+
+.stage-step-count {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--muted, #94a3b8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stage-step-count b {
+  color: var(--text-main, #f8fafc);
+}
+
+
