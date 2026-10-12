@@ -746,7 +746,10 @@ function renderChronologicalProgress(cap) {
         const groups = change.groups || Object.keys(additions);
         let buttonsHtml = `
           <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === 'all_new' ? 'active' : ''}" onclick="setChronoFilter('all_new')">
-            <span>⚡ Highlight All New</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Highlight All New</span>
             <span class="chrono-btn-badge">+${addsTotal}</span>
           </button>
         `;
@@ -793,7 +796,14 @@ function renderChronologicalProgress(cap) {
         const isCur = (d.idx === sel);
         dateChips += `
           <button type="button" class="chrono-date-chip ${isCur ? 'active' : ''}" onclick="selectCaptureIndex(${d.idx})">
-            📅 ${esc(d.date)} (${d.count})
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>${esc(d.date)}</span>
+            <span style="font-size:10px;opacity:0.75;">(${d.count})</span>
           </button>
         `;
       });
@@ -2806,8 +2816,8 @@ function drawElemLayer() {
       const dateBadge = document.createElement("span");
       dateBadge.className = "elem-chrono-badge";
       dateBadge.style.background = dateBadgeColor;
-      const newTag = d.is_new_vs_prev ? "🆕 " : "";
-      dateBadge.textContent = `${newTag}${d.class} · ${elemDate}`;
+      const newTag = d.is_new_vs_prev ? "NEW · " : "";
+      dateBadge.textContent = `${newTag}${d.class} (${elemDate})`;
       btn.appendChild(dateBadge);
     } else if (ACTIVE_ELEMENT_FILTER && isClassMatch) {
       const tag = document.createElement("span");
@@ -2990,7 +3000,7 @@ async function selectElement(i) {
     <img class="elem-crop" src="${d.crop_url}" alt="crop of ${esc(d.class)} #${i}">
     <div class="elem-meta">
       <div><span>Class</span><b style="color:${colorFor(d.class)}">${esc(d.class)}</b></div>
-      <div><span>Installation Date</span><b style="color:#0284c7">📅 ${esc(d.installed_date || (curCap && (curCap.date || curCap.metadata?.date_taken)) || "Inaugural Baseline")}</b></div>
+      <div><span>Installation Date</span><b style="color:#0284c7">${esc(d.installed_date || (curCap && (curCap.date || curCap.metadata?.date_taken)) || "Inaugural Baseline")}</b></div>
       <div><span>Survey Capture</span><b>${esc(d.capture_label || (curCap && (curCap.label || curCap.stem)) || "Current Survey")}</b></div>
       <div><span>Tier</span><b>${d.tier === "unconfirmed"
         ? `to review${(d.flags || []).length ? " (" + esc(d.flags.join(", ")) + ")" : ""}`
