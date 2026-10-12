@@ -522,7 +522,16 @@ def class_thresholds(cls: dict, det_cfg: dict) -> tuple[float, float]:
 
 
 def geometry_ok(cls: dict, bw: float, bh: float, area_img: float) -> bool:
-    """Optional per-class shape/area sanity filters (see docs/taxonomy.md)."""
+    """Optional per-class shape, orientation, and area sanity filters (see docs/taxonomy.md)."""
+    cname = str(cls.get("name", "")).lower()
+    # Civil engineering orientation constraints:
+    if cname == "column":
+        if bw > bh * 1.15:
+            return False
+    elif cname == "slab":
+        if bh > bw * 1.15:
+            return False
+
     ratio = max(bw / max(bh, 1e-6), bh / max(bw, 1e-6))
     min_ratio = cls.get("min_ratio")
     if min_ratio and ratio < float(min_ratio):
@@ -1168,6 +1177,24 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
         if bw < 4 or bh < 4:
             n_gate_skip += 1
             continue
+
+        # Physical orientation validation & re-classification:
+        if cls["name"] == "slab" and bh >= bw * 1.20:
+            col_cls = next((c for c in classes if c["name"] == "column"), None)
+            if col_cls is not None:
+                cls = col_cls
+                flags.append("reclassified_vertical_slab_to_column")
+        elif cls["name"] == "column" and bw >= bh * 1.30:
+            slab_cls = next((c for c in classes if c["name"] == "slab"), None)
+            if slab_cls is not None:
+                cls = slab_cls
+                flags.append("reclassified_horizontal_column_to_slab")
+
+        # Ground rubble / dirt suppression at the bottom of the image
+        if cls["name"] in ("slab", "wall") and box_orig[3] > 0.88 * h and score < 0.22 and bh < 0.15 * h:
+            n_gate_skip += 1
+            continue
+
         ratio = max(bw / max(bh, 1e-6), bh / max(bw, 1e-6))
         frac = (bw * bh) / max(area_img, 1.0)
         max_frac = cls.get("max_area_frac")
@@ -1188,6 +1215,27 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                 n_gate_skip += 1
                 continue
             flags.append("geometry")
+
+        # Multi-storey mega-column splitting:
+        if cls["name"] == "column" and (bh / max(bw, 1e-6)) >= 4.0 and bh >= 0.18 * h:
+            k_storeys = max(2, min(5, int(round((bh / max(bw, 1e-6)) / 2.2))))
+            seg_h = bh / float(k_storeys)
+            for k_idx in range(k_storeys):
+                s_y1 = round(box_orig[1] + k_idx * seg_h, 1)
+                s_y2 = round(box_orig[1] + (k_idx + 1) * seg_h, 1)
+                s_box = [box_orig[0], s_y1, box_orig[2], s_y2]
+                s_ratio = max(bw / max(seg_h, 1e-6), seg_h / max(bw, 1e-6))
+                s_frac = (bw * seg_h) / max(area_img, 1.0)
+                dets.append({
+                    "class": "column",
+                    "prompt": _norm(label) or (class_prompts(cls) or [cls["name"]])[0],
+                    "score": round(score * 0.98, 3),
+                    "box_xyxy": s_box,
+                    "flags": list(flags) + ["storey_split_column"],
+                    "geometry": {"ratio": round(s_ratio, 3), "area_frac": round(s_frac, 5)},
+                })
+            continue
+
         dets.append(
             {
                 "class": cls["name"],
@@ -1262,21 +1310,36 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                     continue
                 iou = iou_xyxy(d["box_xyxy"], k["box_xyxy"])
                 if iou > cross_thr:
-                    # Physical shape check: if one is column and the other is wall:
+                    bw_d = d["box_xyxy"][2] - d["box_xyxy"][0]
+                    bh_d = d["box_xyxy"][3] - d["box_xyxy"][1]
+
+                    # Physical shape check 1: Column vs. Slab (vertical = column, horizontal = slab)
+                    if d["class"] == "column" and k["class"] == "slab":
+                        if bh_d >= bw_d * 1.10:
+                            losers.add(j)
+                            continue
+                        elif bw_d >= bh_d * 1.20:
+                            losers.add(i)
+                            break
+                    elif k["class"] == "column" and d["class"] == "slab":
+                        if bh_d >= bw_d * 1.10:
+                            losers.add(i)
+                            break
+                        elif bw_d >= bh_d * 1.20:
+                            losers.add(j)
+                            continue
+
+                    # Physical shape check 2: Column vs. Wall
                     d_is_col = (d["class"] == "column")
                     k_is_col = (k["class"] == "column")
                     if d_is_col and k["class"] == "wall":
-                        # If d has a distinct vertical aspect ratio (bh > bw * 1.5), column takes priority
-                        # unless wall score is overwhelmingly higher (> 0.25 margin)
-                        bw = d["box_xyxy"][2] - d["box_xyxy"][0]
-                        bh = d["box_xyxy"][3] - d["box_xyxy"][1]
-                        if bh >= bw * 1.5 and d["score"] >= (k["score"] - 0.25):
+                        if bh_d >= bw_d * 1.4 and d["score"] >= (k["score"] - 0.25):
                             losers.add(j)
                             continue
                     elif k_is_col and d["class"] == "wall":
-                        bw = k["box_xyxy"][2] - k["box_xyxy"][0]
-                        bh = k["box_xyxy"][3] - k["box_xyxy"][1]
-                        if bh >= bw * 1.5 and k["score"] >= (d["score"] - 0.25):
+                        bw_k = k["box_xyxy"][2] - k["box_xyxy"][0]
+                        bh_k = k["box_xyxy"][3] - k["box_xyxy"][1]
+                        if bh_k >= bw_k * 1.4 and k["score"] >= (d["score"] - 0.25):
                             losers.add(i)
                             break
                     # Default: lower-scoring claim loses
@@ -1441,12 +1504,27 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         with step("seg.masks", file=path.name, in_dets=len(dets)):
             min_frac = seg_cfg.get("min_mask_area_frac", 0.0)
             floor_px = min_frac * w * h
+            seg_img_arr = np.asarray(seg_img, dtype=np.float32)
             keep = []
             for det, (mask, iou) in zip(dets, masks_info):
                 ys, xs = np.nonzero(mask)
                 n_px = len(xs)
                 if n_px <= 0:
                     continue
+
+                # Sky mask rejection:
+                # If a detected element's mask consists predominantly of open sky/cloud pixels (>55%),
+                # drop the hallucinated sky mask so it never paints the clouds as a concrete wall/slab.
+                if det["class"] in ("wall", "slab"):
+                    px_vals = seg_img_arr[mask]
+                    if len(px_vals) > 0:
+                        pr, pg, pb = px_vals[:, 0], px_vals[:, 1], px_vals[:, 2]
+                        plum = 0.299 * pr + 0.587 * pg + 0.114 * pb
+                        psat = np.maximum(np.abs(pr - pg), np.maximum(np.abs(pr - pb), np.abs(pg - pb)))
+                        is_sky_px = ((plum > 145) & (psat < 35)) | ((pb > pr + 15) & (plum > 120))
+                        if float(is_sky_px.mean()) > 0.55:
+                            continue
+
                 # Compute centroid and area in original coords without huge 20MP array resizing
                 det_area = float(n_px) / (seg_scale * seg_scale)
                 if det_area < floor_px:

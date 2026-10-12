@@ -292,11 +292,20 @@ def detect_construction_site_roi(
     if sam is not None and sam_proc is not None:
         try:
             from pipeline import segment
-            # Scale site box to small_img for SAM
-            sam_boxes = [[site_x1 * scale, site_y1 * scale, site_x2 * scale, site_y2 * scale]]
+            from PIL import ImageFilter
+            # Segment individual candidate structural zones plus the union envelope
+            sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in candidate_boxes[:8]]
+            sam_boxes.append([site_x1 * scale, site_y1 * scale, site_x2 * scale, site_y2 * scale])
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
-                roi_mask, _ = sam_res[0]
+                combined_mask = np.any([r[0] for r in sam_res], axis=0)
+                # Morphological opening strips thin rebar spikes poking into the sky
+                mask_pimg = Image.fromarray((combined_mask.astype(np.uint8) * 255))
+                opened = mask_pimg.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+                closed = opened.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+                roi_mask = np.asarray(closed) > 128
+                if not roi_mask.any():
+                    roi_mask = combined_mask
                 # Extract boundary polygon scaled back to full resolution
                 pts_small = _extract_contour_polygon(roi_mask, max_points=28)
                 if pts_small and len(pts_small) >= 3:

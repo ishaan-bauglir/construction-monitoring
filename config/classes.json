@@ -43,7 +43,7 @@
     {
       "name": "column", "group": "columns", "ifc": "IfcColumn", "metric": "count",
       "color": "#FF3B30",
-      "prompts": ["a concrete column", "a concrete pillar", "a reinforced concrete column", "a square concrete column", "a vertical concrete column"],
+      "prompts": ["a vertical concrete column", "a concrete column pier", "a reinforced concrete column", "a square concrete column", "a vertical structural column"],
       "box_threshold": 0.12, "text_threshold": 0.08,
       "min_ratio": 1.10, "min_area_frac": 0.0001, "max_area_frac": 0.35,
       "verify": ["a photo of a concrete column", "a photo of a concrete pillar"]
@@ -51,7 +51,7 @@
     {
       "name": "wall", "group": "walls", "ifc": "IfcWall", "metric": "area",
       "color": "#FF9500",
-      "prompts": ["a concrete block wall", "a brick masonry wall", "a red brick wall", "a vertical partition wall"],
+      "prompts": ["a concrete block wall", "a brick masonry wall", "a red brick wall", "a solid concrete wall", "a vertical partition wall"],
       "box_threshold": 0.18, "text_threshold": 0.12,
       "min_area_frac": 0.003, "max_area_frac": 0.40,
       "verify": ["a photo of a brick wall", "a photo of a concrete block wall"]
@@ -59,9 +59,9 @@
     {
       "name": "slab", "group": "slabs", "ifc": "IfcSlab", "metric": "area",
       "color": "#0A84FF",
-      "prompts": ["a concrete ceiling", "a concrete floor plate",
-                   "a suspended concrete slab", "a concrete roof slab",
-                   "a concrete floor slab", "a reinforced concrete slab"],
+      "prompts": ["a horizontal concrete floor slab", "a concrete floor plate deck",
+                   "a horizontal concrete ceiling slab", "a concrete roof slab",
+                   "a suspended concrete floor slab", "a horizontal concrete slab"],
       "box_threshold": 0.18, "text_threshold": 0.10,
       "min_area_frac": 0.008, "max_area_frac": 0.40,
       "verify": ["a photo of a concrete slab", "a photo of a concrete ceiling"]
