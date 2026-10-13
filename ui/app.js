@@ -696,6 +696,59 @@ function renderStageTracker(cap) {
   }).join("");
 }
 
+function formatChronoDateWithDay(rawDate) {
+  if (!rawDate) return "Current Survey";
+  const clean = String(rawDate).replace(/:+$/, "").trim();
+
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  // Handle YYYY-MM-DD or YYYY/MM/DD (with optional time)
+  const match = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s](\d{1,2}:\d{2}(?::\d{2})?))?/);
+  if (match) {
+    const y = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10) - 1;
+    const dt = parseInt(match[3], 10);
+    const timePart = match[4] ? ` ${match[4]}` : "";
+    const d = new Date(y, m, dt);
+    if (!isNaN(d.getTime())) {
+      const dayName = days[d.getDay()];
+      const monthName = months[m];
+      return `${dayName}, ${monthName} ${dt}, ${y}${timePart}`;
+    }
+  }
+
+  // Handle DD-MM-YYYY or DD/MM/YYYY
+  const matchDMY = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T\s](\d{1,2}:\d{2}(?::\d{2})?))?/);
+  if (matchDMY) {
+    const dt = parseInt(matchDMY[1], 10);
+    const m = parseInt(matchDMY[2], 10) - 1;
+    const y = parseInt(matchDMY[3], 10);
+    const timePart = matchDMY[4] ? ` ${matchDMY[4]}` : "";
+    const d = new Date(y, m, dt);
+    if (!isNaN(d.getTime())) {
+      const dayName = days[d.getDay()];
+      const monthName = months[m];
+      return `${dayName}, ${monthName} ${dt}, ${y}${timePart}`;
+    }
+  }
+
+  // General fallback parse
+  const parsed = new Date(clean.replace(" ", "T"));
+  if (!isNaN(parsed.getTime())) {
+    const dayName = days[parsed.getDay()];
+    if (!new RegExp(dayName, "i").test(clean)) {
+      try {
+        return parsed.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      } catch (_) {
+        return `${dayName}, ${clean}`;
+      }
+    }
+  }
+
+  return clean;
+}
+
 function renderChronologicalProgress(cap) {
   const section = $("chronologicalProgressSection");
   if (!section) return;
@@ -725,8 +778,8 @@ function renderChronologicalProgress(cap) {
   const isFirst = (sel === 0 || !change.previous_stem);
 
   if (mainTitle) {
-    const dateClean = String(curDate).replace(/:+$/, "").trim();
-    mainTitle.textContent = `As of ${dateClean}:`;
+    const formattedDate = formatChronoDateWithDay(curDate);
+    mainTitle.textContent = `As of ${formattedDate}:`;
   }
 
   if (CHRONO_MODE === "delta") {
