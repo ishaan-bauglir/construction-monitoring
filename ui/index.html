@@ -389,21 +389,11 @@
       <!-- Chronological Progress & Delta Inspector (OpenSpace Field Style) -->
       <section id="chronologicalProgressSection" class="chrono-progress-section" aria-label="Chronological installation progress & deltas">
         <div class="chrono-card">
-          <div class="chrono-header">
-            <div class="chrono-title-wrap">
-              <div class="chrono-title-icon" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-              <div class="chrono-headings">
-                <div class="chrono-eyebrow" id="chronoEyebrow">Site Progress Tracking</div>
-                <div class="chrono-headline" id="chronoHeadline">Progress Since Last Inspection</div>
-              </div>
-            </div>
+          <!-- Big bold clean title with nothing cluttering it -->
+          <h2 id="chronoMainTitle" class="chrono-main-title">As of [Date]</h2>
 
-            <!-- View Modes: What's New | Date by Date | All Dates Heatmap -->
+          <!-- Mode tabs and controls below the title -->
+          <div class="chrono-toolbar">
             <div class="chrono-mode-tabs" role="tablist">
               <button type="button" id="chronoModeDeltaBtn" class="chrono-tab active" title="Show elements added since the previous inspection">
                 <svg class="chrono-tab-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -428,6 +418,7 @@
                 <span>All Dates</span>
               </button>
             </div>
+            <div id="chronoSubStatus" class="chrono-sub-status"></div>
           </div>
 
           <!-- Delta Action Bar: 5 new columns, 2 walls, etc. as interactive buttons -->

@@ -705,8 +705,8 @@ function renderChronologicalProgress(cap) {
   }
   section.classList.remove("hidden");
 
-  const eyebrow = $("chronoEyebrow");
-  const headline = $("chronoHeadline");
+  const mainTitle = $("chronoMainTitle");
+  const subStatus = $("chronoSubStatus");
   const deltaBar = $("chronoDeltaBar");
   const legendBox = $("chronoHeatmapLegend");
   const modeDeltaBtn = $("chronoModeDeltaBtn");
@@ -724,13 +724,14 @@ function renderChronologicalProgress(cap) {
   const addsTotal = change.additions_total ?? 0;
   const isFirst = (sel === 0 || !change.previous_stem);
 
+  if (mainTitle) {
+    mainTitle.textContent = `As of ${curDate}`;
+  }
+
   if (CHRONO_MODE === "delta") {
     if (legendBox) legendBox.classList.add("hidden");
-    if (eyebrow) eyebrow.textContent = isFirst ? `Baseline Survey · ${curDate}` : `Delta Progress · Since ${prevDate}`;
-    if (headline) {
-      headline.textContent = isFirst
-        ? `As of ${curDate}: ${cap.n_detections || 0} elements recorded`
-        : `Progress Since ${prevDate} (${addsTotal > 0 ? `+${addsTotal} new elements installed` : "No new additions"})`;
+    if (subStatus) {
+      subStatus.textContent = isFirst ? "Initial Baseline Survey" : (addsTotal > 0 ? `+${addsTotal} new elements since ${prevDate}` : `No additions since ${prevDate}`);
     }
 
     if (deltaBar) {
@@ -755,9 +756,9 @@ function renderChronologicalProgress(cap) {
           : `there are <strong>${cap.n_detections || 0}</strong> elements detected`;
 
         let firstHtml = `
-          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:8px;width:100%;">
-            <div style="font-size:12.5px;color:#334155;line-height:1.5;">
-              <strong>As of ${esc(curDate)}:</strong> ${countsSentence} on site. Select any element category below to isolate it, or upload more inspection dates to track construction progress.
+          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <div style="font-size:13px;color:#334155;line-height:1.55;">
+              ${countsSentence.charAt(0).toUpperCase() + countsSentence.slice(1)} on site. Select an element category below to isolate it, or upload more inspection dates to track construction progress.
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
@@ -783,13 +784,18 @@ function renderChronologicalProgress(cap) {
       } else {
         const groups = change.groups || Object.keys(additions);
         let buttonsHtml = `
-          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === 'all_new' ? 'active' : ''}" onclick="setChronoFilter('all_new')">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            <span>Highlight All New</span>
-            <span class="chrono-btn-badge">+${addsTotal}</span>
-          </button>
+          <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <div style="font-size:13px;color:#334155;line-height:1.55;">
+              ${addsTotal > 0 ? `Since previous inspection (${esc(prevDate)}), <strong>${addsTotal} new elements</strong> were installed on site:` : `No new elements detected compared to previous survey (${esc(prevDate)}).`}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === 'all_new' ? 'active' : ''}" onclick="setChronoFilter('all_new')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Highlight All New</span>
+                <span class="chrono-btn-badge">+${addsTotal}</span>
+              </button>
         `;
 
         groups.forEach(g => {
@@ -801,16 +807,17 @@ function renderChronologicalProgress(cap) {
             buttonsHtml += `
               <button type="button" class="chrono-btn ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 3.5px solid ${meta.color || '#0284c7'}`}" onclick="setChronoFilter('${esc(g)}')">
                 <span>+${count} New ${esc(label)}</span>
-                <span class="chrono-btn-badge">${esc(curDate)}</span>
               </button>
             `;
           }
         });
 
         buttonsHtml += `
-          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)" style="margin-left:auto;">
-            <span>Show All Site Elements</span>
-          </button>
+              <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)" style="margin-left:auto;">
+                <span>Show All Site Elements (${cap.n_detections || 0})</span>
+              </button>
+            </div>
+          </div>
         `;
 
         deltaBar.innerHTML = buttonsHtml;
@@ -818,8 +825,7 @@ function renderChronologicalProgress(cap) {
     }
   } else if (CHRONO_MODE === "daily") {
     if (legendBox) legendBox.classList.add("hidden");
-    if (eyebrow) eyebrow.textContent = "Date by Date Isolation";
-    if (headline) headline.textContent = `Survey Date: ${curDate} (${cap.n_detections || 0} elements recorded)`;
+    if (subStatus) subStatus.textContent = `${cap.n_detections || 0} elements recorded`;
 
     if (deltaBar) {
       const allDates = (DATA.captures || []).map((c, i) => ({
@@ -849,13 +855,12 @@ function renderChronologicalProgress(cap) {
       deltaBar.innerHTML = dateChips;
     }
   } else if (CHRONO_MODE === "all_dates") {
-    if (eyebrow) eyebrow.textContent = "All-Time Progression Heatmap";
-    if (headline) headline.textContent = "Color-Graded Site Elements by Installation Date";
+    if (subStatus) subStatus.textContent = "All-Time Progression Heatmap";
 
     const allDates = Array.from(new Set((DATA.captures || []).map(c => c.date || c.metadata?.date_taken || "Baseline").filter(Boolean)));
     if (deltaBar) {
       deltaBar.innerHTML = `
-        <span style="font-size:12px;color:#334155;font-weight:600;">Site Lifespan: Every detected element is color-graded and stamped by the date & time it was built.</span>
+        <span style="font-size:12.5px;color:#334155;line-height:1.5;">Every detected site element is color-graded and stamped according to the date & time it was installed.</span>
       `;
     }
 
