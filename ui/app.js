@@ -431,22 +431,22 @@ function generateClientSummary(cap, prev) {
     const parts = [];
     if (cap.by_class) {
       for (const [cls, cnt] of Object.entries(cap.by_class)) {
-        if (cnt > 0) parts.push(`<strong>${cnt} ${cls}${cnt > 1 ? 's' : ''}</strong>`);
+        if (cnt > 0) parts.push(`the number of ${cls}${cnt > 1 ? 's' : ''} is <strong>${cnt}</strong>`);
       }
     }
     if (!parts.length) {
-      if (cols > 0) parts.push(`<strong>${cols} column${cols > 1 ? 's' : ''}</strong>`);
-      if (walls > 0) parts.push(`<strong>${walls} wall${walls > 1 ? 's' : ''}</strong>`);
-      if (slabs > 0) parts.push(`<strong>${slabs} slab${slabs > 1 ? 's' : ''}</strong>`);
+      if (cols > 0) parts.push(`the number of columns is <strong>${cols}</strong>`);
+      if (walls > 0) parts.push(`the number of walls is <strong>${walls}</strong>`);
+      if (slabs > 0) parts.push(`the number of slabs is <strong>${slabs}</strong>`);
     }
-    const breakdown = parts.length ? parts.join(", ") : `<strong>${total} elements</strong>`;
+    const breakdown = parts.length ? parts.join(", ") : `there are <strong>${total}</strong> structural elements detected`;
 
     return {
-      title: `First Upload — ${label} (${dateStr})`,
-      text: `This is the first uploaded image. There are ${breakdown} detected across the site. Upload more images to track progress over time.`,
+      title: `Site Inventory — As of ${dateStr}`,
+      text: `<strong>As of ${dateStr}:</strong> ${breakdown} on site (${total} total elements recorded). Upload subsequent inspection captures to track installation deltas over time.`,
       highlights: [
-        { label: `Date: ${dateStr}`, type: "neutral" },
-        { label: `First Upload: ${total} Elements`, type: "neutral" },
+        { label: `As of: ${dateStr}`, type: "neutral" },
+        { label: `Site Total: ${total} Elements`, type: "neutral" },
         ...(cols > 0 ? [{ label: `${cols} Columns`, type: "col" }] : []),
         ...(slabs > 0 ? [{ label: `${slabs} Slabs`, type: "slab" }] : []),
         ...(walls > 0 ? [{ label: `${walls} Walls`, type: "wall" }] : []),
@@ -726,10 +726,10 @@ function renderChronologicalProgress(cap) {
 
   if (CHRONO_MODE === "delta") {
     if (legendBox) legendBox.classList.add("hidden");
-    if (eyebrow) eyebrow.textContent = isFirst ? "First Upload" : `Delta Progress · Since ${prevDate}`;
+    if (eyebrow) eyebrow.textContent = isFirst ? `Baseline Survey · ${curDate}` : `Delta Progress · Since ${prevDate}`;
     if (headline) {
       headline.textContent = isFirst
-        ? `First Uploaded Image (${cap.n_detections || 0} elements detected)`
+        ? `As of ${curDate}: ${cap.n_detections || 0} elements recorded`
         : `Progress Since ${prevDate} (${addsTotal > 0 ? `+${addsTotal} new elements installed` : "No new additions"})`;
     }
 
@@ -757,7 +757,7 @@ function renderChronologicalProgress(cap) {
         let firstHtml = `
           <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:8px;width:100%;">
             <div style="font-size:12.5px;color:#334155;line-height:1.5;">
-              This is the first uploaded image: ${countsSentence}. Click any category below to isolate it, or upload more images to track progress.
+              <strong>As of ${esc(curDate)}:</strong> ${countsSentence} on site. Select any element category below to isolate it, or upload more inspection dates to track construction progress.
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">

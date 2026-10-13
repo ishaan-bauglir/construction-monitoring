@@ -133,11 +133,11 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
 
     if previous is None:
         counts_str = _count_text(current_groups)
-        breakdown = f"There are {counts_str} detected across the site." if counts_str else f"There are {current_total} elements detected."
-        text = f"This is the first uploaded image. {breakdown} Upload more images to see progress."
+        breakdown = f"the number of {counts_str}." if counts_str else f"{current_total} structural elements recorded."
+        text = f"<strong>As of {date}:</strong> {breakdown} Upload subsequent inspection captures to track installation deltas over time."
         highlights = [
-            {"label": f"Date: {date}", "type": "neutral"},
-            {"label": f"First Upload: {current_total} elements", "type": "neutral"},
+            {"label": f"As of: {date}", "type": "neutral"},
+            {"label": f"Site Total: {current_total} elements", "type": "neutral"},
         ]
         for g, cnt in current_groups.items():
             if cnt > 0:
