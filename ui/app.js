@@ -749,6 +749,135 @@ function formatChronoDateWithDay(rawDate) {
   return clean;
 }
 
+function formatOrdinal(n) {
+  if (n === 0) return "ground";
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+function getVlmSiteState(cap) {
+  const ans = cap.storey_info?.answer || "";
+  if (ans) {
+    const l = ans.toLowerCase();
+    if (l.includes("crane") && (l.includes("steel") || l.includes("beam"))) {
+      return "structural steel and crane lifting phase";
+    }
+    if (l.includes("crane")) {
+      return "superstructure framing with crane operations";
+    }
+    if (l.includes("scaffold")) {
+      return "scaffolding and upper-level framing phase";
+    }
+    if (l.includes("bottom floor") || l.includes("ground floor") || l.includes("ground level")) {
+      return "substructure and lower-level concrete framing phase";
+    }
+    if (l.includes("top floor") || l.includes("roof") || l.includes("highest")) {
+      return "top-level superstructure construction";
+    }
+    if (l.includes("column") || l.includes("pillar")) {
+      return "reinforced concrete vertical framing phase";
+    }
+    if (l.includes("slab") || l.includes("deck") || l.includes("pour")) {
+      return "floor deck casting and concrete slab placement";
+    }
+    if (l.includes("under construction")) {
+      return "active structural superstructure construction";
+    }
+  }
+
+  if (cap.active_stage_name) {
+    return `${cap.active_stage_name.toLowerCase()} stage`;
+  }
+  const slabs = cap.by_group?.floors || cap.by_class?.slab || 0;
+  if (slabs > 0) {
+    return "floor slab casting and vertical framing";
+  }
+  return "active structural superstructure construction";
+}
+
+function getActiveFloorText(cap) {
+  const stInfo = cap.storey_info || {};
+  if (stInfo.label || stInfo.storey_label) {
+    const raw = String(stInfo.label || stInfo.storey_label).trim();
+    if (raw.toLowerCase().includes("floor")) return raw.toLowerCase();
+    if (raw.toLowerCase() === "top") return "top floor";
+    if (raw.toLowerCase() === "lower") return "lower floor";
+    return `${raw.toLowerCase()} floor`;
+  }
+  if (typeof stInfo.index === "number" || typeof stInfo.storey_index === "number") {
+    const idx = stInfo.index ?? stInfo.storey_index;
+    if (idx === 0) return "ground floor";
+    return `${formatOrdinal(idx)} floor`;
+  }
+  const cum = cap.cumulative || {};
+  const af = cum.active_floor ?? cum.rising_floor ?? cap.active_floor;
+  if (typeof af === "number" && af >= 0) {
+    if (af === 0) return "ground floor";
+    return `${formatOrdinal(af)} floor`;
+  }
+  if (cap.floors && cap.floors.length) {
+    const highest = cap.floors[cap.floors.length - 1].floor;
+    if (highest === 0) return "ground floor";
+    return `${formatOrdinal(highest)} floor`;
+  }
+  return "active upper floor";
+}
+
+function buildFloorsBreakdownText(cap, activeFloorText) {
+  const floors = cap.floors || [];
+  if (!floors.length) {
+    const parts = [];
+    if (cap.by_class?.column || cap.by_group?.columns) {
+      const c = cap.by_class?.column || cap.by_group?.columns;
+      parts.push(`${c} column${c > 1 ? "s" : ""}`);
+    }
+    if (cap.by_class?.wall || cap.by_group?.walls) {
+      const w = cap.by_class?.wall || cap.by_group?.walls;
+      parts.push(`${w} wall${w > 1 ? "s" : ""}`);
+    }
+    if (cap.by_class?.slab || cap.by_group?.floors) {
+      const s = cap.by_class?.slab || cap.by_group?.floors;
+      parts.push(`${s} slab${s > 1 ? "s" : ""}`);
+    }
+    return parts.length
+      ? `The active level currently has <strong>${parts.join(" and ")}</strong> recorded on site.`
+      : `The site has <strong>${cap.n_detections || 0} total structural elements</strong> recorded.`;
+  }
+
+  let activeNum = null;
+  const m = activeFloorText.match(/(\d+)/);
+  if (m) activeNum = parseInt(m[1], 10);
+  else if (activeFloorText.includes("ground")) activeNum = 0;
+
+  const floorClauses = floors.map(f => {
+    let name = (f.floor === 0) ? "the ground floor" : `the ${formatOrdinal(f.floor)} floor`;
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+
+    const elemParts = [];
+    if (f.columns > 0) elemParts.push(`${f.columns} column${f.columns > 1 ? "s" : ""}`);
+    if (f.walls > 0) elemParts.push(`${f.walls} wall${f.walls > 1 ? "s" : ""}`);
+    if (f.slabs > 0) elemParts.push(`${f.slabs} slab${f.slabs > 1 ? "s" : ""}`);
+    const detail = elemParts.length ? ` (${elemParts.join(", ")})` : "";
+
+    const isActive = (activeNum !== null && f.floor === activeNum);
+    let state = "";
+    if (f.complete) {
+      state = `structurally completed${detail}`;
+    } else if (isActive) {
+      state = `under active construction${detail}`;
+    } else if (elemParts.length > 0) {
+      state = `partially framed${detail}`;
+    } else {
+      state = `in progress${detail}`;
+    }
+
+    return `${name} is <strong>${state}</strong>`;
+  });
+
+  return floorClauses.join(", ") + ".";
+}
+
 function renderChronologicalProgress(cap) {
   const section = $("chronologicalProgressSection");
   if (!section) return;
@@ -776,19 +905,28 @@ function renderChronologicalProgress(cap) {
   const additions = change.additions_by_group || {};
   const addsTotal = change.additions_total ?? 0;
   const isFirst = (sel === 0 || !change.previous_stem);
+  const formattedDate = formatChronoDateWithDay(curDate);
+  const prevDateFormatted = formatChronoDateWithDay(prevDate);
 
   if (mainTitle) {
-    const formattedDate = formatChronoDateWithDay(curDate);
-    mainTitle.textContent = `As of ${formattedDate}:`;
+    if (isFirst) {
+      mainTitle.innerHTML = `As of ${formattedDate} (<u>this is the first image</u>):`;
+    } else {
+      mainTitle.innerHTML = `As of ${formattedDate} (<u>since ${prevDateFormatted}</u>):`;
+    }
   }
 
   if (CHRONO_MODE === "delta") {
     if (legendBox) legendBox.classList.add("hidden");
     if (subStatus) {
-      subStatus.textContent = isFirst ? "Initial Baseline Survey" : (addsTotal > 0 ? `+${addsTotal} new elements since ${prevDate}` : `No additions since ${prevDate}`);
+      subStatus.textContent = isFirst ? "Initial Baseline Survey" : (addsTotal > 0 ? `+${addsTotal} new elements since ${prevDateFormatted}` : `No additions since ${prevDateFormatted}`);
     }
 
     if (deltaBar) {
+      const siteState = getVlmSiteState(cap);
+      const activeFloorText = getActiveFloorText(cap);
+      const floorsText = buildFloorsBreakdownText(cap, activeFloorText);
+
       if (isFirst) {
         // Build clear breakdown counts from by_class or by_group
         const countsList = [];
@@ -805,21 +943,18 @@ function renderChronologicalProgress(cap) {
           }
         }
 
-        const countsSentence = countsList.length
-          ? countsList.map(c => `the number of ${esc(c.label).toLowerCase()} is <strong>${c.count}</strong>`).join(", ")
-          : `there are <strong>${cap.n_detections || 0}</strong> elements detected`;
-
         let firstHtml = `
-          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:8px;width:100%;">
-            <div class="chrono-subheadline">(this is the first image)</div>
-            <div class="chrono-subheadline">The model has detected:</div>
+          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:12px;width:100%;">
+            <div class="chrono-narrative">
+              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
+            </div>
             <div class="chrono-elements-vertical">
         `;
 
         countsList.forEach(c => {
           const isSel = (CHRONO_ACTIVE_FILTER === c.key);
           firstHtml += `
-            <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 8px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+            <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
               <span class="chrono-chunky-title">${c.count} ${esc(c.label)}</span>
             </button>
           `;
@@ -832,7 +967,6 @@ function renderChronologicalProgress(cap) {
         deltaBar.innerHTML = firstHtml;
       } else {
         const groups = change.groups || Object.keys(additions);
-        const prevDateFormatted = formatChronoDateWithDay(prevDate);
         const groupCounts = [];
         groups.forEach(g => {
           const count = additions[g] || 0;
@@ -843,17 +977,11 @@ function renderChronologicalProgress(cap) {
           }
         });
 
-        let labelText = "The number of elements installed are:";
-        if (groupCounts.length === 1) {
-          labelText = `The number of ${esc(groupCounts[0].label).toLowerCase()} installed are:`;
-        } else if (groupCounts.length === 0) {
-          labelText = "No new elements were installed.";
-        }
-
         let buttonsHtml = `
-          <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
-            <div class="chrono-subheadline">Since ${esc(prevDateFormatted)}:</div>
-            <div class="chrono-subheadline">${labelText}</div>
+          <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+            <div class="chrono-narrative">
+              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
+            </div>
             <div class="chrono-elements-vertical">
         `;
 
@@ -861,7 +989,7 @@ function renderChronologicalProgress(cap) {
           groupCounts.forEach(c => {
             const isSel = (CHRONO_ACTIVE_FILTER === c.key);
             buttonsHtml += `
-              <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 8px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+              <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
                 <span class="chrono-chunky-title">${c.count} ${esc(c.label)}</span>
               </button>
             `;
