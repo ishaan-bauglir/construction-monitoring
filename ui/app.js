@@ -384,13 +384,13 @@ function buildChronoFloorsHtml(cap, prev) {
     if (cols > 0) elemParts.push(`${cols} column${cols > 1 ? "s" : ""}`);
     if (walls > 0) elemParts.push(`${walls} wall${walls > 1 ? "s" : ""}`);
     if (slabs > 0) elemParts.push(`${slabs} slab${slabs > 1 ? "s" : ""}`);
-    const dataStr = elemParts.length ? elemParts.join(", ") : `${total} elements recorded`;
+    const dataStr = elemParts.length ? elemParts.join(", ") : `${total} objects recorded`;
 
     return `
       <div class="chrono-floors-box">
         <div class="chrono-floor-item status-active">
           <strong class="chrono-floor-name">${esc(floorLabel)}:</strong>
-          <span class="chrono-floor-desc">Active construction stage, <strong>not completed, still in completion</strong>. Data on ${esc(floorLabel.toLowerCase())}: ${esc(dataStr)} (${total} elements recorded).</span>
+          <span class="chrono-floor-desc"><strong>Framing</strong> — <strong>still in completion</strong>: ${esc(dataStr)} (${total} site objects).</span>
         </div>
       </div>
     `;
@@ -425,20 +425,20 @@ function buildChronoFloorsHtml(cap, prev) {
     let statusCls = "";
 
     if (isActive) {
-      stage = "Active vertical framing & formwork stage";
-      completion = "not completed, still in completion";
+      stage = "Framing";
+      completion = "still in completion";
       statusCls = "status-active";
     } else if (f.complete || f.has_deck) {
-      stage = "Structural slab deck stage";
+      stage = "Deck Complete";
       completion = "structurally completed";
       statusCls = "status-completed";
     } else if ((f.columns + f.walls + f.slabs) > 0) {
-      stage = "Partial structural framing stage";
-      completion = "not completed, still in completion";
+      stage = "Framing";
+      completion = "still in completion";
       statusCls = "status-partial";
     } else {
-      stage = "Baseline stage";
-      completion = "not completed, still in completion";
+      stage = "Foundation";
+      completion = "initial phase";
       statusCls = "status-pending";
     }
 
@@ -446,7 +446,7 @@ function buildChronoFloorsHtml(cap, prev) {
     if (f.columns > 0) elemParts.push(`${f.columns} column${f.columns > 1 ? "s" : ""}`);
     if (f.walls > 0) elemParts.push(`${f.walls} wall${f.walls > 1 ? "s" : ""}`);
     if (f.slabs > 0) elemParts.push(`${f.slabs} slab${f.slabs > 1 ? "s" : ""}`);
-    const dataStr = elemParts.length ? elemParts.join(", ") : "0 elements detected";
+    const dataStr = elemParts.length ? elemParts.join(", ") : "0 objects detected";
 
     let deltaTxt = "";
     if (prev && Array.isArray(prev.floors)) {
@@ -454,15 +454,15 @@ function buildChronoFloorsHtml(cap, prev) {
       if (prevF) {
         const prevN = prevF.n ?? (prevF.columns + prevF.walls + prevF.slabs);
         const diff = totalElems - prevN;
-        if (diff > 0) deltaTxt = ` (+${diff} new vs previous survey)`;
-        else if (diff < 0) deltaTxt = ` (${diff} vs previous survey)`;
+        if (diff > 0) deltaTxt = ` (+${diff} new vs previous)`;
+        else if (diff < 0) deltaTxt = ` (${diff} vs previous)`;
       }
     }
 
     return `
       <div class="chrono-floor-item ${statusCls}">
         <strong class="chrono-floor-name">${esc(floorName)}:</strong>
-        <span class="chrono-floor-desc">${esc(stage)}, <strong>${esc(completion)}</strong>. Data on ${esc(floorName.toLowerCase())}: ${esc(dataStr)} (${totalElems} elements recorded${esc(deltaTxt)}).</span>
+        <span class="chrono-floor-desc"><strong>${esc(stage)}</strong> — <strong>${esc(completion)}</strong>: ${esc(dataStr)} (${totalElems} site objects${esc(deltaTxt)}).</span>
       </div>
     `;
   });
@@ -554,14 +554,14 @@ function generateClientSummary(cap, prev) {
       if (walls > 0) parts.push(`the number of walls is <strong>${walls}</strong>`);
       if (slabs > 0) parts.push(`the number of slabs is <strong>${slabs}</strong>`);
     }
-    const breakdown = parts.length ? parts.join(", ") : `there are <strong>${total}</strong> structural elements detected`;
+    const breakdown = parts.length ? parts.join(", ") : `there are <strong>${total}</strong> site objects detected`;
 
     return {
       title: `Site Inventory — As of ${dateStr}`,
-      text: `<strong>As of ${dateStr}:</strong> ${breakdown} on site (${total} total elements recorded). Upload subsequent inspection captures to track installation deltas over time.`,
+      text: `<strong>As of ${dateStr}:</strong> ${breakdown} on site (${total} site objects recorded). Upload subsequent inspection pictures to track installation progress over time.`,
       highlights: [
         { label: `As of: ${dateStr}`, type: "neutral" },
-        { label: `Site Total: ${total} Elements`, type: "neutral" },
+        { label: `Site Total: ${total} Objects`, type: "neutral" },
         ...(cols > 0 ? [{ label: `${cols} Columns`, type: "col" }] : []),
         ...(slabs > 0 ? [{ label: `${slabs} Slabs`, type: "slab" }] : []),
         ...(walls > 0 ? [{ label: `${walls} Walls`, type: "wall" }] : []),
@@ -590,7 +590,7 @@ function generateClientSummary(cap, prev) {
 
   // 1. Executive Status
   const sign = dTotal > 0 ? "+" : "";
-  const lead = `<strong>Progress Update — ${dateStr} (${intervalStr}):</strong> This inspection recorded <strong>${total} structural elements</strong> on site (<strong>${sign}${dTotal}</strong> change vs ${prevLabel}), across <strong>${levels} floor level${levels > 1 ? "s" : ""}</strong> with average detection confidence ${meanScore}.`;
+  const lead = `<strong>Progress Update — ${dateStr} (${intervalStr}):</strong> This inspection recorded <strong>${total} site objects</strong> on site (<strong>${sign}${dTotal}</strong> change vs ${prevLabel}), across <strong>${levels} floor level${levels > 1 ? "s" : ""}</strong> with average detection confidence ${meanScore}.`;
 
   // 2. Floor / Slab progress
   let slabClause = "";
@@ -881,61 +881,26 @@ function formatElementButtonLabel(cnt, label) {
 }
 
 function getVlmSiteState(cap) {
-  const ans = cap.storey_info?.answer || "";
+  const ans = cap?.storey_info?.answer || "";
   if (ans) {
     const l = ans.toLowerCase();
-
-    // Check for explicit civil/structural phase sentences or headings from verbose VLM
-    const mPhase = ans.match(/(?:phase|stage|state|current condition)\s*[:\-]\s*([^\n\.\;]{10,90})/i);
-    if (mPhase && mPhase[1].trim()) {
-      return mPhase[1].trim().toLowerCase();
-    }
-
-    if (l.includes("rebar") || l.includes("reinforcement")) {
-      return "rebar cage assembly, column tying, and reinforcement phase";
-    }
-    if (l.includes("shoring") || l.includes("props")) {
-      return "slab shoring, vertical props, and falsework installation";
-    }
-    if (l.includes("crane") && (l.includes("steel") || l.includes("beam"))) {
-      return "structural steel and crane lifting phase";
-    }
-    if (l.includes("crane")) {
-      return "superstructure framing with active crane operations";
-    }
-    if (l.includes("scaffold") || l.includes("shutter") || l.includes("formwork")) {
-      return "column shuttering, formwork, and vertical framework phase";
-    }
-    if (l.includes("bottom floor") || l.includes("ground floor") || l.includes("ground level")) {
-      return "substructure and lower-level concrete framing phase";
-    }
-    if (l.includes("top floor") || l.includes("roof") || l.includes("highest")) {
-      return "superstructure framing and column shuttering phase";
-    }
-    if (l.includes("column") || l.includes("pillar")) {
-      return "reinforced concrete vertical column and framing phase";
-    }
-    if (l.includes("slab") || l.includes("deck") || l.includes("pour")) {
-      return "floor slab casting and vertical framing";
-    }
-    if (l.includes("under construction")) {
-      return "active structural superstructure construction";
-    }
+    if (l.includes("rebar") || l.includes("reinforcement")) return "Rebar Work";
+    if (l.includes("shoring") || l.includes("props")) return "Shoring";
+    if (l.includes("steel") || l.includes("beam")) return "Steel Framing";
+    if (l.includes("scaffold") || l.includes("shutter") || l.includes("formwork")) return "Formwork";
+    if (l.includes("bottom floor") || l.includes("ground") || l.includes("foundation")) return "Foundation";
+    if (l.includes("slab") || l.includes("deck") || l.includes("pour")) return "Slab Casting";
+    if (l.includes("column") || l.includes("pillar")) return "Columns";
+    if (l.includes("crane") || l.includes("top floor") || l.includes("superstructure")) return "Framing";
   }
 
-  // Detections-based physical site state
-  const cols = cap.by_group?.columns || cap.by_class?.column || 0;
-  const slabs = cap.by_group?.floors || cap.by_class?.slab || 0;
-  if (cols > 0 && slabs > 0) {
-    return "reinforced concrete superstructure framing and slab casting";
-  }
-  if (cols > 0) {
-    return "reinforced concrete vertical framing and column construction";
-  }
-  if (slabs > 0) {
-    return "floor slab casting and deck placement";
-  }
-  return "active structural superstructure construction";
+  // Detections-based site state (1-2 words max)
+  const cols = cap?.by_group?.columns || cap?.by_class?.column || 0;
+  const slabs = cap?.by_group?.floors || cap?.by_class?.slab || 0;
+  if (cols > 0 && slabs > 0) return "Framing";
+  if (cols > 0) return "Columns";
+  if (slabs > 0) return "Slab Casting";
+  return "Framing";
 }
 
 function getActiveFloorText(cap) {
@@ -984,7 +949,7 @@ function buildFloorsBreakdownText(cap, activeFloorText) {
     }
     return parts.length
       ? `The active level currently has <strong>${parts.join(" and ")}</strong> recorded on site.`
-      : `The site has <strong>${cap.n_detections || 0} total structural elements</strong> recorded.`;
+      : `The site has <strong>${cap.n_detections || 0} total site objects</strong> recorded.`;
   }
 
   // Find max floor in detections
@@ -4083,113 +4048,96 @@ function generatePresentationSlides() {
   const projName = $("currentProjectLabel")?.textContent?.trim() || DATA.project || "Construction Site Progress";
   const slides = [];
 
-  // 1. HERO TITLE SLIDE (All Tiers)
+  // 1. HERO TITLE SLIDE (Larsen & Toubro Annual Report Cover Style)
   const firstDate = selectedCaps[0]?.date || "Day 1";
   const lastDate = selectedCaps[selectedCaps.length - 1]?.date || firstDate;
   const dateRange = (firstDate === lastDate) ? firstDate : `${firstDate} — ${lastDate}`;
   const totalDets = selectedCaps.reduce((acc, c) => acc + (c.n_detections || 0), 0);
+  const activeFloorText = getActiveFloorText(selectedCaps[selectedCaps.length - 1]);
+  const currentPhase = getVlmSiteState(selectedCaps[selectedCaps.length - 1]);
 
   slides.push({
     type: "hero",
     title: projName,
-    subtitle: `AI Structural Site Monitoring & Chronological Progress Dossier`,
-    eyebrow: "Executive Engineering Brief",
+    subtitle: "Construction Intelligence & Site Monitoring Report",
+    eyebrow: "ANNUAL SITE PROGRESS REPORT",
     dateRange: dateRange,
     totalDets: totalDets,
     totalCaptures: selectedCaps.length,
-    siteType: selectedCaps[0]?.site_type || "Structural Construction",
+    activeFloorText: activeFloorText,
+    phase: currentPhase,
+    caps: selectedCaps,
   });
 
-  // 2. EXECUTIVE OVERVIEW SLIDE (All Tiers)
+  // 2. EXECUTIVE OVERVIEW SLIDE (Larsen & Toubro Inside Page / CMD Statement Style)
   const execSummary = DATA.final_summary?.summary || DATA.final_summary?.headline ||
-    "Active superstructure advancement observed across site frames. Formwork, vertical columns, and concrete decks progressing in sequence.";
-  const activeFloor = selectedCaps[selectedCaps.length - 1]?.active_floor ?? 0;
-  const siteState = getVlmSiteState(selectedCaps[selectedCaps.length - 1]);
+    "Active construction advancement observed across site frames. Formwork, vertical columns, and concrete decks progressing in sequence.";
 
   slides.push({
     type: "executive",
-    title: "Project Milestone & Executive Overview",
-    eyebrow: "Progress Summary",
+    title: "Site Progress Overview & Active Milestones",
+    eyebrow: "EXECUTIVE REVIEW & SITE STATUS",
     narrative: execSummary,
-    siteState: siteState,
-    activeFloor: activeFloor,
+    siteState: currentPhase,
+    activeFloorText: activeFloorText,
     lastCap: selectedCaps[selectedCaps.length - 1],
+    caps: selectedCaps,
   });
 
-  // TIER: SMALL (~2 to 3 slides) -> Stop after key milestone comparison
+  // 3. MULTI-PICTURE GALLERY SLIDES (2-Up & 4-Up: Grouping photos so no picture is alone!)
   if (PRES_STATE.tier === "small") {
     if (selectedCaps.length >= 2) {
       slides.push({
-        type: "comparison",
-        title: "Key Site Velocity & Milestone Comparison",
-        eyebrow: "Milestone Delta",
-        capA: selectedCaps[0],
-        capB: selectedCaps[selectedCaps.length - 1],
+        type: "gallery",
+        title: "Key Site Milestone Comparison",
+        subtitle: "Baseline and milestone site pictures with object metrics",
+        eyebrow: "MILESTONE COMPARISON",
+        caps: [selectedCaps[0], selectedCaps[selectedCaps.length - 1]],
       });
     } else {
       slides.push({
-        type: "detail",
-        title: `Site Milestone Observation: ${selectedCaps[0].label || selectedCaps[0].date}`,
-        eyebrow: "Site Observation",
-        cap: selectedCaps[0],
-        idx: 0,
+        type: "gallery",
+        title: "Site Milestone Inspection",
+        subtitle: "Field inspection picture and object audit",
+        eyebrow: "SITE OBSERVATION",
+        caps: [selectedCaps[0]],
       });
     }
-  }
-
-  // TIER: MEDIUM (Progress narrative + Charts + Selected Milestone Captures)
-  else if (PRES_STATE.tier === "medium") {
-    // Analytics & Charts Slide
+  } else {
+    // Medium and Large Tiers:
     slides.push({
       type: "charts",
-      title: "Structural Installation & Estimated Progress Trends",
-      eyebrow: "Quantitative Analytics",
+      title: "Site Objects & Completion Trajectory",
+      eyebrow: "QUANTITATIVE ANALYTICS & VELOCITY",
       capsCount: selectedCaps.length,
       totalDets: totalDets,
     });
 
-    // Milestone Captures
-    selectedCaps.forEach((cap, idx) => {
+    // Multi-picture gallery chunks (4 per slide if 4+, or 2 if <= 3)
+    const chunkSize = selectedCaps.length <= 3 ? 2 : 4;
+    for (let i = 0; i < selectedCaps.length; i += chunkSize) {
+      const chunk = selectedCaps.slice(i, i + chunkSize);
+      const partNum = Math.floor(i / chunkSize) + 1;
+      const totalParts = Math.ceil(selectedCaps.length / chunkSize);
+      const partSuffix = totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : "";
+
       slides.push({
-        type: "detail",
-        title: `Inspection Milestone: ${formatDisplayDate(cap.date || "")}`,
-        eyebrow: `Timeline Capture ${idx + 1} of ${selectedCaps.length}`,
-        cap: cap,
-        idx: idx,
+        type: "gallery",
+        title: `Site Pictures & Field Inspection Gallery${partSuffix}`,
+        subtitle: `Inspection pictures ${i + 1} to ${Math.min(i + chunkSize, selectedCaps.length)} of ${selectedCaps.length}`,
+        eyebrow: "FIELD PICTURE AUDIT",
+        caps: chunk,
       });
-    });
-  }
+    }
 
-  // TIER: LARGE / DETAILED (Every photo, dual annotated/raw view, GPS & storey audit)
-  else if (PRES_STATE.tier === "large") {
-    // Analytics & Charts Slide
-    slides.push({
-      type: "charts",
-      title: "Site Velocity & Volumetric Trajectory",
-      eyebrow: "Quantitative Analytics",
-      capsCount: selectedCaps.length,
-      totalDets: totalDets,
-    });
-
-    // Full Detailed Dossier per Image
-    selectedCaps.forEach((cap, idx) => {
+    if (PRES_STATE.tier === "large") {
       slides.push({
-        type: "detailed-dossier",
-        title: `Comprehensive Site Audit: ${cap.label || cap.stem}`,
-        eyebrow: `Field Capture ${idx + 1} · Detailed Audit`,
-        cap: cap,
-        idx: idx,
-        prevCap: (idx > 0) ? selectedCaps[idx - 1] : null,
+        type: "ledger",
+        title: "Cumulative Floor & Stage Verification Ledger",
+        eyebrow: "ENGINEERING LEDGER",
+        caps: selectedCaps,
       });
-    });
-
-    // Final Ledger Table Slide
-    slides.push({
-      type: "ledger",
-      title: "Cumulative Floor & Stage Verification Ledger",
-      eyebrow: "Engineering Ledger",
-      caps: selectedCaps,
-    });
+    }
   }
 
   PRES_STATE.slides = slides;
@@ -4224,7 +4172,7 @@ function renderSlideDeckView() {
 
   const themeBadge = $("deckThemeBadge");
   if (themeBadge) {
-    const names = { executive: "Modern Executive", blueprint: "Site Blueprint", corporate: "Classic Report" };
+    const names = { executive: "Larsen & Toubro Executive", blueprint: "Site Blueprint", corporate: "Classic Report" };
     themeBadge.textContent = names[PRES_STATE.theme] || PRES_STATE.theme;
   }
 
@@ -4246,7 +4194,7 @@ function showSlide(idx) {
   if (!container) return;
 
   const slide = PRES_STATE.slides[idx];
-  const layoutClass = `layout-${PRES_STATE.layout}` + (PRES_STATE.layout === "jumbled" && (idx % 2 === 1) ? " slide-alt" : "");
+  const layoutClass = `layout-${PRES_STATE.layout}`;
   container.className = `deck-slide-container ${layoutClass}`;
   container.innerHTML = buildSlideHtml(slide, idx);
 
@@ -4259,240 +4207,322 @@ function showSlide(idx) {
 
 function buildSlideHtml(slide, idx) {
   const footerHtml = `
-    <div class="slide-footer">
-      <span>${escapeHtml(DATA.project || "Site Progress")} · Confidential Construction Dossier</span>
+    <div class="lt-page-footer">
+      <span class="lt-page-num">[ ${String(idx + 1).padStart(2, '0')} ]</span>
+      <span class="lt-footer-center">CONFIDENTIAL · INTEGRATED SITE PROGRESS REPORT</span>
       <span>Slide ${idx + 1} of ${PRES_STATE.slides.length}</span>
     </div>
   `;
 
+  // 1. COVER PAGE (L&T Annual Report Style - Image 4)
   if (slide.type === "hero") {
-    return `
-      <div class="slide-header">
-        <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-      </div>
-      <div class="slide-body slide-hero">
-        <span class="slide-hero-badge">${escapeHtml(slide.siteType)}</span>
-        <h1 class="slide-hero-title">${escapeHtml(slide.title)}</h1>
-        <p class="slide-hero-sub">${escapeHtml(slide.subtitle)}</p>
-        <div class="slide-hero-meta">
-          <span>📅 Date Span: <strong>${escapeHtml(slide.dateRange)}</strong></span>
-          <span>📸 Total Inspections: <strong>${slide.totalCaptures}</strong></span>
-          <span>🏗️ Structural Elements: <strong>${slide.totalDets}</strong></span>
+    const caps = slide.caps || [];
+    let mosaicHtml = "";
+    if (caps.length === 1) {
+      const img = caps[0].files?.annotated || caps[0].files?.original || "";
+      mosaicHtml = `
+        <div class="lt-hero-single-frame">
+          <img src="${escapeHtml(img)}" alt="${escapeHtml(slide.title)}">
+          <div class="lt-photo-caption-bar">
+            <span>📍 ${escapeHtml(slide.title)} — Primary Site View</span>
+          </div>
         </div>
+      `;
+    } else {
+      const mosaicCaps = caps.slice(0, 6);
+      mosaicHtml = `
+        <div class="lt-mosaic-stepped-grid">
+          ${mosaicCaps.map((c, i) => {
+            const img = c.files?.annotated || c.files?.original || "";
+            return `
+              <div class="lt-mosaic-tile tile-${i}">
+                <img src="${escapeHtml(img)}" alt="Picture ${i+1}">
+                <span class="lt-tile-tag">${escapeHtml(c.date || `Picture ${i+1}`)}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="lt-slide-cover">
+        <div class="lt-cover-header">
+          <div class="lt-brand-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20h20M5 20V8l7-5 7 5v12M9 12h6M9 16h6"/>
+            </svg>
+            <span>SITE INTELLIGENCE</span>
+          </div>
+          <span class="lt-cover-tag">${escapeHtml(slide.eyebrow || "ANNUAL SITE PROGRESS REPORT")}</span>
+        </div>
+
+        <div class="lt-cover-main-grid">
+          <div class="lt-cover-left-col">
+            <div class="lt-cover-subeyebrow">Project Progress Dossier</div>
+            <h1 class="lt-cover-h1">${escapeHtml(slide.title)}</h1>
+            <p class="lt-cover-description">${escapeHtml(slide.subtitle)}</p>
+
+            <div class="lt-cover-kpi-grid">
+              <div class="lt-kpi-box">
+                <span class="lt-kpi-lbl">Site Pictures</span>
+                <span class="lt-kpi-val">${slide.totalCaptures} Pictures</span>
+              </div>
+              <div class="lt-kpi-box">
+                <span class="lt-kpi-lbl">Site Objects</span>
+                <span class="lt-kpi-val">${slide.totalDets} Objects</span>
+              </div>
+              <div class="lt-kpi-box">
+                <span class="lt-kpi-lbl">Active Level</span>
+                <span class="lt-kpi-val">${escapeHtml(slide.activeFloorText || "Active Level")}</span>
+              </div>
+              <div class="lt-kpi-box">
+                <span class="lt-kpi-lbl">Current Phase</span>
+                <span class="lt-kpi-val">${escapeHtml(slide.phase || "Framing")}</span>
+              </div>
+            </div>
+
+            <div class="lt-cover-period-strip">
+              <span>📅 Survey Period: <strong>${escapeHtml(slide.dateRange)}</strong></span>
+            </div>
+          </div>
+
+          <div class="lt-cover-right-col">
+            ${mosaicHtml}
+          </div>
+        </div>
+
+        ${footerHtml}
       </div>
-      ${footerHtml}
     `;
   }
 
+  // 2. EXECUTIVE PROGRESS OVERVIEW (L&T Image 5 Style)
   if (slide.type === "executive") {
     const cap = slide.lastCap;
     const imgUrl = cap?.files?.annotated || cap?.files?.original || "";
-    const activeFloorText = (slide.activeFloor === 0) ? "Ground Floor" : `${formatOrdinal(slide.activeFloor)} Floor`;
+    const activeFloorText = slide.activeFloorText || "Active Floor";
+    const phaseText = slide.siteState || "Framing";
+    const dateStr = cap?.date || "Current Milestone";
+
+    const floors = cap?.floors || [];
+    let floorsListHtml = "";
+    if (floors.length) {
+      floorsListHtml = floors.map(f => {
+        const fName = formatFloorTitle(f.floor);
+        const stage = (f.complete || f.has_deck) ? "Deck Complete" : "Framing";
+        const status = (f.complete || f.has_deck) ? "structurally completed" : "still in completion";
+        const counts = `${f.columns || 0}c / ${f.walls || 0}w / ${f.slabs || 0}s`;
+        return `
+          <div class="lt-floor-row">
+            <strong>${esc(fName)}:</strong> ${esc(stage)}, ${esc(status)} (${counts})
+          </div>
+        `;
+      }).join("");
+    } else {
+      floorsListHtml = `
+        <div class="lt-floor-row">
+          <strong>${esc(activeFloorText)}:</strong> ${esc(phaseText)}, still in completion (${cap?.n_detections || 0} objects)
+        </div>
+      `;
+    }
 
     return `
-      <div class="slide-header">
-        <div class="slide-title-wrap">
-          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+      <div class="lt-slide-page">
+        <div class="lt-page-topbar">
+          <div class="lt-topbar-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20h20M5 20V8l7-5 7 5v12M9 12h6M9 16h6"/>
+            </svg>
+            <span>${escapeHtml(DATA.project || "Site Progress")}</span>
+          </div>
+          <div class="lt-topbar-right">${escapeHtml(slide.eyebrow || "EXECUTIVE REVIEW & STATUS")}</div>
         </div>
-      </div>
-      <div class="slide-body">
-        <div class="slide-col-text">
-          <div class="slide-narrative-box">
-            <b>Site Progress Narrative:</b><br>
-            ${escapeHtml(slide.narrative)}
+
+        <div class="lt-editorial-headline-wrap">
+          <h2 class="lt-editorial-h2">${escapeHtml(slide.title)}</h2>
+        </div>
+
+        <div class="lt-editorial-columns-grid">
+          <div class="lt-editorial-col">
+            <h4 class="lt-col-header">1. Executive Status</h4>
+            <p class="lt-col-body">
+              ${escapeHtml(slide.narrative)}
+            </p>
           </div>
-          <div class="slide-metric-chips">
-            <span class="metric-pill highlight">Active Level: ${escapeHtml(activeFloorText)}</span>
-            <span class="metric-pill">Phase: ${escapeHtml(slide.siteState)}</span>
-            <span class="metric-pill">Elements: ${cap?.n_detections || 0} Total</span>
-          </div>
-          <div class="slide-ai-box">
-            <div class="slide-ai-header">
-              <span class="slide-ai-title">✨ Engineering Assessment</span>
-              <button type="button" class="slide-ai-btn" data-stem="${escapeHtml(cap?.stem || "")}">AI Enhance</button>
+          <div class="lt-editorial-col">
+            <h4 class="lt-col-header">2. Level Breakdown</h4>
+            <div class="lt-col-floors">
+              ${floorsListHtml}
             </div>
-            <div class="slide-ai-content">
-              Structural inspections verify active framing progress with alignment conforming to the engineered construction schedule.
+          </div>
+          <div class="lt-editorial-col">
+            <h4 class="lt-col-header">3. Key Indicators</h4>
+            <div class="lt-col-pills">
+              <div class="lt-kpi-pill">Active Level: <strong>${escapeHtml(activeFloorText)}</strong></div>
+              <div class="lt-kpi-pill">Current Phase: <strong>${escapeHtml(phaseText)}</strong></div>
+              <div class="lt-kpi-pill">Site Objects: <strong>${cap?.n_detections || 0} Total</strong></div>
+            </div>
+            <div class="lt-col-note">
+              Inspection verified structural framing conforming to the engineered site schedule.
             </div>
           </div>
         </div>
-        <div class="slide-col-media">
-          <div class="slide-media-frame">
+
+        <div class="lt-editorial-hero-picture">
+          <div class="lt-hero-img-wrap">
             <img src="${escapeHtml(imgUrl)}" alt="Latest Milestone" loading="lazy">
-            <div class="slide-badge-row">
-              <span class="slide-img-tag">Latest Site Status</span>
-              <span class="slide-img-tag">${escapeHtml(cap?.date || "")}</span>
-            </div>
+          </div>
+          <div class="lt-photo-caption-bar">
+            <span>📍 ${escapeHtml(DATA.project || "Site")} — Date: ${escapeHtml(dateStr)} · Level: ${escapeHtml(activeFloorText)} · Phase: ${escapeHtml(phaseText)} · ${cap?.n_detections || 0} Site Objects</span>
           </div>
         </div>
+
+        ${footerHtml}
       </div>
-      ${footerHtml}
     `;
   }
 
-  if (slide.type === "comparison") {
-    const imgA = slide.capA?.files?.annotated || slide.capA?.files?.original || "";
-    const imgB = slide.capB?.files?.annotated || slide.capB?.files?.original || "";
+  // 3. MULTI-PICTURE GALLERY SLIDES (2-Up & 4-Up Layouts: No photo alone!)
+  if (slide.type === "gallery") {
+    const caps = slide.caps || [];
+    const is2Up = (caps.length <= 2);
+    const gridClass = is2Up ? "lt-gallery-2up" : "lt-gallery-4up";
+
+    const photosHtml = caps.map((cap, i) => {
+      const imgUrl = cap.files?.annotated || cap.files?.original || "";
+      const dateStr = cap.date || `Picture ${i + 1}`;
+      const activeFl = getActiveFloorText(cap);
+      const phase = getVlmSiteState(cap);
+      const totalObjs = cap.n_detections || 0;
+
+      return `
+        <div class="lt-gallery-card">
+          <div class="lt-gallery-img-wrap">
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.label || cap.stem)}" loading="lazy">
+          </div>
+          <div class="lt-photo-caption-bar">
+            <strong>${escapeHtml(dateStr)}</strong> — Level: ${escapeHtml(activeFl)} · Phase: ${escapeHtml(phase)} · <strong>${totalObjs} Site Objects</strong>
+          </div>
+        </div>
+      `;
+    }).join("");
 
     return `
-      <div class="slide-header">
-        <div class="slide-title-wrap">
-          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
-        </div>
-      </div>
-      <div class="slide-body">
-        <div class="slide-comparison-grid" style="width:100%;">
-          <div class="slide-comp-col">
-            <span class="slide-comp-label">Baseline Capture: ${escapeHtml(slide.capA?.date || slide.capA?.label || "")}</span>
-            <div class="slide-media-frame">
-              <img src="${escapeHtml(imgA)}" alt="Baseline" loading="lazy">
-            </div>
+      <div class="lt-slide-page">
+        <div class="lt-page-topbar">
+          <div class="lt-topbar-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20h20M5 20V8l7-5 7 5v12M9 12h6M9 16h6"/>
+            </svg>
+            <span>${escapeHtml(DATA.project || "Site Progress")}</span>
           </div>
-          <div class="slide-comp-col">
-            <span class="slide-comp-label">Latest Milestone: ${escapeHtml(slide.capB?.date || slide.capB?.label || "")}</span>
-            <div class="slide-media-frame">
-              <img src="${escapeHtml(imgB)}" alt="Milestone" loading="lazy">
-            </div>
-          </div>
+          <div class="lt-topbar-right">${escapeHtml(slide.eyebrow || "FIELD PICTURES & SITE INSPECTION")}</div>
         </div>
+
+        <div class="lt-editorial-headline-wrap">
+          <h2 class="lt-editorial-h2">${escapeHtml(slide.title)}</h2>
+          <span class="lt-editorial-sub">${escapeHtml(slide.subtitle || "")}</span>
+        </div>
+
+        <div class="lt-gallery-container ${gridClass}">
+          ${photosHtml}
+        </div>
+
+        ${footerHtml}
       </div>
-      ${footerHtml}
     `;
   }
 
+  // 4. CHARTS SLIDE
   if (slide.type === "charts") {
-    // Clone live SVG charts from DOM
     const countsSvg = $("chartCounts") ? $("chartCounts").outerHTML : "";
     const pctSvg = $("chartPct") ? $("chartPct").outerHTML : "";
 
     return `
-      <div class="slide-header">
-        <div class="slide-title-wrap">
-          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+      <div class="lt-slide-page">
+        <div class="lt-page-topbar">
+          <div class="lt-topbar-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20h20M5 20V8l7-5 7 5v12M9 12h6M9 16h6"/>
+            </svg>
+            <span>${escapeHtml(DATA.project || "Site Progress")}</span>
+          </div>
+          <div class="lt-topbar-right">${escapeHtml(slide.eyebrow || "QUANTITATIVE ANALYTICS & VELOCITY")}</div>
         </div>
-      </div>
-      <div class="slide-body">
-        <div class="slide-charts-grid" style="width:100%;">
-          <div class="slide-chart-card">
-            <h4>Structural Elements per Capture</h4>
+
+        <div class="lt-editorial-headline-wrap">
+          <h2 class="lt-editorial-h2">${escapeHtml(slide.title)}</h2>
+          <span class="lt-editorial-sub">Quantitative object installation and trajectory analytics</span>
+        </div>
+
+        <div class="slide-charts-grid" style="width:100%;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="slide-chart-card" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;">
+            <h4 style="margin:0 0 10px 0;font-size:14px;color:#003366;">Site Objects per Picture</h4>
             ${countsSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
           </div>
-          <div class="slide-chart-card">
-            <h4>Estimated Progress % Trajectory</h4>
+          <div class="slide-chart-card" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;">
+            <h4 style="margin:0 0 10px 0;font-size:14px;color:#003366;">Estimated Progress % Trajectory</h4>
             ${pctSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
           </div>
         </div>
+
+        ${footerHtml}
       </div>
-      ${footerHtml}
     `;
   }
 
-  if (slide.type === "detail" || slide.type === "detailed-dossier") {
-    const cap = slide.cap;
-    const imgUrl = cap.files?.annotated || cap.files?.original || "";
-    const origUrl = cap.files?.original || "";
-    const activeFlText = getActiveFloorText(cap);
-    const siteState = getVlmSiteState(cap);
-
-    const cols = cap.by_group?.columns || cap.by_class?.column || 0;
-    const walls = cap.by_group?.walls || cap.by_class?.wall || 0;
-    const slabs = cap.by_group?.floors || cap.by_class?.slab || 0;
-
-    let narrative = `Site capture on <strong>${escapeHtml(formatDisplayDate(cap.date || ""))}</strong>: Site is in <strong>${escapeHtml(siteState)}</strong> with active focus on the <strong>${escapeHtml(activeFlText)}</strong>.`;
-    if (cap.storey_info?.answer) {
-      narrative += `<br><small style="color:#64748b;margin-top:4px;display:block;">Inspection Anchor: ${escapeHtml(cap.storey_info.answer)}</small>`;
-    }
-
-    const gpsInfo = cap.gps ? `GPS: ${cap.gps.lat?.toFixed(5) || cap.gps.latitude?.toFixed(5)}, ${cap.gps.lon?.toFixed(5) || cap.gps.longitude?.toFixed(5)}` : "";
-
-    return `
-      <div class="slide-header">
-        <div class="slide-title-wrap">
-          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
-          <span class="slide-subtitle">${escapeHtml(cap.label || cap.stem)} · Inspection Date: ${escapeHtml(cap.date || "")}</span>
-        </div>
-      </div>
-      <div class="slide-body">
-        <div class="slide-col-text">
-          <div class="slide-narrative-box">
-            ${narrative}
-          </div>
-          <div class="slide-metric-chips">
-            <span class="metric-pill highlight">Active: ${escapeHtml(activeFlText)}</span>
-            <span class="metric-pill">${cols} Column${cols !== 1 ? 's' : ''}</span>
-            <span class="metric-pill">${walls} Wall${walls !== 1 ? 's' : ''}</span>
-            <span class="metric-pill">${slabs} Slab${slabs !== 1 ? 's' : ''}</span>
-            ${gpsInfo ? `<span class="metric-pill">📍 ${escapeHtml(gpsInfo)}</span>` : ''}
-          </div>
-          <div class="slide-ai-box">
-            <div class="slide-ai-header">
-              <span class="slide-ai-title">✨ Engineering Remarks</span>
-              <button type="button" class="slide-ai-btn" data-stem="${escapeHtml(cap.stem)}">AI Enhance</button>
-            </div>
-            <div class="slide-ai-content">
-              Verified ${cap.n_detections || 0} load-bearing components. Concrete coverage, shoring prop verticality, and structural deck placement confirmed.
-            </div>
-          </div>
-        </div>
-        <div class="slide-col-media">
-          <div class="slide-media-frame">
-            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.stem)}" loading="lazy">
-            <div class="slide-badge-row">
-              <span class="slide-img-tag">${escapeHtml(cap.date || "")}</span>
-              ${cap.storey_info?.label ? `<span class="slide-img-tag">${escapeHtml(cap.storey_info.label)}</span>` : ''}
-            </div>
-          </div>
-        </div>
-      </div>
-      ${footerHtml}
-    `;
-  }
-
+  // 5. LEDGER TABLE SLIDE
   if (slide.type === "ledger") {
-    const rowsHtml = slide.caps.map(c => `
-      <tr style="border-bottom:1px solid #e2e8f0;font-size:12px;">
-        <td style="padding:6px 10px;font-weight:600;">${escapeHtml(c.date || c.stem)}</td>
-        <td style="padding:6px 10px;">${escapeHtml(getActiveFloorText(c))}</td>
-        <td style="padding:6px 10px;">${c.by_group?.columns || 0}</td>
-        <td style="padding:6px 10px;">${c.by_group?.walls || 0}</td>
-        <td style="padding:6px 10px;">${c.by_group?.floors || 0}</td>
-        <td style="padding:6px 10px;font-weight:700;">${c.n_detections || 0}</td>
+    const caps = slide.caps || [];
+    const rows = caps.map(c => `
+      <tr style="border-bottom:1px solid #e2e8f0;font-size:12.5px;">
+        <td style="padding:8px 12px;font-weight:600;color:#003366;">${escapeHtml(c.date || c.stem)}</td>
+        <td style="padding:8px 12px;">${escapeHtml(getActiveFloorText(c))}</td>
+        <td style="padding:8px 12px;">${escapeHtml(getVlmSiteState(c))}</td>
+        <td style="padding:8px 12px;font-weight:600;">${c.n_detections || 0} objects</td>
       </tr>
     `).join("");
 
     return `
-      <div class="slide-header">
-        <div class="slide-title-wrap">
-          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
-          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+      <div class="lt-slide-page">
+        <div class="lt-page-topbar">
+          <div class="lt-topbar-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20h20M5 20V8l7-5 7 5v12M9 12h6M9 16h6"/>
+            </svg>
+            <span>${escapeHtml(DATA.project || "Site Progress")}</span>
+          </div>
+          <div class="lt-topbar-right">ENGINEERING VERIFICATION LEDGER</div>
         </div>
+
+        <div class="lt-editorial-headline-wrap">
+          <h2 class="lt-editorial-h2">${escapeHtml(slide.title)}</h2>
+          <span class="lt-editorial-sub">Full chronological ledger of verified pictures and objects</span>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;">
+          <table style="width:100%;border-collapse:collapse;text-align:left;">
+            <thead>
+              <tr style="background:#003366;color:#ffffff;font-size:12.5px;">
+                <th style="padding:10px 12px;">Picture Date</th>
+                <th style="padding:10px 12px;">Active Level</th>
+                <th style="padding:10px 12px;">Current Phase</th>
+                <th style="padding:10px 12px;">Site Objects</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        </div>
+
+        ${footerHtml}
       </div>
-      <div class="slide-body" style="flex-direction:column;overflow-y:auto;">
-        <table style="width:100%;border-collapse:collapse;text-align:left;">
-          <thead>
-            <tr style="background:#f1f5f9;font-size:12px;font-weight:700;">
-              <th style="padding:8px 10px;">Capture Date</th>
-              <th style="padding:8px 10px;">Active Storey</th>
-              <th style="padding:8px 10px;">Columns</th>
-              <th style="padding:8px 10px;">Walls</th>
-              <th style="padding:8px 10px;">Slabs</th>
-              <th style="padding:8px 10px;">Total Verified</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </div>
-      ${footerHtml}
     `;
   }
 
-  return `<div class="slide-body"><p>Slide Content</p></div>${footerHtml}`;
+  return `<div class="slide-body">${escapeHtml(slide.title || "Slide")}</div>${footerHtml}`;
 }
 
 async function enhanceSlideAiRemarks(slide, container) {
