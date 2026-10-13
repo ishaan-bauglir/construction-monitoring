@@ -27,7 +27,8 @@ function pctOf(cap, g) {
     return { v: cap.pct_plan[g], tag: "plan" };
   return { v: cap.pct_relative[g], tag: "rel" };
 }
-function esc(s) { return String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m])); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m])); }
+const escapeHtml = esc;
 
 let PENDING = [];
 let HEALTH = null;
@@ -359,6 +360,121 @@ function toggleCards() {
   }
 }
 
+function formatFloorTitle(floorNum) {
+  if (floorNum === 0) return "Ground floor";
+  if (floorNum === 1) return "1st floor";
+  if (floorNum === 2) return "2nd floor";
+  if (floorNum === 3) return "3rd floor";
+  return `${formatOrdinal(floorNum)} floor`;
+}
+
+function buildVerboseFloorsHtml(cap, prev) {
+  if (!cap) return "";
+
+  const floors = cap.floors || [];
+  if (!floors.length) {
+    const cols = cap.by_group?.columns ?? cap.by_class?.column ?? 0;
+    const walls = cap.by_group?.walls ?? cap.by_class?.wall ?? 0;
+    const slabs = cap.by_group?.floors ?? cap.by_class?.slab ?? 0;
+    const total = cap.n_detections || (cols + walls + slabs);
+    const activeText = getActiveFloorText(cap);
+    const floorLabel = activeText.charAt(0).toUpperCase() + activeText.slice(1);
+
+    const elemParts = [];
+    if (cols > 0) elemParts.push(`${cols} column${cols > 1 ? "s" : ""}`);
+    if (walls > 0) elemParts.push(`${walls} wall${walls > 1 ? "s" : ""}`);
+    if (slabs > 0) elemParts.push(`${slabs} slab${slabs > 1 ? "s" : ""}`);
+    const dataStr = elemParts.length ? elemParts.join(", ") : `${total} elements recorded`;
+
+    return `
+      <div class="summary-floors-box">
+        <div class="summary-floors-lead">Floor-by-Floor Analysis:</div>
+        <ul class="summary-floors-list">
+          <li class="summary-floor-row status-active">
+            <span class="floor-name"><strong>${esc(floorLabel)}:</strong></span>
+            <span class="floor-desc">Active framing stage, <strong>not completed, still in completion</strong>. Data: ${esc(dataStr)} (${total} elements recorded).</span>
+          </li>
+        </ul>
+      </div>
+    `;
+  }
+
+  // Determine active floor number
+  let activeNum = null;
+  const cum = cap.cumulative || {};
+  if (typeof cum.active_floor === "number") activeNum = cum.active_floor;
+  else if (typeof cum.rising_floor === "number") activeNum = cum.rising_floor;
+  else if (typeof cap.active_floor === "number") activeNum = cap.active_floor;
+  else if (typeof cap.storey_info?.index === "number") activeNum = cap.storey_info.index;
+  else {
+    activeNum = Math.max(...floors.map(f => f.floor));
+  }
+
+  // Sort floors ascending
+  const sortedFloors = [...floors].sort((a, b) => a.floor - b.floor);
+
+  const rows = sortedFloors.map(f => {
+    const floorName = formatFloorTitle(f.floor);
+    const totalElems = f.n ?? (f.columns + f.walls + f.slabs);
+    const isActive = (f.floor === activeNum);
+
+    let stage = "";
+    let completion = "";
+    let statusCls = "";
+
+    if (isActive) {
+      stage = "Active vertical framing & formwork stage";
+      completion = "not completed, still in completion";
+      statusCls = "status-active";
+    } else if (f.complete || f.has_deck) {
+      stage = "Structural slab deck stage";
+      completion = "structurally completed";
+      statusCls = "status-completed";
+    } else if ((f.columns + f.walls + f.slabs) > 0) {
+      stage = "Partial structural framing stage";
+      completion = "not completed, still in completion";
+      statusCls = "status-partial";
+    } else {
+      stage = "Baseline stage";
+      completion = "not completed, still in completion";
+      statusCls = "status-pending";
+    }
+
+    const elemParts = [];
+    if (f.columns > 0) elemParts.push(`${f.columns} column${f.columns > 1 ? "s" : ""}`);
+    if (f.walls > 0) elemParts.push(`${f.walls} wall${f.walls > 1 ? "s" : ""}`);
+    if (f.slabs > 0) elemParts.push(`${f.slabs} slab${f.slabs > 1 ? "s" : ""}`);
+    const dataStr = elemParts.length ? elemParts.join(", ") : "0 elements detected";
+
+    let deltaTxt = "";
+    if (prev && Array.isArray(prev.floors)) {
+      const prevF = prev.floors.find(pf => pf.floor === f.floor);
+      if (prevF) {
+        const prevN = prevF.n ?? (prevF.columns + prevF.walls + prevF.slabs);
+        const diff = totalElems - prevN;
+        if (diff > 0) deltaTxt = ` (+${diff} new vs previous survey)`;
+        else if (diff < 0) deltaTxt = ` (${diff} vs previous survey)`;
+      }
+    }
+
+    return `
+      <li class="summary-floor-row ${statusCls}">
+        <span class="floor-name"><strong>${esc(floorName)}:</strong></span>
+        <span class="floor-desc">${esc(stage)}, <strong>${esc(completion)}</strong>. Data: ${esc(dataStr)} (${totalElems} elements recorded${esc(deltaTxt)}).</span>
+      </li>
+    `;
+  });
+
+  return `
+    <div class="summary-floors-box">
+      <div class="summary-floors-lead">Floor-by-Floor Analysis:</div>
+      <ul class="summary-floors-list">
+        ${rows.join("")}
+      </ul>
+    </div>
+  `;
+}
+
 function renderSummary(cap) {
   const sumCard = $("summarySection");
   if (!sumCard) return;
@@ -376,7 +492,11 @@ function renderSummary(cap) {
   sumCard.classList.remove("hidden");
 
   const body = $("summaryBody");
-  if (body) body.innerHTML = s.text || "";
+  if (body) {
+    const leadHtml = `<div class="summary-lead-text">${s.text || ""}</div>`;
+    const floorsHtml = buildVerboseFloorsHtml(cap, prev);
+    body.innerHTML = `${leadHtml}${floorsHtml}`;
+  }
 
   const badge = $("summaryBadge");
   if (badge) {
@@ -905,13 +1025,13 @@ function buildFloorsBreakdownText(cap, activeFloorText) {
     const isActive = (f.floor === activeNum);
     let state = "";
     if (isActive) {
-      state = `under active construction with formwork and vertical framing${detail}`;
+      state = `under active construction with formwork and vertical framing, not completed, still in completion${detail}`;
     } else if (f.complete) {
       state = `structurally completed${detail}`;
     } else if (elemParts.length > 0) {
-      state = `partially framed${detail}`;
+      state = `partially framed, not completed, still in completion${detail}`;
     } else {
-      state = `in progress${detail}`;
+      state = `in progress, not completed, still in completion${detail}`;
     }
 
     return `${name} is <strong>${state}</strong>`;
@@ -4435,11 +4555,11 @@ function renderDocumentView() {
 }
 
 function wirePresentationMaker() {
-  // 1. Topbar trigger button
-  const topbarBtn = $("openPresentationBtn");
-  if (topbarBtn) {
-    topbarBtn.onclick = openPresentationModal;
-  }
+  // 1. Trigger buttons in Site Inspector (summary-actions & viewer-title)
+  const presBtn = $("openPresentationBtn");
+  if (presBtn) presBtn.onclick = openPresentationModal;
+  const viewerBtn = $("viewerPresentationBtn");
+  if (viewerBtn) viewerBtn.onclick = openPresentationModal;
 
   // 2. Close modal triggers
   const closeBtn = $("closePresentationModal");

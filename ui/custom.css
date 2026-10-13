@@ -1442,6 +1442,114 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   font-weight: 600;
 }
 
+.summary-pres-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(2, 132, 199, 0.4);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
+  transition: all 0.15s ease;
+}
+
+.summary-pres-btn:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+  transform: translateY(-1px);
+}
+
+.summary-lead-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #334155;
+  margin-bottom: 12px;
+}
+
+.summary-floors-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.summary-floors-lead {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-floors-lead::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0284c7;
+}
+
+.summary-floors-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.summary-floor-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #334155;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border-left: 3px solid #cbd5e1;
+}
+
+.summary-floor-row.status-active {
+  background: #eff6ff;
+  border-left-color: #2563eb;
+}
+
+.summary-floor-row.status-completed {
+  background: #f0fdf4;
+  border-left-color: #16a34a;
+}
+
+.summary-floor-row.status-partial {
+  background: #fefce8;
+  border-left-color: #ca8a04;
+}
+
+.summary-floor-row.status-pending {
+  background: #f8fafc;
+  border-left-color: #94a3b8;
+}
+
+.summary-floor-row .floor-name {
+  color: #0f172a;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+.summary-floor-row .floor-desc {
+  flex: 1;
+}
+
 .summary-highlights {
   display: flex;
   flex-wrap: wrap;
