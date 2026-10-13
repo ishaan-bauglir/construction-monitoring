@@ -3954,15 +3954,203 @@ function wireReanalyze() {
    ========================================================================== */
 
 let PRES_STATE = {
-  tier: "medium", // small | medium | large
-  layout: "jumbled", // split-left | split-right | jumbled
-  theme: "executive", // executive | blueprint | corporate
-  textMode: "hybrid", // hybrid | deterministic
-  exportFormat: "slides", // slides | document
+  preset: "overall",     // snapshot | overall | timeline | dossier | custom
+  scope: "all",          // all | date-by-date | date-range | single-date | custom
+  singleDate: null,      // string
+  dateFrom: null,        // string
+  dateTo: null,          // string
+  theme: "executive",    // executive | blueprint | corporate
+  exportFormat: "slides",// slides | document
+  blocks: {
+    cover:     true,
+    executive: true,
+    charts:    true,
+    gallery:   true,
+    gpsMap:    false,
+    ledger:    false,
+  },
   selectedStems: new Set(),
   slides: [],
   currentSlideIdx: 0,
 };
+
+/* ---- Preset definitions ---- */
+const PRES_PRESETS = {
+  snapshot:  { scope: "single-date", blocks: { cover: true, executive: false, charts: false, gallery: true, gpsMap: false, ledger: false } },
+  overall:  { scope: "all",         blocks: { cover: true, executive: true,  charts: true,  gallery: true, gpsMap: false, ledger: false } },
+  timeline: { scope: "date-by-date",blocks: { cover: true, executive: true,  charts: true,  gallery: true, gpsMap: false, ledger: false } },
+  dossier:  { scope: "all",         blocks: { cover: true, executive: true,  charts: true,  gallery: true, gpsMap: true,  ledger: true  } },
+  custom:   { scope: null,          blocks: null },
+};
+
+function getAvailableDates() {
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  const dateSet = new Set();
+  caps.forEach(c => { if (c.date) dateSet.add(c.date); });
+  return [...dateSet].sort();
+}
+
+function getScopedCaps() {
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  const scope = PRES_STATE.scope;
+
+  if (scope === "custom") {
+    return caps.filter(c => PRES_STATE.selectedStems.has(c.stem));
+  }
+
+  if (scope === "single-date" && PRES_STATE.singleDate) {
+    return caps.filter(c => c.date === PRES_STATE.singleDate);
+  }
+
+  if (scope === "date-range" && PRES_STATE.dateFrom && PRES_STATE.dateTo) {
+    return caps.filter(c => c.date && c.date >= PRES_STATE.dateFrom && c.date <= PRES_STATE.dateTo);
+  }
+
+  // "all" and "date-by-date" use all caps
+  return [...caps];
+}
+
+function groupCapsByDate(scopedCaps) {
+  const map = new Map();
+  scopedCaps.forEach(c => {
+    const key = c.date || c.stem;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(c);
+  });
+  return map;
+}
+
+/* ---- Apply preset to UI + state ---- */
+function applyPreset(presetName) {
+  PRES_STATE.preset = presetName;
+  const def = PRES_PRESETS[presetName];
+  if (!def) return;
+
+  // Highlight preset pill
+  document.querySelectorAll(".pbi-preset-pill").forEach(p => p.classList.toggle("active", p.dataset.preset === presetName));
+
+  const isCustom = (presetName === "custom");
+
+  // Set scope
+  if (def.scope) {
+    PRES_STATE.scope = def.scope;
+    const scopeRadio = document.querySelector(`input[name="presScope"][value="${def.scope}"]`);
+    if (scopeRadio) scopeRadio.checked = true;
+  }
+
+  // Set blocks
+  if (def.blocks) {
+    Object.assign(PRES_STATE.blocks, def.blocks);
+    syncBlockCheckboxes();
+  }
+
+  // Enable/disable scope + block controls for non-custom presets
+  document.querySelectorAll('input[name="presScope"]').forEach(r => r.disabled = !isCustom);
+  document.querySelectorAll('.pbi-blocks-list input[type="checkbox"]:not(#blockCover)').forEach(cb => cb.disabled = !isCustom);
+
+  // Snapshot auto-selects latest date
+  if (presetName === "snapshot") {
+    const dates = getAvailableDates();
+    if (dates.length) PRES_STATE.singleDate = dates[dates.length - 1];
+  }
+
+  updateScopeUI();
+  updateScopedSelection();
+  updatePresPreview();
+}
+
+function syncBlockCheckboxes() {
+  const b = PRES_STATE.blocks;
+  const set = (id, val) => { const el = $(id); if (el) el.checked = val; };
+  set("blockCover", b.cover);
+  set("blockExecutive", b.executive);
+  set("blockCharts", b.charts);
+  set("blockGallery", b.gallery);
+  set("blockGpsMap", b.gpsMap);
+  set("blockLedger", b.ledger);
+}
+
+function readBlockCheckboxes() {
+  const get = (id) => { const el = $(id); return el ? el.checked : false; };
+  PRES_STATE.blocks.cover = true; // always
+  PRES_STATE.blocks.executive = get("blockExecutive");
+  PRES_STATE.blocks.charts = get("blockCharts");
+  PRES_STATE.blocks.gallery = get("blockGallery");
+  PRES_STATE.blocks.gpsMap = get("blockGpsMap");
+  PRES_STATE.blocks.ledger = get("blockLedger");
+}
+
+function updateScopeUI() {
+  const scope = PRES_STATE.scope;
+  const singleWrap = $("presSingleDateWrap");
+  const rangeWrap = $("presDateRangeWrap");
+  if (singleWrap) singleWrap.classList.toggle("hidden", scope !== "single-date");
+  if (rangeWrap) rangeWrap.classList.toggle("hidden", scope !== "date-range");
+
+  // Populate date selects
+  const dates = getAvailableDates();
+  [["presSingleDateSelect"], ["presDateFromSelect"], ["presDateToSelect"]].forEach(([id]) => {
+    const sel = $(id);
+    if (!sel) return;
+    const curVal = sel.value;
+    sel.innerHTML = dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+    if (curVal && dates.includes(curVal)) sel.value = curVal;
+  });
+
+  // Default single date to latest
+  if (scope === "single-date" && PRES_STATE.singleDate) {
+    const sel = $("presSingleDateSelect");
+    if (sel) sel.value = PRES_STATE.singleDate;
+  }
+  // Default range to first→last
+  if (scope === "date-range") {
+    if (!PRES_STATE.dateFrom && dates.length) PRES_STATE.dateFrom = dates[0];
+    if (!PRES_STATE.dateTo && dates.length) PRES_STATE.dateTo = dates[dates.length - 1];
+    const from = $("presDateFromSelect");
+    const to = $("presDateToSelect");
+    if (from && PRES_STATE.dateFrom) from.value = PRES_STATE.dateFrom;
+    if (to && PRES_STATE.dateTo) to.value = PRES_STATE.dateTo;
+  }
+}
+
+function updateScopedSelection() {
+  const scoped = getScopedCaps();
+  if (PRES_STATE.scope !== "custom") {
+    PRES_STATE.selectedStems = new Set(scoped.map(c => c.stem));
+  }
+  renderPresImagePicker(scoped);
+  updatePresSelectedBadge();
+}
+
+/* ---- Live Preview ---- */
+function updatePresPreview() {
+  const previewFrame = $("pbiLivePreview");
+  if (!previewFrame) return;
+
+  // Build slides in a temp array (same as generatePresentationSlides but don't commit)
+  const tempSlides = buildSlidesFromState();
+  const countLabel = $("pbiSlideCountLabel");
+  if (countLabel) countLabel.textContent = `${tempSlides.length} slide${tempSlides.length !== 1 ? "s" : ""}`;
+
+  previewFrame.className = `pbi-preview-frame deck-theme-${PRES_STATE.theme}`;
+
+  if (tempSlides.length === 0) {
+    previewFrame.innerHTML = `
+      <div class="pbi-preview-placeholder">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span>No slides to preview</span>
+      </div>
+    `;
+    return;
+  }
+
+  // Render the cover slide as preview
+  previewFrame.innerHTML = `<div class="pbi-preview-inner">${buildSlideHtml(tempSlides[0], 0)}</div>`;
+}
 
 function openPresentationModal() {
   const modal = $("presentationModal");
@@ -3970,17 +4158,18 @@ function openPresentationModal() {
 
   const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
   if (!caps.length) {
-    toast("No captures analyzed yet in this workspace. Run detection first.", "error");
+    toast("No pictures analyzed yet. Run detection first.", "error");
     return;
   }
 
-  // Populate selected stems with all captures by default
-  PRES_STATE.selectedStems = new Set(caps.map(c => c.stem));
-  renderPresImagePicker(caps);
-  updatePresSelectedBadge();
+  // Reset to overall preset
+  applyPreset("overall");
 
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
+
+  // Small delay for DOM to settle, then render preview
+  setTimeout(() => updatePresPreview(), 50);
 }
 
 function closePresentationModal() {
@@ -3993,7 +4182,7 @@ function updatePresSelectedBadge() {
   const badge = $("presSelectedCountBadge");
   if (badge) {
     const total = (DATA && Array.isArray(DATA.captures)) ? DATA.captures.length : 0;
-    badge.textContent = `${PRES_STATE.selectedStems.size} of ${total} selected`;
+    badge.textContent = `${PRES_STATE.selectedStems.size} of ${total}`;
   }
 }
 
@@ -4004,140 +4193,184 @@ function renderPresImagePicker(caps) {
 
   caps.forEach((cap, idx) => {
     const item = document.createElement("div");
-    item.className = "pres-img-item" + (PRES_STATE.selectedStems.has(cap.stem) ? " selected" : "");
+    item.className = "pbi-photo-thumb" + (PRES_STATE.selectedStems.has(cap.stem) ? " selected" : "");
     item.dataset.stem = cap.stem;
 
     const imgUrl = cap.files?.annotated || cap.files?.original || "";
-    const dateLabel = cap.date || `Capture ${idx + 1}`;
+    const dateLabel = cap.date || `#${idx + 1}`;
 
     item.innerHTML = `
       <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.label || cap.stem)}" loading="lazy">
-      <div class="pres-img-check">${PRES_STATE.selectedStems.has(cap.stem) ? "✓" : ""}</div>
-      <div class="pres-img-caption">${escapeHtml(dateLabel)}</div>
+      <div class="pbi-thumb-check">${PRES_STATE.selectedStems.has(cap.stem) ? "✓" : ""}</div>
+      <div class="pbi-thumb-label">${escapeHtml(dateLabel)}</div>
     `;
 
     item.onclick = () => {
+      if (PRES_STATE.scope !== "custom") {
+        // In non-custom scope, clicking a photo toggles it off/on from selection
+      }
       if (PRES_STATE.selectedStems.has(cap.stem)) {
         if (PRES_STATE.selectedStems.size === 1) {
-          toast("Select at least one photo for the presentation.", "warn");
+          toast("Select at least one picture.", "warn");
           return;
         }
         PRES_STATE.selectedStems.delete(cap.stem);
         item.classList.remove("selected");
-        item.querySelector(".pres-img-check").textContent = "";
+        item.querySelector(".pbi-thumb-check").textContent = "";
       } else {
         PRES_STATE.selectedStems.add(cap.stem);
         item.classList.add("selected");
-        item.querySelector(".pres-img-check").textContent = "✓";
+        item.querySelector(".pbi-thumb-check").textContent = "✓";
       }
       updatePresSelectedBadge();
+      updatePresPreview();
     };
 
     picker.appendChild(item);
   });
 }
 
-function generatePresentationSlides() {
-  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
-  const selectedCaps = caps.filter(c => PRES_STATE.selectedStems.has(c.stem));
-  if (!selectedCaps.length) {
-    toast("Please select at least one capture.", "error");
-    return;
+
+function buildSlidesFromState() {
+  const allCaps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  if (!allCaps.length) return [];
+
+  let scopedCaps = getScopedCaps();
+  if (PRES_STATE.scope === "custom" || PRES_STATE.selectedStems.size < scopedCaps.length) {
+    scopedCaps = scopedCaps.filter(c => PRES_STATE.selectedStems.has(c.stem));
   }
+  if (!scopedCaps.length) return [];
 
   const projName = $("currentProjectLabel")?.textContent?.trim() || DATA.project || "Construction Site Progress";
   const slides = [];
 
-  // 1. HERO TITLE SLIDE (Larsen & Toubro Annual Report Cover Style)
-  const firstDate = selectedCaps[0]?.date || "Day 1";
-  const lastDate = selectedCaps[selectedCaps.length - 1]?.date || firstDate;
+  const firstDate = scopedCaps[0]?.date || "Day 1";
+  const lastDate = scopedCaps[scopedCaps.length - 1]?.date || firstDate;
   const dateRange = (firstDate === lastDate) ? firstDate : `${firstDate} — ${lastDate}`;
-  const totalDets = selectedCaps.reduce((acc, c) => acc + (c.n_detections || 0), 0);
-  const activeFloorText = getActiveFloorText(selectedCaps[selectedCaps.length - 1]);
-  const currentPhase = getVlmSiteState(selectedCaps[selectedCaps.length - 1]);
+  const totalDets = scopedCaps.reduce((acc, c) => acc + (c.n_detections || 0), 0);
+  const activeFloorText = getActiveFloorText(scopedCaps[scopedCaps.length - 1]);
+  const currentPhase = getVlmSiteState(scopedCaps[scopedCaps.length - 1]);
 
-  slides.push({
-    type: "hero",
-    title: projName,
-    subtitle: "Construction Intelligence & Site Monitoring Report",
-    eyebrow: "ANNUAL SITE PROGRESS REPORT",
-    dateRange: dateRange,
-    totalDets: totalDets,
-    totalCaptures: selectedCaps.length,
-    activeFloorText: activeFloorText,
-    phase: currentPhase,
-    caps: selectedCaps,
-  });
+  // Block 1: Cover Page
+  if (PRES_STATE.blocks.cover) {
+    slides.push({
+      type: "hero",
+      title: projName,
+      subtitle: "Construction Intelligence & Site Monitoring Report",
+      eyebrow: "ANNUAL SITE PROGRESS REPORT",
+      dateRange: (PRES_STATE.scope === "single-date" && PRES_STATE.singleDate) ? PRES_STATE.singleDate : dateRange,
+      totalDets: totalDets,
+      totalCaptures: scopedCaps.length,
+      activeFloorText: activeFloorText,
+      phase: currentPhase,
+      caps: scopedCaps,
+    });
+  }
 
-  // 2. EXECUTIVE OVERVIEW SLIDE (Larsen & Toubro Inside Page / CMD Statement Style)
-  const execSummary = DATA.final_summary?.summary || DATA.final_summary?.headline ||
-    "Active construction advancement observed across site frames. Formwork, vertical columns, and concrete decks progressing in sequence.";
+  // Block 2: Executive Overview
+  if (PRES_STATE.blocks.executive) {
+    const execSummary = DATA.final_summary?.summary || DATA.final_summary?.headline ||
+      "Active construction advancement observed across site frames. Formwork, vertical columns, and concrete decks progressing in sequence.";
 
-  slides.push({
-    type: "executive",
-    title: "Site Progress Overview & Active Milestones",
-    eyebrow: "EXECUTIVE REVIEW & SITE STATUS",
-    narrative: execSummary,
-    siteState: currentPhase,
-    activeFloorText: activeFloorText,
-    lastCap: selectedCaps[selectedCaps.length - 1],
-    caps: selectedCaps,
-  });
+    slides.push({
+      type: "executive",
+      title: (PRES_STATE.scope === "single-date") ? `Site Status — ${PRES_STATE.singleDate || firstDate}` : "Site Progress Overview & Active Milestones",
+      eyebrow: "EXECUTIVE REVIEW & SITE STATUS",
+      narrative: execSummary,
+      siteState: currentPhase,
+      activeFloorText: activeFloorText,
+      lastCap: scopedCaps[scopedCaps.length - 1],
+      caps: scopedCaps,
+    });
+  }
 
-  // 3. MULTI-PICTURE GALLERY SLIDES (2-Up & 4-Up: Grouping photos so no picture is alone!)
-  if (PRES_STATE.tier === "small") {
-    if (selectedCaps.length >= 2) {
-      slides.push({
-        type: "gallery",
-        title: "Key Site Milestone Comparison",
-        subtitle: "Baseline and milestone site pictures with object metrics",
-        eyebrow: "MILESTONE COMPARISON",
-        caps: [selectedCaps[0], selectedCaps[selectedCaps.length - 1]],
-      });
-    } else {
-      slides.push({
-        type: "gallery",
-        title: "Site Milestone Inspection",
-        subtitle: "Field inspection picture and object audit",
-        eyebrow: "SITE OBSERVATION",
-        caps: [selectedCaps[0]],
-      });
-    }
-  } else {
-    // Medium and Large Tiers:
+  // Block 3: Progress Charts
+  if (PRES_STATE.blocks.charts) {
     slides.push({
       type: "charts",
       title: "Site Objects & Completion Trajectory",
       eyebrow: "QUANTITATIVE ANALYTICS & VELOCITY",
-      capsCount: selectedCaps.length,
+      capsCount: scopedCaps.length,
       totalDets: totalDets,
     });
+  }
 
-    // Multi-picture gallery chunks (4 per slide if 4+, or 2 if <= 3)
-    const chunkSize = selectedCaps.length <= 3 ? 2 : 4;
-    for (let i = 0; i < selectedCaps.length; i += chunkSize) {
-      const chunk = selectedCaps.slice(i, i + chunkSize);
-      const partNum = Math.floor(i / chunkSize) + 1;
-      const totalParts = Math.ceil(selectedCaps.length / chunkSize);
-      const partSuffix = totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : "";
-
-      slides.push({
-        type: "gallery",
-        title: `Site Pictures & Field Inspection Gallery${partSuffix}`,
-        subtitle: `Inspection pictures ${i + 1} to ${Math.min(i + chunkSize, selectedCaps.length)} of ${selectedCaps.length}`,
-        eyebrow: "FIELD PICTURE AUDIT",
-        caps: chunk,
+  // Block 4: Picture Gallery
+  if (PRES_STATE.blocks.gallery) {
+    if (PRES_STATE.scope === "date-by-date" || PRES_STATE.scope === "date-range") {
+      const dateMap = groupCapsByDate(scopedCaps);
+      dateMap.forEach((dateCaps, dateKey) => {
+        const chunkSize = dateCaps.length <= 2 ? 2 : 4;
+        for (let i = 0; i < dateCaps.length; i += chunkSize) {
+          const chunk = dateCaps.slice(i, i + chunkSize);
+          const partSuffix = dateCaps.length > chunkSize ? ` (Part ${Math.floor(i / chunkSize) + 1})` : "";
+          slides.push({
+            type: "gallery",
+            title: `Site Pictures — ${dateKey}${partSuffix}`,
+            subtitle: `${dateCaps.length} picture(s) on ${dateKey}`,
+            eyebrow: "DATE-BY-DATE INSPECTION",
+            caps: chunk,
+          });
+        }
       });
+    } else {
+      if (scopedCaps.length <= 2) {
+        slides.push({
+          type: "gallery",
+          title: (PRES_STATE.scope === "single-date") ? `Field Pictures — ${PRES_STATE.singleDate || firstDate}` : "Key Site Milestone Pictures",
+          subtitle: "Field inspection pictures and site object audit",
+          eyebrow: "SITE OBSERVATION",
+          caps: scopedCaps,
+        });
+      } else {
+        const chunkSize = 4;
+        for (let i = 0; i < scopedCaps.length; i += chunkSize) {
+          const chunk = scopedCaps.slice(i, i + chunkSize);
+          const partNum = Math.floor(i / chunkSize) + 1;
+          const totalParts = Math.ceil(scopedCaps.length / chunkSize);
+          const partSuffix = totalParts > 1 ? ` (Part ${partNum} of ${totalParts})` : "";
+          slides.push({
+            type: "gallery",
+            title: `Site Pictures & Field Inspection Gallery${partSuffix}`,
+            subtitle: `Inspection pictures ${i + 1} to ${Math.min(i + chunkSize, scopedCaps.length)} of ${scopedCaps.length}`,
+            eyebrow: "FIELD PICTURE AUDIT",
+            caps: chunk,
+          });
+        }
+      }
     }
+  }
 
-    if (PRES_STATE.tier === "large") {
-      slides.push({
-        type: "ledger",
-        title: "Cumulative Floor & Stage Verification Ledger",
-        eyebrow: "ENGINEERING LEDGER",
-        caps: selectedCaps,
-      });
-    }
+  // Block 5: GPS Map
+  if (PRES_STATE.blocks.gpsMap) {
+    const geoCaps = scopedCaps.filter(c => c.gps && Array.isArray(c.gps) && c.gps.length === 2);
+    slides.push({
+      type: "gpsMap",
+      title: "Geospatial Site Survey & Drone Trajectory",
+      eyebrow: "SPATIAL GPS AUDIT",
+      geoCount: geoCaps.length,
+      caps: scopedCaps,
+    });
+  }
+
+  // Block 6: Ledger Table
+  if (PRES_STATE.blocks.ledger) {
+    slides.push({
+      type: "ledger",
+      title: "Cumulative Floor & Stage Verification Ledger",
+      eyebrow: "ENGINEERING LEDGER",
+      caps: scopedCaps,
+    });
+  }
+
+  return slides;
+}
+
+function generatePresentationSlides() {
+  const slides = buildSlidesFromState();
+  if (!slides.length) {
+    toast("No pictures selected for the presentation.", "error");
+    return;
   }
 
   PRES_STATE.slides = slides;
@@ -4522,6 +4755,62 @@ function buildSlideHtml(slide, idx) {
     `;
   }
 
+  // 6. GPS SITE MAP SLIDE
+  if (slide.type === "gpsMap") {
+    const geoCaps = (slide.caps || []).filter(c => c.gps && Array.isArray(c.gps) && c.gps.length === 2);
+    const rows = geoCaps.map((c, i) => `
+      <tr style="border-bottom:1px solid #e2e8f0;font-size:12px;">
+        <td style="padding:6px 10px;font-weight:700;color:#003366;">#${i + 1}</td>
+        <td style="padding:6px 10px;font-weight:600;">${escapeHtml(c.date || c.stem)}</td>
+        <td style="padding:6px 10px;font-family:monospace;color:#0284c7;">${c.gps[0].toFixed(5)}°, ${c.gps[1].toFixed(5)}°</td>
+        <td style="padding:6px 10px;">${c.metadata?.altitude_m ? `${c.metadata.altitude_m}m` : '—'}</td>
+        <td style="padding:6px 10px;">${escapeHtml(c.metadata?.camera || 'Drone / Mobile')}</td>
+        <td style="padding:6px 10px;font-weight:600;">${c.n_detections || 0} objects</td>
+      </tr>
+    `).join("");
+
+    return `
+      <div class="lt-slide-page">
+        <div class="lt-page-topbar">
+          <div class="lt-topbar-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+              <line x1="8" y1="2" x2="8" y2="18"></line>
+              <line x1="16" y1="6" x2="16" y2="22"></line>
+            </svg>
+            <span>${escapeHtml(DATA.project || "Site Progress")}</span>
+          </div>
+          <div class="lt-topbar-right">${escapeHtml(slide.eyebrow || "SPATIAL GPS AUDIT")}</div>
+        </div>
+
+        <div class="lt-editorial-headline-wrap">
+          <h2 class="lt-editorial-h2">${escapeHtml(slide.title)}</h2>
+          <span class="lt-editorial-sub">${geoCaps.length} Geospatial survey picture coordinates captured across site boundary</span>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;margin-top:6px;">
+          <table style="width:100%;border-collapse:collapse;text-align:left;">
+            <thead>
+              <tr style="background:#003366;color:#ffffff;font-size:12px;">
+                <th style="padding:8px 10px;">Station</th>
+                <th style="padding:8px 10px;">Survey Picture</th>
+                <th style="padding:8px 10px;">GPS Coordinates</th>
+                <th style="padding:8px 10px;">Altitude</th>
+                <th style="padding:8px 10px;">Sensor / Device</th>
+                <th style="padding:8px 10px;">Site Objects</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || '<tr><td colspan="6" style="padding:16px;text-align:center;color:#64748b;">No GPS coordinates embedded in selected pictures</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        ${footerHtml}
+      </div>
+    `;
+  }
+
   return `<div class="slide-body">${escapeHtml(slide.title || "Slide")}</div>${footerHtml}`;
 }
 
@@ -4598,45 +4887,84 @@ function wirePresentationMaker() {
   const cancelBtn = $("presCancelBtn");
   if (cancelBtn) cancelBtn.onclick = closePresentationModal;
 
-  // 3. Radio Card Group Selection Handlers
-  document.querySelectorAll(".pres-tier-card").forEach(card => {
-    card.onclick = () => {
-      document.querySelectorAll(".pres-tier-card").forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      const r = card.querySelector('input[type="radio"]');
-      if (r) { r.checked = true; PRES_STATE.tier = r.value; }
+  // 3. Preset pills
+  document.querySelectorAll(".pbi-preset-pill").forEach(btn => {
+    btn.onclick = () => {
+      applyPreset(btn.dataset.preset);
     };
   });
 
-  document.querySelectorAll(".pres-layout-card").forEach(card => {
-    card.onclick = () => {
-      document.querySelectorAll(".pres-layout-card").forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      const r = card.querySelector('input[type="radio"]');
-      if (r) { r.checked = true; PRES_STATE.layout = r.value; }
+  // 4. Data scope radio buttons
+  document.querySelectorAll('input[name="presScope"]').forEach(radio => {
+    radio.onchange = () => {
+      PRES_STATE.scope = radio.value;
+      updateScopeUI();
+      updateScopedSelection();
+      updatePresPreview();
     };
   });
 
-  document.querySelectorAll(".pres-theme-card").forEach(card => {
-    card.onclick = () => {
-      document.querySelectorAll(".pres-theme-card").forEach(c => c.classList.remove("selected"));
-      card.classList.add("selected");
-      const r = card.querySelector('input[type="radio"]');
-      if (r) { r.checked = true; PRES_STATE.theme = r.value; }
+  // 5. Contextual date selectors
+  const singleDateSel = $("presSingleDateSelect");
+  if (singleDateSel) {
+    singleDateSel.onchange = () => {
+      PRES_STATE.singleDate = singleDateSel.value;
+      updateScopedSelection();
+      updatePresPreview();
+    };
+  }
+  const fromSel = $("presDateFromSelect");
+  const toSel = $("presDateToSelect");
+  if (fromSel) {
+    fromSel.onchange = () => {
+      PRES_STATE.dateFrom = fromSel.value;
+      updateScopedSelection();
+      updatePresPreview();
+    };
+  }
+  if (toSel) {
+    toSel.onchange = () => {
+      PRES_STATE.dateTo = toSel.value;
+      updateScopedSelection();
+      updatePresPreview();
+    };
+  }
+
+  // 6. Block checkboxes
+  document.querySelectorAll('.pbi-blocks-list input[type="checkbox"]').forEach(cb => {
+    cb.onchange = () => {
+      readBlockCheckboxes();
+      updatePresPreview();
     };
   });
 
-  // 4. Select All / Deselect All
+  // 7. Theme chips
+  document.querySelectorAll(".pbi-theme-chip").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".pbi-theme-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      PRES_STATE.theme = btn.dataset.theme;
+      updatePresPreview();
+    };
+  });
+
+  // 8. Output format selector
+  const fmtSelect = $("presExportFormat");
+  if (fmtSelect) {
+    fmtSelect.onchange = () => {
+      PRES_STATE.exportFormat = fmtSelect.value;
+    };
+  }
+
+  // 9. Select All / Deselect All
   const selAllBtn = $("presSelectAllBtn");
   if (selAllBtn) {
     selAllBtn.onclick = () => {
-      const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
-      PRES_STATE.selectedStems = new Set(caps.map(c => c.stem));
-      document.querySelectorAll(".pres-img-item").forEach(item => {
-        item.classList.add("selected");
-        item.querySelector(".pres-img-check").textContent = "✓";
-      });
+      const scoped = getScopedCaps();
+      PRES_STATE.selectedStems = new Set(scoped.map(c => c.stem));
+      renderPresImagePicker(scoped);
       updatePresSelectedBadge();
+      updatePresPreview();
     };
   }
 
@@ -4644,15 +4972,14 @@ function wirePresentationMaker() {
   if (deselAllBtn) {
     deselAllBtn.onclick = () => {
       PRES_STATE.selectedStems.clear();
-      document.querySelectorAll(".pres-img-item").forEach(item => {
-        item.classList.remove("selected");
-        item.querySelector(".pres-img-check").textContent = "";
-      });
+      const scoped = getScopedCaps();
+      renderPresImagePicker(scoped);
       updatePresSelectedBadge();
+      updatePresPreview();
     };
   }
 
-  // 5. Generate Presentation Trigger
+  // 10. Generate Presentation Trigger
   const genBtn = $("presGenerateBtn");
   if (genBtn) {
     genBtn.onclick = () => {

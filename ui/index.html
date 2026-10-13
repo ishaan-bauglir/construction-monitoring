@@ -587,185 +587,210 @@
       <button id="closePresentationModal" class="close-btn" aria-label="Close">✕</button>
     </div>
 
-    <div class="modal-body pres-modal-body">
-      <!-- Section 1: Presentation Scope / Level -->
-      <div class="pres-config-section">
-        <div class="pres-section-label">
-          <span class="pres-step-badge">1</span>
-          <span>Presentation Scope & Depth</span>
-        </div>
-        <div class="pres-tier-grid">
-          <label class="pres-tier-card" data-tier="small">
-            <input type="radio" name="presTier" value="small">
-            <div class="pres-tier-content">
-              <div class="pres-tier-header">
-                <span class="pres-tier-name">Small</span>
-                <span class="pres-tier-pages">~2 Slides</span>
-              </div>
-              <p class="pres-tier-desc">Executive Brief: Project Title, high-level AI narrative summary, headline metric cards, and latest key progress comparison.</p>
-            </div>
-          </label>
 
-          <label class="pres-tier-card selected" data-tier="medium">
-            <input type="radio" name="presTier" value="medium" checked>
-            <div class="pres-tier-content">
-              <div class="pres-tier-header">
-                <span class="pres-tier-name">Medium</span>
-                <span class="pres-tier-pages">Progress & Graphs</span>
-              </div>
-              <p class="pres-tier-desc">Comprehensive Progress: Executive overview, all selected milestone photos, generated element & progress graphs, plus active floor breakdown.</p>
-            </div>
-          </label>
+    <!-- 3-PANEL POWER BI STYLE CONFIGURATOR -->
+    <div class="pbi-configurator">
 
-          <label class="pres-tier-card" data-tier="large">
-            <input type="radio" name="presTier" value="large">
-            <div class="pres-tier-content">
-              <div class="pres-tier-header">
-                <span class="pres-tier-name">Detailed / Large</span>
-                <span class="pres-tier-pages">Full Site Dossier</span>
+      <!-- LEFT PANEL: Presets + Data Scope -->
+      <div class="pbi-left-panel">
+
+        <div class="pbi-panel-section">
+          <div class="pbi-section-label">Presets</div>
+          <div class="pbi-preset-list" id="presPresetList">
+            <button class="pbi-preset-pill" data-preset="snapshot">
+              <span class="pbi-preset-icon">⚡</span>
+              <div class="pbi-preset-text">
+                <span class="pbi-preset-name">Quick Snapshot</span>
+                <span class="pbi-preset-desc">Latest date · Cover + Gallery</span>
               </div>
-              <p class="pres-tier-desc">Complete Engineering Audit: Every captured photo with dual annotated/raw view, GPS drone/site location satellite maps, full floor delta table, and storey analysis.</p>
-            </div>
-          </label>
+            </button>
+            <button class="pbi-preset-pill active" data-preset="overall">
+              <span class="pbi-preset-icon">📊</span>
+              <div class="pbi-preset-text">
+                <span class="pbi-preset-name">Overall Progress</span>
+                <span class="pbi-preset-desc">All pictures · Full overview</span>
+              </div>
+            </button>
+            <button class="pbi-preset-pill" data-preset="timeline">
+              <span class="pbi-preset-icon">📅</span>
+              <div class="pbi-preset-text">
+                <span class="pbi-preset-name">Timeline Walk</span>
+                <span class="pbi-preset-desc">Date by date sections</span>
+              </div>
+            </button>
+            <button class="pbi-preset-pill" data-preset="dossier">
+              <span class="pbi-preset-icon">📋</span>
+              <div class="pbi-preset-text">
+                <span class="pbi-preset-name">Full Dossier</span>
+                <span class="pbi-preset-desc">Everything · All blocks on</span>
+              </div>
+            </button>
+            <button class="pbi-preset-pill" data-preset="custom">
+              <span class="pbi-preset-icon">🔧</span>
+              <div class="pbi-preset-text">
+                <span class="pbi-preset-name">Custom</span>
+                <span class="pbi-preset-desc">Configure everything yourself</span>
+              </div>
+            </button>
+          </div>
         </div>
+
+        <div class="pbi-panel-section" id="presScopeSection">
+          <div class="pbi-section-label">Data Scope</div>
+          <div class="pbi-scope-list">
+            <label class="pbi-scope-row">
+              <input type="radio" name="presScope" value="all" checked>
+              <span class="pbi-scope-name">All Pictures</span>
+            </label>
+            <label class="pbi-scope-row">
+              <input type="radio" name="presScope" value="date-by-date">
+              <span class="pbi-scope-name">Date by Date</span>
+            </label>
+            <label class="pbi-scope-row">
+              <input type="radio" name="presScope" value="date-range">
+              <span class="pbi-scope-name">Date Range</span>
+            </label>
+            <label class="pbi-scope-row">
+              <input type="radio" name="presScope" value="single-date">
+              <span class="pbi-scope-name">Single Date</span>
+            </label>
+            <label class="pbi-scope-row">
+              <input type="radio" name="presScope" value="custom">
+              <span class="pbi-scope-name">Custom Selection</span>
+            </label>
+          </div>
+
+          <div id="presSingleDateWrap" class="pbi-date-wrap hidden">
+            <label class="pbi-date-label">Pick a date</label>
+            <select id="presSingleDateSelect" class="pbi-date-select"></select>
+          </div>
+          <div id="presDateRangeWrap" class="pbi-date-wrap hidden">
+            <label class="pbi-date-label">From</label>
+            <select id="presDateFromSelect" class="pbi-date-select"></select>
+            <label class="pbi-date-label" style="margin-top:6px;">To</label>
+            <select id="presDateToSelect" class="pbi-date-select"></select>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Section 2: Layout & Content Arrangement -->
-      <div class="pres-config-section">
-        <div class="pres-section-label">
-          <span class="pres-step-badge">2</span>
-          <span>Layout & Alignment</span>
+      <!-- CENTER PANEL: Live Preview + Photo Strip -->
+      <div class="pbi-center-panel">
+
+        <div class="pbi-preview-wrap">
+          <div class="pbi-preview-label">
+            <span>Live Preview</span>
+            <span id="pbiSlideCountLabel" class="pbi-preview-badge">— slides</span>
+          </div>
+          <div class="pbi-preview-stage">
+            <div id="pbiLivePreview" class="pbi-preview-frame deck-theme-executive">
+              <div class="pbi-preview-placeholder">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5">
+                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+                <span>Select options to preview</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="pres-layout-grid">
-          <label class="pres-layout-card" data-layout="split-left">
-            <input type="radio" name="presLayout" value="split-left">
-            <div class="pres-layout-preview layout-prev-left">
-              <div class="prev-text-col"><span></span><span></span></div>
-              <div class="prev-img-col"></div>
-            </div>
-            <span class="pres-layout-title">Text Left / Image Right</span>
-          </label>
 
-          <label class="pres-layout-card" data-layout="split-right">
-            <input type="radio" name="presLayout" value="split-right">
-            <div class="pres-layout-preview layout-prev-right">
-              <div class="prev-img-col"></div>
-              <div class="prev-text-col"><span></span><span></span></div>
-            </div>
-            <span class="pres-layout-title">Image Left / Text Right</span>
-          </label>
-
-          <label class="pres-layout-card selected" data-layout="jumbled">
-            <input type="radio" name="presLayout" value="jumbled" checked>
-            <div class="pres-layout-preview layout-prev-jumbled">
-              <div class="prev-mixed-1"></div>
-              <div class="prev-mixed-2"></div>
-            </div>
-            <span class="pres-layout-title">Alternating / Magazine</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Section 3: Visual Theme & Styling (MS Word / Modern / Blueprint) -->
-      <div class="pres-config-section">
-        <div class="pres-section-label">
-          <span class="pres-step-badge">3</span>
-          <span>Visual Theme & Typography</span>
-        </div>
-        <div class="pres-theme-grid">
-          <label class="pres-theme-card selected" data-theme="executive">
-            <input type="radio" name="presTheme" value="executive" checked>
-            <div class="pres-theme-swatch theme-swatch-exec">
-              <div class="swatch-accent"></div>
-              <span class="swatch-font">Aa</span>
-            </div>
-            <div class="pres-theme-info">
-              <b>Modern Executive</b>
-              <small>Slate & Electric Blue · Clean geometric typography</small>
-            </div>
-          </label>
-
-          <label class="pres-theme-card" data-theme="blueprint">
-            <input type="radio" name="presTheme" value="blueprint">
-            <div class="pres-theme-swatch theme-swatch-bp">
-              <div class="swatch-accent"></div>
-              <span class="swatch-font">Aa</span>
-            </div>
-            <div class="pres-theme-info">
-              <b>Site Blueprint</b>
-              <small>Navy & Safety Amber · Technical engineering grid</small>
-            </div>
-          </label>
-
-          <label class="pres-theme-card" data-theme="corporate">
-            <input type="radio" name="presTheme" value="corporate">
-            <div class="pres-theme-swatch theme-swatch-corp">
-              <div class="swatch-accent"></div>
-              <span class="swatch-font">Aa</span>
-            </div>
-            <div class="pres-theme-info">
-              <b>Classic Report (Word)</b>
-              <small>Ivory & Charcoal · Formal serif editorial styling</small>
-            </div>
-          </label>
-        </div>
-      </div>
-
-      <!-- Section 4: Image Selector (Choose which images to include/exclude) -->
-      <div class="pres-config-section">
-        <div class="pres-section-label-row">
-          <div class="pres-section-label">
-            <span class="pres-step-badge">4</span>
-            <span>Select Photos to Include</span>
+        <div class="pbi-photo-section">
+          <div class="pbi-photo-strip-header">
+            <span class="pbi-section-label" style="margin:0;">Pictures</span>
             <span id="presSelectedCountBadge" class="badge-count">0 selected</span>
+            <div class="pbi-strip-tools">
+              <button type="button" id="presSelectAllBtn" class="ghost-sm">All</button>
+              <button type="button" id="presDeselectAllBtn" class="ghost-sm">None</button>
+            </div>
           </div>
-          <div class="pres-select-tools">
-            <button type="button" id="presSelectAllBtn" class="ghost-sm">Select All</button>
-            <button type="button" id="presDeselectAllBtn" class="ghost-sm">Clear All</button>
-          </div>
+          <div id="presImagesPicker" class="pbi-photo-strip"></div>
         </div>
-        <div id="presImagesPicker" class="pres-images-picker">
-          <!-- Populated dynamically with thumbnail checkboxes -->
-        </div>
+
       </div>
 
-      <!-- Section 5: Text & Narrative Options -->
-      <div class="pres-config-section">
-        <div class="pres-section-label">
-          <span class="pres-step-badge">5</span>
-          <span>Text & Analysis Mode</span>
+      <!-- RIGHT PANEL: Blocks + Style + Generate -->
+      <div class="pbi-right-panel">
+
+        <div class="pbi-panel-section">
+          <div class="pbi-section-label">Slide Blocks</div>
+          <div class="pbi-blocks-list" id="presBlocksList">
+            <div class="pbi-block-row" data-block="cover">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockCover" checked disabled>
+                <span class="pbi-block-name">Cover Page</span>
+              </label>
+              <span class="pbi-block-hint">Always included</span>
+            </div>
+            <div class="pbi-block-row" data-block="executive">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockExecutive" checked>
+                <span class="pbi-block-name">Executive Overview</span>
+              </label>
+              <span class="pbi-block-hint">Summary + floor breakdown</span>
+            </div>
+            <div class="pbi-block-row" data-block="charts">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockCharts" checked>
+                <span class="pbi-block-name">Progress Charts</span>
+              </label>
+              <span class="pbi-block-hint">Objects + % trajectory</span>
+            </div>
+            <div class="pbi-block-row" data-block="gallery">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockGallery" checked>
+                <span class="pbi-block-name">Picture Gallery</span>
+              </label>
+              <span class="pbi-block-hint">2-up / 4-up photo grids</span>
+            </div>
+            <div class="pbi-block-row" data-block="gpsMap">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockGpsMap">
+                <span class="pbi-block-name">GPS Site Map</span>
+              </label>
+              <span class="pbi-block-hint" id="blockGpsMapHint">Requires GPS data</span>
+            </div>
+            <div class="pbi-block-row" data-block="ledger">
+              <label class="pbi-block-toggle">
+                <input type="checkbox" id="blockLedger">
+                <span class="pbi-block-name">Verification Ledger</span>
+              </label>
+              <span class="pbi-block-hint">Chronological audit table</span>
+            </div>
+          </div>
         </div>
-        <div class="pres-text-mode-row">
-          <label class="pres-radio-label">
-            <input type="radio" name="presTextMode" value="hybrid" checked>
-            <span><strong>Hybrid (Recommended)</strong> — Uses verified timeline & floor narrative with on-slide "✨ AI Enhance" button for VLM/LLM custom commentary</span>
-          </label>
-          <label class="pres-radio-label">
-            <input type="radio" name="presTextMode" value="deterministic">
-            <span><strong>Deterministic Only</strong> — Uses strictly verified element detection counts, deltas, and storey records without LLM calls</span>
-          </label>
+
+        <div class="pbi-panel-section">
+          <div class="pbi-section-label">Theme</div>
+          <div class="pbi-theme-row">
+            <button class="pbi-theme-chip active" data-theme="executive">Executive</button>
+            <button class="pbi-theme-chip" data-theme="blueprint">Blueprint</button>
+            <button class="pbi-theme-chip" data-theme="corporate">Report</button>
+          </div>
         </div>
+
+        <div class="pbi-panel-section">
+          <div class="pbi-section-label">Output Format</div>
+          <select id="presExportFormat" class="pbi-format-select">
+            <option value="slides">Presentation Slides</option>
+            <option value="document">Document / Print View</option>
+          </select>
+        </div>
+
+        <div class="pbi-generate-wrap">
+          <button type="button" id="presGenerateBtn" class="go pbi-generate-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Generate
+          </button>
+          <button type="button" id="presCancelBtn" class="ghost-sm pbi-cancel-btn">Cancel</button>
+        </div>
+
       </div>
     </div>
 
-    <div class="modal-footer presentation-modal-footer">
-      <div class="pres-export-target">
-        <label for="presExportFormat">Output Format:</label>
-        <select id="presExportFormat" class="pres-format-select">
-          <option value="slides">Interactive Presentation Slides (Fullscreen Deck)</option>
-          <option value="document">Executive Report (Word / A4 Document View)</option>
-        </select>
-      </div>
-      <div class="pres-action-btns">
-        <button type="button" id="presCancelBtn" class="ghost-sm">Cancel</button>
-        <button type="button" id="presGenerateBtn" class="go-sm pres-generate-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          <span>Generate Presentation</span>
-        </button>
-      </div>
-    </div>
   </div>
 </div>
 
