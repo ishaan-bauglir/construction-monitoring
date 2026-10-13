@@ -2381,20 +2381,61 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chrono-subheadline {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 850;
   color: #0f172a;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin: 0;
   line-height: 1.25;
 }
 
-.chrono-body-label {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #475569;
-  margin: 0;
-  line-height: 1.4;
+.chrono-elements-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.chrono-btn-chunky {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 440px;
+  padding: 18px 24px;
+  font-size: 19px;
+  font-weight: 850;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+}
+
+.chrono-btn-chunky:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.09);
+}
+
+.chrono-btn-chunky.active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+  transform: translateY(-1px);
+}
+
+.chrono-chunky-title {
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
 }
 
 .chrono-toolbar {

@@ -810,20 +810,17 @@ function renderChronologicalProgress(cap) {
           : `there are <strong>${cap.n_detections || 0}</strong> elements detected`;
 
         let firstHtml = `
-          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:6px;width:100%;">
-            <div class="chrono-subheadline">This is the first image:</div>
-            <div class="chrono-body-label">The model has detected:</div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
-                <span>All Elements (${cap.n_detections || 0})</span>
-              </button>
+          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:8px;width:100%;">
+            <div class="chrono-subheadline">(this is the first image)</div>
+            <div class="chrono-subheadline">The model has detected:</div>
+            <div class="chrono-elements-vertical">
         `;
 
         countsList.forEach(c => {
           const isSel = (CHRONO_ACTIVE_FILTER === c.key);
           firstHtml += `
-            <button type="button" class="chrono-btn ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 3.5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
-              <span>${c.count} ${esc(c.label)}</span>
+            <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 8px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+              <span class="chrono-chunky-title">${c.count} ${esc(c.label)}</span>
             </button>
           `;
         });
@@ -854,36 +851,24 @@ function renderChronologicalProgress(cap) {
         }
 
         let buttonsHtml = `
-          <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+          <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
             <div class="chrono-subheadline">Since ${esc(prevDateFormatted)}:</div>
-            <div class="chrono-body-label">${labelText}</div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+            <div class="chrono-subheadline">${labelText}</div>
+            <div class="chrono-elements-vertical">
         `;
 
         if (groupCounts.length > 0) {
-          buttonsHtml += `
-            <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === 'all_new' ? 'active' : ''}" onclick="setChronoFilter('all_new')">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              <span>Highlight All New (+${addsTotal})</span>
-            </button>
-          `;
-
           groupCounts.forEach(c => {
             const isSel = (CHRONO_ACTIVE_FILTER === c.key);
             buttonsHtml += `
-              <button type="button" class="chrono-btn ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 3.5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
-                <span>${c.count} ${esc(c.label)}</span>
+              <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 8px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+                <span class="chrono-chunky-title">${c.count} ${esc(c.label)}</span>
               </button>
             `;
           });
         }
 
         buttonsHtml += `
-              <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)" style="margin-left:auto;">
-                <span>Show All Site Elements (${cap.n_detections || 0})</span>
-              </button>
             </div>
           </div>
         `;
