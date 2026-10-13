@@ -5,8 +5,12 @@
     "provider": "ollama",
     "api_key": "",
     "model": "",
+    "gpu_model": "qwen2.5-vl:72b",
+    "gpu_model_fallback": "qwen2.5-vl:7b",
+    "cpu_model": "moondream",
+    "auto_tier": true,
     "endpoint": "",
-    "_help": "To switch from local Ollama to OpenAI / OpenRouter / Anthropic / Gemini: set provider to 'openai' (or 'openrouter', 'anthropic', 'gemini'), paste your api_key, and optionally set model (e.g. 'gpt-4o-mini', 'claude-3-5-sonnet-20241022', 'gemini-1.5-flash'). When api_key is set, it is used automatically. Or set environment variable VLM_API_KEY / OPENAI_API_KEY."
+    "_help": "Hardware-adaptive local VLM: when running on GPU servers (CUDA/H200), auto_tier picks high-capacity vision models (qwen2.5-vl:72b / 7b) for rich civil-engineering reasoning. On CPU machines, it falls back to lightweight moondream. Or set model directly to override."
   }
 }
 

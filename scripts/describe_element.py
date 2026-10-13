@@ -13,8 +13,17 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+try:
+    import runtime_env as RT
+except Exception:
+    RT = None
+
 OLLAMA_HOST = "http://127.0.0.1:11434"
 OLLAMA_MODEL = "moondream"
+DEFAULT_GPU_VLM = "qwen2.5-vl:72b"
+DEFAULT_GPU_VLM_FALLBACK = "qwen2.5-vl:7b"
+DEFAULT_CPU_VLM = "moondream"
 
 PRIORITIES = (
     "what the object is (identity, in construction terms if applicable)",
@@ -276,11 +285,87 @@ def _cloud_generate(image_bytes: bytes, prompt: str, vlm_cfg: dict,
 
 
 
+def _list_ollama_models(host: str = OLLAMA_HOST, timeout: int = 4) -> list[str]:
+    """Return model names currently installed in local Ollama service."""
+    try:
+        req = urllib.request.Request(f"{host.rstrip('/')}/api/tags")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            models = data.get("models") or []
+            return [m.get("name", "") for m in models if isinstance(m, dict) and m.get("name")]
+    except Exception:
+        return []
+
+
+def resolve_local_vlm_model(vlm_cfg: dict | None = None) -> tuple[str, bool]:
+    """Resolve the optimal local VLM model name based on available hardware.
+
+    Returns:
+        (model_name, is_gpu_tier)
+    - If explicit 'model' is configured in settings or VLM_MODEL, that wins.
+    - If running on GPU / CUDA (e.g. H200 server):
+        Picks high-capacity open VLM (qwen2.5-vl:72b, falling back to 7b, or
+        any installed vision model).
+    - If running on CPU:
+        Picks lightweight moondream (1.8B) for fast, low-RAM execution.
+    """
+    cfg = vlm_cfg or _load_vlm_config()
+    explicit = str(cfg.get("model") or "").strip()
+    if explicit:
+        return explicit, ("qwen" in explicit.lower() or "72b" in explicit.lower() or "7b" in explicit.lower())
+
+    auto_tier = cfg.get("auto_tier", True)
+    if not auto_tier:
+        return str(cfg.get("cpu_model") or OLLAMA_MODEL), False
+
+    # Probe hardware
+    has_gpu = False
+    if RT is not None:
+        try:
+            dev = RT.device()
+            has_gpu = (dev.startswith("cuda") or RT.gpu_present())
+        except Exception:
+            has_gpu = False
+
+    host = cfg.get("endpoint") or OLLAMA_HOST
+    installed = _list_ollama_models(host=host)
+
+    if has_gpu:
+        wanted_gpu = cfg.get("gpu_model") or DEFAULT_GPU_VLM
+        wanted_fb = cfg.get("gpu_model_fallback") or DEFAULT_GPU_VLM_FALLBACK
+
+        # Check installed models if Ollama is responsive
+        if installed:
+            for cand in (wanted_gpu, wanted_fb, "qwen2.5-vl:72b", "qwen2.5-vl:7b", "llama3.2-vision", "llava:34b", "llava:13b", "llava"):
+                for m in installed:
+                    if cand.lower() in m.lower():
+                        return m, True
+        # If Ollama has not responded yet or models match config, default to configured GPU model
+        return wanted_gpu, True
+
+    # CPU environment: moondream
+    wanted_cpu = cfg.get("cpu_model") or DEFAULT_CPU_VLM
+    if installed:
+        for m in installed:
+            if wanted_cpu.lower() in m.lower():
+                return m, False
+    return wanted_cpu, False
+
+
 def _ollama_generate(image_bytes: bytes, prompt: str, timeout: int = 180,
-                     images: int = 1, temperature: float = 0.0):
+                     images: int = 1, temperature: float = 0.0,
+                     model: str = "", num_predict: int = 0):
+    if not model:
+        model, is_gpu = resolve_local_vlm_model()
+        if not num_predict:
+            num_predict = 512 if is_gpu else 220
+    elif not num_predict:
+        is_gpu = ("qwen" in model.lower() or "72b" in model.lower() or "7b" in model.lower() or "34b" in model.lower())
+        num_predict = 512 if is_gpu else 220
+
     payload = {
-        "model": OLLAMA_MODEL, "prompt": prompt, "stream": False,
-        "options": {"temperature": temperature, "num_predict": 220},
+        "model": model, "prompt": prompt, "stream": False,
+        "options": {"temperature": temperature, "num_predict": num_predict},
     }
     if image_bytes:
         payload["images"] = ([base64.b64encode(image_bytes).decode("ascii")]
@@ -304,7 +389,8 @@ def describe(crop_path: str, identity: str = "", cls: str = "",
     t0 = time.time()
     vlm_cfg = _load_vlm_config()
     is_cloud = bool(vlm_cfg.get("api_key", "").strip())
-    model_name = vlm_cfg.get("model") or (f"{vlm_cfg['provider']}-cloud" if is_cloud else OLLAMA_MODEL)
+    resolved_local_model, is_gpu_tier = resolve_local_vlm_model(vlm_cfg)
+    model_name = vlm_cfg.get("model") or (f"{vlm_cfg['provider']}-cloud" if is_cloud else resolved_local_model)
 
     result = {"ok": False, "model": model_name, "provider": vlm_cfg["provider"],
               "description": "", "tags": [], "agree": None, "elapsed_s": 0.0,
@@ -346,7 +432,8 @@ def describe(crop_path: str, identity: str = "", cls: str = "",
             try:
                 raw = _ollama_generate(buf.getvalue(), att_prompt,
                                        timeout=timeout, images=1,
-                                       temperature=att_temp)
+                                       temperature=att_temp,
+                                       model=resolved_local_model)
                 _log(f"attempt(temp={att_temp}) raw answer: {raw[:200]!r}")
             except Exception as exc:
                 last_err = (f"{type(exc).__name__}: {exc} "

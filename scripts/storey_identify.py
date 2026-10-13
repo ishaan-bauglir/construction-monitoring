@@ -54,14 +54,17 @@ HF_REPO = "vikhyatk/moondream2"
 HF_REVISION = "2025-01-09"
 OLLAMA_MODEL = "moondream"
 
+VERBOSE_CONSTRUCTION_PROMPT = (
+    "As a civil and structural site inspection engineer, analyze this construction photo in detail. "
+    "1. Identify the current physical construction site state (e.g. column shuttering and formwork, "
+    "rebar cage installation, shoring props, floor slab casting, or superstructure framing). "
+    "2. State which floor of the building is actively under construction (ground floor, 1st floor, 2nd floor, top floor, etc.). "
+    "3. State the condition of each visible lower and upper floor level."
+)
+
 # Question ladder inside every provider rung - the first rung whose answer
 # parses to a floor wins, and every attempt is kept in the .storey.json audit
-# log.  Verified live against this machine's Ollama moondream build over the
-# seven test-site2 captures (2026-09-24): short, plain questions that say
-# "floor" are answered and parse ("second floor" on captures 1/2/7); "storey"
-# wording and "Answer with just ..." meta-instructions return '' there; the
-# top-or-lower rung answered "top floor" on every capture and is the fallback
-# for prose answers ("the one with the crane") that carry no floor at all.
+# log.
 LADDER = (
     ("floor-under-construction",
      "Which floor of the building is under construction in this photo?"),
@@ -229,22 +232,35 @@ def _ask_hf(image_path: Path) -> list:
 def _ask_ollama(image_path: Path, timeout: int = 180) -> list:
     """Rung 2: the running Ollama service; returns the ladder attempt log.
 
-    Each rung is asked at temperature 0 and retried once warmer, exactly like
-    the probe battery that verified these prompts live.
+    Automatically resolves between high-capacity GPU tier (Qwen2.5-VL 72B/7B)
+    and lightweight CPU tier (Moondream). When running on GPU, it tries the
+    rich civil-engineering prompt first to gather comprehensive site state
+    and active floor analysis.
     """
-    from describe_element import _ollama_generate
+    from describe_element import _ollama_generate, resolve_local_vlm_model
+    model_name, is_gpu_tier = resolve_local_vlm_model()
+
     buf = io.BytesIO()
-    _load_image(image_path, max_side=768).save(buf, format="JPEG", quality=88)
+    _load_image(image_path, max_side=1024 if is_gpu_tier else 768).save(
+        buf, format="JPEG", quality=88)
     attempts: list = []
-    for rung, prompt in LADDER:
+
+    # If high-capacity VLM (e.g. Qwen2.5-VL on H200 server), run the verbose civil analysis prompt first
+    ladder_to_run = list(LADDER)
+    if is_gpu_tier:
+        ladder_to_run.insert(0, ("verbose-construction-state", VERBOSE_CONSTRUCTION_PROMPT))
+
+    for rung, prompt in ladder_to_run:
         raw, last_err = "", None
-        for temp in (0.0, 0.7):
+        temps = (0.0, 0.7) if not is_gpu_tier else (0.1,)
+        for temp in temps:
             try:
                 raw = _ollama_generate(buf.getvalue(), prompt, timeout=timeout,
-                                       images=1, temperature=temp)
+                                       images=1, temperature=temp,
+                                       model=model_name)
             except Exception as exc:  # noqa: BLE001 - next retry decides
                 last_err = (f"{type(exc).__name__}: {exc} "
-                            "(is `ollama serve` running?)")
+                            f"(is `ollama serve` running with {model_name}?)")
                 continue
             if str(raw or "").strip():
                 break
@@ -284,7 +300,10 @@ def ask_storey(image_path: Path, provider: str = "auto",
         idx, sym = won.get("index"), won.get("symbol")
         label = (pc.ordinal_label(idx) if isinstance(idx, int)
                  else "Top floor" if sym == "top" else "Lower floor")
-        return {"ok": True, "provider": name, "storey_index": idx,
+        from describe_element import resolve_local_vlm_model
+        resolved_model, _ = resolve_local_vlm_model()
+        return {"ok": True, "provider": name, "model": resolved_model if name == "ollama" else HF_REPO,
+                "storey_index": idx,
                 "storey_symbol": sym, "storey_label": label,
                 "confidence": won.get("confidence") or
                 ("high" if isinstance(idx, int) else "medium"),
@@ -371,7 +390,7 @@ def process_stem(out_dir: Path, stem: str, provider: str, timeout: int,
     res = ask_storey(image, provider=provider, timeout=timeout)
     if not res.get("ok"):
         return {**base, "status": "failed", "errors": res.get("errors") or {}}
-    rec = {k: res[k] for k in ("provider", "storey_index", "storey_symbol",
+    rec = {k: res[k] for k in ("provider", "model", "storey_index", "storey_symbol",
                                "storey_label", "confidence", "answer",
                                "attempts", "errors")}
     rec.update(stem=stem, image=str(image), source=res.get("provider"),

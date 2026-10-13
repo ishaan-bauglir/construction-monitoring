@@ -769,13 +769,26 @@ function getVlmSiteState(cap) {
   const ans = cap.storey_info?.answer || "";
   if (ans) {
     const l = ans.toLowerCase();
+
+    // Check for explicit civil/structural phase sentences or headings from verbose VLM
+    const mPhase = ans.match(/(?:phase|stage|state|current condition)\s*[:\-]\s*([^\n\.\;]{10,90})/i);
+    if (mPhase && mPhase[1].trim()) {
+      return mPhase[1].trim().toLowerCase();
+    }
+
+    if (l.includes("rebar") || l.includes("reinforcement")) {
+      return "rebar cage assembly, column tying, and reinforcement phase";
+    }
+    if (l.includes("shoring") || l.includes("props")) {
+      return "slab shoring, vertical props, and falsework installation";
+    }
     if (l.includes("crane") && (l.includes("steel") || l.includes("beam"))) {
       return "structural steel and crane lifting phase";
     }
     if (l.includes("crane")) {
       return "superstructure framing with active crane operations";
     }
-    if (l.includes("scaffold") || l.includes("shutter") || l.includes("formwork") || l.includes("prop")) {
+    if (l.includes("scaffold") || l.includes("shutter") || l.includes("formwork")) {
       return "column shuttering, formwork, and vertical framework phase";
     }
     if (l.includes("bottom floor") || l.includes("ground floor") || l.includes("ground level")) {

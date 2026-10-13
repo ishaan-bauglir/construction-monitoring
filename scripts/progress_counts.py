@@ -840,6 +840,8 @@ def storey_anchor(rec: dict | None, manual):
     return {"index": idx if isinstance(idx, int) else None,
             "symbol": sym or None,
             "source": rec.get("source") or rec.get("provider") or "auto",
+            "model": rec.get("model") or rec.get("provider") or "",
+            "answer": rec.get("answer") or "",
             "label": (rec.get("storey_label")
                       or (ordinal_label(idx) if isinstance(idx, int) else "")),
             "confidence": rec.get("confidence") or "low"}
