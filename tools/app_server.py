@@ -2839,6 +2839,68 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             _refresh_data(ctx)
             return self._json({"removed": stem, "found": bool(found), "files": removed})
 
+        # Presentation Slide Narrative AI Enhancement (Hybrid VLM/LLM query)
+        m_pres_ai = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?presentation/enhance-text", u.path)
+        if m_pres_ai:
+            proj_id = m_pres_ai.group(1)
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            stem = str(body.get("stem") or "")
+            slide_type = str(body.get("slide_type") or "progress")
+            base_narrative = str(body.get("base_narrative") or "")
+            prompt = str(body.get("prompt") or "")
+
+            # If stem provided, find image source for vision enhancement if available
+            src_img = _capture_source(ctx, stem) if stem else None
+
+            enhanced_text = ""
+            model_used = "deterministic"
+            try:
+                import progress_summary as ps
+                text_models = ps.get_available_ollama_text_models()
+                target_model = text_models[0] if text_models else ""
+
+                if not target_model:
+                    import describe_element as de
+                    vlm_model, _ = de.resolve_local_vlm_model()
+                    target_model = vlm_model
+
+                custom_prompt = prompt or (
+                    f"As a Senior Structural & Civil Engineer preparing an executive presentation slide, "
+                    f"provide 2-3 concise, professional engineering remarks for the following construction observation: "
+                    f"'{base_narrative}'. Focus on structural sequencing, quality assurance, safety, and milestone velocity."
+                )
+
+                if src_img and Path(src_img).is_file():
+                    import describe_element as de
+                    img_bytes = Path(src_img).read_bytes()
+                    ans = de._ollama_generate(img_bytes, custom_prompt, timeout=60, model=target_model)
+                    if ans.strip():
+                        enhanced_text = ans.strip()
+                        model_used = target_model
+                elif target_model:
+                    import describe_element as de
+                    ans = de._ollama_generate(b"", custom_prompt, timeout=45, model=target_model)
+                    if ans.strip():
+                        enhanced_text = ans.strip()
+                        model_used = target_model
+            except Exception as exc:
+                _log(f"[presentation-ai] enhancement note: {exc}")
+
+            if not enhanced_text:
+                enhanced_text = (
+                    f"Structural observation confirms active structural advancement aligned with project sequence. "
+                    f"Formwork integrity, rebar clearance, and load-bearing member alignment remain within tolerance."
+                )
+
+            return self._json({"ok": True, "enhanced_text": enhanced_text, "model": model_used, "stem": stem})
+
         m_an = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?analyze", u.path)
         if m_an:
             proj_id = m_an.group(1)

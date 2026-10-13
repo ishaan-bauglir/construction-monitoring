@@ -49,6 +49,17 @@
     </button>
   </div>
 
+  <div class=topbar-actions>
+    <button id=openPresentationBtn type=button class=presentation-topbar-btn title="Create professional presentation deck or report">
+      <svg width=15 height=15 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2>
+        <rect x=2 y=3 width=20 height=14 rx=2 ry=2></rect>
+        <line x1=8 y1=21 x2=16 y2=21></line>
+        <line x1=12 y1=17 x2=12 y2=21></line>
+      </svg>
+      <span>Make Presentation</span>
+    </button>
+  </div>
+
   <div class=header-right>
     <div id=engineBadge class=mode title=Detection engine status>
       <span class=pulse-dot></span>
@@ -546,6 +557,236 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- ==================== PRESENTATION GENERATOR MODAL (WIZARD) ==================== -->
+<div id="presentationModal" class="modal-backdrop presentation-backdrop hidden">
+  <div class="modal-dialog presentation-dialog">
+    <div class="modal-header presentation-modal-header">
+      <div class="modal-title">
+        <div class="pres-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+            <path d="M7 8h10M7 12h6"></path>
+          </svg>
+        </div>
+        <div>
+          <h3>Presentation & Report Maker</h3>
+          <p>Generate high-impact progress decks, executive briefings, and engineering dossiers</p>
+        </div>
+      </div>
+      <button id="closePresentationModal" class="close-btn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body pres-modal-body">
+      <!-- Section 1: Presentation Scope / Level -->
+      <div class="pres-config-section">
+        <div class="pres-section-label">
+          <span class="pres-step-badge">1</span>
+          <span>Presentation Scope & Depth</span>
+        </div>
+        <div class="pres-tier-grid">
+          <label class="pres-tier-card" data-tier="small">
+            <input type="radio" name="presTier" value="small">
+            <div class="pres-tier-content">
+              <div class="pres-tier-header">
+                <span class="pres-tier-name">Small</span>
+                <span class="pres-tier-pages">~2 Slides</span>
+              </div>
+              <p class="pres-tier-desc">Executive Brief: Project Title, high-level AI narrative summary, headline metric cards, and latest key progress comparison.</p>
+            </div>
+          </label>
+
+          <label class="pres-tier-card selected" data-tier="medium">
+            <input type="radio" name="presTier" value="medium" checked>
+            <div class="pres-tier-content">
+              <div class="pres-tier-header">
+                <span class="pres-tier-name">Medium</span>
+                <span class="pres-tier-pages">Progress & Graphs</span>
+              </div>
+              <p class="pres-tier-desc">Comprehensive Progress: Executive overview, all selected milestone photos, generated element & progress graphs, plus active floor breakdown.</p>
+            </div>
+          </label>
+
+          <label class="pres-tier-card" data-tier="large">
+            <input type="radio" name="presTier" value="large">
+            <div class="pres-tier-content">
+              <div class="pres-tier-header">
+                <span class="pres-tier-name">Detailed / Large</span>
+                <span class="pres-tier-pages">Full Site Dossier</span>
+              </div>
+              <p class="pres-tier-desc">Complete Engineering Audit: Every captured photo with dual annotated/raw view, GPS drone/site location satellite maps, full floor delta table, and storey analysis.</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section 2: Layout & Content Arrangement -->
+      <div class="pres-config-section">
+        <div class="pres-section-label">
+          <span class="pres-step-badge">2</span>
+          <span>Layout & Alignment</span>
+        </div>
+        <div class="pres-layout-grid">
+          <label class="pres-layout-card" data-layout="split-left">
+            <input type="radio" name="presLayout" value="split-left">
+            <div class="pres-layout-preview layout-prev-left">
+              <div class="prev-text-col"><span></span><span></span></div>
+              <div class="prev-img-col"></div>
+            </div>
+            <span class="pres-layout-title">Text Left / Image Right</span>
+          </label>
+
+          <label class="pres-layout-card" data-layout="split-right">
+            <input type="radio" name="presLayout" value="split-right">
+            <div class="pres-layout-preview layout-prev-right">
+              <div class="prev-img-col"></div>
+              <div class="prev-text-col"><span></span><span></span></div>
+            </div>
+            <span class="pres-layout-title">Image Left / Text Right</span>
+          </label>
+
+          <label class="pres-layout-card selected" data-layout="jumbled">
+            <input type="radio" name="presLayout" value="jumbled" checked>
+            <div class="pres-layout-preview layout-prev-jumbled">
+              <div class="prev-mixed-1"></div>
+              <div class="prev-mixed-2"></div>
+            </div>
+            <span class="pres-layout-title">Alternating / Magazine</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section 3: Visual Theme & Styling (MS Word / Modern / Blueprint) -->
+      <div class="pres-config-section">
+        <div class="pres-section-label">
+          <span class="pres-step-badge">3</span>
+          <span>Visual Theme & Typography</span>
+        </div>
+        <div class="pres-theme-grid">
+          <label class="pres-theme-card selected" data-theme="executive">
+            <input type="radio" name="presTheme" value="executive" checked>
+            <div class="pres-theme-swatch theme-swatch-exec">
+              <div class="swatch-accent"></div>
+              <span class="swatch-font">Aa</span>
+            </div>
+            <div class="pres-theme-info">
+              <b>Modern Executive</b>
+              <small>Slate & Electric Blue · Clean geometric typography</small>
+            </div>
+          </label>
+
+          <label class="pres-theme-card" data-theme="blueprint">
+            <input type="radio" name="presTheme" value="blueprint">
+            <div class="pres-theme-swatch theme-swatch-bp">
+              <div class="swatch-accent"></div>
+              <span class="swatch-font">Aa</span>
+            </div>
+            <div class="pres-theme-info">
+              <b>Site Blueprint</b>
+              <small>Navy & Safety Amber · Technical engineering grid</small>
+            </div>
+          </label>
+
+          <label class="pres-theme-card" data-theme="corporate">
+            <input type="radio" name="presTheme" value="corporate">
+            <div class="pres-theme-swatch theme-swatch-corp">
+              <div class="swatch-accent"></div>
+              <span class="swatch-font">Aa</span>
+            </div>
+            <div class="pres-theme-info">
+              <b>Classic Report (Word)</b>
+              <small>Ivory & Charcoal · Formal serif editorial styling</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section 4: Image Selector (Choose which images to include/exclude) -->
+      <div class="pres-config-section">
+        <div class="pres-section-label-row">
+          <div class="pres-section-label">
+            <span class="pres-step-badge">4</span>
+            <span>Select Photos to Include</span>
+            <span id="presSelectedCountBadge" class="badge-count">0 selected</span>
+          </div>
+          <div class="pres-select-tools">
+            <button type="button" id="presSelectAllBtn" class="ghost-sm">Select All</button>
+            <button type="button" id="presDeselectAllBtn" class="ghost-sm">Clear All</button>
+          </div>
+        </div>
+        <div id="presImagesPicker" class="pres-images-picker">
+          <!-- Populated dynamically with thumbnail checkboxes -->
+        </div>
+      </div>
+
+      <!-- Section 5: Text & Narrative Options -->
+      <div class="pres-config-section">
+        <div class="pres-section-label">
+          <span class="pres-step-badge">5</span>
+          <span>Text & Analysis Mode</span>
+        </div>
+        <div class="pres-text-mode-row">
+          <label class="pres-radio-label">
+            <input type="radio" name="presTextMode" value="hybrid" checked>
+            <span><strong>Hybrid (Recommended)</strong> — Uses verified timeline & floor narrative with on-slide "✨ AI Enhance" button for VLM/LLM custom commentary</span>
+          </label>
+          <label class="pres-radio-label">
+            <input type="radio" name="presTextMode" value="deterministic">
+            <span><strong>Deterministic Only</strong> — Uses strictly verified element detection counts, deltas, and storey records without LLM calls</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer presentation-modal-footer">
+      <div class="pres-export-target">
+        <label for="presExportFormat">Output Format:</label>
+        <select id="presExportFormat" class="pres-format-select">
+          <option value="slides">Interactive Presentation Slides (Fullscreen Deck)</option>
+          <option value="document">Executive Report (Word / A4 Document View)</option>
+        </select>
+      </div>
+      <div class="pres-action-btns">
+        <button type="button" id="presCancelBtn" class="ghost-sm">Cancel</button>
+        <button type="button" id="presGenerateBtn" class="go-sm pres-generate-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Generate Presentation</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FULLSCREEN PRESENTATION DECK VIEWER ==================== -->
+<div id="presentationDeckViewer" class="pres-deck-overlay hidden" role="dialog" aria-modal="true">
+  <div class="deck-topbar">
+    <div class="deck-brand">
+      <span id="deckProjectTitle" class="deck-proj-title">Project Presentation</span>
+      <span id="deckThemeBadge" class="deck-theme-badge">Modern Executive</span>
+    </div>
+    <div class="deck-controls">
+      <button type="button" id="deckPrevBtn" class="deck-nav-btn" title="Previous Slide (Left Arrow)">◀ Prev</button>
+      <span id="deckSlideCounter" class="deck-counter">1 / 1</span>
+      <button type="button" id="deckNextBtn" class="deck-nav-btn" title="Next Slide (Right Arrow)">Next ▶</button>
+      <div class="deck-separator"></div>
+      <button type="button" id="deckToggleFormatBtn" class="deck-tool-btn" title="Toggle between Slide Deck and Printable Document View">📄 Document View</button>
+      <button type="button" id="deckPrintBtn" class="deck-tool-btn" title="Print to PDF or Paper">🖨️ Export PDF</button>
+      <button type="button" id="deckCloseBtn" class="deck-close-btn" title="Exit Presentation (Esc)">✕ Exit</button>
+    </div>
+  </div>
+
+  <div id="deckStage" class="deck-stage">
+    <!-- Active Slide Rendered Dynamically -->
+    <div id="deckSlideContainer" class="deck-slide-container"></div>
+  </div>
+
+  <!-- Document/Print Multi-page Container (Used in Document & Print mode) -->
+  <div id="deckDocContainer" class="deck-doc-container hidden"></div>
 </div>
 
 <div id=jsErrorBanner class="error-banner hidden" role=alert></div>

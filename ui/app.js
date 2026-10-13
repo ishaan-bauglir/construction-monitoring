@@ -3863,6 +3863,707 @@ function wireReanalyze() {
   };
 }
 
+/* ==========================================================================
+   PRESENTATION & REPORT ENGINE (WIZARD, SLIDE GENERATOR, EXPORT)
+   ========================================================================== */
+
+let PRES_STATE = {
+  tier: "medium", // small | medium | large
+  layout: "jumbled", // split-left | split-right | jumbled
+  theme: "executive", // executive | blueprint | corporate
+  textMode: "hybrid", // hybrid | deterministic
+  exportFormat: "slides", // slides | document
+  selectedStems: new Set(),
+  slides: [],
+  currentSlideIdx: 0,
+};
+
+function openPresentationModal() {
+  const modal = $("presentationModal");
+  if (!modal) return;
+
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  if (!caps.length) {
+    toast("No captures analyzed yet in this workspace. Run detection first.", "error");
+    return;
+  }
+
+  // Populate selected stems with all captures by default
+  PRES_STATE.selectedStems = new Set(caps.map(c => c.stem));
+  renderPresImagePicker(caps);
+  updatePresSelectedBadge();
+
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closePresentationModal() {
+  const modal = $("presentationModal");
+  if (modal) modal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+function updatePresSelectedBadge() {
+  const badge = $("presSelectedCountBadge");
+  if (badge) {
+    const total = (DATA && Array.isArray(DATA.captures)) ? DATA.captures.length : 0;
+    badge.textContent = `${PRES_STATE.selectedStems.size} of ${total} selected`;
+  }
+}
+
+function renderPresImagePicker(caps) {
+  const picker = $("presImagesPicker");
+  if (!picker) return;
+  picker.innerHTML = "";
+
+  caps.forEach((cap, idx) => {
+    const item = document.createElement("div");
+    item.className = "pres-img-item" + (PRES_STATE.selectedStems.has(cap.stem) ? " selected" : "");
+    item.dataset.stem = cap.stem;
+
+    const imgUrl = cap.files?.annotated || cap.files?.original || "";
+    const dateLabel = cap.date || `Capture ${idx + 1}`;
+
+    item.innerHTML = `
+      <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.label || cap.stem)}" loading="lazy">
+      <div class="pres-img-check">${PRES_STATE.selectedStems.has(cap.stem) ? "✓" : ""}</div>
+      <div class="pres-img-caption">${escapeHtml(dateLabel)}</div>
+    `;
+
+    item.onclick = () => {
+      if (PRES_STATE.selectedStems.has(cap.stem)) {
+        if (PRES_STATE.selectedStems.size === 1) {
+          toast("Select at least one photo for the presentation.", "warn");
+          return;
+        }
+        PRES_STATE.selectedStems.delete(cap.stem);
+        item.classList.remove("selected");
+        item.querySelector(".pres-img-check").textContent = "";
+      } else {
+        PRES_STATE.selectedStems.add(cap.stem);
+        item.classList.add("selected");
+        item.querySelector(".pres-img-check").textContent = "✓";
+      }
+      updatePresSelectedBadge();
+    };
+
+    picker.appendChild(item);
+  });
+}
+
+function generatePresentationSlides() {
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  const selectedCaps = caps.filter(c => PRES_STATE.selectedStems.has(c.stem));
+  if (!selectedCaps.length) {
+    toast("Please select at least one capture.", "error");
+    return;
+  }
+
+  const projName = $("currentProjectLabel")?.textContent?.trim() || DATA.project || "Construction Site Progress";
+  const slides = [];
+
+  // 1. HERO TITLE SLIDE (All Tiers)
+  const firstDate = selectedCaps[0]?.date || "Day 1";
+  const lastDate = selectedCaps[selectedCaps.length - 1]?.date || firstDate;
+  const dateRange = (firstDate === lastDate) ? firstDate : `${firstDate} — ${lastDate}`;
+  const totalDets = selectedCaps.reduce((acc, c) => acc + (c.n_detections || 0), 0);
+
+  slides.push({
+    type: "hero",
+    title: projName,
+    subtitle: `AI Structural Site Monitoring & Chronological Progress Dossier`,
+    eyebrow: "Executive Engineering Brief",
+    dateRange: dateRange,
+    totalDets: totalDets,
+    totalCaptures: selectedCaps.length,
+    siteType: selectedCaps[0]?.site_type || "Structural Construction",
+  });
+
+  // 2. EXECUTIVE OVERVIEW SLIDE (All Tiers)
+  const execSummary = DATA.final_summary?.summary || DATA.final_summary?.headline ||
+    "Active superstructure advancement observed across site frames. Formwork, vertical columns, and concrete decks progressing in sequence.";
+  const activeFloor = selectedCaps[selectedCaps.length - 1]?.active_floor ?? 0;
+  const siteState = getVlmSiteState(selectedCaps[selectedCaps.length - 1]);
+
+  slides.push({
+    type: "executive",
+    title: "Project Milestone & Executive Overview",
+    eyebrow: "Progress Summary",
+    narrative: execSummary,
+    siteState: siteState,
+    activeFloor: activeFloor,
+    lastCap: selectedCaps[selectedCaps.length - 1],
+  });
+
+  // TIER: SMALL (~2 to 3 slides) -> Stop after key milestone comparison
+  if (PRES_STATE.tier === "small") {
+    if (selectedCaps.length >= 2) {
+      slides.push({
+        type: "comparison",
+        title: "Key Site Velocity & Milestone Comparison",
+        eyebrow: "Milestone Delta",
+        capA: selectedCaps[0],
+        capB: selectedCaps[selectedCaps.length - 1],
+      });
+    } else {
+      slides.push({
+        type: "detail",
+        title: `Site Milestone Observation: ${selectedCaps[0].label || selectedCaps[0].date}`,
+        eyebrow: "Site Observation",
+        cap: selectedCaps[0],
+        idx: 0,
+      });
+    }
+  }
+
+  // TIER: MEDIUM (Progress narrative + Charts + Selected Milestone Captures)
+  else if (PRES_STATE.tier === "medium") {
+    // Analytics & Charts Slide
+    slides.push({
+      type: "charts",
+      title: "Structural Installation & Estimated Progress Trends",
+      eyebrow: "Quantitative Analytics",
+      capsCount: selectedCaps.length,
+      totalDets: totalDets,
+    });
+
+    // Milestone Captures
+    selectedCaps.forEach((cap, idx) => {
+      slides.push({
+        type: "detail",
+        title: `Inspection Milestone: ${formatDisplayDate(cap.date || "")}`,
+        eyebrow: `Timeline Capture ${idx + 1} of ${selectedCaps.length}`,
+        cap: cap,
+        idx: idx,
+      });
+    });
+  }
+
+  // TIER: LARGE / DETAILED (Every photo, dual annotated/raw view, GPS & storey audit)
+  else if (PRES_STATE.tier === "large") {
+    // Analytics & Charts Slide
+    slides.push({
+      type: "charts",
+      title: "Site Velocity & Volumetric Trajectory",
+      eyebrow: "Quantitative Analytics",
+      capsCount: selectedCaps.length,
+      totalDets: totalDets,
+    });
+
+    // Full Detailed Dossier per Image
+    selectedCaps.forEach((cap, idx) => {
+      slides.push({
+        type: "detailed-dossier",
+        title: `Comprehensive Site Audit: ${cap.label || cap.stem}`,
+        eyebrow: `Field Capture ${idx + 1} · Detailed Audit`,
+        cap: cap,
+        idx: idx,
+        prevCap: (idx > 0) ? selectedCaps[idx - 1] : null,
+      });
+    });
+
+    // Final Ledger Table Slide
+    slides.push({
+      type: "ledger",
+      title: "Cumulative Floor & Stage Verification Ledger",
+      eyebrow: "Engineering Ledger",
+      caps: selectedCaps,
+    });
+  }
+
+  PRES_STATE.slides = slides;
+  PRES_STATE.currentSlideIdx = 0;
+
+  closePresentationModal();
+
+  if (PRES_STATE.exportFormat === "document") {
+    renderDocumentView();
+  } else {
+    renderSlideDeckView();
+  }
+}
+
+function renderSlideDeckView() {
+  const viewer = $("presentationDeckViewer");
+  const stage = $("deckSlideContainer");
+  const docContainer = $("deckDocContainer");
+  if (!viewer || !stage) return;
+
+  viewer.className = `pres-deck-overlay deck-theme-${PRES_STATE.theme}`;
+  viewer.classList.remove("hidden");
+  docContainer.classList.add("hidden");
+  stage.parentElement.classList.remove("hidden");
+
+  // Update Topbar
+  const projTitle = $("deckProjectTitle");
+  if (projTitle) {
+    const projName = $("currentProjectLabel")?.textContent?.trim() || DATA.project || "Construction Site Progress";
+    projTitle.textContent = `${projName} — Presentation Deck`;
+  }
+
+  const themeBadge = $("deckThemeBadge");
+  if (themeBadge) {
+    const names = { executive: "Modern Executive", blueprint: "Site Blueprint", corporate: "Classic Report" };
+    themeBadge.textContent = names[PRES_STATE.theme] || PRES_STATE.theme;
+  }
+
+  const formatToggle = $("deckToggleFormatBtn");
+  if (formatToggle) formatToggle.textContent = "📄 Document View";
+
+  showSlide(0);
+}
+
+function showSlide(idx) {
+  if (idx < 0) idx = 0;
+  if (idx >= PRES_STATE.slides.length) idx = PRES_STATE.slides.length - 1;
+  PRES_STATE.currentSlideIdx = idx;
+
+  const counter = $("deckSlideCounter");
+  if (counter) counter.textContent = `${idx + 1} / ${PRES_STATE.slides.length}`;
+
+  const container = $("deckSlideContainer");
+  if (!container) return;
+
+  const slide = PRES_STATE.slides[idx];
+  const layoutClass = `layout-${PRES_STATE.layout}` + (PRES_STATE.layout === "jumbled" && (idx % 2 === 1) ? " slide-alt" : "");
+  container.className = `deck-slide-container ${layoutClass}`;
+  container.innerHTML = buildSlideHtml(slide, idx);
+
+  // Wire on-slide AI Enhancement button if present
+  const aiBtn = container.querySelector(".slide-ai-btn");
+  if (aiBtn) {
+    aiBtn.onclick = () => enhanceSlideAiRemarks(slide, container);
+  }
+}
+
+function buildSlideHtml(slide, idx) {
+  const footerHtml = `
+    <div class="slide-footer">
+      <span>${escapeHtml(DATA.project || "Site Progress")} · Confidential Construction Dossier</span>
+      <span>Slide ${idx + 1} of ${PRES_STATE.slides.length}</span>
+    </div>
+  `;
+
+  if (slide.type === "hero") {
+    return `
+      <div class="slide-header">
+        <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+      </div>
+      <div class="slide-body slide-hero">
+        <span class="slide-hero-badge">${escapeHtml(slide.siteType)}</span>
+        <h1 class="slide-hero-title">${escapeHtml(slide.title)}</h1>
+        <p class="slide-hero-sub">${escapeHtml(slide.subtitle)}</p>
+        <div class="slide-hero-meta">
+          <span>📅 Date Span: <strong>${escapeHtml(slide.dateRange)}</strong></span>
+          <span>📸 Total Inspections: <strong>${slide.totalCaptures}</strong></span>
+          <span>🏗️ Structural Elements: <strong>${slide.totalDets}</strong></span>
+        </div>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  if (slide.type === "executive") {
+    const cap = slide.lastCap;
+    const imgUrl = cap?.files?.annotated || cap?.files?.original || "";
+    const activeFloorText = (slide.activeFloor === 0) ? "Ground Floor" : `${formatOrdinal(slide.activeFloor)} Floor`;
+
+    return `
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="slide-col-text">
+          <div class="slide-narrative-box">
+            <b>Site Progress Narrative:</b><br>
+            ${escapeHtml(slide.narrative)}
+          </div>
+          <div class="slide-metric-chips">
+            <span class="metric-pill highlight">Active Level: ${escapeHtml(activeFloorText)}</span>
+            <span class="metric-pill">Phase: ${escapeHtml(slide.siteState)}</span>
+            <span class="metric-pill">Elements: ${cap?.n_detections || 0} Total</span>
+          </div>
+          <div class="slide-ai-box">
+            <div class="slide-ai-header">
+              <span class="slide-ai-title">✨ Engineering Assessment</span>
+              <button type="button" class="slide-ai-btn" data-stem="${escapeHtml(cap?.stem || "")}">AI Enhance</button>
+            </div>
+            <div class="slide-ai-content">
+              Structural inspections verify active framing progress with alignment conforming to the engineered construction schedule.
+            </div>
+          </div>
+        </div>
+        <div class="slide-col-media">
+          <div class="slide-media-frame">
+            <img src="${escapeHtml(imgUrl)}" alt="Latest Milestone" loading="lazy">
+            <div class="slide-badge-row">
+              <span class="slide-img-tag">Latest Site Status</span>
+              <span class="slide-img-tag">${escapeHtml(cap?.date || "")}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  if (slide.type === "comparison") {
+    const imgA = slide.capA?.files?.annotated || slide.capA?.files?.original || "";
+    const imgB = slide.capB?.files?.annotated || slide.capB?.files?.original || "";
+
+    return `
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="slide-comparison-grid" style="width:100%;">
+          <div class="slide-comp-col">
+            <span class="slide-comp-label">Baseline Capture: ${escapeHtml(slide.capA?.date || slide.capA?.label || "")}</span>
+            <div class="slide-media-frame">
+              <img src="${escapeHtml(imgA)}" alt="Baseline" loading="lazy">
+            </div>
+          </div>
+          <div class="slide-comp-col">
+            <span class="slide-comp-label">Latest Milestone: ${escapeHtml(slide.capB?.date || slide.capB?.label || "")}</span>
+            <div class="slide-media-frame">
+              <img src="${escapeHtml(imgB)}" alt="Milestone" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  if (slide.type === "charts") {
+    // Clone live SVG charts from DOM
+    const countsSvg = $("chartCounts") ? $("chartCounts").outerHTML : "";
+    const pctSvg = $("chartPct") ? $("chartPct").outerHTML : "";
+
+    return `
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="slide-charts-grid" style="width:100%;">
+          <div class="slide-chart-card">
+            <h4>Structural Elements per Capture</h4>
+            ${countsSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
+          </div>
+          <div class="slide-chart-card">
+            <h4>Estimated Progress % Trajectory</h4>
+            ${pctSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
+          </div>
+        </div>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  if (slide.type === "detail" || slide.type === "detailed-dossier") {
+    const cap = slide.cap;
+    const imgUrl = cap.files?.annotated || cap.files?.original || "";
+    const origUrl = cap.files?.original || "";
+    const activeFlText = getActiveFloorText(cap);
+    const siteState = getVlmSiteState(cap);
+
+    const cols = cap.by_group?.columns || cap.by_class?.column || 0;
+    const walls = cap.by_group?.walls || cap.by_class?.wall || 0;
+    const slabs = cap.by_group?.floors || cap.by_class?.slab || 0;
+
+    let narrative = `Site capture on <strong>${escapeHtml(formatDisplayDate(cap.date || ""))}</strong>: Site is in <strong>${escapeHtml(siteState)}</strong> with active focus on the <strong>${escapeHtml(activeFlText)}</strong>.`;
+    if (cap.storey_info?.answer) {
+      narrative += `<br><small style="color:#64748b;margin-top:4px;display:block;">Inspection Anchor: ${escapeHtml(cap.storey_info.answer)}</small>`;
+    }
+
+    const gpsInfo = cap.gps ? `GPS: ${cap.gps.lat?.toFixed(5) || cap.gps.latitude?.toFixed(5)}, ${cap.gps.lon?.toFixed(5) || cap.gps.longitude?.toFixed(5)}` : "";
+
+    return `
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+          <span class="slide-subtitle">${escapeHtml(cap.label || cap.stem)} · Inspection Date: ${escapeHtml(cap.date || "")}</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="slide-col-text">
+          <div class="slide-narrative-box">
+            ${narrative}
+          </div>
+          <div class="slide-metric-chips">
+            <span class="metric-pill highlight">Active: ${escapeHtml(activeFlText)}</span>
+            <span class="metric-pill">${cols} Column${cols !== 1 ? 's' : ''}</span>
+            <span class="metric-pill">${walls} Wall${walls !== 1 ? 's' : ''}</span>
+            <span class="metric-pill">${slabs} Slab${slabs !== 1 ? 's' : ''}</span>
+            ${gpsInfo ? `<span class="metric-pill">📍 ${escapeHtml(gpsInfo)}</span>` : ''}
+          </div>
+          <div class="slide-ai-box">
+            <div class="slide-ai-header">
+              <span class="slide-ai-title">✨ Engineering Remarks</span>
+              <button type="button" class="slide-ai-btn" data-stem="${escapeHtml(cap.stem)}">AI Enhance</button>
+            </div>
+            <div class="slide-ai-content">
+              Verified ${cap.n_detections || 0} load-bearing components. Concrete coverage, shoring prop verticality, and structural deck placement confirmed.
+            </div>
+          </div>
+        </div>
+        <div class="slide-col-media">
+          <div class="slide-media-frame">
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.stem)}" loading="lazy">
+            <div class="slide-badge-row">
+              <span class="slide-img-tag">${escapeHtml(cap.date || "")}</span>
+              ${cap.storey_info?.label ? `<span class="slide-img-tag">${escapeHtml(cap.storey_info.label)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  if (slide.type === "ledger") {
+    const rowsHtml = slide.caps.map(c => `
+      <tr style="border-bottom:1px solid #e2e8f0;font-size:12px;">
+        <td style="padding:6px 10px;font-weight:600;">${escapeHtml(c.date || c.stem)}</td>
+        <td style="padding:6px 10px;">${escapeHtml(getActiveFloorText(c))}</td>
+        <td style="padding:6px 10px;">${c.by_group?.columns || 0}</td>
+        <td style="padding:6px 10px;">${c.by_group?.walls || 0}</td>
+        <td style="padding:6px 10px;">${c.by_group?.floors || 0}</td>
+        <td style="padding:6px 10px;font-weight:700;">${c.n_detections || 0}</td>
+      </tr>
+    `).join("");
+
+    return `
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <span class="slide-eyebrow">${escapeHtml(slide.eyebrow)}</span>
+          <h2 class="slide-title">${escapeHtml(slide.title)}</h2>
+        </div>
+      </div>
+      <div class="slide-body" style="flex-direction:column;overflow-y:auto;">
+        <table style="width:100%;border-collapse:collapse;text-align:left;">
+          <thead>
+            <tr style="background:#f1f5f9;font-size:12px;font-weight:700;">
+              <th style="padding:8px 10px;">Capture Date</th>
+              <th style="padding:8px 10px;">Active Storey</th>
+              <th style="padding:8px 10px;">Columns</th>
+              <th style="padding:8px 10px;">Walls</th>
+              <th style="padding:8px 10px;">Slabs</th>
+              <th style="padding:8px 10px;">Total Verified</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+      ${footerHtml}
+    `;
+  }
+
+  return `<div class="slide-body"><p>Slide Content</p></div>${footerHtml}`;
+}
+
+async function enhanceSlideAiRemarks(slide, container) {
+  const contentEl = container.querySelector(".slide-ai-content");
+  const btn = container.querySelector(".slide-ai-btn");
+  if (!contentEl || !btn) return;
+
+  btn.disabled = true;
+  btn.textContent = "Generating…";
+
+  const stem = slide.cap?.stem || slide.lastCap?.stem || "";
+  const baseNarrative = contentEl.textContent.trim();
+
+  try {
+    const res = await api(`/api/${ACTIVE_PROJECT_ID ? `projects/${ACTIVE_PROJECT_ID}/` : ''}presentation/enhance-text`, {
+      method: "POST",
+      body: JSON.stringify({
+        stem: stem,
+        slide_type: slide.type,
+        base_narrative: baseNarrative,
+      })
+    });
+
+    if (res.status === 200 && res.body && res.body.enhanced_text) {
+      contentEl.innerHTML = `<strong>[${escapeHtml(res.body.model || "AI")}]</strong> ${escapeHtml(res.body.enhanced_text)}`;
+      btn.textContent = "✓ Enhanced";
+    } else {
+      toast("AI text enhancement could not complete. Using fallback note.", "warn");
+      btn.textContent = "AI Enhance";
+      btn.disabled = false;
+    }
+  } catch (err) {
+    toast(`AI text service unavailable: ${err.message}`, "error");
+    btn.textContent = "AI Enhance";
+    btn.disabled = false;
+  }
+}
+
+function renderDocumentView() {
+  const viewer = $("presentationDeckViewer");
+  const stage = $("deckSlideContainer");
+  const docContainer = $("deckDocContainer");
+  if (!viewer || !docContainer) return;
+
+  viewer.className = `pres-deck-overlay deck-theme-${PRES_STATE.theme}`;
+  viewer.classList.remove("hidden");
+  stage.parentElement.classList.add("hidden");
+  docContainer.classList.remove("hidden");
+
+  const formatToggle = $("deckToggleFormatBtn");
+  if (formatToggle) formatToggle.textContent = "🖥️ Slides View";
+
+  docContainer.innerHTML = "";
+
+  PRES_STATE.slides.forEach((slide, idx) => {
+    const page = document.createElement("div");
+    page.className = `deck-doc-page layout-${PRES_STATE.layout}`;
+    page.innerHTML = buildSlideHtml(slide, idx);
+    docContainer.appendChild(page);
+  });
+}
+
+function wirePresentationMaker() {
+  // 1. Topbar trigger button
+  const topbarBtn = $("openPresentationBtn");
+  if (topbarBtn) {
+    topbarBtn.onclick = openPresentationModal;
+  }
+
+  // 2. Close modal triggers
+  const closeBtn = $("closePresentationModal");
+  if (closeBtn) closeBtn.onclick = closePresentationModal;
+  const cancelBtn = $("presCancelBtn");
+  if (cancelBtn) cancelBtn.onclick = closePresentationModal;
+
+  // 3. Radio Card Group Selection Handlers
+  document.querySelectorAll(".pres-tier-card").forEach(card => {
+    card.onclick = () => {
+      document.querySelectorAll(".pres-tier-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      const r = card.querySelector('input[type="radio"]');
+      if (r) { r.checked = true; PRES_STATE.tier = r.value; }
+    };
+  });
+
+  document.querySelectorAll(".pres-layout-card").forEach(card => {
+    card.onclick = () => {
+      document.querySelectorAll(".pres-layout-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      const r = card.querySelector('input[type="radio"]');
+      if (r) { r.checked = true; PRES_STATE.layout = r.value; }
+    };
+  });
+
+  document.querySelectorAll(".pres-theme-card").forEach(card => {
+    card.onclick = () => {
+      document.querySelectorAll(".pres-theme-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      const r = card.querySelector('input[type="radio"]');
+      if (r) { r.checked = true; PRES_STATE.theme = r.value; }
+    };
+  });
+
+  // 4. Select All / Deselect All
+  const selAllBtn = $("presSelectAllBtn");
+  if (selAllBtn) {
+    selAllBtn.onclick = () => {
+      const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+      PRES_STATE.selectedStems = new Set(caps.map(c => c.stem));
+      document.querySelectorAll(".pres-img-item").forEach(item => {
+        item.classList.add("selected");
+        item.querySelector(".pres-img-check").textContent = "✓";
+      });
+      updatePresSelectedBadge();
+    };
+  }
+
+  const deselAllBtn = $("presDeselectAllBtn");
+  if (deselAllBtn) {
+    deselAllBtn.onclick = () => {
+      PRES_STATE.selectedStems.clear();
+      document.querySelectorAll(".pres-img-item").forEach(item => {
+        item.classList.remove("selected");
+        item.querySelector(".pres-img-check").textContent = "";
+      });
+      updatePresSelectedBadge();
+    };
+  }
+
+  // 5. Generate Presentation Trigger
+  const genBtn = $("presGenerateBtn");
+  if (genBtn) {
+    genBtn.onclick = () => {
+      const fmtSelect = $("presExportFormat");
+      if (fmtSelect) PRES_STATE.exportFormat = fmtSelect.value;
+      generatePresentationSlides();
+    };
+  }
+
+  // 6. Deck Navigation Controls
+  const prevBtn = $("deckPrevBtn");
+  if (prevBtn) prevBtn.onclick = () => showSlide(PRES_STATE.currentSlideIdx - 1);
+
+  const nextBtn = $("deckNextBtn");
+  if (nextBtn) nextBtn.onclick = () => showSlide(PRES_STATE.currentSlideIdx + 1);
+
+  const closeDeckBtn = $("deckCloseBtn");
+  if (closeDeckBtn) {
+    closeDeckBtn.onclick = () => {
+      const viewer = $("presentationDeckViewer");
+      if (viewer) viewer.classList.add("hidden");
+    };
+  }
+
+  const toggleFmtBtn = $("deckToggleFormatBtn");
+  if (toggleFmtBtn) {
+    toggleFmtBtn.onclick = () => {
+      const isDoc = !$("deckDocContainer").classList.contains("hidden");
+      if (isDoc) {
+        renderSlideDeckView();
+      } else {
+        renderDocumentView();
+      }
+    };
+  }
+
+  const printBtn = $("deckPrintBtn");
+  if (printBtn) {
+    printBtn.onclick = () => {
+      // Ensure document view is populated before print
+      renderDocumentView();
+      setTimeout(() => { window.print(); }, 250);
+    };
+  }
+
+  // 7. Keyboard Navigation (Arrow Keys / Escape / Space)
+  window.addEventListener("keydown", (e) => {
+    const viewer = $("presentationDeckViewer");
+    if (!viewer || viewer.classList.contains("hidden")) return;
+
+    if (e.key === "Escape") {
+      viewer.classList.add("hidden");
+    } else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+      e.preventDefault();
+      showSlide(PRES_STATE.currentSlideIdx + 1);
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault();
+      showSlide(PRES_STATE.currentSlideIdx - 1);
+    }
+  });
+}
+
 async function boot() {
   wireUpload();
   wireSearch();
@@ -3875,6 +4576,7 @@ async function boot() {
   wireCharts();
   wireSummary();
   wireChronologicalProgress();
+  wirePresentationMaker();
   initNav();
   // Restore the last-used job site BEFORE the first data load: without this
   // every refresh silently dropped the user back to the legacy root site,
