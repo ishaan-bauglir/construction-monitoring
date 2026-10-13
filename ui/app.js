@@ -984,6 +984,7 @@ function renderChronologicalProgress(cap) {
             <div class="chrono-narrative">
               The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
             </div>
+            <div class="chrono-detecting-title">The model from this image is detecting:</div>
             <div class="chrono-elements-vertical">
         `;
 
@@ -1019,6 +1020,7 @@ function renderChronologicalProgress(cap) {
             <div class="chrono-narrative">
               The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
             </div>
+            <div class="chrono-detecting-title">The model from this image is detecting:</div>
             <div class="chrono-elements-vertical">
         `;
 
