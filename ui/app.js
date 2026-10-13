@@ -1007,6 +1007,133 @@ function buildFloorsBreakdownText(cap, activeFloorText) {
   }
 }
 
+function buildCumulativeFloorsHtml() {
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  if (!caps.length) return "";
+
+  const floorMap = new Map();
+  caps.forEach(c => {
+    (c.floors || []).forEach(f => {
+      if (!floorMap.has(f.floor)) {
+        floorMap.set(f.floor, { floor: f.floor, columns: 0, walls: 0, slabs: 0, complete: false, has_deck: false });
+      }
+      const existing = floorMap.get(f.floor);
+      existing.columns = Math.max(existing.columns, f.columns || 0);
+      existing.walls = Math.max(existing.walls, f.walls || 0);
+      existing.slabs = Math.max(existing.slabs, f.slabs || 0);
+      if (f.complete) existing.complete = true;
+      if (f.has_deck) existing.has_deck = true;
+    });
+  });
+
+  const sortedFloors = [...floorMap.values()].sort((a, b) => a.floor - b.floor);
+  if (!sortedFloors.length) {
+    const lastCap = caps[caps.length - 1];
+    return buildChronoFloorsHtml(lastCap, null);
+  }
+
+  const hasZero = sortedFloors.some(f => f.floor === 0);
+  const rows = sortedFloors.map(f => {
+    let floorName = (f.floor === 0) ? "Ground floor" : (f.floor === 1 && !hasZero) ? "Ground floor (Level 1)" : formatFloorTitle(f.floor);
+    const totalElems = (f.columns + f.walls + f.slabs);
+    const isDone = f.complete || f.has_deck;
+    const stage = isDone ? "Deck Complete" : "Framing";
+    const status = isDone ? "structurally completed" : "still in completion";
+    const statusCls = isDone ? "status-complete" : "status-active";
+    const counts = `${f.columns} columns, ${f.walls} walls, ${f.slabs} slabs`;
+
+    return `
+      <div class="chrono-floor-item ${statusCls}">
+        <strong class="chrono-floor-name">${esc(floorName)}:</strong>
+        <span class="chrono-floor-desc"><strong>${esc(stage)}</strong> — <strong>${esc(status)}</strong>: ${esc(counts)} (${totalElems} site objects).</span>
+      </div>
+    `;
+  }).join("");
+
+  return `<div class="chrono-floors-box">${rows}</div>`;
+}
+
+function updateSlicerUI() {
+  const btnOverall = $("slicerOverallBtn");
+  const btnDaily = $("slicerDailyBtn");
+  const btnSingle = $("slicerSingleBtn");
+  const btnRange = $("slicerRangeBtn");
+
+  const isOverall = (CHRONO_MODE === "overall" || CHRONO_MODE === "all_dates");
+  const isDaily = (CHRONO_MODE === "date_by_date" || CHRONO_MODE === "daily");
+  const isSingle = (CHRONO_MODE === "single_date" || CHRONO_MODE === "delta");
+  const isRange = (CHRONO_MODE === "compare_range");
+
+  if (btnOverall) btnOverall.classList.toggle("active", isOverall);
+  if (btnDaily) btnDaily.classList.toggle("active", isDaily);
+  if (btnSingle) btnSingle.classList.toggle("active", isSingle);
+  if (btnRange) btnRange.classList.toggle("active", isRange);
+
+  const singleControls = $("slicerSingleControls");
+  const rangeControls = $("slicerRangeControls");
+  if (singleControls) singleControls.classList.toggle("hidden", !isSingle);
+  if (rangeControls) rangeControls.classList.toggle("hidden", !isRange);
+
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  const dateOptions = caps.map((c, i) => `<option value="${i}">${escapeHtml(c.date || `Picture #${i+1}`)}</option>`).join("");
+
+  const selDate = $("slicerDateSelect");
+  if (selDate) {
+    selDate.innerHTML = dateOptions;
+    selDate.value = String(sel);
+  }
+
+  const selFrom = $("slicerFromSelect");
+  const selTo = $("slicerToSelect");
+  if (selFrom && selTo) {
+    if (!selFrom.children.length) {
+      selFrom.innerHTML = dateOptions;
+      selTo.innerHTML = dateOptions;
+      selFrom.value = "0";
+      selTo.value = String(Math.max(0, caps.length - 1));
+    }
+  }
+
+  const cap = currentCap();
+  const kpiFloor = $("kpiActiveFloor");
+  const kpiPhase = $("kpiCurrentPhase");
+  const kpiObjects = $("kpiTotalObjects");
+
+  if (kpiFloor) kpiFloor.textContent = cap ? getActiveFloorText(cap) : "Ground floor";
+  if (kpiPhase) kpiPhase.textContent = cap ? getVlmSiteState(cap) : "Framing";
+  if (kpiObjects) {
+    if (isOverall) {
+      const totalAll = caps.reduce((sum, c) => sum + (c.n_detections || 0), 0);
+      kpiObjects.textContent = `${totalAll} Total`;
+    } else {
+      kpiObjects.textContent = `${cap ? (cap.n_detections || 0) : 0} Objects`;
+    }
+  }
+}
+
+function renderOpenspaceTimeline() {
+  const container = $("openspaceTimelineStrip");
+  if (!container) return;
+  const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+  if (!caps.length) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = caps.map((c, i) => {
+    const isCur = (i === sel);
+    const dateStr = c.date || `#${i + 1}`;
+    const count = c.n_detections || 0;
+    return `
+      <button type="button" class="openspace-step-pill ${isCur ? 'active' : ''}" onclick="selectCaptureIndex(${i})" title="Inspect picture ${i + 1}: ${esc(dateStr)}">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="step-date">${esc(dateStr)}</span>
+        <span class="step-count">${count} obj</span>
+      </button>
+    `;
+  }).join("");
+}
+
 function renderChronologicalProgress(cap) {
   const section = $("chronologicalProgressSection");
   if (!section) return;
@@ -1016,17 +1143,14 @@ function renderChronologicalProgress(cap) {
   }
   section.classList.remove("hidden");
 
+  updateSlicerUI();
+  renderOpenspaceTimeline();
+
   const mainTitle = $("chronoMainTitle");
   const subStatus = $("chronoSubStatus");
+  const modeBadge = $("chronoModeBadge");
   const deltaBar = $("chronoDeltaBar");
   const legendBox = $("chronoHeatmapLegend");
-  const modeDeltaBtn = $("chronoModeDeltaBtn");
-  const modeDailyBtn = $("chronoModeDailyBtn");
-  const modeAllDatesBtn = $("chronoModeAllDatesBtn");
-
-  if (modeDeltaBtn) modeDeltaBtn.classList.toggle("active", CHRONO_MODE === "delta");
-  if (modeDailyBtn) modeDailyBtn.classList.toggle("active", CHRONO_MODE === "daily");
-  if (modeAllDatesBtn) modeAllDatesBtn.classList.toggle("active", CHRONO_MODE === "all_dates");
 
   const change = cap.progress_vs_previous || {};
   const prevDate = change.previous_label || (DATA.captures && DATA.captures[sel - 1]?.date) || "previous survey";
@@ -1036,156 +1160,18 @@ function renderChronologicalProgress(cap) {
   const isFirst = (sel === 0 || !change.previous_stem);
   const formattedDate = formatChronoDateWithDay(curDate);
   const prevDateFormatted = formatChronoDateWithDay(prevDate);
+  const siteState = getVlmSiteState(cap);
+  const activeFloorText = getActiveFloorText(cap);
 
-  if (mainTitle) {
-    if (isFirst) {
-      mainTitle.innerHTML = `As of ${formattedDate} (<u>this is the first image</u>):`;
-    } else {
-      mainTitle.innerHTML = `As of ${formattedDate} (<u>since ${prevDateFormatted}</u>):`;
-    }
-  }
-
-  if (CHRONO_MODE === "delta") {
-    if (legendBox) legendBox.classList.add("hidden");
-    if (subStatus) {
-      subStatus.textContent = isFirst ? "Initial Baseline Survey" : (addsTotal > 0 ? `+${addsTotal} new elements since ${prevDateFormatted}` : `No additions since ${prevDateFormatted}`);
-    }
-
-    if (deltaBar) {
-      const siteState = getVlmSiteState(cap);
-      const activeFloorText = getActiveFloorText(cap);
-
-      if (isFirst) {
-        // Build clear breakdown counts from by_class or by_group
-        const countsList = [];
-        if (cap.by_class && Object.keys(cap.by_class).length > 0) {
-          for (const [cls, cnt] of Object.entries(cap.by_class)) {
-            if (cnt > 0) countsList.push({ key: cls, label: cls, count: cnt, color: colorFor(cls) });
-          }
-        } else if (cap.by_group) {
-          for (const [grp, cnt] of Object.entries(cap.by_group)) {
-            if (cnt > 0) {
-              const meta = DATA.group_meta?.[grp] || {};
-              countsList.push({ key: grp, label: meta.label || grp, count: cnt, color: meta.color || '#0284c7' });
-            }
-          }
-        }
-
-        const floorsHtml = buildChronoFloorsHtml(cap, null);
-
-        let firstHtml = `
-          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:12px;width:100%;">
-            <div class="chrono-narrative">
-              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>.
-            </div>
-            ${floorsHtml}
-            <div class="chrono-detecting-title">The model from this image is detecting:</div>
-            <div class="chrono-elements-vertical">
-        `;
-
-        countsList.forEach(c => {
-          const isSel = (CHRONO_ACTIVE_FILTER === c.key);
-          const btnLabel = formatElementButtonLabel(c.count, c.label);
-          firstHtml += `
-            <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
-              <span class="chrono-chunky-title">${esc(btnLabel)}</span>
-            </button>
-          `;
-        });
-
-        firstHtml += `
-            </div>
-          </div>
-        `;
-        deltaBar.innerHTML = firstHtml;
-      } else {
-        const groups = change.groups || Object.keys(additions);
-        const groupCounts = [];
-        groups.forEach(g => {
-          const count = additions[g] || 0;
-          if (count > 0) {
-            const meta = DATA.group_meta?.[g] || {};
-            const label = meta.label || g;
-            groupCounts.push({ key: g, label, count, color: meta.color || '#0284c7' });
-          }
-        });
-
-        const prevCap = (sel > 0 && DATA.captures) ? DATA.captures[sel - 1] : null;
-        const floorsHtml = buildChronoFloorsHtml(cap, prevCap);
-
-        let buttonsHtml = `
-          <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
-            <div class="chrono-narrative">
-              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>.
-            </div>
-            ${floorsHtml}
-            <div class="chrono-detecting-title">The model from this image is detecting:</div>
-            <div class="chrono-elements-vertical">
-        `;
-
-        if (groupCounts.length > 0) {
-          groupCounts.forEach(c => {
-            const isSel = (CHRONO_ACTIVE_FILTER === c.key);
-            const btnLabel = formatElementButtonLabel(c.count, c.label);
-            buttonsHtml += `
-              <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
-                <span class="chrono-chunky-title">${esc(btnLabel)}</span>
-              </button>
-            `;
-          });
-        }
-
-        buttonsHtml += `
-            </div>
-          </div>
-        `;
-
-        deltaBar.innerHTML = buttonsHtml;
-      }
-    }
-  } else if (CHRONO_MODE === "daily") {
-    if (legendBox) legendBox.classList.add("hidden");
-    if (subStatus) subStatus.textContent = `${cap.n_detections || 0} elements recorded`;
-
-    if (deltaBar) {
-      const allDates = (DATA.captures || []).map((c, i) => ({
-        date: c.date || c.metadata?.date_taken || `Survey #${i + 1}`,
-        stem: c.stem,
-        idx: i,
-        count: c.n_detections || 0
-      }));
-
-      let dateChips = `<div class="chrono-date-selector">`;
-      allDates.forEach(d => {
-        const isCur = (d.idx === sel);
-        dateChips += `
-          <button type="button" class="chrono-date-chip ${isCur ? 'active' : ''}" onclick="selectCaptureIndex(${d.idx})">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <span>${esc(d.date)}</span>
-            <span style="font-size:10px;opacity:0.75;">(${d.count})</span>
-          </button>
-        `;
-      });
-      dateChips += `</div>`;
-      deltaBar.innerHTML = dateChips;
-    }
-  } else if (CHRONO_MODE === "all_dates") {
-    if (subStatus) subStatus.textContent = "All-Time Progression Heatmap";
-
-    const allDates = Array.from(new Set((DATA.captures || []).map(c => c.date || c.metadata?.date_taken || "Baseline").filter(Boolean)));
-    if (deltaBar) {
-      deltaBar.innerHTML = `
-        <span style="font-size:12.5px;color:#334155;line-height:1.5;">Every detected site element is color-graded and stamped according to the date & time it was installed.</span>
-      `;
-    }
+  // 1. OVERALL SITE PROGRESS MODE
+  if (CHRONO_MODE === "overall" || CHRONO_MODE === "all_dates") {
+    if (modeBadge) modeBadge.textContent = "Overall Site Progress";
+    if (subStatus) subStatus.textContent = "All-Time Cumulative Project Status";
+    if (mainTitle) mainTitle.innerHTML = "Overall Project Status (All Inspection Dates):";
 
     if (legendBox) {
       legendBox.classList.remove("hidden");
+      const allDates = Array.from(new Set((DATA.captures || []).map(c => c.date || c.metadata?.date_taken || "Baseline").filter(Boolean)));
       legendBox.innerHTML = allDates.map((d, i) => {
         const color = CHRONO_PALETTE[i % CHRONO_PALETTE.length];
         return `
@@ -1196,12 +1182,181 @@ function renderChronologicalProgress(cap) {
         `;
       }).join("");
     }
+
+    if (deltaBar) {
+      const floorsHtml = buildCumulativeFloorsHtml();
+      const allCaps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+      const classTotals = {};
+      allCaps.forEach(c => {
+        if (c.by_class) {
+          for (const [cls, cnt] of Object.entries(c.by_class)) {
+            classTotals[cls] = (classTotals[cls] || 0) + cnt;
+          }
+        }
+      });
+
+      const countsList = Object.entries(classTotals).map(([cls, cnt]) => ({
+        key: cls, label: cls, count: cnt, color: colorFor(cls)
+      }));
+
+      let overallHtml = `
+        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+          <div class="chrono-narrative">
+            Comprehensive site monitoring across all survey dates. Active construction is centered on <strong>${activeFloorText}</strong> in <strong>${siteState}</strong> phase.
+          </div>
+          ${floorsHtml}
+          <div class="chrono-detecting-title">Cumulative Site Objects (Click to highlight on photo):</div>
+          <div class="chrono-elements-vertical">
+      `;
+
+      countsList.forEach(c => {
+        const isSel = (CHRONO_ACTIVE_FILTER === c.key);
+        const btnLabel = formatElementButtonLabel(c.count, c.label);
+        overallHtml += `
+          <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+            <span class="chrono-chunky-title">${esc(btnLabel)}</span>
+          </button>
+        `;
+      });
+
+      overallHtml += `</div></div>`;
+      deltaBar.innerHTML = overallHtml;
+    }
+    return;
+  }
+
+  // 2. COMPARE RANGE MODE
+  if (CHRONO_MODE === "compare_range") {
+    if (legendBox) legendBox.classList.add("hidden");
+    const caps = (DATA && Array.isArray(DATA.captures)) ? DATA.captures : [];
+    const fromIdx = parseInt($("slicerFromSelect")?.value || "0", 10);
+    const toIdx = parseInt($("slicerToSelect")?.value || String(caps.length - 1), 10);
+    const capFrom = caps[fromIdx] || caps[0];
+    const capTo = caps[toIdx] || cap;
+
+    const fromDateStr = capFrom?.date || `Survey #${fromIdx + 1}`;
+    const toDateStr = capTo?.date || `Survey #${toIdx + 1}`;
+
+    if (modeBadge) modeBadge.textContent = "Milestone Range Comparison";
+    if (subStatus) subStatus.textContent = `Comparing ${fromDateStr} to ${toDateStr}`;
+    if (mainTitle) mainTitle.innerHTML = `Milestone Delta: ${fromDateStr} &rarr; ${toDateStr}`;
+
+    if (deltaBar) {
+      const floorsHtml = buildChronoFloorsHtml(capTo, capFrom);
+      const deltaObjCount = Math.max(0, (capTo?.n_detections || 0) - (capFrom?.n_detections || 0));
+
+      const countsList = [];
+      if (capTo?.by_class) {
+        for (const [cls, cnt] of Object.entries(capTo.by_class)) {
+          const prevCnt = capFrom?.by_class?.[cls] || 0;
+          const diff = cnt - prevCnt;
+          if (diff > 0) {
+            countsList.push({ key: cls, label: cls, count: diff, color: colorFor(cls) });
+          }
+        }
+      }
+
+      let rangeHtml = `
+        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+          <div class="chrono-narrative">
+            Net advance between <strong>${fromDateStr}</strong> and <strong>${toDateStr}</strong>: <strong>+${deltaObjCount} site objects installed</strong>. Current site phase is <strong>${siteState}</strong>.
+          </div>
+          ${floorsHtml}
+          <div class="chrono-detecting-title">Installed Elements in Range (Click to filter):</div>
+          <div class="chrono-elements-vertical">
+      `;
+
+      if (countsList.length) {
+        countsList.forEach(c => {
+          const isSel = (CHRONO_ACTIVE_FILTER === c.key);
+          const btnLabel = formatElementButtonLabel(c.count, c.label);
+          rangeHtml += `
+            <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+              <span class="chrono-chunky-title">+${esc(btnLabel)} installed</span>
+            </button>
+          `;
+        });
+      } else {
+        rangeHtml += `<div style="font-size:12px;color:#64748b;padding:8px;">No additional objects recorded between these survey milestones.</div>`;
+      }
+
+      rangeHtml += `</div></div>`;
+      deltaBar.innerHTML = rangeHtml;
+    }
+    return;
+  }
+
+  // 3. DATE BY DATE & SPECIFIC DATE MODES
+  if (legendBox) legendBox.classList.add("hidden");
+
+  if (CHRONO_MODE === "date_by_date") {
+    if (modeBadge) modeBadge.textContent = "Date by Date Milestone";
+    if (subStatus) {
+      subStatus.textContent = isFirst ? "Initial Baseline Survey" : (addsTotal > 0 ? `+${addsTotal} new elements since ${prevDateFormatted}` : `No additions since ${prevDateFormatted}`);
+    }
+    if (mainTitle) {
+      mainTitle.innerHTML = isFirst ? `Baseline Survey — ${formattedDate}:` : `Milestone Advance — ${formattedDate} (<u>vs. ${prevDateFormatted}</u>):`;
+    }
+  } else {
+    // single_date
+    if (modeBadge) modeBadge.textContent = "Specific Date Inspection";
+    if (subStatus) subStatus.textContent = `${cap.n_detections || 0} verified site objects`;
+    if (mainTitle) {
+      mainTitle.innerHTML = `As of ${formattedDate}:`;
+    }
+  }
+
+  if (deltaBar) {
+    const countsList = [];
+    if (cap.by_class && Object.keys(cap.by_class).length > 0) {
+      for (const [cls, cnt] of Object.entries(cap.by_class)) {
+        if (cnt > 0) countsList.push({ key: cls, label: cls, count: cnt, color: colorFor(cls) });
+      }
+    } else if (cap.by_group) {
+      for (const [grp, cnt] of Object.entries(cap.by_group)) {
+        if (cnt > 0) {
+          const meta = DATA.group_meta?.[grp] || {};
+          countsList.push({ key: grp, label: meta.label || grp, count: cnt, color: meta.color || '#0284c7' });
+        }
+      }
+    }
+
+    const prevCap = (sel > 0 && DATA.captures) ? DATA.captures[sel - 1] : null;
+    const floorsHtml = buildChronoFloorsHtml(cap, prevCap);
+
+    let mainHtml = `
+      <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+        <div class="chrono-narrative">
+          The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>.
+        </div>
+        ${floorsHtml}
+        <div class="chrono-detecting-title">The model from this image is detecting:</div>
+        <div class="chrono-elements-vertical">
+    `;
+
+    countsList.forEach(c => {
+      const isSel = (CHRONO_ACTIVE_FILTER === c.key);
+      const btnLabel = formatElementButtonLabel(c.count, c.label);
+      mainHtml += `
+        <button type="button" class="chrono-btn-chunky ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 5px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+          <span class="chrono-chunky-title">${esc(btnLabel)}</span>
+        </button>
+      `;
+    });
+
+    mainHtml += `</div></div>`;
+    deltaBar.innerHTML = mainHtml;
   }
 }
 
 function setChronoMode(mode) {
+  if (mode === "delta") mode = "single_date";
+  if (mode === "daily") mode = "date_by_date";
+  if (mode === "all_dates") mode = "overall";
+
   CHRONO_MODE = mode;
-  CHRONO_ACTIVE_FILTER = (mode === "delta") ? "all_new" : null;
+  CHRONO_ACTIVE_FILTER = (mode === "single_date" || mode === "compare_range") ? null : null;
+
   const cap = currentCap();
   if (cap) renderChronologicalProgress(cap);
   drawElemLayer();
@@ -1209,7 +1364,7 @@ function setChronoMode(mode) {
 
 function setChronoFilter(filter) {
   if (CHRONO_ACTIVE_FILTER === filter && filter !== null) {
-    CHRONO_ACTIVE_FILTER = null; // Toggle off if clicked again
+    CHRONO_ACTIVE_FILTER = null;
   } else {
     CHRONO_ACTIVE_FILTER = filter;
   }
@@ -1227,12 +1382,43 @@ function selectCaptureIndex(idx) {
 }
 
 function wireChronologicalProgress() {
-  const btnDelta = $("chronoModeDeltaBtn");
-  const btnDaily = $("chronoModeDailyBtn");
-  const btnAllDates = $("chronoModeAllDatesBtn");
-  if (btnDelta) btnDelta.onclick = () => setChronoMode("delta");
-  if (btnDaily) btnDaily.onclick = () => setChronoMode("daily");
-  if (btnAllDates) btnAllDates.onclick = () => setChronoMode("all_dates");
+  const btnOverall = $("slicerOverallBtn");
+  const btnDaily = $("slicerDailyBtn");
+  const btnSingle = $("slicerSingleBtn");
+  const btnRange = $("slicerRangeBtn");
+
+  if (btnOverall) btnOverall.onclick = () => setChronoMode("overall");
+  if (btnDaily) btnDaily.onclick = () => setChronoMode("date_by_date");
+  if (btnSingle) btnSingle.onclick = () => setChronoMode("single_date");
+  if (btnRange) btnRange.onclick = () => setChronoMode("compare_range");
+
+  const selDate = $("slicerDateSelect");
+  if (selDate) {
+    selDate.onchange = () => {
+      const idx = parseInt(selDate.value, 10);
+      selectCaptureIndex(idx);
+    };
+  }
+
+  const selFrom = $("slicerFromSelect");
+  const selTo = $("slicerToSelect");
+  if (selFrom && selTo) {
+    selFrom.onchange = () => {
+      const cap = currentCap();
+      if (cap) renderChronologicalProgress(cap);
+      drawElemLayer();
+    };
+    selTo.onchange = () => {
+      const toIdx = parseInt(selTo.value, 10);
+      if (toIdx !== sel) {
+        selectCaptureIndex(toIdx);
+      } else {
+        const cap = currentCap();
+        if (cap) renderChronologicalProgress(cap);
+        drawElemLayer();
+      }
+    };
+  }
 }
 
 function drawViewer() {
@@ -2933,7 +3119,7 @@ let ELEM_KEY = "";     // cache key: "<stem>" or "q::<phrase>::<stem>"
 let ELEM_BUSY = false; // an analysis request is in flight
 
 // Chronological Progress & Delta Inspector State
-let CHRONO_MODE = "delta"; // "delta" | "daily" | "all_dates"
+let CHRONO_MODE = "single_date"; // "overall" | "date_by_date" | "single_date" | "compare_range"
 let CHRONO_ACTIVE_FILTER = null; // null (all) | group/class string | "all_new" | date string
 let CHRONO_DAILY_DATE = null; // selected date in daily mode
 const CHRONO_PALETTE = [
@@ -3128,26 +3314,36 @@ function drawElemLayer() {
     // 2. Chronological filter match
     let isChronoMatch = true;
     const elemDate = d.installed_date || curCapDate;
-    if (CHRONO_MODE === "delta") {
+    if (CHRONO_MODE === "delta" || CHRONO_MODE === "single_date") {
       if (CHRONO_ACTIVE_FILTER === "all_new") {
         isChronoMatch = !!d.is_new_vs_prev;
       } else if (CHRONO_ACTIVE_FILTER) {
-        // Group or class string (e.g. "columns" or "column")
         const group = mapGroup(d.class);
-        isChronoMatch = (d.is_new_vs_prev && (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase()));
+        isChronoMatch = (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase());
       }
-    } else if (CHRONO_MODE === "daily") {
-      if (CHRONO_DAILY_DATE) {
-        isChronoMatch = (elemDate === CHRONO_DAILY_DATE);
+    } else if (CHRONO_MODE === "daily" || CHRONO_MODE === "date_by_date") {
+      if (CHRONO_ACTIVE_FILTER) {
+        const group = mapGroup(d.class);
+        isChronoMatch = (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase());
+      }
+    } else if (CHRONO_MODE === "overall" || CHRONO_MODE === "all_dates") {
+      if (CHRONO_ACTIVE_FILTER) {
+        const group = mapGroup(d.class);
+        isChronoMatch = (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase());
+      }
+    } else if (CHRONO_MODE === "compare_range") {
+      if (CHRONO_ACTIVE_FILTER) {
+        const group = mapGroup(d.class);
+        isChronoMatch = (group === CHRONO_ACTIVE_FILTER || String(d.class).toLowerCase() === String(CHRONO_ACTIVE_FILTER).toLowerCase());
       }
     }
 
     const isHighlighted = isClassMatch && (!isChronoActive || isChronoMatch);
 
-    // Color resolution: In All Dates mode, color-code by installation date
+    // Color resolution: In All Dates / Overall mode, color-code by installation date
     let boxBorderColor = colorFor(d.class);
     let dateBadgeColor = "#0284c7";
-    if (CHRONO_MODE === "all_dates" && uniqueDates.length > 0) {
+    if ((CHRONO_MODE === "overall" || CHRONO_MODE === "all_dates") && uniqueDates.length > 0) {
       const dateIdx = uniqueDates.indexOf(elemDate);
       const colorIdx = (dateIdx >= 0 ? dateIdx : 0) % CHRONO_PALETTE.length;
       boxBorderColor = CHRONO_PALETTE[colorIdx];
@@ -3172,14 +3368,18 @@ function drawElemLayer() {
     btn.setAttribute("aria-label", `Inspect element ${d.i} (${d.class})`);
     btn.onclick = () => selectElement(d.i);
 
-    // Add Date / New badge when highlighted in delta or all-dates mode
-    if ((CHRONO_MODE === "delta" && isChronoActive && isHighlighted && d.is_new_vs_prev) ||
-        (CHRONO_MODE === "all_dates") ||
-        (CHRONO_MODE === "daily" && isHighlighted)) {
+    // Add Date / New badge when highlighted
+    const showChronoBadge =
+      ((CHRONO_MODE === "overall" || CHRONO_MODE === "all_dates") && isHighlighted) ||
+      (CHRONO_MODE === "compare_range" && isHighlighted && isChronoActive) ||
+      ((CHRONO_MODE === "date_by_date" || CHRONO_MODE === "daily") && isHighlighted && (d.is_new_vs_prev || isChronoActive)) ||
+      ((CHRONO_MODE === "single_date" || CHRONO_MODE === "delta") && isChronoActive && isHighlighted);
+
+    if (showChronoBadge) {
       const dateBadge = document.createElement("span");
       dateBadge.className = "elem-chrono-badge";
       dateBadge.style.background = dateBadgeColor;
-      const newTag = d.is_new_vs_prev ? "NEW · " : "";
+      const newTag = (d.is_new_vs_prev && (CHRONO_MODE === "date_by_date" || CHRONO_MODE === "single_date")) ? "NEW · " : "";
       dateBadge.textContent = `${newTag}${d.class} (${elemDate})`;
       btn.appendChild(dateBadge);
     } else if (ACTIVE_ELEMENT_FILTER && isClassMatch) {
