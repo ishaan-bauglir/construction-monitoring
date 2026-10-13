@@ -725,7 +725,8 @@ function renderChronologicalProgress(cap) {
   const isFirst = (sel === 0 || !change.previous_stem);
 
   if (mainTitle) {
-    mainTitle.textContent = `As of ${curDate}`;
+    const dateClean = String(curDate).replace(/:+$/, "").trim();
+    mainTitle.textContent = `As of ${dateClean}:`;
   }
 
   if (CHRONO_MODE === "delta") {
