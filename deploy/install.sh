@@ -180,6 +180,10 @@ assert d["device"] in ("cpu", "cuda"), f"bad device {d['device']!r}"
 assert d["venv_python"].endswith("bin/python"), f"not a Linux venv: {d['venv_python']}"
 PYEOF
 
+# Download detectors, segmenters, and appropriate local VLM checkpoints
+log "downloading pipeline model checkpoints and pulling local VLM"
+su -s /bin/bash "$USER_NAME" -c "'$VPY' '$PREFIX/tools/download_models.py' --vlm" || warn "Some model downloads had warnings or Ollama was offline - continuing"
+
 # Full preflight: real GPU discovery, torch build vs driver, kernel coverage.
 # --require-cuda makes a silent CPU fallback an install failure on a GPU box.
 PF_FLAGS="--require-cuda"

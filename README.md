@@ -78,8 +78,6 @@ outputs/                       annotated images, masks, instances.json
 .\scripts\setup.ps1
 ```
 
-or manually:
-
 ```powershell
 winget install --id Python.Python.3.12 -e --accept-package-agreements --accept-source-agreements
 & "$env:LOCALAPPDATA\Programs\Python\Python312-arm64\python.exe" -m venv .venv
@@ -88,7 +86,29 @@ winget install --id Python.Python.3.12 -e --accept-package-agreements --accept-s
 .\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe tools\check_env.py
-.\.venv\Scripts\python.exe tools\download_models.py
+.\.venv\Scripts\python.exe tools\download_models.py --vlm
+```
+
+## Linux GPU Server Deployment (Automated Setup & Model Download)
+
+On a Red Hat / AlmaLinux / Ubuntu NVIDIA GPU server (e.g. H200 / CUDA):
+
+```bash
+git pull origin main
+sudo ./deploy/install.sh
+```
+
+`deploy/install.sh` automatically:
+1. Provisions Python virtual environment with CUDA-accelerated PyTorch (`requirements/linux-cuda.txt`).
+2. Downloads detector and segmentation model checkpoints (`tools/download_models.py`).
+3. Automatically triggers download of the local hardware-tier VLM: pulls **`qwen2.5-vl:72b`** (or **`qwen2.5-vl:7b`**) on GPU servers, and **`moondream`** on CPU.
+4. Executes `tools/preflight.py` to verify driver, GPU hardware, kernel compatibility, and installed models.
+5. Configures and launches the systemd service.
+
+To manually pull or verify models at any time:
+```bash
+.venv/bin/python tools/download_models.py --vlm
+.venv/bin/python tools/preflight.py
 ```
 
 ## Run

@@ -640,6 +640,54 @@ def check_config(r: Results, gpu: dict) -> None:
             add("disk", target, INFO, f"unknown: {exc}", key=f"disk_{target}")
 
 
+def check_models(r: Results) -> None:
+    """Verify local detector, segmenter, and VLM checkpoints exist."""
+    add = r.add
+    rep = r.rep
+    rep.rule("models & vlm")
+
+    models_dir = Path(os.environ.get("HF_HOME") or (ROOT / "models"))
+    hub = models_dir / "hub"
+    if hub.is_dir():
+        snaps = [p.name for p in hub.glob("models--*")]
+        if snaps:
+            add("models", "HF checkpoints", OK, f"{len(snaps)} cached in {models_dir.name}/hub",
+                key="hf_checkpoints")
+        else:
+            add("models", "HF checkpoints", WARN, "none found in models/hub",
+                hint="Run: python tools/download_models.py to cache detectors and segmenters.",
+                key="hf_checkpoints")
+    else:
+        add("models", "HF checkpoints", INFO, f"{models_dir} (empty/missing)",
+            hint="Run: python tools/download_models.py",
+            key="hf_checkpoints")
+
+    # Local VLM check (Ollama)
+    try:
+        import describe_element as de
+        model_name, is_gpu = de.resolve_local_vlm_model()
+        host = RT.load_config().get("ollama_host") or "http://127.0.0.1:11434"
+        installed = de._list_ollama_models(host=host)
+        if installed:
+            match = next((m for m in installed if model_name.lower() in m.lower()), None)
+            if match:
+                add("vlm", "local vision model", OK,
+                    f"{match} (tier: {'GPU' if is_gpu else 'CPU'})", key="vlm_model")
+            else:
+                add("vlm", "local vision model", WARN,
+                    f"{model_name} NOT pulled in Ollama (found: {', '.join(installed[:3])})",
+                    hint=f"Pull required model with: ollama pull {model_name}\n"
+                         f"Or run: python tools/download_models.py --vlm --skip-hf",
+                    key="vlm_model")
+        else:
+            add("vlm", "local vision model", INFO,
+                f"target {model_name} ({'GPU' if is_gpu else 'CPU'}), Ollama not yet responsive at {host}",
+                hint=f"Ensure Ollama is running and run: ollama pull {model_name}",
+                key="vlm_model")
+    except Exception as exc:
+        add("vlm", "local vision model", INFO, f"could not probe: {exc}", key="vlm_model")
+
+
 def summarise(r: Results, rep: Reporter, quiet: bool = False) -> int:
     """Print the human summary. Skipped entirely in --json mode so that
     stdout stays machine-parseable."""
@@ -695,6 +743,7 @@ def run(rep: Reporter | None = None,
     if check_deps:
         check_requirements(r)
     check_config(r, gpu)
+    check_models(r)
     code = summarise(r, rep)
     return code, {
         "ready": not r.errors,
