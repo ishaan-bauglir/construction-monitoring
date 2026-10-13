@@ -131,14 +131,34 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
         raw_lbl = str(storey_info["label"])
         floor_name = raw_lbl if "floor" in raw_lbl.lower() else f"{raw_lbl} floor"
 
+    storey_provenance = ""
+    if floor_name:
+        origin = str(storey_info.get("source") or "auto")
+        provenance = "manual entry" if origin == "manual" else f"{origin} reading, unverified"
+        storey_provenance = f" Framing the <strong>{escape(floor_name)}</strong> ({escape(provenance)})."
+
     if previous is None:
-        counts_str = _count_text(current_groups)
-        breakdown = f"the number of {counts_str}." if counts_str else f"{current_total} structural elements recorded."
-        text = f"<strong>As of {date}:</strong> {breakdown} Upload subsequent inspection captures to track installation deltas over time."
-        highlights = [
-            {"label": f"As of: {date}", "type": "neutral"},
-            {"label": f"Site Total: {current_total} elements", "type": "neutral"},
-        ]
+        if is_stage_mode and active_stg_num is not None:
+            counts_str = _count_text(current_groups)
+            breakdown = f" ({counts_str})" if counts_str else ""
+            text = f"<strong>As of {date}:</strong> Initial baseline inspection for Stage {active_stg_num}: {escape(active_stg_name)}{breakdown}.{storey_provenance} Upload subsequent inspection captures to track installation deltas over time."
+            highlights = [
+                {"label": f"As of: {date}", "type": "neutral"},
+                {"label": f"Stage {active_stg_num}: {active_stg_name}", "type": "neutral"},
+                {"label": f"Site Total: {current_total} elements", "type": "neutral"},
+            ]
+        else:
+            counts_str = _count_text(current_groups)
+            breakdown = f"the number of {counts_str}." if counts_str else f"{current_total} structural elements recorded."
+            text = f"<strong>As of {date}:</strong> {breakdown}{storey_provenance} Upload subsequent inspection captures to track installation deltas over time."
+            highlights = [
+                {"label": f"As of: {date}", "type": "neutral"},
+                {"label": f"Site Total: {current_total} elements", "type": "neutral"},
+            ]
+        if storey_info.get("label"):
+            origin = str(storey_info.get("source") or "auto")
+            lbl_type = "neutral" if origin == "manual" else "warn"
+            highlights.append({"label": f"Level: {storey_info['label']}" + (" (unverified)" if origin != "manual" else ""), "type": lbl_type})
         for g, cnt in current_groups.items():
             if cnt > 0:
                 highlights.append({"label": f"{g.title()}: {cnt}", "type": "neutral"})
@@ -184,14 +204,17 @@ def summarize_capture(current: dict, previous: dict | None) -> dict:
                 work_items.append(f"<strong>{s_add} new floor/deck slab{'s' if s_add > 1 else ''}</strong>")
 
             floor_str = f"Floor {active_floor}" if active_floor is not None else "the active floor"
+            floors_roster = [f.get("floor") for f in current.get("floors") or [] if isinstance(f, dict)]
 
-            if work_items:
+            if active_floor is not None and floors_roster and active_floor not in floors_roster:
+                headline = f"<strong>Floor {active_floor}</strong> was not detected as a credible band in this capture (out of frame or occluded)."
+            elif work_items:
                 work_str = ", ".join(work_items)
                 headline = f"Progress on <strong>{floor_str}</strong>: {work_str} added since {previous_label}."
             elif active_new > 0:
                 headline = f"Progress on <strong>{floor_str}</strong>: <strong>{active_new} new elements</strong> added since {previous_label}."
             else:
-                headline = f"No new structural elements added on <strong>{floor_str}</strong> since {previous_label} (steady state / ongoing curing or rebar prep)."
+                headline = f"Steady state: no new elements added to the active floor (<strong>{floor_str}</strong>) since {previous_label} (ongoing curing or rebar prep)."
 
             cum_str = f"Total site progress stands at <strong>{cum_total} elements</strong>"
             if d_cum is not None and d_cum != 0:

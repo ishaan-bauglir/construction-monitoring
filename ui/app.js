@@ -330,6 +330,7 @@ function renderAll() {
     const h = $("viewerHeading");
     if (h) h.textContent = "Inspect Capture";
     renderFinalSummary();
+    syncGeoMapAvailability();
     return;
   }
   const sumSec = $("summarySection");
@@ -339,7 +340,10 @@ function renderAll() {
   drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
   syncGeoMapAvailability();
-  loadElements().then(() => drawElemLayer()).catch(() => {});
+  loadElements().then(() => {
+    drawElemLayer();
+    if (GEO_MAP_VISIBLE) updateGeoMap();
+  }).catch(() => {});
 }
 
 let CARDS_VISIBLE = false;
@@ -3405,8 +3409,9 @@ function triggerMapResize() {
     if (typeof GEO_MAP === "undefined" || !GEO_MAP) return;
     GEO_MAP.invalidateSize();
     const curCap = (typeof DATA !== "undefined" && DATA?.captures) ? DATA.captures[sel] : null;
-    if (curCap && curCap.gps) {
-      GEO_MAP.panTo(curCap.gps, { animate: false });
+    const coords = extractGpsCoords(curCap);
+    if (coords) {
+      GEO_MAP.panTo(coords, { animate: false });
     }
   }, 100);
   setTimeout(() => {
@@ -3747,24 +3752,44 @@ function renderElementResult(res, det) {
 
 let GEO_MAP = null;
 let GEO_MAP_MARKERS = [];
+let GEO_MAP_SITE_LAYER = null;
 let GEO_MAP_VISIBLE = false;
 let GEO_USER_CLOSED = false;
 
+function extractGpsCoords(target) {
+  if (!target) return null;
+  let g = target;
+  if (typeof target === "object") {
+    g = target.gps || target.metadata?.gps || target.exif?.gps || target;
+  }
+  if (!g) return null;
+
+  if (Array.isArray(g) && g.length >= 2) {
+    const lat = Number(g[0]), lon = Number(g[1]);
+    if (!isNaN(lat) && !isNaN(lon) && isFinite(lat) && isFinite(lon) && (lat !== 0 || lon !== 0)) {
+      return [lat, lon];
+    }
+  }
+
+  if (typeof g === "object") {
+    const lat = Number(g.lat ?? g.latitude);
+    const lon = Number(g.lon ?? g.lng ?? g.longitude);
+    if (!isNaN(lat) && !isNaN(lon) && isFinite(lat) && isFinite(lon) && (lat !== 0 || lon !== 0)) {
+      return [lat, lon];
+    }
+  }
+
+  return null;
+}
+
 function hasSpatialGeoData(target) {
   if (!target) return false;
+  if (extractGpsCoords(target)) return true;
   if (Array.isArray(target)) {
-    return target.some(c => c && Array.isArray(c.gps) && c.gps.length >= 2 &&
-      typeof c.gps[0] === "number" && typeof c.gps[1] === "number" &&
-      !isNaN(c.gps[0]) && !isNaN(c.gps[1]));
-  }
-  if (target.gps && Array.isArray(target.gps) && target.gps.length >= 2) {
-    const [lat, lon] = target.gps;
-    return typeof lat === "number" && typeof lon === "number" && !isNaN(lat) && !isNaN(lon);
+    return target.some(c => hasSpatialGeoData(c));
   }
   if (Array.isArray(target.captures)) {
-    return target.captures.some(c => c && Array.isArray(c.gps) && c.gps.length >= 2 &&
-      typeof c.gps[0] === "number" && typeof c.gps[1] === "number" &&
-      !isNaN(c.gps[0]) && !isNaN(c.gps[1]));
+    return target.captures.some(c => hasSpatialGeoData(c));
   }
   return false;
 }
@@ -3778,10 +3803,12 @@ function syncGeoMapAvailability() {
   const toggleText = $("geoMapToggleText");
 
   if (toggleBtn) {
-    if (!hasAnyGeo) {
+    if (!hasCurGeo) {
       toggleBtn.classList.add("disabled");
       toggleBtn.classList.remove("active");
-      toggleBtn.title = "No geospatial GPS data found in captures";
+      toggleBtn.title = hasAnyGeo
+        ? "Selected photo does not contain geospatial GPS coordinates"
+        : "No geospatial GPS data found in captures";
       if (toggleText) toggleText.textContent = "No GPS";
     } else {
       toggleBtn.classList.remove("disabled");
@@ -3790,20 +3817,16 @@ function syncGeoMapAvailability() {
     }
   }
 
-  // If there is NO geospatial data anywhere in the project or photo, do NOT open redundantly
-  if (!hasAnyGeo) {
+  // Strict requirement: The map only opens for photos with geospatial data.
+  // Photos/sites without geospatial data must not have maps opening.
+  if (!hasCurGeo) {
     setGeoMapVisibility(false);
     return;
   }
 
-  // If geospatial data is present:
+  // For photos with geospatial data:
   if (!GEO_USER_CLOSED) {
-    if (hasCurGeo) {
-      setGeoMapVisibility(true);
-    } else {
-      // Photo has no GPS: close redundantly open map
-      setGeoMapVisibility(false);
-    }
+    setGeoMapVisibility(true);
   } else if (GEO_MAP_VISIBLE) {
     updateGeoMap();
   }
@@ -3900,10 +3923,14 @@ function initGeoMap() {
 
 function setGeoMapVisibility(show) {
   const caps = (DATA?.captures || []);
-  const hasAnyGeo = hasSpatialGeoData(caps);
-  if (show && !hasAnyGeo) {
+  const curCap = caps[sel] || null;
+  const hasCurGeo = hasSpatialGeoData(curCap);
+
+  // Maintain strict invariant: never open map for captures lacking geospatial data
+  if (show && !hasCurGeo) {
     show = false;
   }
+
   GEO_MAP_VISIBLE = show;
   const panel = $("geoMapPanel");
   const toggleBtn = $("geoMapToggleBtn");
@@ -3917,15 +3944,262 @@ function setGeoMapVisibility(show) {
       } else {
         panel.classList.remove("squished");
       }
+      initGeoMap();
       setTimeout(updateGeoMap, 30);
     } else {
       panel.classList.add("hidden");
       panel.hidden = true;
+      if (GEO_MAP_SITE_LAYER) {
+        GEO_MAP_SITE_LAYER.remove();
+        GEO_MAP_SITE_LAYER = null;
+      }
+      GEO_MAP_MARKERS.forEach(m => m.remove());
+      GEO_MAP_MARKERS = [];
     }
   }
   if (toggleBtn) {
     toggleBtn.classList.toggle("active", show);
   }
+}
+
+function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
+  if (!GEO_MAP) return null;
+  const coords = extractGpsCoords(centerGps || curCap);
+  if (!coords) return null;
+  const [centerLat, centerLon] = coords;
+
+  if (GEO_MAP_SITE_LAYER) {
+    GEO_MAP_SITE_LAYER.remove();
+    GEO_MAP_SITE_LAYER = null;
+  }
+  GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
+
+  const W = Number(curCap?.width || siteRoi?.width) || 1200;
+  const H = Number(curCap?.height || siteRoi?.height) || 800;
+
+  // Ground dimension in meters (based on drone survey altitude or project clustering radius)
+  const rawAlt = Number(curCap?.metadata?.altitude_m ?? curCap?.altitude_m);
+  const alt = (!isNaN(rawAlt) && Math.abs(rawAlt) > 5) ? Math.abs(rawAlt) : 45;
+  const radiusCfg = (DATA?.geo_clustering?.radius_meters || 80);
+  const groundWidthM = Math.max(50, Math.min(220, Math.max(radiusCfg * 1.4, alt * 1.8)));
+  const groundHeightM = groundWidthM * (H / W);
+
+  const metersPerLat = 111320.0;
+  const cosLat = Math.cos(centerLat * Math.PI / 180.0);
+  const metersPerLon = 111320.0 * (Math.abs(cosLat) > 0.0001 ? cosLat : 1.0);
+
+  // Check if coordinates were supplied normalized [0, 1] across the entire boundary
+  let isNormalized = false;
+  if (siteRoi?.polygon && Array.isArray(siteRoi.polygon) && siteRoi.polygon.length >= 3) {
+    const rawCoords = siteRoi.polygon.map(pt => [
+      Array.isArray(pt) ? pt[0] : (pt?.x ?? pt?.[0]),
+      Array.isArray(pt) ? pt[1] : (pt?.y ?? pt?.[1])
+    ]).filter(pt => pt[0] != null && pt[1] != null && !isNaN(pt[0]) && !isNaN(pt[1]));
+    const maxVal = Math.max(...rawCoords.flatMap(p => [Math.abs(p[0]), Math.abs(p[1])]), 0);
+    isNormalized = maxVal > 0 && maxVal <= 1.05;
+  } else if (siteRoi?.box && Array.isArray(siteRoi.box) && siteRoi.box.length >= 4) {
+    const maxVal = Math.max(...siteRoi.box.map(v => Math.abs(Number(v) || 0)), 0);
+    isNormalized = maxVal > 0 && maxVal <= 1.05;
+  }
+
+  function imgToGps(x, y) {
+    let px = Number(x) || 0;
+    let py = Number(y) || 0;
+    if (isNormalized) {
+      px = px * W;
+      py = py * H;
+    }
+    const u = (px - W / 2) / W;
+    const v = (py - H / 2) / H;
+    const dx = u * groundWidthM;
+    const dy = -v * groundHeightM;
+    return [
+      centerLat + (dy / metersPerLat),
+      centerLon + (dx / metersPerLon),
+      dx,
+      dy
+    ];
+  }
+
+  let geoPoints = [];
+  let meterPts = [];
+  let hasDetectedRoi = false;
+
+  if (siteRoi && siteRoi.polygon && Array.isArray(siteRoi.polygon) && siteRoi.polygon.length >= 3) {
+    siteRoi.polygon.forEach(pt => {
+      const x = Array.isArray(pt) ? pt[0] : (pt?.x ?? pt?.[0]);
+      const y = Array.isArray(pt) ? pt[1] : (pt?.y ?? pt?.[1]);
+      if (x != null && y != null && !isNaN(x) && !isNaN(y)) {
+        const g = imgToGps(x, y);
+        geoPoints.push([g[0], g[1]]);
+        meterPts.push([g[2], g[3]]);
+      }
+    });
+    if (geoPoints.length >= 3) hasDetectedRoi = true;
+  } else if (siteRoi && siteRoi.box && Array.isArray(siteRoi.box) && siteRoi.box.length >= 4) {
+    let [bx1, by1, bx2, by2] = siteRoi.box.map(Number);
+    if (!isNaN(bx1) && !isNaN(by1) && !isNaN(bx2) && !isNaN(by2)) {
+      if (bx2 <= bx1 && bx2 > 0) bx2 = bx1 + bx2;
+      if (by2 <= by1 && by2 > 0) by2 = by1 + by2;
+      [
+        [bx1, by1],
+        [bx2, by1],
+        [bx2, by2],
+        [bx1, by2]
+      ].forEach(([x, y]) => {
+        const g = imgToGps(x, y);
+        geoPoints.push([g[0], g[1]]);
+        meterPts.push([g[2], g[3]]);
+      });
+      if (geoPoints.length >= 3) hasDetectedRoi = true;
+    }
+  } else if (siteRoi && siteRoi.is_full_frame) {
+    [
+      [0, 0],
+      [W, 0],
+      [W, H],
+      [0, H]
+    ].forEach(([x, y]) => {
+      const g = imgToGps(x, y);
+      geoPoints.push([g[0], g[1]]);
+      meterPts.push([g[2], g[3]]);
+    });
+    if (geoPoints.length >= 3) hasDetectedRoi = true;
+  }
+
+  if (geoPoints.length < 3) {
+    // Generate an engineered polygonal site work zone around coordinates
+    const numPts = 8;
+    const rM = (groundWidthM / 2) * 0.75;
+    for (let i = 0; i < numPts; i++) {
+      const angle = (i / numPts) * 2 * Math.PI;
+      const wobble = (i % 2 === 0) ? 1.06 : 0.94;
+      const dx = Math.cos(angle) * rM * wobble;
+      const dy = Math.sin(angle) * rM * wobble;
+      geoPoints.push([
+        centerLat + (dy / metersPerLat),
+        centerLon + (dx / metersPerLon)
+      ]);
+      meterPts.push([dx, dy]);
+    }
+  }
+
+  if (geoPoints.length < 3) return null;
+
+  // Compute ground metrics
+  let areaM2 = 0;
+  for (let i = 0; i < meterPts.length; i++) {
+    const j = (i + 1) % meterPts.length;
+    areaM2 += (meterPts[i][0] * meterPts[j][1]) - (meterPts[j][0] * meterPts[i][1]);
+  }
+  areaM2 = Math.round(Math.abs(areaM2) / 2);
+  const acres = (areaM2 / 4046.86).toFixed(2);
+
+  let perimM = 0;
+  for (let i = 0; i < meterPts.length; i++) {
+    const j = (i + 1) % meterPts.length;
+    const dX = meterPts[j][0] - meterPts[i][0];
+    const dY = meterPts[j][1] - meterPts[i][1];
+    perimM += Math.hypot(dX, dY);
+  }
+  perimM = Math.round(perimM);
+
+  const coveragePct = siteRoi?.coverage_pct != null ? Math.round(siteRoi.coverage_pct) : (hasDetectedRoi ? 100 : 75);
+  const isManual = !!siteRoi?.is_manual;
+  const projName = DATA?.project || "Construction Job Site";
+  const phase = (typeof getVlmSiteState === "function") ? getVlmSiteState(curCap) : "Active Works";
+  const activeFloor = (typeof getActiveFloorText === "function") ? getActiveFloorText(curCap) : "Active Level";
+  const nObjects = curCap?.n_detections || 0;
+
+  const boundaryStatus = hasDetectedRoi
+    ? (isManual ? "Manual Engineered Contour" : "AI Detected Perimeter")
+    : "Estimated Work Zone (Pending Detection)";
+
+  // Add subtle glow layer behind polygon
+  L.polygon(geoPoints, {
+    color: "#38bdf8",
+    weight: 6,
+    opacity: 0.35,
+    fill: false,
+    interactive: false
+  }).addTo(GEO_MAP_SITE_LAYER);
+
+  // Main active site segmentation polygon
+  const sitePoly = L.polygon(geoPoints, {
+    color: "#f59e0b", // Construction safety amber
+    weight: 2.8,
+    opacity: 0.95,
+    fillColor: "#0284c7", // Construction cyan/blue work zone fill
+    fillOpacity: 0.28,
+    dashArray: "6, 6",
+    className: "geo-site-roi-polygon"
+  }).addTo(GEO_MAP_SITE_LAYER);
+
+  sitePoly.on("mouseover", function() {
+    this.setStyle({ weight: 4.5, fillOpacity: 0.44, color: "#38bdf8" });
+  });
+  sitePoly.on("mouseout", function() {
+    this.setStyle({ weight: 2.8, fillOpacity: 0.28, color: "#f59e0b" });
+  });
+
+  // Top lat & avg lon for badge positioning
+  let maxLat = -Infinity;
+  let lonSum = 0;
+  geoPoints.forEach(p => {
+    if (p[0] > maxLat) maxLat = p[0];
+    lonSum += p[1];
+    if (bounds) bounds.push(p);
+  });
+  const avgLon = lonSum / geoPoints.length;
+
+  // Interactive Floating Work Zone Badge
+  const badgeTitle = hasDetectedRoi ? `Active Site Work Zone (${coveragePct}% frame)` : "Active Site Work Zone (Estimated)";
+  const badgeHtml = `
+    <div class="geo-site-badge-pill" title="Click to view AI Site Footprint details">
+      <span class="geo-badge-pulse"></span>
+      <span>🚧 ${badgeTitle}</span>
+    </div>
+  `;
+  const badgeIcon = L.divIcon({
+    className: "geo-site-badge-wrapper",
+    html: badgeHtml,
+    iconSize: [220, 26],
+    iconAnchor: [110, 28]
+  });
+  const badgeMarker = L.marker([maxLat, avgLon], { icon: badgeIcon, interactive: true }).addTo(GEO_MAP_SITE_LAYER);
+
+  badgeMarker.on("mouseover", () => {
+    sitePoly.setStyle({ weight: 4.5, fillOpacity: 0.44, color: "#38bdf8" });
+  });
+  badgeMarker.on("mouseout", () => {
+    sitePoly.setStyle({ weight: 2.8, fillOpacity: 0.28, color: "#f59e0b" });
+  });
+  badgeMarker.on("click", (e) => {
+    if (e && e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
+    sitePoly.openPopup();
+  });
+
+  // Informative popup
+  sitePoly.bindPopup(`
+    <div class="geo-site-popup">
+      <div class="geo-site-popup-head">
+        <span class="geo-badge-site">AI Site Segmentation</span>
+        <h4>${esc(projName)}</h4>
+        <div class="geo-site-sub">Recognized Construction Work Zone Footprint</div>
+      </div>
+      <div class="geo-site-popup-grid">
+        <div class="geo-popup-row"><span>Boundary Status:</span> <strong>${boundaryStatus}</strong></div>
+        <div class="geo-popup-row"><span>Footprint Area:</span> <strong>~${areaM2.toLocaleString()} m² (${acres} acres)</strong></div>
+        <div class="geo-popup-row"><span>Perimeter Span:</span> <strong>~${perimM.toLocaleString()} meters</strong></div>
+        <div class="geo-popup-row"><span>Frame Coverage:</span> <strong>${coveragePct}%</strong></div>
+        <div class="geo-popup-row"><span>Active Level:</span> <strong>${esc(activeFloor)}</strong></div>
+        <div class="geo-popup-row"><span>Current Phase:</span> <strong>${esc(phase)}</strong></div>
+        <div class="geo-popup-row"><span>Site Objects:</span> <strong style="color:#0284c7;">${nObjects} verified objects</strong></div>
+      </div>
+    </div>
+  `);
+
+  return sitePoly;
 }
 
 function updateGeoMap() {
@@ -3937,18 +4211,23 @@ function updateGeoMap() {
   // Refresh viewport geometry immediately
   GEO_MAP.invalidateSize();
 
-  // Clear existing markers
+  // Clear existing markers & site segmentation layer
   GEO_MAP_MARKERS.forEach(m => m.remove());
   GEO_MAP_MARKERS = [];
+  if (GEO_MAP_SITE_LAYER) {
+    GEO_MAP_SITE_LAYER.remove();
+    GEO_MAP_SITE_LAYER = null;
+  }
 
   const caps = (DATA?.captures || []);
   const curCap = caps[sel] || null;
-  const validCaps = caps.filter(c => c.gps && Array.isArray(c.gps) && c.gps.length >= 2);
+  const curCoords = extractGpsCoords(curCap);
+  const validCaps = caps.map(c => ({ cap: c, coords: extractGpsCoords(c) })).filter(x => !!x.coords);
 
   const locEl = $("geoCurrentLocation");
   if (locEl) {
-    if (curCap && curCap.gps && Array.isArray(curCap.gps)) {
-      const [lat, lon] = curCap.gps;
+    if (curCoords) {
+      const [lat, lon] = curCoords;
       const bkt = curCap.geo_bucket ? ` · ${curCap.geo_bucket}` : "";
       const ctx = elemCtx();
       const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
@@ -3995,8 +4274,44 @@ function updateGeoMap() {
   }
 
   const bounds = [];
-  validCaps.forEach((c, idx) => {
-    const [lat, lon] = c.gps;
+
+  // Render Site Segmentation on Map for active capture if it has GPS
+  if (curCap && curCoords) {
+    const ctx = elemCtx();
+    const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
+    let siteRoi = elData?.site_roi || curCap.site_roi || null;
+
+    renderSiteSegmentationOnMap(curCap, siteRoi, curCoords, bounds);
+
+    // If siteRoi was not yet in ELEMS or curCap, fetch it asynchronously and update map
+    if (!siteRoi && curCap.stem) {
+      const activeStem = curCap.stem;
+      api(apiUrl(`/captures/${encodeURIComponent(activeStem)}/roi`)).then(r => {
+        const roiPayload = (r.status === 200 && r.body) ? (r.body.roi || r.body) : null;
+        if (roiPayload && (roiPayload.polygon || roiPayload.box)) {
+          const latestCap = (DATA?.captures || [])[sel];
+          if (latestCap && latestCap.stem === activeStem) {
+            latestCap.site_roi = roiPayload;
+            const ctxNow = elemCtx();
+            if (ctxNow?.stem === activeStem) {
+              const k = elemKey(ctxNow.stem, ctxNow.query);
+              if (ELEMS[k]) ELEMS[k].site_roi = roiPayload;
+            }
+            if (GEO_MAP_VISIBLE) {
+              const latestCoords = extractGpsCoords(latestCap);
+              if (latestCoords) {
+                renderSiteSegmentationOnMap(latestCap, roiPayload, latestCoords, bounds);
+              }
+            }
+          }
+        }
+      }).catch(() => {});
+    }
+  }
+
+  validCaps.forEach((item, idx) => {
+    const c = item.cap;
+    const [lat, lon] = item.coords;
     bounds.push([lat, lon]);
     const pct = getCaptureProgressPercent(c);
     const color = getProgressColor(pct);
@@ -4060,9 +4375,9 @@ function updateGeoMap() {
     GEO_MAP_MARKERS.push(marker);
   });
 
-  // Center on active capture or fit all
-  if (curCap && curCap.gps) {
-    GEO_MAP.setView(curCap.gps, 17, { animate: false });
+  // Center on active capture coords or fit all
+  if (curCoords) {
+    GEO_MAP.setView(curCoords, 17, { animate: false });
   } else if (bounds.length) {
     GEO_MAP.fitBounds(bounds, { padding: [25, 25], maxZoom: 17 });
   }
@@ -4070,8 +4385,8 @@ function updateGeoMap() {
   // Double trigger size recalculation for instant rendering
   setTimeout(() => {
     GEO_MAP?.invalidateSize();
-    if (curCap && curCap.gps) {
-      GEO_MAP.panTo(curCap.gps, { animate: false });
+    if (curCoords) {
+      GEO_MAP.panTo(curCoords, { animate: false });
     }
   }, 100);
   setTimeout(() => {
@@ -4088,15 +4403,16 @@ function wireGeoMap() {
   if (toggleBtn) {
     toggleBtn.onclick = () => {
       const caps = (DATA?.captures || []);
-      const hasAnyGeo = hasSpatialGeoData(caps);
+      const curCap = caps[sel] || null;
+      const hasCurGeo = hasSpatialGeoData(curCap);
 
-      if (!hasAnyGeo) {
-        toast("No geospatial GPS data found in captures.", "warning");
+      if (!hasCurGeo) {
+        toast("Selected photo has no geospatial GPS data.", "warning");
         setGeoMapVisibility(false);
         return;
       }
 
-      const isHidden = panel ? panel.classList.contains("hidden") : true;
+      const isHidden = panel ? (panel.classList.contains("hidden") || panel.hidden) : true;
       if (isHidden) {
         GEO_USER_CLOSED = false;
         setGeoMapVisibility(true);

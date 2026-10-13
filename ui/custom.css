@@ -4950,3 +4950,125 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
 }
 
+/* ==========================================================================
+   Construction Site Segmentation Footprint & Work Zone on Geo Map
+   ========================================================================== */
+.geo-site-badge-wrapper {
+  background: transparent !important;
+  border: none !important;
+  cursor: pointer;
+}
+
+.geo-site-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(5px);
+  border: 1.5px solid #f59e0b;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  color: #fef3c7;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.18s ease-in-out;
+}
+
+.geo-site-badge-pill:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+  transform: translateY(-1.5px) scale(1.02);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
+}
+
+.geo-badge-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+  animation: geoPulseSlow 2s infinite ease-out;
+}
+
+@keyframes geoPulseSlow {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.geo-site-roi-polygon {
+  cursor: pointer;
+  filter: drop-shadow(0 2px 8px rgba(2, 132, 199, 0.35));
+  transition: all 0.2s ease;
+}
+
+.geo-site-popup {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #1e293b;
+  min-width: 220px;
+}
+
+.geo-site-popup-head {
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+.geo-badge-site {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0284c7;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-bottom: 3px;
+}
+
+.geo-site-popup-head h4 {
+  margin: 2px 0 1px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.geo-site-sub {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.geo-site-popup-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.geo-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  padding: 2px 0;
+  border-bottom: 1px dashed #f1f5f9;
+}
+
+.geo-popup-row span {
+  color: #64748b;
+}
+
+.geo-popup-row strong {
+  color: #0f172a;
+}
+
+

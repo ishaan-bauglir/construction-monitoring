@@ -1848,6 +1848,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json({"ok": True, **json.loads(roi_file.read_text(encoding="utf-8"))})
                 except Exception:
                     pass
+            return self._json({"ok": False, "error": "no roi found"}, 404)
         m_filter_layer = re.fullmatch(
             r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?captures/([A-Za-z0-9._-]+)/filtered-layer",
             u.path)

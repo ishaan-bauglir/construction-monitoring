@@ -118,7 +118,7 @@ def synthesize_deterministic_summary(cap: dict, prev: dict | None) -> dict:
             f"Initial survey logged <strong>{cum_total} structural elements</strong> "
             f"({cum_cols} columns, {cum_walls} walls, {cum_slabs} slabs) "
             f"across <strong>{levels} floor level{'s' if levels > 1 else ''}</strong> "
-            f"(with {floors_done} of {floors_seen} floors completed)."
+            f"(with {floors_done} of {floors_seen} visible floors completed)."
             f"{active_status} "
             f"{storey_txt} "
             f"This survey establishes the starting baseline for vertical construction tracking."
