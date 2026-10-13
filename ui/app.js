@@ -368,7 +368,7 @@ function formatFloorTitle(floorNum) {
   return `${formatOrdinal(floorNum)} floor`;
 }
 
-function buildVerboseFloorsHtml(cap, prev) {
+function buildChronoFloorsHtml(cap, prev) {
   if (!cap) return "";
 
   const floors = cap.floors || [];
@@ -387,14 +387,11 @@ function buildVerboseFloorsHtml(cap, prev) {
     const dataStr = elemParts.length ? elemParts.join(", ") : `${total} elements recorded`;
 
     return `
-      <div class="summary-floors-box">
-        <div class="summary-floors-lead">Floor-by-Floor Analysis:</div>
-        <ul class="summary-floors-list">
-          <li class="summary-floor-row status-active">
-            <span class="floor-name"><strong>${esc(floorLabel)}:</strong></span>
-            <span class="floor-desc">Active framing stage, <strong>not completed, still in completion</strong>. Data: ${esc(dataStr)} (${total} elements recorded).</span>
-          </li>
-        </ul>
+      <div class="chrono-floors-box">
+        <div class="chrono-floor-item status-active">
+          <strong class="chrono-floor-name">${esc(floorLabel)}:</strong>
+          <span class="chrono-floor-desc">Active construction stage, <strong>not completed, still in completion</strong>. Data on ${esc(floorLabel.toLowerCase())}: ${esc(dataStr)} (${total} elements recorded).</span>
+        </div>
       </div>
     `;
   }
@@ -410,11 +407,16 @@ function buildVerboseFloorsHtml(cap, prev) {
     activeNum = Math.max(...floors.map(f => f.floor));
   }
 
-  // Sort floors ascending
+  // Sort floors ascending by floor index
   const sortedFloors = [...floors].sort((a, b) => a.floor - b.floor);
+  const hasZero = sortedFloors.some(f => f.floor === 0);
 
   const rows = sortedFloors.map(f => {
-    const floorName = formatFloorTitle(f.floor);
+    let floorName = "";
+    if (f.floor === 0) floorName = "Ground floor";
+    else if (f.floor === 1 && !hasZero) floorName = "Ground floor (Level 1)";
+    else floorName = formatFloorTitle(f.floor);
+
     const totalElems = f.n ?? (f.columns + f.walls + f.slabs);
     const isActive = (f.floor === activeNum);
 
@@ -458,19 +460,16 @@ function buildVerboseFloorsHtml(cap, prev) {
     }
 
     return `
-      <li class="summary-floor-row ${statusCls}">
-        <span class="floor-name"><strong>${esc(floorName)}:</strong></span>
-        <span class="floor-desc">${esc(stage)}, <strong>${esc(completion)}</strong>. Data: ${esc(dataStr)} (${totalElems} elements recorded${esc(deltaTxt)}).</span>
-      </li>
+      <div class="chrono-floor-item ${statusCls}">
+        <strong class="chrono-floor-name">${esc(floorName)}:</strong>
+        <span class="chrono-floor-desc">${esc(stage)}, <strong>${esc(completion)}</strong>. Data on ${esc(floorName.toLowerCase())}: ${esc(dataStr)} (${totalElems} elements recorded${esc(deltaTxt)}).</span>
+      </div>
     `;
   });
 
   return `
-    <div class="summary-floors-box">
-      <div class="summary-floors-lead">Floor-by-Floor Analysis:</div>
-      <ul class="summary-floors-list">
-        ${rows.join("")}
-      </ul>
+    <div class="chrono-floors-box">
+      ${rows.join("")}
     </div>
   `;
 }
@@ -492,11 +491,7 @@ function renderSummary(cap) {
   sumCard.classList.remove("hidden");
 
   const body = $("summaryBody");
-  if (body) {
-    const leadHtml = `<div class="summary-lead-text">${s.text || ""}</div>`;
-    const floorsHtml = buildVerboseFloorsHtml(cap, prev);
-    body.innerHTML = `${leadHtml}${floorsHtml}`;
-  }
+  if (body) body.innerHTML = s.text || "";
 
   const badge = $("summaryBadge");
   if (badge) {
@@ -1094,7 +1089,6 @@ function renderChronologicalProgress(cap) {
     if (deltaBar) {
       const siteState = getVlmSiteState(cap);
       const activeFloorText = getActiveFloorText(cap);
-      const floorsText = buildFloorsBreakdownText(cap, activeFloorText);
 
       if (isFirst) {
         // Build clear breakdown counts from by_class or by_group
@@ -1112,11 +1106,14 @@ function renderChronologicalProgress(cap) {
           }
         }
 
+        const floorsHtml = buildChronoFloorsHtml(cap, null);
+
         let firstHtml = `
           <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:12px;width:100%;">
             <div class="chrono-narrative">
-              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
+              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>.
             </div>
+            ${floorsHtml}
             <div class="chrono-detecting-title">The model from this image is detecting:</div>
             <div class="chrono-elements-vertical">
         `;
@@ -1148,11 +1145,15 @@ function renderChronologicalProgress(cap) {
           }
         });
 
+        const prevCap = (sel > 0 && DATA.captures) ? DATA.captures[sel - 1] : null;
+        const floorsHtml = buildChronoFloorsHtml(cap, prevCap);
+
         let buttonsHtml = `
           <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
             <div class="chrono-narrative">
-              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>. ${floorsText}
+              The current construction site is in <strong>${siteState}</strong>, with progress currently happening on the <strong>${activeFloorText}</strong>.
             </div>
+            ${floorsHtml}
             <div class="chrono-detecting-title">The model from this image is detecting:</div>
             <div class="chrono-elements-vertical">
         `;
