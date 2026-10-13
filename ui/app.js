@@ -735,13 +735,51 @@ function renderChronologicalProgress(cap) {
 
     if (deltaBar) {
       if (isFirst) {
-        deltaBar.innerHTML = `
-          <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
-            <span>All Elements in this Photo</span>
-            <span class="chrono-btn-badge">${cap.n_detections || 0}</span>
-          </button>
-          <span style="font-size:12px;color:#475569;margin-left:6px;">This is the first uploaded image. Upload more images to track progress.</span>
+        // Build clear breakdown counts from by_class or by_group
+        const countsList = [];
+        if (cap.by_class && Object.keys(cap.by_class).length > 0) {
+          for (const [cls, cnt] of Object.entries(cap.by_class)) {
+            if (cnt > 0) countsList.push({ key: cls, label: cls, count: cnt, color: colorFor(cls) });
+          }
+        } else if (cap.by_group) {
+          for (const [grp, cnt] of Object.entries(cap.by_group)) {
+            if (cnt > 0) {
+              const meta = DATA.group_meta?.[grp] || {};
+              countsList.push({ key: grp, label: meta.label || grp, count: cnt, color: meta.color || '#0284c7' });
+            }
+          }
+        }
+
+        const countsSentence = countsList.length
+          ? countsList.map(c => `the number of ${esc(c.label).toLowerCase()} is <strong>${c.count}</strong>`).join(", ")
+          : `there are <strong>${cap.n_detections || 0}</strong> elements detected`;
+
+        let firstHtml = `
+          <div class="chrono-first-summary" style="display:flex;flex-direction:column;gap:8px;width:100%;">
+            <div style="font-size:12.5px;color:#334155;line-height:1.5;">
+              This is the first uploaded image: ${countsSentence}. Click any category below to isolate it, or upload more images to track progress.
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="chrono-btn ${CHRONO_ACTIVE_FILTER === null ? 'active' : ''}" onclick="setChronoFilter(null)">
+                <span>All Elements (${cap.n_detections || 0})</span>
+              </button>
         `;
+
+        countsList.forEach(c => {
+          const isSel = (CHRONO_ACTIVE_FILTER === c.key);
+          firstHtml += `
+            <button type="button" class="chrono-btn ${isSel ? 'active' : ''}" style="${isSel ? '' : `border-left: 3px solid ${c.color}`}" onclick="setChronoFilter('${esc(c.key)}')">
+              <span>${esc(c.label)}:</span>
+              <span class="chrono-btn-badge">${c.count}</span>
+            </button>
+          `;
+        });
+
+        firstHtml += `
+            </div>
+          </div>
+        `;
+        deltaBar.innerHTML = firstHtml;
       } else {
         const groups = change.groups || Object.keys(additions);
         let buttonsHtml = `
