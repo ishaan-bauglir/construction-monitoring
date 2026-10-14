@@ -4083,3 +4083,119 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 13:52:39.960 | [time] pg-sync 0.003s
 13:52:39.960 | [time] dashboard-rebuild 0.013s
 13:52:56.956 | [upload] rejected CMRL Image  (1).JPG (4440064 bytes): ModuleNotFoundError: No module named 'PIL'
+13:59:25.283 | [time] pg-sync 0.045s
+13:59:25.283 | [time] dashboard-rebuild 0.078s
+14:07:28.417 | [time] pg-sync 0.126s
+14:07:28.418 | [time] dashboard-rebuild 0.168s
+14:08:03.035 | [metadata] CMRL_Image_1_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:24 | GPS: (12.97632, 80.25113) (Alt: 46.4m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:08:06.633 | [metadata] CMRL_Image_2_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:26 | GPS: (12.97632, 80.25113) (Alt: 46.5m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:08:09.584 | [metadata] CMRL_Image_2_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:26 | GPS: (12.97632, 80.25113) (Alt: 46.5m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:08:39.215 | [time] pg-sync 0.000s
+14:08:39.216 | [time] dashboard-rebuild 0.005s
+14:08:42.785 | [metadata] CMRL_Image_1_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:24 | GPS: (12.97632, 80.25113) (Alt: 46.4m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:08:49.059 | [metadata] CMRL_Image_6_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:23:00 | GPS: (12.97539, 80.25115) (Alt: 46.8m) | Cam: Hdg: 230.7° Pitch: -35.4° Roll: 0.0° | Software: 10.02.01.03
+14:08:55.501 | [metadata] CMRL_Image_10_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:27:03 | GPS: (12.97263, 80.24970) (Alt: 49.0m) | Cam: Hdg: 151.5° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:09:02.097 | [metadata] CMRL_Image_24_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:46:40 | GPS: (12.90078, 80.23064) (Alt: 35.2m) | Cam: Hdg: 275.4° Pitch: -24.6° Roll: 0.0° | Software: 10.02.01.03
+14:09:07.587 | [metadata] CMRL_Image_28_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:45 | GPS: (12.90134, 80.22873) (Alt: 34.7m) | Cam: Hdg: 225.6° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:09:10.018 | [metadata] CMRL_Image_28_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:45 | GPS: (12.90134, 80.22873) (Alt: 34.7m) | Cam: Hdg: 225.6° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+14:13:22.417 | [worker] starting (gen 1): loading models, one time only
+14:13:24.558 | [[serve]] waiting
+14:13:24.559 | [[stage]] step=models
+14:13:27.335 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+14:13:27.391 | [[tstep]] t=+2.835 dt=0.057 step=load.gd_proc
+14:13:27.392 | [models] loading Grounding DINO weights onto cuda:1...
+14:13:27.933 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+14:13:28.033 | Loading weights:  24%|██▍       | 235/978 [00:00<00:00, 2345.00it/s]
+14:13:28.118 | Loading weights:  78%|███████▊  | 758/978 [00:00<00:00, 4038.28it/s]
+14:13:28.119 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 3432.53it/s]
+14:13:28.186 | [[tstep]] t=+3.630 dt=0.795 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+14:13:28.879 | [[tstep]] t=+4.323 dt=0.692 step=load.gd_to dev=cuda:1
+14:13:28.880 | [models] Grounding DINO loaded successfully on cuda:1
+14:13:28.880 | [models] loading SAM2 weights onto cuda:1: facebook/sam2.1-hiera-tiny...
+14:13:28.882 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+14:13:29.071 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+14:13:29.071 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 5112.50it/s]
+14:13:29.089 | [[tstep]] t=+4.533 dt=0.210 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+14:13:29.163 | [[tstep]] t=+4.606 dt=0.074 step=load.sam_to dev=cuda:1
+14:13:29.166 | [models] loading SAM2 processor...
+14:13:29.194 | [[tstep]] t=+4.637 dt=0.031 step=load.sam_proc
+14:13:29.195 | [models] SAM2 loaded successfully on cuda:1
+14:13:29.198 | [models] loading SigLIP2 verifier onto cuda:1: google/siglip2-base-patch16-224...
+14:13:29.199 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+14:13:29.215 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+14:13:29.215 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+14:13:31.167 | [models] AutoProcessor unavailable (ValueError); building SigLIP2 processor manually
+14:13:31.172 | [models] manual processor: SiglipImageProcessor + Siglip2Tokenizer
+14:13:31.466 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+14:13:31.558 | Loading weights:  48%|████▊     | 195/408 [00:00<00:00, 1924.67it/s]
+14:13:31.558 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 2100.66it/s]
+14:13:32.306 | [[tstep]] t=+7.750 dt=3.108 step=load.verifier model=google/siglip2-base-patch16-224
+14:13:32.307 | [models] SigLIP2 verifier loaded successfully on cuda:1
+14:13:32.307 | [[tstep]] t=+7.750 dt=0.000 step=models.devices gd=cuda:1 sam=cuda:1 verifier=cuda:1
+14:13:32.307 | [[tstep]] t=+7.750 dt=0.001 step=models.cuda_mem allocated_mb=0 reserved_mb=0
+14:13:32.307 | [[ready]]
+14:13:32.307 | [[device]] cuda:0 | NVIDIA H200 NVL | 139.8 GiB | torch 2.13.0+cu130 (cu13.0)
+14:13:32.308 | [time] worker-boot 10.0s (spawn -> models resident, one time only)
+14:13:32.308 | [worker] models resident
+14:13:32.310 | usage: pipeline.py [-h] [--images IMAGES] [--manifest MANIFEST]
+14:13:32.311 | [time] first-marker 0.00s after submit
+14:13:32.311 |                    [--threads THREADS] [--out OUT] [--classes CLASSES]
+14:13:32.311 |                    [--profile PROFILE] [--groups GROUPS]
+14:13:32.311 |                    [--pass-mode {single,groups}] [--tile TILE]
+14:13:32.311 |                    [--tile-overlap TILE_OVERLAP] [--verify] [--no-verify]
+14:13:32.311 |                    [--fast] [--deep-scan] [--no-geometry-filters]
+14:13:32.312 |                    [--no-dedupe] [--limit LIMIT] [--no-storey]
+14:13:32.312 |                    [--box-threshold BOX_THRESHOLD]
+14:13:32.312 |                    [--text-threshold TEXT_THRESHOLD] [--max-side MAX_SIDE]
+14:13:32.312 |                    [--gdino-shortest-edge GDINO_SHORTEST_EDGE]
+14:13:32.312 |                    [--sam-size SAM_SIZE] [--batch BATCH] [--gdino GDINO]
+14:13:32.312 |                    [--sam2 SAM2] [--no-masks] [--query QUERY]
+14:13:32.312 |                    [--device DEVICE] [--timing-json PATH] [--serve]
+14:13:32.312 |                    [--idle-timeout IDLE_TIMEOUT]
+14:13:32.313 | pipeline.py: error: argument --pass-mode: invalid choice: 'per_class' (choose from single, groups)
+14:13:32.313 | [[job_error]] id=967412309 error=unusable spec (SystemExit)
+14:13:32.313 | [time] warm-job 0.0s (stdin submit -> job_done)
+14:13:32.314 | [time] job-wall 10.0s (server-side, submit to settle)
+14:13:32.316 | [time] pg-sync 0.000s
+14:13:32.316 | [time] dashboard-rebuild 0.002s
+14:13:32.316 | [job] finished, dashboard rebuilt
+14:13:32.318 | [time] pg-sync 0.000s
+14:13:32.318 | [time] dashboard-rebuild 0.002s
+14:13:32.319 | [time] run-total 10.0s (warm)
+14:16:52.239 | usage: pipeline.py [-h] [--images IMAGES] [--manifest MANIFEST]
+14:16:52.240 | [time] first-marker 0.00s after submit
+14:16:52.240 |                    [--threads THREADS] [--out OUT] [--classes CLASSES]
+14:16:52.241 |                    [--profile PROFILE] [--groups GROUPS]
+14:16:52.241 |                    [--pass-mode {single,groups}] [--tile TILE]
+14:16:52.241 |                    [--tile-overlap TILE_OVERLAP] [--verify] [--no-verify]
+14:16:52.241 |                    [--fast] [--deep-scan] [--no-geometry-filters]
+14:16:52.241 |                    [--no-dedupe] [--limit LIMIT] [--no-storey]
+14:16:52.242 |                    [--box-threshold BOX_THRESHOLD]
+14:16:52.242 |                    [--text-threshold TEXT_THRESHOLD] [--max-side MAX_SIDE]
+14:16:52.243 |                    [--gdino-shortest-edge GDINO_SHORTEST_EDGE]
+14:16:52.243 |                    [--sam-size SAM_SIZE] [--batch BATCH] [--gdino GDINO]
+14:16:52.243 |                    [--sam2 SAM2] [--no-masks] [--query QUERY]
+14:16:52.243 |                    [--device DEVICE] [--timing-json PATH] [--serve]
+14:16:52.244 |                    [--idle-timeout IDLE_TIMEOUT]
+14:16:52.244 | pipeline.py: error: argument --pass-mode: invalid choice: 'per_class' (choose from single, groups)
+14:16:52.244 | [[job_error]] id=967612237 error=unusable spec (SystemExit)
+14:16:52.244 | [time] warm-job 0.0s (stdin submit -> job_done)
+14:16:52.245 | [time] job-wall 0.0s (server-side, submit to settle)
+14:16:52.247 | [time] pg-sync 0.000s
+14:16:52.247 | [time] dashboard-rebuild 0.002s
+14:16:52.247 | [job] finished, dashboard rebuilt
+14:16:52.249 | [time] pg-sync 0.000s
+14:16:52.249 | [time] dashboard-rebuild 0.001s
+14:16:52.249 | [time] run-total 0.0s (warm)
+14:18:04.948 | Traceback (most recent call last):
+14:18:04.962 | [worker] stopping: server exiting
+14:18:04.962 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 2346, in <module>
+14:18:04.963 |     sys.exit(main())
+14:18:04.963 |              ~~~~^^
+14:18:04.963 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 2308, in main
+14:18:04.963 |     return serve(args)
+14:18:04.963 |   File "/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/pipeline.py", line 2213, in serve
+14:18:04.963 |     for line in sys.stdin:
+14:18:04.963 |                 ^^^^^^^^^
+14:18:04.963 | KeyboardInterrupt
+14:18:06.411 | [worker] process EOF reached (exitcode=None)

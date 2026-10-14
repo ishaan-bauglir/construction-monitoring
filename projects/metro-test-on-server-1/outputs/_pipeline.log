@@ -1,0 +1,83 @@
+1791967402.418 | [worker] starting (gen 1): loading models, one time only
+1791967404.558 | [[serve]] waiting
+1791967404.559 | [[stage]] step=models
+1791967407.335 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791967407.392 | [[tstep]] t=+2.835 dt=0.057 step=load.gd_proc
+1791967407.392 | [models] loading Grounding DINO weights onto cuda:1...
+1791967407.934 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791967408.034 | Loading weights:  24%|██▍       | 235/978 [00:00<00:00, 2345.00it/s]
+1791967408.119 | Loading weights:  78%|███████▊  | 758/978 [00:00<00:00, 4038.28it/s]
+1791967408.119 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 3432.53it/s]
+1791967408.187 | [[tstep]] t=+3.630 dt=0.795 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791967408.879 | [[tstep]] t=+4.323 dt=0.692 step=load.gd_to dev=cuda:1
+1791967408.880 | [models] Grounding DINO loaded successfully on cuda:1
+1791967408.880 | [models] loading SAM2 weights onto cuda:1: facebook/sam2.1-hiera-tiny...
+1791967408.882 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791967409.071 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791967409.072 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 5112.50it/s]
+1791967409.090 | [[tstep]] t=+4.533 dt=0.210 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791967409.163 | [[tstep]] t=+4.606 dt=0.074 step=load.sam_to dev=cuda:1
+1791967409.166 | [models] loading SAM2 processor...
+1791967409.194 | [[tstep]] t=+4.637 dt=0.031 step=load.sam_proc
+1791967409.195 | [models] SAM2 loaded successfully on cuda:1
+1791967409.199 | [models] loading SigLIP2 verifier onto cuda:1: google/siglip2-base-patch16-224...
+1791967409.199 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791967409.215 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791967409.216 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791967411.167 | [models] AutoProcessor unavailable (ValueError); building SigLIP2 processor manually
+1791967411.172 | [models] manual processor: SiglipImageProcessor + Siglip2Tokenizer
+1791967411.466 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791967411.558 | Loading weights:  48%|████▊     | 195/408 [00:00<00:00, 1924.67it/s]
+1791967411.559 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 2100.66it/s]
+1791967412.307 | [[tstep]] t=+7.750 dt=3.108 step=load.verifier model=google/siglip2-base-patch16-224
+1791967412.307 | [models] SigLIP2 verifier loaded successfully on cuda:1
+1791967412.307 | [[tstep]] t=+7.750 dt=0.000 step=models.devices gd=cuda:1 sam=cuda:1 verifier=cuda:1
+1791967412.308 | [[tstep]] t=+7.750 dt=0.001 step=models.cuda_mem allocated_mb=0 reserved_mb=0
+1791967412.308 | [[ready]]
+1791967412.308 | [[device]] cuda:0 | NVIDIA H200 NVL | 139.8 GiB | torch 2.13.0+cu130 (cu13.0)
+1791967412.308 | [time] worker-boot 10.0s (spawn -> models resident, one time only)
+1791967412.309 | [worker] models resident
+1791967412.311 | usage: pipeline.py [-h] [--images IMAGES] [--manifest MANIFEST]
+1791967412.311 | [time] first-marker 0.00s after submit
+1791967412.311 |                    [--threads THREADS] [--out OUT] [--classes CLASSES]
+1791967412.312 |                    [--profile PROFILE] [--groups GROUPS]
+1791967412.312 |                    [--pass-mode {single,groups}] [--tile TILE]
+1791967412.312 |                    [--tile-overlap TILE_OVERLAP] [--verify] [--no-verify]
+1791967412.312 |                    [--fast] [--deep-scan] [--no-geometry-filters]
+1791967412.312 |                    [--no-dedupe] [--limit LIMIT] [--no-storey]
+1791967412.312 |                    [--box-threshold BOX_THRESHOLD]
+1791967412.312 |                    [--text-threshold TEXT_THRESHOLD] [--max-side MAX_SIDE]
+1791967412.312 |                    [--gdino-shortest-edge GDINO_SHORTEST_EDGE]
+1791967412.313 |                    [--sam-size SAM_SIZE] [--batch BATCH] [--gdino GDINO]
+1791967412.313 |                    [--sam2 SAM2] [--no-masks] [--query QUERY]
+1791967412.313 |                    [--device DEVICE] [--timing-json PATH] [--serve]
+1791967412.313 |                    [--idle-timeout IDLE_TIMEOUT]
+1791967412.313 | pipeline.py: error: argument --pass-mode: invalid choice: 'per_class' (choose from single, groups)
+1791967412.313 | [[job_error]] id=967412309 error=unusable spec (SystemExit)
+1791967412.314 | [time] warm-job 0.0s (stdin submit -> job_done)
+1791967412.314 | [time] job-wall 10.0s (server-side, submit to settle)
+1791967412.317 | [time] pg-sync 0.000s
+1791967412.317 | [time] dashboard-rebuild 0.002s
+1791967412.317 | [job] finished, dashboard rebuilt
+1791967612.240 | usage: pipeline.py [-h] [--images IMAGES] [--manifest MANIFEST]
+1791967612.241 | [time] first-marker 0.00s after submit
+1791967612.241 |                    [--threads THREADS] [--out OUT] [--classes CLASSES]
+1791967612.241 |                    [--profile PROFILE] [--groups GROUPS]
+1791967612.241 |                    [--pass-mode {single,groups}] [--tile TILE]
+1791967612.242 |                    [--tile-overlap TILE_OVERLAP] [--verify] [--no-verify]
+1791967612.242 |                    [--fast] [--deep-scan] [--no-geometry-filters]
+1791967612.242 |                    [--no-dedupe] [--limit LIMIT] [--no-storey]
+1791967612.242 |                    [--box-threshold BOX_THRESHOLD]
+1791967612.242 |                    [--text-threshold TEXT_THRESHOLD] [--max-side MAX_SIDE]
+1791967612.243 |                    [--gdino-shortest-edge GDINO_SHORTEST_EDGE]
+1791967612.244 |                    [--sam-size SAM_SIZE] [--batch BATCH] [--gdino GDINO]
+1791967612.244 |                    [--sam2 SAM2] [--no-masks] [--query QUERY]
+1791967612.244 |                    [--device DEVICE] [--timing-json PATH] [--serve]
+1791967612.244 |                    [--idle-timeout IDLE_TIMEOUT]
+1791967612.244 | pipeline.py: error: argument --pass-mode: invalid choice: 'per_class' (choose from single, groups)
+1791967612.244 | [[job_error]] id=967612237 error=unusable spec (SystemExit)
+1791967612.245 | [time] warm-job 0.0s (stdin submit -> job_done)
+1791967612.245 | [time] job-wall 0.0s (server-side, submit to settle)
+1791967612.248 | [time] pg-sync 0.000s
+1791967612.248 | [time] dashboard-rebuild 0.002s
+1791967612.248 | [job] finished, dashboard rebuilt
