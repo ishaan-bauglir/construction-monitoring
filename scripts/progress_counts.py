@@ -1227,6 +1227,7 @@ def main(project: Path | None = None) -> int:
         out_dir = OUT_DIR
         captures_meta = load_json(ROOT / "config" / "captures.json", {})
         plan = load_json(ROOT / "config" / "plan.json", {})
+        meta = {}
         proj_name = "construction-monitoring"
         data_path = UI_DIR / "data.json"
         csv_path = OUT_DIR / "progress_counts.csv"

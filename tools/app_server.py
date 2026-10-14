@@ -2780,9 +2780,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             raw = self._body()
             if raw is None:
                 return self._json({"error": "empty or oversize body"}, 400)
-            # Reject undecodable / truncated images BEFORE they poison the
-            # project: a bad upload otherwise surfaces later as a cryptic
-            # "N file(s) failed" during analysis.
+            # Validate image geometry; if PIL is not installed in the server's
+            # python environment, don't block uploads (the worker/pipeline venv has PIL).
             try:
                 import io as _io
                 from PIL import Image as _Image, ImageFile as _ImageFile
@@ -2792,6 +2791,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     _w, _h = _im.size
                 if not fmt or _w <= 0 or _h <= 0:
                     raise ValueError(f"unusable image geometry: {fmt} {_w}x{_h}")
+            except ModuleNotFoundError:
+                # Server python environment doesn't have PIL installed; verify JPEG/PNG magic bytes directly
+                if len(raw) < 16:
+                    return self._json({"error": f"{name}: empty or corrupted file"}, 400)
+                is_jpeg = raw[:2] == b"\xff\xd8"
+                is_png = raw[:8] == b"\x89PNG\r\n\x1a\n"
+                if not (is_jpeg or is_png):
+                    return self._json({"error": f"{name}: not a valid image format"}, 400)
             except Exception as exc:  # noqa: BLE001
                 _log(f"[upload] rejected {name} ({len(raw)} bytes): {type(exc).__name__}: {exc}")
                 return self._json({"error": f"{name}: not a valid, readable image ({type(exc).__name__}: {exc})"}, 400)
@@ -2802,10 +2809,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 gd, gl = guess_date_label(name)
                 date = date or gd
                 label = label or gl
-            import geo_clustering as GC
-            img_meta = GC.extract_full_image_metadata(raw)
-            gps = img_meta.get("gps")
-            _log(f"[metadata] {GC.format_metadata_summary(stem, img_meta)}")
+            try:
+                import geo_clustering as GC
+                img_meta = GC.extract_full_image_metadata(raw)
+                gps = img_meta.get("gps")
+                _log(f"[metadata] {GC.format_metadata_summary(stem, img_meta)}")
+            except Exception as exc:
+                _log(f"[metadata] EXIF extraction skipped: {exc}")
+                img_meta = {"has_exif": False, "format": ext.lstrip(".").upper()}
+                gps = None
             meta = _load_captures_meta(ctx)
             if stem not in meta:
                 meta[stem] = {"date": date, "label": label, "zone": "", "storey": "", "gps": gps, "metadata": img_meta}
