@@ -9,39 +9,56 @@ off-site buildings, utility poles, trees).
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+try:
+    import torch
+    torch.set_grad_enabled(False)
+except Exception:
+    pass
 
 # Macro prompts by project domain to discover the active construction footprint
 SITE_MACRO_PROMPTS = {
     "metro": [
-        "active construction site",
-        "metro viaduct construction corridor",
-        "elevated guideway work zone",
-        "bridge construction work zone",
-        "concrete viaduct structure under construction",
+        "viaduct",
+        "metro viaduct",
+        "concrete viaduct span",
+        "bridge girder",
+        "elevated railway viaduct",
+        "concrete pier",
+        "pier cap",
+        "viaduct pier",
+        "concrete bridge structure under construction",
     ],
     "structure": [
         "building under construction",
-        "active construction work zone",
         "concrete building frame under construction",
         "structural work zone",
+        "concrete building structure under construction",
     ],
     "building": [
         "building under construction",
-        "active construction site excavation",
         "concrete building structure under construction",
         "reinforced concrete construction work zone",
+        "excavation construction work zone",
     ],
     "general": [
-        "active construction site",
-        "construction work zone",
         "structure under construction",
         "civil engineering construction project",
+        "concrete structure under construction",
+        "construction work zone",
     ],
 }
 
@@ -91,6 +108,31 @@ def _rdp_simplify(points: np.ndarray, epsilon: float) -> np.ndarray:
         right = _rdp_simplify(points[idx:], epsilon)
         return np.vstack([left[:-1], right])
     return np.array([points[0], points[-1]])
+
+
+def convex_hull_2d(pts: List[List[float]]) -> List[List[float]]:
+    """Monotone chain 2D convex hull algorithm for tight geometric corridor boundaries."""
+    unique_pts = sorted(set((round(float(p[0]), 1), round(float(p[1]), 1)) for p in pts))
+    if len(unique_pts) <= 2:
+        return [list(p) for p in unique_pts]
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower = []
+    for p in unique_pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+
+    upper = []
+    for p in reversed(unique_pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+
+    hull = lower[:-1] + upper[:-1]
+    return [list(p) for p in hull]
 
 
 def _extract_contour_polygon(mask: np.ndarray, max_points: int = 48) -> List[List[float]]:
@@ -159,8 +201,8 @@ def detect_construction_site_roi(
     profile: str = "general",
     manual_box: Optional[List[float]] = None,
     manual_polygon: Optional[List[List[float]]] = None,
-    box_threshold: float = 0.10,
-    text_threshold: float = 0.10,
+    box_threshold: float = 0.14,
+    text_threshold: float = 0.12,
     max_side: int = 1024,
 ) -> Dict[str, Any]:
     """Discover or validate the physical construction site boundary and mask.
@@ -233,7 +275,10 @@ def detect_construction_site_roi(
     if gd is not None and gd_proc is not None:
         try:
             macro_text = get_macro_prompt(profile)
-            from pipeline import detect
+            try:
+                from pipeline import detect
+            except ImportError:
+                from scripts.pipeline import detect
             raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
         except Exception:
             raw_dets = []
@@ -248,11 +293,21 @@ def detect_construction_site_roi(
         bx1, by1, bx2, by2 = [v * scale_inv for v in box]
         bw, bh = bx2 - bx1, by2 - by1
         area_frac = (bw * bh) / float(w * h)
-        # Site boundary must represent a substantial zone (at least 3% of the image)
-        if area_frac >= 0.03:
+        # Avoid full-screen scene containers (>85% of frame) and tiny specks (<0.5%)
+        if 0.005 <= area_frac <= 0.85:
             candidate_boxes.append(([bx1, by1, bx2, by2], score))
             if score > top_score:
                 top_score = float(score)
+
+    if not candidate_boxes:
+        for box, score, label in raw_dets:
+            bx1, by1, bx2, by2 = [v * scale_inv for v in box]
+            bw, bh = bx2 - bx1, by2 - by1
+            area_frac = (bw * bh) / float(w * h)
+            if area_frac <= 0.95:
+                candidate_boxes.append(([bx1, by1, bx2, by2], score))
+                if score > top_score:
+                    top_score = float(score)
 
     if not candidate_boxes:
         # Fall back to full frame if no distinctive site envelope detected
@@ -286,12 +341,27 @@ def detect_construction_site_roi(
     box_area = (site_x2 - site_x1) * (site_y2 - site_y1)
     cov_pct = (box_area / float(w * h)) * 100.0
 
+    # Build geometric corridor polygon from candidate element bounds
+    cand_pts = []
+    for b, _sc in candidate_boxes:
+        bx1, by1, bx2, by2 = b
+        cand_pts.extend([[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]])
+    hull_poly = convex_hull_2d(cand_pts)
+    poly = hull_poly if (hull_poly and len(hull_poly) >= 3) else [
+        [site_x1, site_y1],
+        [site_x2, site_y1],
+        [site_x2, site_y2],
+        [site_x1, site_y2],
+    ]
+
     # 4. Generate fine pixel segmentation mask using SAM 2 if available
     roi_mask = None
-    poly = []
     if sam is not None and sam_proc is not None:
         try:
-            from pipeline import segment
+            try:
+                from pipeline import segment
+            except ImportError:
+                from scripts.pipeline import segment
             from PIL import ImageFilter
             # Segment individual candidate structural zones plus the union envelope
             sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in candidate_boxes[:8]]
@@ -299,36 +369,39 @@ def detect_construction_site_roi(
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
                 combined_mask = np.any([r[0] for r in sam_res], axis=0)
-                # Morphological opening strips thin rebar spikes poking into the sky
                 mask_pimg = Image.fromarray((combined_mask.astype(np.uint8) * 255))
                 opened = mask_pimg.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
                 closed = opened.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
                 roi_mask = np.asarray(closed) > 128
                 if not roi_mask.any():
                     roi_mask = combined_mask
-                # Extract boundary polygon scaled back to full resolution
                 pts_small = _extract_contour_polygon(roi_mask, max_points=28)
                 if pts_small and len(pts_small) >= 3:
-                    poly = [[round(px * scale_inv, 1), round(py * scale_inv, 1)] for px, py in pts_small]
+                    sam_poly = [[round(px * scale_inv, 1), round(py * scale_inv, 1)] for px, py in pts_small]
+                    # Calculate SAM polygon area
+                    sam_area = 0.0
+                    n_sp = len(sam_poly)
+                    for i in range(n_sp):
+                        j = (i + 1) % n_sp
+                        sam_area += sam_poly[i][0] * sam_poly[j][1] - sam_poly[j][0] * sam_poly[i][1]
+                    sam_cov = (abs(sam_area) * 0.5 / float(w * h)) * 100.0
+                    # Only accept SAM contour if it encompasses a substantial portion of the corridor
+                    if sam_cov >= 0.20 * cov_pct and sam_cov >= 5.0:
+                        poly = sam_poly
         except Exception:
             roi_mask = None
 
-    if poly and len(poly) >= 3:
-        poly_area = 0.0
-        n_p = len(poly)
-        for i in range(n_p):
-            j = (i + 1) % n_p
-            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
-        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
-        is_full = False
-    else:
-        poly = [
-            [site_x1, site_y1],
-            [site_x2, site_y1],
-            [site_x2, site_y2],
-            [site_x1, site_y2],
-        ]
-        is_full = cov_pct > 95.0
+    # Compute actual polygon coverage percentage
+    poly_area = 0.0
+    n_p = len(poly)
+    for i in range(n_p):
+        j = (i + 1) % n_p
+        poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
+    poly_cov = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
+    if poly_cov > 0.5:
+        cov_pct = poly_cov
+
+    is_full = cov_pct > 95.0
 
     return {
         "box": site_box,

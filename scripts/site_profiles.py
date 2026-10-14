@@ -57,6 +57,63 @@ SITE_PROFILES = {
             {"stage": 4, "id": "superstructure", "name": "Girder Superstructure", "classes": ["girder"], "required_for_complete": ["girder"]},
             {"stage": 5, "id": "deck", "name": "Viaduct Deck & Plinth", "classes": ["deck_track"], "required_for_complete": ["deck_track"]}
         ],
+        "macro_milestones": [
+            {
+                "order": 1,
+                "id": "earthwork",
+                "name": "Earthwork",
+                "subtitle": "Site Prep & Foundations",
+                "closing_label": "All Earthwork Finished",
+                "weight": 25,
+                "micro_milestones": [
+                    {"id": "earthwork_activity", "name": "Earthwork & Site Prep", "type": "inception"},
+                    {"id": "piling_drilling", "name": "Piling Drill Active", "type": "proxy"},
+                    {"id": "all_earthwork_finished", "name": "All Earthwork Finished", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 2,
+                "id": "substructure",
+                "name": "Substructure",
+                "subtitle": "Piles, Piers & Pier Caps",
+                "closing_label": "Substructure Finished",
+                "weight": 35,
+                "micro_milestones": [
+                    {"id": "first_pile_cap", "name": "First Pile Cap Placed", "type": "inception"},
+                    {"id": "all_pile_caps_finished", "name": "All Pile Caps Finished", "type": "finish_gate"},
+                    {"id": "first_pier", "name": "First Pier Placed", "type": "inception"},
+                    {"id": "all_piers_finished", "name": "All Piers Finished", "type": "finish_gate"},
+                    {"id": "first_pier_cap", "name": "First Pier Cap Placed", "type": "inception"},
+                    {"id": "all_pier_caps_finished", "name": "All Pier Caps Finished", "type": "finish_gate"},
+                    {"id": "all_substructure_finished", "name": "Substructure Finished", "type": "macro_gate"}
+                ]
+            },
+            {
+                "order": 3,
+                "id": "superstructure",
+                "name": "Superstructure",
+                "subtitle": "Viaduct Girder Erection",
+                "closing_label": "Superstructure Finished",
+                "weight": 25,
+                "micro_milestones": [
+                    {"id": "first_girder", "name": "First Girder Placed", "type": "inception"},
+                    {"id": "girder_erection_ongoing", "name": "Girder Erection Ongoing", "type": "progress"},
+                    {"id": "all_girders_finished", "name": "All Girders Finished", "type": "macro_gate"}
+                ]
+            },
+            {
+                "order": 4,
+                "id": "rail_deck",
+                "name": "Rail & Deck",
+                "subtitle": "Track Plinth & Rail Work",
+                "closing_label": "All Rail Work Finished",
+                "weight": 15,
+                "micro_milestones": [
+                    {"id": "deck_slab_cast", "name": "Viaduct Deck Slab Cast", "type": "inception"},
+                    {"id": "all_rail_finished", "name": "All Rail Work Finished", "type": "macro_gate"}
+                ]
+            }
+        ],
         "geo_clustering": {
             "enabled": True,
             "radius_meters": 100,
@@ -66,42 +123,42 @@ SITE_PROFILES = {
             {
                 "name": "pile_cap", "group": "foundation", "ifc": "IfcFooting", "metric": "count",
                 "color": "#AC8E68",
-                "prompts": ["concrete pile cap", "foundation pile cap", "bored pile foundation footing"],
+                "prompts": ["concrete pile cap foundation footing", "ground pile cap footing", "bored pile foundation footing at ground"],
                 "box_threshold": 0.12, "text_threshold": 0.10,
                 "min_area_frac": 0.001, "max_area_frac": 0.50,
-                "verify": ["a photo of a concrete pile cap", "a photo of foundation footing"]
+                "verify": ["a photo of a concrete pile cap foundation footing", "a photo of a foundation footing at ground level"]
             },
             {
                 "name": "pier", "group": "piers", "ifc": "IfcColumn", "metric": "count",
                 "color": "#FF3B30",
-                "prompts": ["viaduct pier", "concrete metro pier", "bridge pier column", "circular concrete pier shaft"],
+                "prompts": ["vertical concrete metro pier shaft", "vertical cylindrical bridge pier column", "vertical viaduct pier pillar", "circular concrete pier shaft"],
                 "box_threshold": 0.12, "text_threshold": 0.10,
                 "min_area_frac": 0.001, "max_area_frac": 0.60,
-                "verify": ["a photo of a viaduct pier", "a photo of a concrete bridge pier"]
+                "verify": ["a photo of a vertical concrete pier shaft", "a photo of a vertical cylindrical bridge column"]
             },
             {
                 "name": "pier_cap", "group": "pier_caps", "ifc": "IfcBeam", "metric": "count",
                 "color": "#FF9500",
-                "prompts": ["pier cap", "hammerhead pier cap", "viaduct pier cap beam"],
+                "prompts": ["hammerhead pier cap", "pier cap crosshead beam", "viaduct pier cap crosshead", "cantilevered pier cap beam"],
                 "box_threshold": 0.12, "text_threshold": 0.10,
                 "min_area_frac": 0.001, "max_area_frac": 0.45,
-                "verify": ["a photo of a hammerhead pier cap", "a photo of a viaduct pier cap"]
+                "verify": ["a photo of a hammerhead pier cap", "a photo of a pier cap crosshead beam"]
             },
             {
                 "name": "girder", "group": "girders", "ifc": "IfcBeam", "metric": "count",
                 "color": "#BF5AF2",
-                "prompts": ["u-girder", "i-girder", "segmental box girder", "concrete viaduct girder span"],
+                "prompts": ["horizontal u-girder beam", "horizontal precast segmental box girder span", "horizontal viaduct girder beam span", "precast concrete bridge girder"],
                 "box_threshold": 0.13, "text_threshold": 0.10,
                 "min_area_frac": 0.002, "max_area_frac": 0.70,
-                "verify": ["a photo of a concrete viaduct girder", "a photo of a precast girder"]
+                "verify": ["a photo of a horizontal viaduct girder span", "a photo of a precast segmental box girder beam"]
             },
             {
                 "name": "deck_track", "group": "deck", "ifc": "IfcSlab", "metric": "area",
                 "color": "#0A84FF",
-                "prompts": ["viaduct deck slab", "track plinth slab", "concrete viaduct deck surface"],
+                "prompts": ["viaduct deck slab surface", "track plinth slab", "concrete viaduct deck surface"],
                 "box_threshold": 0.14, "text_threshold": 0.10,
                 "min_area_frac": 0.005, "max_area_frac": 0.90,
-                "verify": ["a photo of a viaduct deck", "a photo of a concrete track slab"]
+                "verify": ["a photo of a viaduct deck surface", "a photo of a concrete track slab"]
             }
         ]
     },
@@ -319,4 +376,6 @@ def autofill_config(site_type: str) -> dict:
     }
     if "stages" in prof:
         res["stages"] = list(prof["stages"])
+    if "macro_milestones" in prof:
+        res["macro_milestones"] = list(prof["macro_milestones"])
     return res

@@ -21,15 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_DISTRACTORS = [
     "the open sky",
-    "the ground",
-    "a paved road",
-    "green vegetation",
-    "a construction site overview",
-    "a pile of rubble",
-    "a concrete pavement",
-    "a construction vehicle",
-    "a person",
-    "a scaffolding structure",
+    "the dirt ground",
+    "a paved asphalt road",
+    "green vegetation and trees",
+    "a pile of loose gravel or rubble",
+    "a passenger vehicle or car",
+    "a person walking",
 ]
 
 
@@ -179,9 +176,37 @@ class CropVerifier:
         for row, di in enumerate(idx):
             scores = probs[row]
             best = int(np.argmax(scores))
-            cls = dets[di]["class"]
-            own = [j for j, o in enumerate(owner) if o == cls]
-            own_score = float(scores[own].max()) if own else 0.0
+            cls = dets[di].get("class", "")
+            own_indices = [k for k, o in enumerate(owner) if o == cls]
+            own_score = float(scores[own_indices].max()) if own_indices else 0.0
+
+            # High-confidence semantic reclassification (prevent girder vs pier/pile misclassification)
+            b = dets[di].get("box_xyxy") or [0, 0, 10, 10]
+            bw = b[2] - b[0]
+            bh = b[3] - b[1]
+            top_cls = owner[best]
+            top_sc = float(scores[best])
+
+            if top_cls and top_cls != cls and (top_sc > own_score + 0.10):
+                # If detected as pier, but verifier strongly says girder and crop is horizontal:
+                if cls in ("pier", "bridge_pier") and top_cls in ("girder", "bridge_girder") and bw > bh:
+                    cls = top_cls
+                    dets[di]["class"] = top_cls
+                    dets[di].setdefault("flags", []).append("verifier_reclassified_pier_to_girder")
+                    own_score = top_sc
+                # If detected as girder, but verifier strongly says pier and crop is vertical:
+                elif cls in ("girder", "bridge_girder") and top_cls in ("pier", "bridge_pier") and bh > bw:
+                    cls = top_cls
+                    dets[di]["class"] = top_cls
+                    dets[di].setdefault("flags", []).append("verifier_reclassified_girder_to_pier")
+                    own_score = top_sc
+                # If detected as pile_cap, but verifier says pier_cap or girder:
+                elif cls == "pile_cap" and top_cls in ("pier_cap", "girder", "bridge_girder"):
+                    cls = top_cls
+                    dets[di]["class"] = top_cls
+                    dets[di].setdefault("flags", []).append(f"verifier_reclassified_pile_cap_to_{top_cls}")
+                    own_score = top_sc
+
             dets[di]["verify"] = {
                 "top": labels[best],
                 "top_owner": owner[best],

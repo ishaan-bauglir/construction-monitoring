@@ -1,0 +1,254 @@
+{"_job": "", "wall_s": 359.60484830000496, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 30, "at": "2026-10-13T22:28:00"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.005, "dt": 0.005, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.006, "dt": 0.001}
+{"kind": "step", "step": "load.gd_proc", "t": 11.2, "dt": 0.241}
+{"kind": "step", "step": "load.gd_weights", "t": 13.694, "dt": 2.493, "model": "IDEA-Research/grounding-dino-tiny"}
+{"kind": "step", "step": "load.gd_to", "t": 13.724, "dt": 0.03, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_weights", "t": 14.308, "dt": 0.583, "model": "facebook/sam2.1-hiera-tiny"}
+{"kind": "step", "step": "load.sam_to", "t": 14.314, "dt": 0.006, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_proc", "t": 14.34, "dt": 0.027}
+{"kind": "step", "step": "load.verifier", "t": 20.308, "dt": 5.967, "model": "google/siglip2-base-patch16-224"}
+{"kind": "note", "step": "models.devices", "t": 20.309, "dt": 0.0, "gd": "cpu", "sam": "cpu", "verifier": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 20.603, "dt": 0.292, "file": "CMRL_Image_11_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 72.692, "dt": 51.85, "file": "CMRL_Image_11_.jpg", "group": "pile_cap", "tile": "1/1", "n_img": 1, "resize": 0.135, "pre": 0.083, "fwd": 51.624, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 123.961, "dt": 51.268, "file": "CMRL_Image_11_.jpg", "group": "pier", "tile": "1/1", "n_img": 1, "resize": 0.142, "pre": 0.082, "fwd": 50.996, "post": 0.011, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 154.604, "dt": 30.643, "file": "CMRL_Image_11_.jpg", "group": "pier_cap", "tile": "1/1", "n_img": 1, "resize": 0.096, "pre": 0.081, "fwd": 30.435, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 182.927, "dt": 28.323, "file": "CMRL_Image_11_.jpg", "group": "girder", "tile": "1/1", "n_img": 1, "resize": 0.044, "pre": 0.05, "fwd": 28.202, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 210.392, "dt": 27.465, "file": "CMRL_Image_11_.jpg", "group": "deck_track", "tile": "1/1", "n_img": 1, "resize": 0.086, "pre": 0.035, "fwd": 27.336, "post": 0.008, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 210.402, "dt": 0.006, "file": "CMRL_Image_11_.jpg", "raw": 139}
+{"kind": "step", "step": "site.gate", "t": 210.403, "dt": 0.0, "file": "CMRL_Image_11_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 273.061, "dt": 62.658, "file": "CMRL_Image_11_.jpg", "crops": 26, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 273.061, "dt": 0.0, "file": "CMRL_Image_11_.jpg", "crops": 26}
+{"kind": "step", "step": "seg.resize", "t": 273.183, "dt": 0.121, "file": "CMRL_Image_11_.jpg", "n_boxes": 26}
+{"kind": "step", "step": "sam.pre", "t": 273.183, "dt": 0.0, "n_boxes": 26}
+{"kind": "step", "step": "sam.forward", "t": 298.078, "dt": 24.895, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 298.375, "dt": 0.297, "file": "CMRL_Image_11_.jpg", "in_dets": 26}
+{"kind": "step", "step": "render.annotated", "t": 304.979, "dt": 6.603, "file": "CMRL_Image_11_.jpg", "dets": 26}
+{"kind": "step", "step": "render.boxes", "t": 308.927, "dt": 3.947, "file": "CMRL_Image_11_.jpg", "dets": 26}
+{"kind": "step", "step": "render.masks", "t": 309.615, "dt": 0.689, "file": "CMRL_Image_11_.jpg", "dets": 26}
+{"kind": "step", "step": "render.json", "t": 309.621, "dt": 0.004, "file": "CMRL_Image_11_.jpg", "dets": 26}
+{"kind": "step", "step": "storey.subprocess", "t": 359.605, "dt": 49.937, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 359.605, "dt": 0.0, "rc": 0, "n": 1}
+{"_job": "916351037", "wall_s": 118.03982070001075, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 22, "at": "2026-10-14T00:04:29"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.004, "dt": 0.004, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.005, "dt": 0.001, "id": 916351037}
+{"kind": "step", "step": "image.decode", "t": 0.219, "dt": 0.212, "file": "CMRL_Image_14_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 16.812, "dt": 16.476, "file": "CMRL_Image_14_.jpg", "group": "pile_cap", "tile": "1/1", "n_img": 1, "resize": 0.012, "pre": 0.043, "fwd": 16.389, "post": 0.015, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 33.188, "dt": 16.181, "file": "CMRL_Image_14_.jpg", "group": "pier", "tile": "1/1", "n_img": 1, "resize": 0.02, "pre": 0.017, "fwd": 16.122, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 49.44, "dt": 16.118, "file": "CMRL_Image_14_.jpg", "group": "pier_cap", "tile": "1/1", "n_img": 1, "resize": 0.011, "pre": 0.02, "fwd": 16.066, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 66.357, "dt": 16.778, "file": "CMRL_Image_14_.jpg", "group": "girder", "tile": "1/1", "n_img": 1, "resize": 0.01, "pre": 0.017, "fwd": 16.723, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 82.765, "dt": 16.27, "file": "CMRL_Image_14_.jpg", "group": "deck_track", "tile": "1/1", "n_img": 1, "resize": 0.012, "pre": 0.02, "fwd": 16.213, "post": 0.005, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 82.922, "dt": 0.01, "file": "CMRL_Image_14_.jpg", "raw": 117}
+{"kind": "step", "step": "site.gate", "t": 82.923, "dt": 0.0, "file": "CMRL_Image_14_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 96.952, "dt": 14.029, "file": "CMRL_Image_14_.jpg", "crops": 8, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 96.952, "dt": 0.0, "file": "CMRL_Image_14_.jpg", "crops": 8}
+{"kind": "step", "step": "seg.resize", "t": 97.061, "dt": 0.109, "file": "CMRL_Image_14_.jpg", "n_boxes": 23}
+{"kind": "step", "step": "sam.pre", "t": 97.061, "dt": 0.0, "n_boxes": 23}
+{"kind": "step", "step": "sam.forward", "t": 111.02, "dt": 13.957, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 111.139, "dt": 0.119, "file": "CMRL_Image_14_.jpg", "in_dets": 23}
+{"kind": "step", "step": "render.annotated", "t": 114.656, "dt": 3.516, "file": "CMRL_Image_14_.jpg", "dets": 23}
+{"kind": "step", "step": "render.boxes", "t": 117.393, "dt": 2.737, "file": "CMRL_Image_14_.jpg", "dets": 23}
+{"kind": "step", "step": "render.masks", "t": 117.889, "dt": 0.496, "file": "CMRL_Image_14_.jpg", "dets": 23}
+{"kind": "step", "step": "render.json", "t": 117.893, "dt": 0.003, "file": "CMRL_Image_14_.jpg", "dets": 23}
+{"kind": "step", "step": "storey.subprocess", "t": 118.04, "dt": 0.083, "n": 1}
+{"kind": "note", "step": "storey.rc", "t": 118.04, "dt": 0.0, "rc": 0, "n": 1}
+{"_job": "916519687", "wall_s": 305.8784779999987, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 36, "at": "2026-10-14T00:10:25"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.0, "id": 916519687}
+{"kind": "step", "step": "image.decode", "t": 0.181, "dt": 0.177, "file": "CMRL_Image_16_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 32.803, "dt": 32.53, "file": "CMRL_Image_16_.jpg", "group": "all", "tile": "1/1", "n_img": 1, "resize": 0.0, "pre": 0.04, "fwd": 32.461, "post": 0.006, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 33.021, "dt": 0.0, "file": "CMRL_Image_16_.jpg", "raw": 17}
+{"kind": "step", "step": "site.gate", "t": 33.021, "dt": 0.0, "file": "CMRL_Image_16_.jpg"}
+{"kind": "step", "step": "render.annotated", "t": 36.755, "dt": 3.734, "file": "CMRL_Image_16_.jpg", "dets": 0}
+{"kind": "step", "step": "render.boxes", "t": 40.219, "dt": 3.463, "file": "CMRL_Image_16_.jpg", "dets": 0}
+{"kind": "step", "step": "render.json", "t": 40.22, "dt": 0.001, "file": "CMRL_Image_16_.jpg", "dets": 0}
+{"kind": "step", "step": "image.decode", "t": 40.488, "dt": 0.226, "file": "CMRL_Image_20_.jpg"}
+{"kind": "step", "step": "site.roi", "t": 86.707, "dt": 46.219, "file": "CMRL_Image_20_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 120.642, "dt": 33.776, "file": "CMRL_Image_20_.jpg", "group": "all", "tile": "1/1", "n_img": 1, "resize": 0.066, "pre": 0.055, "fwd": 33.595, "post": 0.027, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 120.829, "dt": 0.006, "file": "CMRL_Image_20_.jpg", "raw": 107}
+{"kind": "step", "step": "site.gate", "t": 120.83, "dt": 0.0, "file": "CMRL_Image_20_.jpg"}
+{"kind": "step", "step": "seg.resize", "t": 120.895, "dt": 0.065, "file": "CMRL_Image_20_.jpg", "n_boxes": 39}
+{"kind": "step", "step": "sam.pre", "t": 120.895, "dt": 0.0, "n_boxes": 39}
+{"kind": "step", "step": "sam.forward", "t": 137.004, "dt": 16.11, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 137.183, "dt": 0.178, "file": "CMRL_Image_20_.jpg", "in_dets": 39}
+{"kind": "step", "step": "render.annotated", "t": 140.777, "dt": 3.594, "file": "CMRL_Image_20_.jpg", "dets": 39}
+{"kind": "step", "step": "render.boxes", "t": 143.07, "dt": 2.292, "file": "CMRL_Image_20_.jpg", "dets": 39}
+{"kind": "step", "step": "render.masks", "t": 143.521, "dt": 0.451, "file": "CMRL_Image_20_.jpg", "dets": 39}
+{"kind": "step", "step": "render.json", "t": 143.525, "dt": 0.003, "file": "CMRL_Image_20_.jpg", "dets": 39}
+{"kind": "step", "step": "image.decode", "t": 143.702, "dt": 0.147, "file": "CMRL_Image_2_.jpg"}
+{"kind": "step", "step": "site.roi", "t": 186.964, "dt": 43.261, "file": "CMRL_Image_2_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 222.137, "dt": 35.067, "file": "CMRL_Image_2_.jpg", "group": "all", "tile": "1/1", "n_img": 1, "resize": 0.058, "pre": 0.047, "fwd": 34.936, "post": 0.019, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 222.288, "dt": 0.005, "file": "CMRL_Image_2_.jpg", "raw": 83}
+{"kind": "step", "step": "site.gate", "t": 222.288, "dt": 0.001, "file": "CMRL_Image_2_.jpg"}
+{"kind": "step", "step": "seg.resize", "t": 222.351, "dt": 0.062, "file": "CMRL_Image_2_.jpg", "n_boxes": 36}
+{"kind": "step", "step": "sam.pre", "t": 222.351, "dt": 0.0, "n_boxes": 36}
+{"kind": "step", "step": "sam.forward", "t": 238.197, "dt": 15.846, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 238.366, "dt": 0.168, "file": "CMRL_Image_2_.jpg", "in_dets": 36}
+{"kind": "step", "step": "render.annotated", "t": 242.031, "dt": 3.665, "file": "CMRL_Image_2_.jpg", "dets": 36}
+{"kind": "step", "step": "render.boxes", "t": 244.456, "dt": 2.425, "file": "CMRL_Image_2_.jpg", "dets": 36}
+{"kind": "step", "step": "render.masks", "t": 244.887, "dt": 0.43, "file": "CMRL_Image_2_.jpg", "dets": 36}
+{"kind": "step", "step": "render.json", "t": 244.891, "dt": 0.003, "file": "CMRL_Image_2_.jpg", "dets": 36}
+{"kind": "step", "step": "storey.subprocess", "t": 305.878, "dt": 60.951, "n": 3}
+{"kind": "note", "step": "storey.rc", "t": 305.878, "dt": 0.0, "rc": 0, "n": 3}
+{"_job": "", "wall_s": 679.300424200017, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 57, "at": "2026-10-14T12:52:39"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.003, "dt": 0.003, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.001}
+{"kind": "step", "step": "load.gd_proc", "t": 4.026, "dt": 0.083}
+{"kind": "step", "step": "load.gd_weights", "t": 5.024, "dt": 0.998, "model": "IDEA-Research/grounding-dino-tiny"}
+{"kind": "step", "step": "load.gd_to", "t": 5.035, "dt": 0.011, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_weights", "t": 5.299, "dt": 0.264, "model": "facebook/sam2.1-hiera-tiny"}
+{"kind": "step", "step": "load.sam_to", "t": 5.307, "dt": 0.008, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_proc", "t": 5.322, "dt": 0.015}
+{"kind": "step", "step": "load.verifier", "t": 8.716, "dt": 3.393, "model": "google/siglip2-base-patch16-224"}
+{"kind": "note", "step": "models.devices", "t": 8.716, "dt": 0.0, "gd": "cpu", "sam": "cpu", "verifier": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 8.868, "dt": 0.15, "file": "CMRL_Image_11_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 35.917, "dt": 26.962, "file": "CMRL_Image_11_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.036, "pre": 0.073, "fwd": 26.812, "post": 0.021, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 62.295, "dt": 26.237, "file": "CMRL_Image_11_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.043, "pre": 0.042, "fwd": 26.149, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 89.212, "dt": 26.77, "file": "CMRL_Image_11_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.033, "pre": 0.044, "fwd": 26.684, "post": 0.005, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 89.364, "dt": 0.003, "file": "CMRL_Image_11_.jpg", "raw": 72}
+{"kind": "step", "step": "site.gate", "t": 89.365, "dt": 0.001, "file": "CMRL_Image_11_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 111.686, "dt": 22.32, "file": "CMRL_Image_11_.jpg", "crops": 25, "dev": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 111.81, "dt": 0.113, "file": "CMRL_Image_14_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 129.512, "dt": 17.637, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.603, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 147.362, "dt": 17.85, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.025, "fwd": 17.82, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 165.42, "dt": 18.057, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 18.021, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 183.474, "dt": 18.055, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.025, "fwd": 18.023, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 201.309, "dt": 17.834, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.799, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 219.539, "dt": 18.113, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.025, "fwd": 18.078, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 237.658, "dt": 18.119, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 18.092, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 255.625, "dt": 17.967, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.936, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 273.423, "dt": 17.798, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 17.766, "post": 0.002, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 291.42, "dt": 17.996, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.027, "fwd": 17.962, "post": 0.002, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 309.728, "dt": 18.17, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.101, "fwd": 18.059, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 327.817, "dt": 18.089, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 18.052, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 345.981, "dt": 18.164, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.025, "fwd": 18.126, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 364.138, "dt": 18.156, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.026, "fwd": 18.121, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 382.398, "dt": 18.26, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.024, "fwd": 18.225, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 382.548, "dt": 0.031, "file": "CMRL_Image_14_.jpg", "raw": 242}
+{"kind": "step", "step": "site.gate", "t": 382.549, "dt": 0.0, "file": "CMRL_Image_14_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 399.366, "dt": 16.818, "file": "CMRL_Image_14_.jpg", "crops": 17, "dev": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 399.507, "dt": 0.131, "file": "CMRL_Image_16_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 424.593, "dt": 25.009, "file": "CMRL_Image_16_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.041, "fwd": 24.925, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 449.576, "dt": 24.865, "file": "CMRL_Image_16_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.037, "pre": 0.04, "fwd": 24.784, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 474.91, "dt": 25.218, "file": "CMRL_Image_16_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.037, "pre": 0.035, "fwd": 25.139, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 475.038, "dt": 0.002, "file": "CMRL_Image_16_.jpg", "raw": 62}
+{"kind": "step", "step": "site.gate", "t": 475.038, "dt": 0.0, "file": "CMRL_Image_16_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 491.843, "dt": 16.805, "file": "CMRL_Image_16_.jpg", "crops": 17, "dev": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 491.979, "dt": 0.123, "file": "CMRL_Image_20_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 515.431, "dt": 23.388, "file": "CMRL_Image_20_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.039, "pre": 0.047, "fwd": 23.293, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 539.636, "dt": 24.019, "file": "CMRL_Image_20_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.04, "pre": 0.042, "fwd": 23.934, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 563.458, "dt": 23.698, "file": "CMRL_Image_20_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.041, "pre": 0.04, "fwd": 23.609, "post": 0.009, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 563.581, "dt": 0.003, "file": "CMRL_Image_20_.jpg", "raw": 71}
+{"kind": "step", "step": "site.gate", "t": 563.582, "dt": 0.0, "file": "CMRL_Image_20_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 585.093, "dt": 21.511, "file": "CMRL_Image_20_.jpg", "crops": 24, "dev": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 585.235, "dt": 0.13, "file": "CMRL_Image_2_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 610.456, "dt": 25.143, "file": "CMRL_Image_2_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.044, "fwd": 25.052, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 635.119, "dt": 24.5, "file": "CMRL_Image_2_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.036, "pre": 0.059, "fwd": 24.4, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 660.246, "dt": 25.01, "file": "CMRL_Image_2_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.035, "fwd": 24.929, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 660.375, "dt": 0.002, "file": "CMRL_Image_2_.jpg", "raw": 46}
+{"kind": "step", "step": "site.gate", "t": 660.375, "dt": 0.0, "file": "CMRL_Image_2_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 679.289, "dt": 18.914, "file": "CMRL_Image_2_.jpg", "crops": 20, "dev": "cpu"}
+{"_job": "", "wall_s": 767.6015191999904, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 104, "at": "2026-10-14T13:06:26"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.003, "dt": 0.003, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.001}
+{"kind": "step", "step": "load.gd_proc", "t": 4.068, "dt": 0.088}
+{"kind": "step", "step": "load.gd_weights", "t": 5.025, "dt": 0.957, "model": "IDEA-Research/grounding-dino-tiny"}
+{"kind": "step", "step": "load.gd_to", "t": 5.037, "dt": 0.012, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_weights", "t": 5.272, "dt": 0.234, "model": "facebook/sam2.1-hiera-tiny"}
+{"kind": "step", "step": "load.sam_to", "t": 5.275, "dt": 0.003, "dev": "cpu"}
+{"kind": "step", "step": "load.sam_proc", "t": 5.287, "dt": 0.012}
+{"kind": "step", "step": "load.verifier", "t": 9.069, "dt": 3.778, "model": "google/siglip2-base-patch16-224"}
+{"kind": "note", "step": "models.devices", "t": 9.069, "dt": 0.0, "gd": "cpu", "sam": "cpu", "verifier": "cpu"}
+{"kind": "step", "step": "image.decode", "t": 9.197, "dt": 0.127, "file": "CMRL_Image_11_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 36.401, "dt": 27.126, "file": "CMRL_Image_11_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.034, "pre": 0.052, "fwd": 26.999, "post": 0.022, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 62.831, "dt": 26.276, "file": "CMRL_Image_11_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.077, "pre": 0.041, "fwd": 26.155, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 89.774, "dt": 26.797, "file": "CMRL_Image_11_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.035, "pre": 0.047, "fwd": 26.706, "post": 0.005, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 89.915, "dt": 0.004, "file": "CMRL_Image_11_.jpg", "raw": 72}
+{"kind": "step", "step": "site.gate", "t": 89.916, "dt": 0.0, "file": "CMRL_Image_11_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 112.293, "dt": 22.377, "file": "CMRL_Image_11_.jpg", "crops": 25, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 112.293, "dt": 0.0, "file": "CMRL_Image_11_.jpg", "crops": 25}
+{"kind": "step", "step": "seg.resize", "t": 112.35, "dt": 0.057, "file": "CMRL_Image_11_.jpg", "n_boxes": 30}
+{"kind": "step", "step": "sam.pre", "t": 112.35, "dt": 0.0, "n_boxes": 30}
+{"kind": "step", "step": "sam.forward", "t": 123.717, "dt": 11.367, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 123.892, "dt": 0.175, "file": "CMRL_Image_11_.jpg", "in_dets": 30}
+{"kind": "step", "step": "render.annotated", "t": 126.184, "dt": 2.291, "file": "CMRL_Image_11_.jpg", "dets": 22}
+{"kind": "step", "step": "render.boxes", "t": 127.886, "dt": 1.702, "file": "CMRL_Image_11_.jpg", "dets": 22}
+{"kind": "step", "step": "render.masks", "t": 128.177, "dt": 0.291, "file": "CMRL_Image_11_.jpg", "dets": 22}
+{"kind": "step", "step": "render.json", "t": 128.18, "dt": 0.002, "file": "CMRL_Image_11_.jpg", "dets": 22}
+{"kind": "step", "step": "image.decode", "t": 128.318, "dt": 0.114, "file": "CMRL_Image_14_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 146.499, "dt": 18.108, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.026, "fwd": 18.07, "post": 0.006, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 164.287, "dt": 17.788, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.029, "fwd": 17.752, "post": 0.008, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 182.088, "dt": 17.8, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.77, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 199.801, "dt": 17.714, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.68, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 217.418, "dt": 17.617, "file": "CMRL_Image_14_.jpg", "group": "column", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.028, "fwd": 17.584, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 235.343, "dt": 17.809, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 17.783, "post": 0.002, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 253.426, "dt": 18.082, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 18.057, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 271.269, "dt": 17.844, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 17.816, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 289.218, "dt": 17.948, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 17.918, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 307.26, "dt": 18.042, "file": "CMRL_Image_14_.jpg", "group": "wall", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.023, "fwd": 18.01, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 325.824, "dt": 18.446, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "1/5", "n_img": 1, "resize": 0.0, "pre": 0.026, "fwd": 18.41, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 344.194, "dt": 18.369, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "2/5", "n_img": 1, "resize": 0.0, "pre": 0.022, "fwd": 18.332, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 362.644, "dt": 18.45, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "3/5", "n_img": 1, "resize": 0.0, "pre": 0.029, "fwd": 18.41, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 380.434, "dt": 17.79, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "4/5", "n_img": 1, "resize": 0.0, "pre": 0.03, "fwd": 17.752, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 398.338, "dt": 17.904, "file": "CMRL_Image_14_.jpg", "group": "slab", "tile": "5/5", "n_img": 1, "resize": 0.0, "pre": 0.024, "fwd": 17.866, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 398.49, "dt": 0.031, "file": "CMRL_Image_14_.jpg", "raw": 242}
+{"kind": "step", "step": "site.gate", "t": 398.491, "dt": 0.0, "file": "CMRL_Image_14_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 415.605, "dt": 17.114, "file": "CMRL_Image_14_.jpg", "crops": 17, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 415.605, "dt": 0.0, "file": "CMRL_Image_14_.jpg", "crops": 17}
+{"kind": "step", "step": "seg.resize", "t": 415.644, "dt": 0.039, "file": "CMRL_Image_14_.jpg", "n_boxes": 79}
+{"kind": "step", "step": "sam.pre", "t": 415.644, "dt": 0.0, "n_boxes": 79}
+{"kind": "step", "step": "sam.forward", "t": 434.748, "dt": 19.104, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 435.057, "dt": 0.307, "file": "CMRL_Image_14_.jpg", "in_dets": 79}
+{"kind": "step", "step": "render.annotated", "t": 437.634, "dt": 2.573, "file": "CMRL_Image_14_.jpg", "dets": 62}
+{"kind": "step", "step": "render.boxes", "t": 439.686, "dt": 2.052, "file": "CMRL_Image_14_.jpg", "dets": 62}
+{"kind": "step", "step": "render.masks", "t": 440.212, "dt": 0.526, "file": "CMRL_Image_14_.jpg", "dets": 62}
+{"kind": "step", "step": "render.json", "t": 440.218, "dt": 0.005, "file": "CMRL_Image_14_.jpg", "dets": 62}
+{"kind": "step", "step": "image.decode", "t": 440.38, "dt": 0.135, "file": "CMRL_Image_16_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 465.996, "dt": 25.535, "file": "CMRL_Image_16_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.037, "pre": 0.078, "fwd": 25.399, "post": 0.016, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 491.252, "dt": 25.074, "file": "CMRL_Image_16_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.046, "fwd": 24.986, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 516.693, "dt": 25.315, "file": "CMRL_Image_16_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.041, "fwd": 25.231, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 516.824, "dt": 0.002, "file": "CMRL_Image_16_.jpg", "raw": 62}
+{"kind": "step", "step": "site.gate", "t": 516.824, "dt": 0.0, "file": "CMRL_Image_16_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 533.926, "dt": 17.102, "file": "CMRL_Image_16_.jpg", "crops": 17, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 533.926, "dt": 0.0, "file": "CMRL_Image_16_.jpg", "crops": 17}
+{"kind": "step", "step": "seg.resize", "t": 533.964, "dt": 0.039, "file": "CMRL_Image_16_.jpg", "n_boxes": 23}
+{"kind": "step", "step": "sam.pre", "t": 533.964, "dt": 0.0, "n_boxes": 23}
+{"kind": "step", "step": "sam.forward", "t": 544.007, "dt": 10.042, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 544.102, "dt": 0.096, "file": "CMRL_Image_16_.jpg", "in_dets": 23}
+{"kind": "step", "step": "render.annotated", "t": 546.417, "dt": 2.314, "file": "CMRL_Image_16_.jpg", "dets": 17}
+{"kind": "step", "step": "render.boxes", "t": 548.221, "dt": 1.804, "file": "CMRL_Image_16_.jpg", "dets": 17}
+{"kind": "step", "step": "render.masks", "t": 548.471, "dt": 0.25, "file": "CMRL_Image_16_.jpg", "dets": 17}
+{"kind": "step", "step": "render.json", "t": 548.473, "dt": 0.001, "file": "CMRL_Image_16_.jpg", "dets": 17}
+{"kind": "step", "step": "image.decode", "t": 548.626, "dt": 0.124, "file": "CMRL_Image_20_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 572.336, "dt": 23.648, "file": "CMRL_Image_20_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.038, "fwd": 23.564, "post": 0.007, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 596.202, "dt": 23.745, "file": "CMRL_Image_20_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.038, "pre": 0.036, "fwd": 23.669, "post": 0.003, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 620.042, "dt": 23.717, "file": "CMRL_Image_20_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.04, "pre": 0.034, "fwd": 23.639, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 620.217, "dt": 0.012, "file": "CMRL_Image_20_.jpg", "raw": 71}
+{"kind": "step", "step": "site.gate", "t": 620.217, "dt": 0.0, "file": "CMRL_Image_20_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 641.844, "dt": 21.627, "file": "CMRL_Image_20_.jpg", "crops": 24, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 641.844, "dt": 0.0, "file": "CMRL_Image_20_.jpg", "crops": 24}
+{"kind": "step", "step": "seg.resize", "t": 641.883, "dt": 0.039, "file": "CMRL_Image_20_.jpg", "n_boxes": 35}
+{"kind": "step", "step": "sam.pre", "t": 641.883, "dt": 0.0, "n_boxes": 35}
+{"kind": "step", "step": "sam.forward", "t": 653.563, "dt": 11.679, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 653.707, "dt": 0.145, "file": "CMRL_Image_20_.jpg", "in_dets": 35}
+{"kind": "step", "step": "render.annotated", "t": 656.023, "dt": 2.315, "file": "CMRL_Image_20_.jpg", "dets": 30}
+{"kind": "step", "step": "render.boxes", "t": 657.752, "dt": 1.729, "file": "CMRL_Image_20_.jpg", "dets": 30}
+{"kind": "step", "step": "render.masks", "t": 658.093, "dt": 0.341, "file": "CMRL_Image_20_.jpg", "dets": 30}
+{"kind": "step", "step": "render.json", "t": 658.096, "dt": 0.002, "file": "CMRL_Image_20_.jpg", "dets": 30}
+{"kind": "step", "step": "image.decode", "t": 658.295, "dt": 0.173, "file": "CMRL_Image_2_.jpg"}
+{"kind": "trace", "step": "detect.batch", "t": 683.221, "dt": 24.836, "file": "CMRL_Image_2_.jpg", "group": "column", "tile": "1/1", "n_img": 1, "resize": 0.037, "pre": 0.04, "fwd": 24.755, "post": 0.005, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 708.251, "dt": 24.909, "file": "CMRL_Image_2_.jpg", "group": "wall", "tile": "1/1", "n_img": 1, "resize": 0.039, "pre": 0.034, "fwd": 24.832, "post": 0.004, "dev": "cpu"}
+{"kind": "trace", "step": "detect.batch", "t": 733.418, "dt": 25.049, "file": "CMRL_Image_2_.jpg", "group": "slab", "tile": "1/1", "n_img": 1, "resize": 0.035, "pre": 0.037, "fwd": 24.973, "post": 0.004, "dev": "cpu"}
+{"kind": "step", "step": "collect", "t": 733.546, "dt": 0.002, "file": "CMRL_Image_2_.jpg", "raw": 46}
+{"kind": "step", "step": "site.gate", "t": 733.546, "dt": 0.0, "file": "CMRL_Image_2_.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 752.255, "dt": 18.708, "file": "CMRL_Image_2_.jpg", "crops": 20, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 752.255, "dt": 0.0, "file": "CMRL_Image_2_.jpg", "crops": 20}
+{"kind": "step", "step": "seg.resize", "t": 752.294, "dt": 0.039, "file": "CMRL_Image_2_.jpg", "n_boxes": 27}
+{"kind": "step", "step": "sam.pre", "t": 752.294, "dt": 0.0, "n_boxes": 27}
+{"kind": "step", "step": "sam.forward", "t": 763.119, "dt": 10.824, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 763.235, "dt": 0.116, "file": "CMRL_Image_2_.jpg", "in_dets": 27}
+{"kind": "step", "step": "render.annotated", "t": 765.451, "dt": 2.215, "file": "CMRL_Image_2_.jpg", "dets": 23}
+{"kind": "step", "step": "render.boxes", "t": 767.173, "dt": 1.722, "file": "CMRL_Image_2_.jpg", "dets": 23}
+{"kind": "step", "step": "render.masks", "t": 767.448, "dt": 0.275, "file": "CMRL_Image_2_.jpg", "dets": 23}
+{"kind": "step", "step": "render.json", "t": 767.45, "dt": 0.002, "file": "CMRL_Image_2_.jpg", "dets": 23}
+{"kind": "step", "step": "storey.subprocess", "t": 767.601, "dt": 0.122, "n": 5}
+{"kind": "note", "step": "storey.rc", "t": 767.601, "dt": 0.0, "rc": 0, "n": 5}

@@ -23,6 +23,7 @@ import sys
 
 # Mitigate CUDA memory fragmentation on crowded multi-process GPUs
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+import gc
 import threading
 import time
 from contextlib import contextmanager
@@ -30,6 +31,12 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps
+
+try:
+    import torch
+    torch.set_grad_enabled(False)
+except Exception:
+    pass
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -913,20 +920,35 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     tile_cfg = det_cfg.get("tile", {}) or {}
     tile_size = getattr(args, "tile", None)
     if tile_size is None:
-        tile_size = int(tile_cfg.get("size", 0)) if tile_cfg.get("enabled") else 0
+        # Check if a compact active work zone / ROI bounding box is present (e.g. from user pencil boundary)
+        has_compact_roi = False
+        if roi_box and len(roi_box) == 4:
+            roi_w = max(0, roi_box[2] - roi_box[0])
+            roi_h = max(0, roi_box[3] - roi_box[1])
+            if (roi_w * roi_h) <= 0.55 * (image.width * image.height):
+                has_compact_roi = True
+
+        if _model_device(gd) != torch.device("cpu"):
+            tile_size = int(tile_cfg.get("size", 768)) or 768
+        elif has_compact_roi:
+            # Active work zone is focused: slicing takes only 2-4 tiles, running fast on CPU while preserving 100% 4K resolution!
+            tile_size = 768
+        else:
+            tile_size = int(tile_cfg.get("size", 0)) if tile_cfg.get("enabled") else 0
     tile_overlap = getattr(args, "tile_overlap", None)
     if tile_overlap is None:
-        tile_overlap = float(tile_cfg.get("overlap", 0.25))
+        tile_overlap = float(tile_cfg.get("overlap", 0.30))
 
     mode = getattr(args, "pass_mode", None) or det_cfg.get("pass_mode", "single")
     requested = getattr(args, "groups", None)
+    is_metro_classes = any(c.get("name") in ("pier", "pier_cap", "girder", "pile_cap", "deck_track") for c in classes)
     if requested:
         wanted = [g.strip() for g in str(requested).split(",") if g.strip()]
         passes = {g: cs for g, cs in group_classes(classes).items() if g in wanted}
-    elif mode == "per_class":
+    elif mode == "per_class" or is_metro_classes:
         # One GDINO pass per class: prompts never compete across classes
         # (no cannibalization) and each pass uses that class's own tuned
-        # thresholds. Slower (linear in #classes), more accurate.
+        # thresholds. Eliminates cross-class stealing between piers, pier caps, and girders.
         passes = {c["name"]: [c] for c in classes}
     elif mode == "groups":
         passes = group_classes(classes)
@@ -985,6 +1007,7 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
                     found += 1
         print(f"[[pass_done]] class={pass_label} found={found} "
               f"elapsed_s={time.perf_counter() - pass_t0:.1f}", flush=True)
+        gc.collect()
     return raw_all
 
 
@@ -1190,6 +1213,36 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                 cls = slab_cls
                 flags.append("reclassified_horizontal_column_to_slab")
 
+        # Metro & Bridge Physical Orientation Validation (Piers vs Girders):
+        # A pier is a vertical column (bh > bw). A girder is a horizontal beam span (bw > bh).
+        c_name = cls["name"]
+        if c_name in ("pier", "bridge_pier"):
+            # If detected as pier, but it is distinctly horizontal (bw >= 1.35 * bh):
+            if bw >= bh * 1.35:
+                girder_cls = next((c for c in classes if c["name"] in ("girder", "bridge_girder")), None)
+                pcap_cls = next((c for c in classes if c["name"] == "pier_cap"), None)
+                target_cls = girder_cls if (bw >= bh * 2.0 or not pcap_cls) else pcap_cls
+                if target_cls is not None:
+                    cls = target_cls
+                    flags.append("reclassified_horizontal_pier_to_girder")
+        elif c_name in ("girder", "bridge_girder"):
+            # If detected as girder, but it is distinctly vertical (bh >= 1.25 * bw):
+            if bh >= bw * 1.25:
+                pier_cls = next((c for c in classes if c["name"] in ("pier", "bridge_pier")), None)
+                if pier_cls is not None:
+                    cls = pier_cls
+                    flags.append("reclassified_vertical_girder_to_pier")
+        elif c_name == "pile_cap":
+            # Pile cap is a ground foundation footing. If detected high in the frame (box_orig[3] < 0.50 * h)
+            # and horizontal, it is a pier cap or girder, NOT a ground pile cap!
+            if box_orig[3] < 0.50 * h and bw >= bh * 1.15:
+                pcap_cls = next((c for c in classes if c["name"] == "pier_cap"), None)
+                girder_cls = next((c for c in classes if c["name"] in ("girder", "bridge_girder")), None)
+                target_cls = pcap_cls if pcap_cls else girder_cls
+                if target_cls is not None:
+                    cls = target_cls
+                    flags.append("reclassified_elevated_pile_cap_to_pier_cap")
+
         # Ground rubble / dirt suppression at the bottom of the image
         if cls["name"] in ("slab", "wall") and box_orig[3] > 0.88 * h and score < 0.22 and bh < 0.15 * h:
             n_gate_skip += 1
@@ -1342,6 +1395,83 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
                         if bh_k >= bw_k * 1.4 and k["score"] >= (d["score"] - 0.25):
                             losers.add(i)
                             break
+
+                    # Physical shape check 3: Metro Pier vs. Pier Cap
+                    d_is_pier = (d["class"] == "pier")
+                    k_is_pier = (k["class"] == "pier")
+                    if d_is_pier and k["class"] == "pier_cap":
+                        # Pier is a vertical column shaft; Pier Cap is a horizontal hammerhead crosshead
+                        if bh_d >= bw_d * 1.10:
+                            losers.add(j)
+                            continue
+                        elif bw_d >= bh_d * 1.15:
+                            losers.add(i)
+                            break
+                    elif k_is_pier and d["class"] == "pier_cap":
+                        bw_k = k["box_xyxy"][2] - k["box_xyxy"][0]
+                        bh_k = k["box_xyxy"][3] - k["box_xyxy"][1]
+                        if bh_k >= bw_k * 1.10:
+                            losers.add(i)
+                            break
+                        elif bw_k >= bh_k * 1.15:
+                            losers.add(j)
+                            continue
+
+                    # Physical shape check 4: Pier Cap vs. Girder
+                    d_is_pcap = (d["class"] == "pier_cap")
+                    k_is_pcap = (k["class"] == "pier_cap")
+                    if d_is_pcap and k["class"] == "girder":
+                        # Girder is an extended horizontal viaduct span (aspect ratio >= 1.8)
+                        if bw_d >= bh_d * 2.0:
+                            losers.add(i)
+                            break
+                        elif bh_d >= bw_d * 0.6:
+                            losers.add(j)
+                            continue
+                    elif k_is_pcap and d["class"] == "girder":
+                        bw_k = k["box_xyxy"][2] - k["box_xyxy"][0]
+                        bh_k = k["box_xyxy"][3] - k["box_xyxy"][1]
+                        if bw_k >= bh_k * 2.0:
+                            losers.add(j)
+                            continue
+                        elif bh_k >= bw_k * 0.6:
+                            losers.add(i)
+                            break
+
+                    # Physical shape check 5: Metro Pier vs. Girder
+                    # A girder must NEVER be classified as a pier, and a pier must NEVER be classified as a girder!
+                    d_is_pier_any = d["class"] in ("pier", "bridge_pier")
+                    k_is_pier_any = k["class"] in ("pier", "bridge_pier")
+                    d_is_girder_any = d["class"] in ("girder", "bridge_girder")
+                    k_is_girder_any = k["class"] in ("girder", "bridge_girder")
+                    if d_is_pier_any and k_is_girder_any:
+                        # If vertical, pier wins. If horizontal, girder wins.
+                        if bh_d >= bw_d * 1.10:
+                            losers.add(j)
+                            continue
+                        elif bw_d >= bh_d * 1.20:
+                            losers.add(i)
+                            break
+                    elif k_is_pier_any and d_is_girder_any:
+                        bw_k = k["box_xyxy"][2] - k["box_xyxy"][0]
+                        bh_k = k["box_xyxy"][3] - k["box_xyxy"][1]
+                        if bh_k >= bw_k * 1.10:
+                            losers.add(i)
+                            break
+                        elif bw_k >= bh_k * 1.20:
+                            losers.add(j)
+                            continue
+
+                    # Physical shape check 6: Foundation Pile Cap vs. Girder/Pier
+                    if d["class"] == "pile_cap" and k["class"] in ("girder", "bridge_girder", "pier", "bridge_pier"):
+                        if d["box_xyxy"][3] < 0.55 * h:
+                            losers.add(i)
+                            break
+                    elif k["class"] == "pile_cap" and d["class"] in ("girder", "bridge_girder", "pier", "bridge_pier"):
+                        if k["box_xyxy"][3] < 0.55 * h:
+                            losers.add(j)
+                            continue
+
                     # Default: lower-scoring claim loses
                     if d["score"] < k["score"]:
                         losers.add(i)
@@ -1349,6 +1479,60 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
         if losers:
             kept = [d for i, d in enumerate(kept) if i not in losers]
             n_gate_skip += len(losers)
+
+    # ---- Metro Topological Support & Physics Validation ----------------
+    # Ensures physical structural dependencies are strictly respected:
+    # 1. Pier caps must sit atop an underlying pier shaft (or bottom cropped).
+    # 2. Girders must sit atop pier caps or piers (cannot float in empty air).
+    # 3. Deck tracks must sit atop girders or pier caps.
+    piers = [d for d in kept if d["class"] == "pier" and not d.get("flags")]
+    pier_caps = [d for d in kept if d["class"] == "pier_cap"]
+    girders = [d for d in kept if d["class"] == "girder"]
+
+    if piers or pier_caps or girders:
+        for d in kept:
+            c_name = d["class"]
+            b = d["box_xyxy"]
+            bw = b[2] - b[0]
+            bh = b[3] - b[1]
+
+            if c_name == "pier_cap":
+                # Check for underlying pier shaft
+                has_pier_support = False
+                for p in piers:
+                    pb = p["box_xyxy"]
+                    pw = pb[2] - pb[0]
+                    h_overlap = max(0.0, min(b[2], pb[2]) - max(b[0], pb[0]))
+                    p_mid_x = (pb[0] + pb[2]) / 2.0
+                    # Pier center inside cap span or >= 25% horizontal overlap
+                    if (b[0] - 0.20 * bw <= p_mid_x <= b[2] + 0.20 * bw) or (h_overlap / max(1.0, pw) >= 0.25):
+                        # Pier extends downward below pier cap top
+                        if pb[3] > b[1] and pb[1] >= b[1] - 0.35 * bh:
+                            has_pier_support = True
+                            break
+                is_bottom_cropped = (b[3] >= 0.90 * h)
+                if has_pier_support or is_bottom_cropped:
+                    d["topology_verified"] = True
+                else:
+                    d.setdefault("flags", []).append("unsupported_floating_cap")
+                    d["topology_verified"] = False
+
+            elif c_name == "girder":
+                # Check for underlying substructure (piers or pier caps underneath span)
+                has_substructure = False
+                for s in (pier_caps + piers):
+                    sb = s["box_xyxy"]
+                    s_mid_x = (sb[0] + sb[2]) / 2.0
+                    if (b[0] - 0.15 * bw <= s_mid_x <= b[2] + 0.15 * bw):
+                        if sb[3] >= b[1] and sb[1] >= b[1] - 0.45 * bh:
+                            has_substructure = True
+                            break
+                is_frame_edge = (b[3] >= 0.88 * h or b[1] <= 0.08 * h)
+                if has_substructure or is_frame_edge:
+                    d["topology_verified"] = True
+                else:
+                    d.setdefault("flags", []).append("unsupported_floating_girder")
+                    d["topology_verified"] = False
 
     kept.sort(key=lambda d: (d["box_xyxy"][1], d["box_xyxy"][0]))
     n_unconf = sum(1 for d in kept if d.get("flags"))
@@ -1744,6 +1928,18 @@ def resolve_profile(cfg: dict, profile_arg: str | None):
     """Return (profile_name, active classes). 'all' or unknown name -> every class."""
     profiles = cfg.get("profiles", {}) or {}
     name = profile_arg or cfg.get("default_profile", "all")
+
+    # If the requested profile matches a registered domain site profile (e.g. 'metro', 'metro_viaduct'):
+    try:
+        import site_profiles as SP
+        norm_key = "metro" if name in ("metro", "metro_viaduct") else name
+        if norm_key in SP.SITE_PROFILES:
+            prof = SP.get_profile(norm_key)
+            if prof and "taxonomy" in prof:
+                return name, list(prof["taxonomy"])
+    except Exception:
+        pass
+
     classes = cfg["classes"]
     allowed = profiles.get(name)
     if not allowed:

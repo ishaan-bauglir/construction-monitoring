@@ -2,7 +2,7 @@
 "use strict";
 let DATA = null, sel = 0;
 const SHOW = ["columns", "walls", "floors"];
-let layer = { original: false, annotated: true, boxes: false, masks: true, elements: true };
+let layer = { original: true, annotated: true, boxes: false, masks: true, elements: true };
 const $ = id => document.getElementById(id);
 
 /* The single place that knows the API shape. Project-scoped routes are
@@ -174,11 +174,11 @@ function pollJob() {
         ? j.beats.map(b => `${b.class} ✓${b.found ? " (" + b.found + ")" : ""}`).join(" → ")
         : "";
       const phase = j.pass || j.stage || (j.current ? "analyzing " + j.current : "working");
-      const progress = `${pct}%` + (eta ? " · " + eta : "") + (beats ? " · " + beats : "");
+      const progress = (eta ? eta : "") + (beats ? (eta ? " · " : "") + beats : "");
       $("jobText").textContent = (isSearch
           ? `Searching “${j.query}” — ${phase}`
           : `Analyzing ${j.current || ""} — ${phase}`)
-        + " · " + progress;
+        + (progress ? " · " + progress : "");
       const jl = $("jobLog");
       if (jl && Array.isArray(j.log)) jl.textContent = j.log.slice(-8).join("\n");
       // Say where it is running, while it is still running. A job that fell
@@ -192,13 +192,13 @@ function pollJob() {
       // Mirror onto surfaces that are always on screen, in case the sidebar
       // bar is scrolled away or the page is an older cached copy.
       const ab2 = $("analyzeBtn");
-      if (!isSearch && ab2 && ab2.disabled) ab2.textContent = `Running… ${progress}`;
+      if (!isSearch && ab2 && ab2.disabled) ab2.textContent = `Running… ${progress}`.trim();
       if (isSearch) {
-        setStatus(`Searching “${j.query}”… ${progress}`);
+        setStatus(`Searching “${j.query}”… ${progress}`.trim());
         const nb = $("nlSearchBtn");
-        if (nb && nb.disabled) nb.textContent = `Searching… ${pct}%`;
+        if (nb && nb.disabled) nb.textContent = `Searching…`;
       } else {
-        setStatus(`Detection running — ${progress}`);
+        setStatus(`Detection running — ${progress}`.trim());
       }
       renderRail();
     } else {
@@ -256,10 +256,10 @@ async function refreshData() {
     ELEMS = {};  // instances may have been rewritten by a re-analyze
     const mb = $("modeBadge");
     if (mb) {
-      mb.textContent = DATA.mode === "plan" ? "Plan-relative % complete" : "Baseline-relative %";
+      mb.textContent = DATA.mode === "plan" ? "Plan-relative tracking" : "Visual milestone tracking";
       mb.title = DATA.mode === "plan"
-        ? "Each % is measured against the expected totals in config/plan.json."
-        : "No expected totals configured: % is relative to the best capture seen so far, not absolute completion. Set totals in config/plan.json for true % complete.";
+        ? "Quantities measured against plan schedules."
+        : "Visual milestone tracking purely inferred from camera captures.";
     }
     renderRail(); renderAll();
   } catch (e) { toast(e.message); }
@@ -298,7 +298,7 @@ function renderRail() {
     lab.appendChild(document.createTextNode(" " + k[0].toUpperCase() + k.slice(1)));
     lb.appendChild(lab);
   });
-  $("alpha").oninput = e => { $("alphaVal").textContent = e.target.value + "%"; drawViewer(); };
+  $("alpha").oninput = e => { $("alphaVal").textContent = (e.target.value / 100).toFixed(2); drawViewer(); };
 
 }
 
@@ -307,14 +307,27 @@ function renderAll() {
   if (ex) ex.onclick = exportCsv;
   const exel = $("exportElementsCsv");
   if (exel) exel.onclick = exportElementsCsv;
-  const cap = DATA.captures[sel];
-  if (!cap) {
-    // Empty project: clear every panel and show a friendly onboarding state
+  const cap = DATA?.captures?.[sel];
+  if (!cap || !DATA?.captures?.length) {
+    // Empty project: clear every panel and ensure ZERO leftover data persists from previous workspaces
     $("cards").innerHTML = "";
+    $("metroMilestoneHeroSection")?.classList.add("hidden");
+    $("metroChainageSection")?.classList.add("hidden");
+    $("metroSectorDetailSection")?.classList.add("hidden");
+    $("splitCompareContainer")?.classList.add("hidden");
+    COMPARE_MODE = false;
+    $("stageTrackerSection")?.classList.add("hidden");
+    $("chronologicalProgressSection")?.classList.add("hidden");
+    $("pbiSlicerBar")?.classList.add("hidden");
     const sumSec = $("summarySection");
     if (sumSec) sumSec.classList.add("hidden");
+    const finalSec = $("finalSummarySection");
+    if (finalSec) finalSec.classList.add("hidden");
+    const openspace = $("openspaceTimelineStrip");
+    if (openspace) openspace.innerHTML = "";
     $("legend").innerHTML = "";
-    $("deltaTable").querySelector("tbody").innerHTML = "";
+    const dt = $("deltaTable");
+    if (dt) { const tb = dt.querySelector("tbody"); if (tb) tb.innerHTML = ""; }
     $("chartCounts").innerHTML = "";
     $("chartPct").innerHTML = "";
     document.querySelectorAll(".slegend").forEach(el => el.remove());
@@ -329,13 +342,30 @@ function renderAll() {
     }
     const h = $("viewerHeading");
     if (h) h.textContent = "Inspect Capture";
+    ELEMS = {};
+    SELECTED_MACRO_ID = null;
+    QUERY_VIEW = null;
+    drawElemLayer();
     renderFinalSummary();
     syncGeoMapAvailability();
     return;
   }
+  const isMetro = (DATA?.site_type === "metro" || cap?.site_type === "metro");
   const sumSec = $("summarySection");
-  if (sumSec) sumSec.classList.remove("hidden");
-  renderCards(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary();
+  if (sumSec) { sumSec.classList.add("hidden"); sumSec.style.display = "none"; }
+  const finalSec = $("finalSummarySection");
+  if (finalSec) { finalSec.classList.add("hidden"); finalSec.style.display = "none"; }
+  const stageSec = $("stageTrackerSection");
+  if (stageSec) { stageSec.classList.add("hidden"); stageSec.style.display = "none"; }
+  const slicer = $("pbiSlicerBar");
+  if (slicer) {
+    if (isMetro) { slicer.classList.add("hidden"); slicer.style.display = "none"; }
+    else slicer.classList.remove("hidden");
+  }
+  document.querySelector(".charts")?.classList.toggle("hidden", isMetro);
+  document.querySelector(".table-wrap")?.classList.toggle("hidden", isMetro);
+
+  renderCards(cap); renderMetroMilestoneHero(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary();
   renderChronologicalProgress(cap);
   drawViewer(); drawLegend(cap); drawTable(cap);
   drawCountsChart(); drawPctChart(); drawTimeline();
@@ -480,49 +510,9 @@ function buildChronoFloorsHtml(cap, prev) {
 
 function renderSummary(cap) {
   const sumCard = $("summarySection");
-  if (!sumCard) return;
-  const prev = sel > 0 ? DATA.captures[sel - 1] : null;
-
-  // For the first uploaded image, always present clean simple English breakdown
-  let s = cap.summary;
-  if (!prev || !s || !s.text || s.text.includes("Initial site inspection") || s.text.includes("Initial infrastructure survey") || s.text.includes("Site Inspection Baseline")) {
-    s = generateClientSummary(cap, prev);
-  }
-
-  const heading = $("summaryHeading");
-  if (heading) heading.textContent = s.title || `Progress Summary — ${cap.label || "Capture"}`;
-
-  sumCard.classList.remove("hidden");
-
-  const body = $("summaryBody");
-  if (body) body.innerHTML = s.text || "";
-
-  const badge = $("summaryBadge");
-  if (badge) {
-    if (s.source === "photo-delta") {
-      badge.textContent = "Photo-to-photo";
-      badge.className = "summary-badge";
-    } else if (s.source === "ollama") {
-      badge.textContent = `Ollama · ${s.model || "LLM"}`;
-      badge.className = "summary-badge ollama";
-    } else {
-      badge.textContent = "AI Synthesized";
-      badge.className = "summary-badge";
-    }
-  }
-
-  const hl = $("summaryHighlights");
-  if (hl) {
-    const chips = (s.highlights || []).map(h => {
-      const cls = h.type ? `hl-chip ${h.type}` : "hl-chip";
-      return `<span class="${cls}">${esc(h.label)}</span>`;
-    });
-    // Floor-anchor provenance chip: only show if explicitly meaningful
-    const src = cap.floor_anchor_source || "none";
-    if (src === "manual") {
-      chips.push(`<span class="hl-chip neutral">Verified Manual Level</span>`);
-    }
-    hl.innerHTML = chips.join("");
+  if (sumCard) {
+    sumCard.classList.add("hidden");
+    sumCard.style.display = "none";
   }
 }
 
@@ -599,25 +589,25 @@ function generateClientSummary(cap, prev) {
   // 2. Floor / Slab progress
   let slabClause = "";
   if (dSlabs > 0) {
-    slabClause = `Floor construction has progressed — <strong>${dSlabs} new slab${dSlabs > 1 ? "s" : ""}</strong> detected, bringing the total to <strong>${slabs} slabs</strong> covering <strong>${slabCov}%</strong> of the plan area (${pctSlabs}% of target). Active casting or formwork is underway.`;
+    slabClause = `Floor construction has progressed — <strong>${dSlabs} new slab${dSlabs > 1 ? "s" : ""}</strong> detected, bringing the total to <strong>${slabs} slabs</strong>. Active casting or formwork is underway.`;
   } else if (dSlabs < 0) {
-    slabClause = `Slab count adjusted to <strong>${slabs}</strong> (${dSlabs > 0 ? "+" : ""}${dSlabs} change, ${slabCov}% coverage). This may reflect formwork removal, temporary obstructions, or camera angle differences.`;
+    slabClause = `Slab count adjusted to <strong>${slabs}</strong> (${dSlabs > 0 ? "+" : ""}${dSlabs} change). This may reflect formwork removal, temporary obstructions, or camera angle differences.`;
   } else {
-    slabClause = `Floor slabs remain unchanged at <strong>${slabs}</strong> (${slabCov}% coverage, ${pctSlabs}% of target).`;
+    slabClause = `Floor slabs remain unchanged at <strong>${slabs}</strong>.`;
   }
 
   // 3. Columns & Walls
   const vertParts = [];
   if (dCols > 0) {
-    vertParts.push(`<strong>${dCols} new column${dCols > 1 ? "s" : ""}</strong> appeared (total now <strong>${cols}</strong>, ${pctCols}% of target)`);
+    vertParts.push(`<strong>${dCols} new column${dCols > 1 ? "s" : ""}</strong> appeared (total now <strong>${cols}</strong>)`);
   } else if (dCols < 0) {
-    vertParts.push(`Column count is at <strong>${cols}</strong> (${dCols > 0 ? "+" : ""}${dCols} change, ${pctCols}% of target) — likely due to scaffolding, formwork, or angle differences rather than removal`);
+    vertParts.push(`Column count is at <strong>${cols}</strong> (${dCols > 0 ? "+" : ""}${dCols} change) — likely due to scaffolding, formwork, or angle differences rather than removal`);
   } else {
-    vertParts.push(`Columns steady at <strong>${cols}</strong> (${pctCols}% of target)`);
+    vertParts.push(`Columns steady at <strong>${cols}</strong>`);
   }
 
   if (dWalls !== 0) {
-    vertParts.push(`walls at <strong>${walls}</strong> (${dWalls > 0 ? "+" : ""}${dWalls} change, ${pctWalls}% of target)`);
+    vertParts.push(`walls at <strong>${walls}</strong> (${dWalls > 0 ? "+" : ""}${dWalls} change)`);
   } else {
     vertParts.push(`walls unchanged at <strong>${walls}</strong>`);
   }
@@ -653,7 +643,7 @@ function generateClientSummary(cap, prev) {
   const highlights = [
     { label: `Date: ${dateStr}`, type: "neutral" },
     { label: `${sign}${dTotal} Elements (${total} total)`, type: dTotal > 0 ? "up" : (dTotal < 0 ? "down" : "neutral") },
-    { label: `Slabs: ${slabs} (${dSlabs > 0 ? "+" : ""}${dSlabs}, ${slabCov}% Cov)`, type: dSlabs > 0 ? "up" : "slab" },
+    { label: `Slabs: ${slabs} (${dSlabs > 0 ? "+" : ""}${dSlabs})`, type: dSlabs > 0 ? "up" : "slab" },
     { label: `Columns: ${cols} (${dCols > 0 ? "+" : ""}${dCols})`, type: dCols >= 0 ? "col" : "down" },
     { label: `Walls: ${walls} (${dWalls > 0 ? "+" : ""}${dWalls})`, type: "wall" },
     { label: `Level ${levels}`, type: "neutral" },
@@ -699,22 +689,9 @@ async function requestAiSummary(forceRefresh = false) {
 
 function renderFinalSummary() {
   const section = $("finalSummarySection");
-  if (!section) return;
-  const summary = DATA.final_summary;
-  if (!summary) {
+  if (section) {
     section.classList.add("hidden");
-    return;
-  }
-  section.classList.remove("hidden");
-  const heading = $("finalSummaryHeading");
-  if (heading) heading.textContent = summary.title || "Final Progress Summary";
-  const body = $("finalSummaryBody");
-  if (body) body.innerHTML = summary.text || "";
-  const highlights = $("finalSummaryHighlights");
-  if (highlights) {
-    highlights.innerHTML = (summary.highlights || []).map(h =>
-      `<span class="hl-chip ${esc(h.type || "neutral")}">${esc(h.label)}</span>`
-    ).join("");
+    section.style.display = "none";
   }
 }
 
@@ -741,7 +718,7 @@ function renderCards(cap) {
     const n = cap.by_group?.[g] || 0;
     const d = deltas[g] ?? null;
     const p = pctOf(cap, g);
-    box.innerHTML += card(DATA.group_meta[g].label, n, d, `${p.v}% visible`, DATA.group_meta[g].color, g);
+    box.innerHTML += card(DATA.group_meta[g].label, n, d, p.tag || "Identified", DATA.group_meta[g].color, g);
   });
   const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
   if (isStageMode) {
@@ -772,47 +749,600 @@ function renderCards(cap) {
     additions ? `${additions} added vs prev` : "photo total", "var(--accent)");
 }
 
-function renderStageTracker(cap) {
-  const section = $("stageTrackerSection");
-  const list = $("stageTrackerList");
-  const badge = $("stageTrackerBadge");
-  if (!section || !list) return;
+let SELECTED_MACRO_ID = null;
 
-  const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
-  const stages = cap?.stages || cap?.stage_breakdown?.stages || DATA?.stages || [];
+function filterOrHighlightForMilestone(msId) {
+  if (!DATA || !DATA.captures || !DATA.captures.length) return;
+  const classMap = {
+    "earthwork_activity": "pile_cap",
+    "piling_drilling": "pile_cap",
+    "all_earthwork_finished": "pier",
+    "first_pile_cap": "pile_cap",
+    "all_pile_caps_finished": "pile_cap",
+    "first_pier": "pier",
+    "all_piers_finished": "pier",
+    "first_pier_cap": "pier_cap",
+    "all_pier_caps_finished": "pier_cap",
+    "all_substructure_finished": "pier",
+    "first_girder": "girder",
+    "girder_erection_ongoing": "girder",
+    "all_girders_finished": "girder",
+    "deck_slab_cast": "deck_track",
+    "all_rail_finished": "deck_track"
+  };
 
-  if (!isStageMode || !stages.length) {
-    section.classList.add("hidden");
+  const targetClass = classMap[msId];
+  if (!targetClass) return;
+
+  const targetIdx = DATA.captures.findIndex(c => {
+    const byC = c.by_class || {};
+    return (byC[targetClass] || 0) > 0;
+  });
+
+  if (targetIdx >= 0 && targetIdx !== sel) {
+    sel = targetIdx;
+    renderRail();
+    renderAll();
+    toast(`Switched to evidence capture for milestone: ${msId.replace(/_/g, " ")}`);
+  }
+}
+
+let ACTIVE_METRO_SECTOR_ID = null;
+let COMPARE_MODE = false;
+let COMPARE_STEM_A = null;
+let COMPARE_STEM_B = null;
+let SHOW_NEW_ELEMENTS_ONLY = false;
+
+function renderMetroMilestoneHero(cap) {
+  renderMetroChainageChart(cap);
+}
+
+function renderMetroChainageChart(cap) {
+  const chainSec = $("metroChainageSection");
+  if (!chainSec) return;
+
+  if (!cap || !DATA?.captures?.length) {
+    chainSec.classList.add("hidden");
+    $("metroSectorDetailSection")?.classList.add("hidden");
     return;
   }
 
-  section.classList.remove("hidden");
-  const activeStg = cap.active_stage || (cap.cumulative || {}).active_stage || 1;
-  const activeStgName = cap.active_stage_name || (cap.cumulative || {}).active_stage_name || `Stage ${activeStg}`;
-  if (badge) {
-    badge.textContent = `Active: Stage ${activeStg} (${activeStgName})`;
+  const isMetro = (DATA?.site_type === "metro" || cap?.site_type === "metro");
+  if (!isMetro) {
+    chainSec.classList.add("hidden");
+    $("metroSectorDetailSection")?.classList.add("hidden");
+    return;
   }
 
-  list.innerHTML = stages.map(s => {
-    const isAct = (s.stage === activeStg);
-    const statusClass = s.status || (s.stage < activeStg ? "completed" : (isAct ? "in-progress" : "pending"));
-    const statusIcon = statusClass === "completed" ? "✓ Done" : (statusClass === "in-progress" ? "● Active" : "○ Pending");
-    const countTxt = (s.n !== undefined) ? `${s.n} detected` : "";
+  const allSectors = DATA?.sectors || [];
+  const sectors = allSectors.filter(s => {
+    const hasDetections = (s.captures || []).some(c => (c.n_detections || 0) > 0);
+    const hasMilestones = (s.metro_milestones?.macro_milestones || []).some(m => m.status === "completed" || m.status === "in-progress" || (m.pct || 0) > 0);
+    return hasDetections || hasMilestones;
+  });
+  if (!sectors.length) {
+    chainSec.classList.add("hidden");
+    $("metroSectorDetailSection")?.classList.add("hidden");
+    return;
+  }
 
-    return `
-      <div class="stage-step-pill ${statusClass}" title="Stage ${s.stage}: ${esc(s.name)} — ${statusIcon}">
-        <div class="stage-step-top">
-          <span class="stage-step-num">Stage ${s.stage}</span>
-          <span class="stage-step-status-icon">${statusIcon}</span>
-        </div>
-        <div class="stage-step-name">${esc(s.name)}</div>
-        <div class="stage-step-count">
-          <span>Elements:</span>
-          <b>${s.n ?? 0}</b>
-        </div>
-      </div>
+  chainSec.classList.remove("hidden");
+
+  // Hide the lower redundant sequential tracker for metro
+  const oldStageSec = $("stageTrackerSection");
+  if (oldStageSec) oldStageSec.classList.add("hidden");
+
+  // Determine active sector
+  if (!ACTIVE_METRO_SECTOR_ID || !sectors.some(s => s.id === ACTIVE_METRO_SECTOR_ID)) {
+    const capSec = sectors.find(s => (s.stems || []).includes(cap.stem));
+    if (capSec) {
+      ACTIVE_METRO_SECTOR_ID = capSec.id;
+    } else {
+      const workingSec = sectors.find(s => s.overall_progress_pct > 0 && s.overall_progress_pct < 100);
+      ACTIVE_METRO_SECTOR_ID = workingSec ? workingSec.id : sectors[0].id;
+    }
+  }
+
+  // Corridor overall progress & macro info
+  const mmData = cap?.metro_milestones || DATA?.metro_milestones || {};
+  const activeMacroName = mmData.active_macro_name || "Viaduct Alignment";
+  const overallCorridorPct = mmData.overall_progress_pct ?? 
+    Math.round(sectors.reduce((acc, s) => acc + (s.overall_progress_pct || 0), 0) / sectors.length);
+
+  const badgeEl = $("metroActiveStageBadge");
+  if (badgeEl) badgeEl.textContent = `Active: ${activeMacroName}`;
+
+  const pctEl = $("metroOverallPctBadge");
+  if (pctEl) {
+    pctEl.textContent = (overallCorridorPct >= 100) ? "Completed" : (overallCorridorPct > 0 ? "In Progress" : "Upcoming");
+  }
+
+  const countBadge = $("metroSectorsCountBadge");
+  if (countBadge) countBadge.textContent = `${sectors.length} Sectors`;
+
+  const headEl = $("metroChainageHeading");
+  if (headEl) headEl.textContent = "Corridor Progress";
+
+  // Y-axis Macro Milestones (Top to bottom: 4. Rail down to 1. Earthwork, so Level 1 rests right above bottom X-axis)
+  const macroRows = [
+    { order: 4, id: "rail_deck", name: "4. Rail & Viaduct Deck", subtitle: "Track Plinth & Rail Work" },
+    { order: 3, id: "superstructure", name: "3. Superstructure", subtitle: "Viaduct Girder Erection" },
+    { order: 2, id: "substructure", name: "2. Substructure", subtitle: "Piles, Piers & Pier Caps" },
+    { order: 1, id: "earthwork", name: "1. Earthwork & Piling", subtitle: "Site Prep & Foundations" }
+  ];
+
+  const tableWrap = $("metroChainageTableWrap");
+  if (tableWrap) {
+    let thCols = sectors.map(sec => {
+      const isAct = (sec.id === ACTIVE_METRO_SECTOR_ID);
+      const p = sec.overall_progress_pct || 0;
+      const statusPill = (p >= 100) ? "Completed" : (p > 0 ? "In Progress" : "Upcoming");
+      const nCaps = sec.n_captures || (sec.captures || []).length;
+      return `
+        <th class="chainage-sector-th ${isAct ? "active-sector" : ""}" data-sector-id="${esc(sec.id)}" title="Click to inspect ${esc(sec.label)} detail">
+          <div class="sector-th-wrap">
+            <span class="sector-th-title">${esc(sec.label || sec.name || sec.id)}</span>
+            <span class="sector-th-chainage">${esc(sec.chainage || "100m Span")}</span>
+            <span class="sector-th-badge">${statusPill} · ${nCaps} 📷</span>
+          </div>
+        </th>
+      `;
+    }).join("");
+
+    let tbodyRows = macroRows.map(m => {
+      let tdCells = sectors.map(sec => {
+        const secMm = sec.metro_milestones?.macro_milestones || [];
+        const mm = secMm.find(x => x.id === m.id) || {};
+        const st = mm.status || "pending";
+        const pct = mm.pct ?? (st === "completed" ? 100 : 0);
+
+        // Styling rules (No percentage numbers):
+        // completed: green (✓ Completed)
+        // in-progress: yellow (● In Progress)
+        // not completed: plain white with grey text and line outline (○ Upcoming)
+        let cellClass = "pending";
+        let statusText = "○ Upcoming";
+        if (st === "completed" || pct >= 100) {
+          cellClass = "completed";
+          statusText = "✓ Completed";
+        } else if (st === "in-progress" || pct > 0) {
+          cellClass = "in-progress";
+          statusText = "● In Progress";
+        }
+
+        return `
+          <td data-sector-id="${esc(sec.id)}" style="cursor:pointer;">
+            <div class="chainage-cell-wrapper ${cellClass}" data-sector-id="${esc(sec.id)}" title="${esc(sec.label)} - ${esc(m.name)}: ${statusText}">
+              <span class="chainage-cell-status">${statusText}</span>
+            </div>
+          </td>
+        `;
+      }).join("");
+
+      return `
+        <tr>
+          <td class="chainage-milestone-td">
+            <div class="milestone-row-title">
+              <span class="milestone-idx">${m.order}</span>
+              <span class="milestone-name">${esc(m.name.replace(/^[0-9.]+\s*/, ""))}</span>
+            </div>
+            <span class="milestone-sub">${esc(m.subtitle)}</span>
+          </td>
+          ${tdCells}
+        </tr>
+      `;
+    }).join("");
+
+    tableWrap.innerHTML = `
+      <table class="chainage-matrix-table x-axis-bottom">
+        <tbody>
+          ${tbodyRows}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th class="chainage-corner-th chainage-corner-bottom">
+              <div class="chainage-axis-corner">
+                <span class="axis-y-label">▲ Y-AXIS: PROGRESS MILESTONE</span>
+                <span class="axis-x-label">X-AXIS: 100m SECTORS ▶</span>
+              </div>
+            </th>
+            ${thCols}
+          </tr>
+        </tfoot>
+      </table>
     `;
-  }).join("");
+
+    tableWrap.querySelectorAll("[data-sector-id]").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const secId = el.getAttribute("data-sector-id");
+        if (secId) {
+          selectMetroSector(secId);
+        }
+      });
+    });
+  }
+
+  // Render Second-Level Detail for Active Sector
+  renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+}
+
+function selectMetroSector(secId) {
+  ACTIVE_METRO_SECTOR_ID = secId;
+  const sectors = DATA?.sectors || [];
+  const sec = sectors.find(s => s.id === secId);
+
+  // Update header highlight state
+  document.querySelectorAll(".chainage-sector-th").forEach(th => {
+    th.classList.toggle("active-sector", th.getAttribute("data-sector-id") === secId);
+  });
+
+  // If current capture is not in this sector, switch to first capture in this sector
+  if (sec && sec.captures && sec.captures.length) {
+    const curCap = currentCap();
+    const hasCurrent = sec.captures.some(c => c.stem === curCap?.stem);
+    if (!hasCurrent) {
+      selectCaptureByStem(sec.captures[0].stem);
+    }
+  }
+
+  renderMetroSectorDetail(secId);
+}
+
+function renderMetroSectorDetail(secId) {
+  const detailSec = $("metroSectorDetailSection");
+  if (!detailSec) return;
+
+  const sectors = DATA?.sectors || [];
+  const sec = sectors.find(s => s.id === secId) || sectors[0];
+  if (!sec) {
+    detailSec.classList.add("hidden");
+    return;
+  }
+
+  detailSec.classList.remove("hidden");
+
+  const secCaptures = (sec.captures || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const curCap = currentCap();
+
+  // Update Sector Header
+  const activeBadge = $("metroSectorActiveBadge");
+  if (activeBadge) activeBadge.textContent = sec.label || sec.name || "Sector";
+
+  const chainSpan = $("metroSectorChainageSpan");
+  if (chainSpan) chainSpan.textContent = sec.chainage || "";
+
+  const titleEl = $("metroSectorTitle");
+  if (titleEl) {
+    titleEl.textContent = sec.label || sec.name || "Sector Detail";
+  }
+
+  const pctBadge = $("metroSectorPctBadge");
+  if (pctBadge) {
+    const p = sec.overall_progress_pct || 0;
+    pctBadge.textContent = (p >= 100) ? "Completed" : (p > 0 ? "In Progress" : "Upcoming");
+  }
+
+  // The Green Loading Progress Bar Fill
+  const barFill = $("metroGreenBarFill");
+  if (barFill) {
+    barFill.style.width = `${Math.min(100, Math.max(0, sec.overall_progress_pct || 0))}%`;
+  }
+
+  // Wire Compare Dates button
+  const compareBtn = $("metroCompareDatesBtn");
+  const compareBtnText = $("metroCompareBtnText");
+  if (compareBtn && compareBtnText) {
+    if (COMPARE_MODE) {
+      compareBtn.classList.add("active");
+      compareBtnText.textContent = "✕ Close Split View";
+    } else {
+      compareBtn.classList.remove("active");
+      compareBtnText.textContent = "⚡ Compare Dates";
+    }
+
+    compareBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (COMPARE_MODE) {
+        exitSplitCompareMode();
+      } else {
+        enterSplitCompareMode(sec);
+      }
+    };
+  }
+
+  // Interactive Ticks directly on the Green Loading Bar
+  const barTicksEl = $("metroGreenBarTicks");
+  if (barTicksEl) {
+    if (!secCaptures.length) {
+      barTicksEl.innerHTML = "";
+    } else {
+      const totalTicks = secCaptures.length;
+      barTicksEl.innerHTML = secCaptures.map((c, i) => {
+        const leftPct = (totalTicks === 1) ? 50 : Math.round(8 + (i / (totalTicks - 1)) * 84);
+        const isCurrent = (c.stem === curCap?.stem);
+        return `
+          <div class="metro-bar-tick ${isCurrent ? "active-tick" : ""}" 
+               style="left: ${leftPct}%;" 
+               data-cap-stem="${esc(c.stem)}"
+               title="Survey Tick: ${esc(c.date || "Survey")} · ${esc(c.label || c.stem)} — Click to inspect specific date">
+            <div class="metro-bar-tick-label">📷 ${esc(c.date || "Survey")}</div>
+          </div>
+        `;
+      }).join("");
+
+      barTicksEl.querySelectorAll(".metro-bar-tick").forEach(tick => {
+        tick.onclick = (e) => {
+          e.stopPropagation();
+          const stem = tick.getAttribute("data-cap-stem");
+          if (!stem) return;
+
+          if (COMPARE_MODE) {
+            if (COMPARE_STEM_A && COMPARE_STEM_A !== stem) {
+              COMPARE_STEM_B = stem;
+            } else {
+              COMPARE_STEM_A = stem;
+            }
+            renderSplitCompareView();
+            renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+          } else {
+            selectCaptureByStem(stem);
+            const clickedCap = (DATA.captures || []).find(c => c.stem === stem);
+            if (clickedCap) openSpecificDateInspection(clickedCap);
+          }
+        };
+      });
+    }
+  }
+}
+
+function selectCaptureByStem(stem) {
+  if (!DATA?.captures?.length) return;
+  const idx = DATA.captures.findIndex(c => c.stem === stem);
+  if (idx >= 0) {
+    sel = idx;
+    renderRail();
+    renderAll();
+  }
+}
+
+function enterSplitCompareMode(sec) {
+  COMPARE_MODE = true;
+  const sectors = DATA?.sectors || [];
+  const s = sec || sectors.find(x => x.id === ACTIVE_METRO_SECTOR_ID) || sectors[0];
+  const secCaps = (s && s.captures && s.captures.length) ? s.captures.slice() : (DATA?.captures || []);
+  secCaps.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+  if (secCaps.length >= 2) {
+    COMPARE_STEM_A = secCaps[0].stem;
+    COMPARE_STEM_B = secCaps[secCaps.length - 1].stem;
+  } else if (secCaps.length === 1) {
+    COMPARE_STEM_A = secCaps[0].stem;
+    COMPARE_STEM_B = DATA.captures.find(c => c.stem !== COMPARE_STEM_A)?.stem || COMPARE_STEM_A;
+  }
+
+  // Hide the mini-map
+  const geoPanel = $("geoMapPanel");
+  if (geoPanel) {
+    geoPanel.classList.add("hidden");
+    geoPanel.hidden = true;
+  }
+
+  // Hide main viewer, show split compare container
+  $("viewer")?.classList.add("hidden");
+  $("splitCompareContainer")?.classList.remove("hidden");
+
+  setupSplitCompareControls();
+  renderSplitCompareView();
+  renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+}
+
+function exitSplitCompareMode() {
+  COMPARE_MODE = false;
+  $("splitCompareContainer")?.classList.add("hidden");
+  $("viewer")?.classList.remove("hidden");
+  
+  // Re-enable mini map if user had it open
+  if (GEO_MAP_VISIBLE) {
+    const geoPanel = $("geoMapPanel");
+    if (geoPanel) {
+      geoPanel.classList.remove("hidden");
+      geoPanel.hidden = false;
+    }
+  }
+
+  drawViewer();
+  renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+}
+
+function setupSplitCompareControls() {
+  const exitBtn = $("splitExitBtn");
+  if (exitBtn) {
+    exitBtn.onclick = (e) => {
+      e.stopPropagation();
+      exitSplitCompareMode();
+    };
+  }
+
+  const showNewBtn = $("splitShowNewBtn");
+  if (showNewBtn) {
+    showNewBtn.onclick = (e) => {
+      e.stopPropagation();
+      SHOW_NEW_ELEMENTS_ONLY = !SHOW_NEW_ELEMENTS_ONLY;
+      showNewBtn.classList.toggle("active", SHOW_NEW_ELEMENTS_ONLY);
+      renderSplitCompareView();
+    };
+  }
+
+  // Populate selectors
+  const selA = $("splitSelectA");
+  const selB = $("splitSelectB");
+  if (selA && selB && DATA?.captures) {
+    const opts = DATA.captures.map(c => `<option value="${esc(c.stem)}">${esc(c.label || c.stem)} (${esc(c.date || "Survey")})</option>`).join("");
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+
+    selA.value = COMPARE_STEM_A || "";
+    selB.value = COMPARE_STEM_B || "";
+
+    selA.onchange = () => {
+      COMPARE_STEM_A = selA.value;
+      renderSplitCompareView();
+      renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+    };
+
+    selB.onchange = () => {
+      COMPARE_STEM_B = selB.value;
+      renderSplitCompareView();
+      renderMetroSectorDetail(ACTIVE_METRO_SECTOR_ID);
+    };
+  }
+}
+
+function renderSplitCompareView() {
+  const capA = (DATA?.captures || []).find(c => c.stem === COMPARE_STEM_A);
+  const capB = (DATA?.captures || []).find(c => c.stem === COMPARE_STEM_B);
+
+  const selA = $("splitSelectA");
+  if (selA && COMPARE_STEM_A) selA.value = COMPARE_STEM_A;
+  const selB = $("splitSelectB");
+  if (selB && COMPARE_STEM_B) selB.value = COMPARE_STEM_B;
+
+  const dateA = capA?.date || "Date A";
+  const dateB = capB?.date || "Date B";
+
+  const badgeA = $("splitDateBadgeA");
+  if (badgeA) badgeA.textContent = dateA;
+  const badgeB = $("splitDateBadgeB");
+  if (badgeB) badgeB.textContent = dateB;
+
+  const metaA = $("splitMetaA");
+  if (metaA && capA) {
+    const classSummary = Object.entries(capA.by_class || {}).map(([k, v]) => `${v} ${k}s`).join(", ") || `${capA.n_detections} elements`;
+    metaA.textContent = `Baseline Survey: ${classSummary}`;
+  }
+
+  const metaB = $("splitMetaB");
+  if (metaB && capB) {
+    const classSummary = Object.entries(capB.by_class || {}).map(([k, v]) => `${v} ${k}s`).join(", ") || `${capB.n_detections} elements`;
+    metaB.textContent = `Comparison Survey: ${classSummary}`;
+  }
+
+  const sec = (DATA?.sectors || []).find(s => s.id === ACTIVE_METRO_SECTOR_ID);
+  const secName = sec ? (sec.label || sec.name) : "Sector";
+  const titleEl = $("splitToolbarTitle");
+  if (titleEl) {
+    titleEl.textContent = `Comparing Dates in ${secName} (${dateA} vs ${dateB})`;
+  }
+
+  const showNewBtnText = $("splitShowNewBtnText");
+  if (showNewBtnText) {
+    showNewBtnText.textContent = `✨ Show All New Elements Since ${dateA}`;
+  }
+
+  // Render Viewport A
+  renderSplitPane("splitViewportA", capA, false, null);
+
+  // Render Viewport B
+  renderSplitPane("splitViewportB", capB, true, dateA);
+}
+
+async function renderSplitPane(containerId, cap, isCompareB, compareWithDateA) {
+  const container = $(containerId);
+  if (!container || !cap) return;
+  container.innerHTML = "";
+
+  if (cap.width && cap.height) {
+    container.style.aspectRatio = `${cap.width} / ${cap.height}`;
+  }
+
+  const bust = (u) => u ? `${u}${u.includes("?") ? "&" : "?"}_v=${cap.stem || "c"}_${Date.now()}` : u;
+
+  // Render original or annotated layer
+  const img = document.createElement("img");
+  img.src = bust(cap.files.annotated || cap.files.original || cap.image);
+  img.alt = cap.label || cap.stem;
+  img.style.width = "100%";
+  img.style.height = "100%";
+  img.style.objectFit = "contain";
+  container.appendChild(img);
+
+  // If this is Viewport B and Show New Elements is active, overlay glowing new element boxes
+  if (isCompareB && SHOW_NEW_ELEMENTS_ONLY) {
+    try {
+      const q = elemKey(cap.stem, "");
+      let elemData = ELEMS[q];
+      if (!elemData) {
+        const r = await api(elemUrl(cap.stem, "", "/elements"));
+        if (r.status === 200 && r.body) {
+          elemData = r.body;
+          ELEMS[q] = elemData;
+        }
+      }
+
+      if (elemData && elemData.detections) {
+        const W = cap.width || 1920;
+        const H = cap.height || 1080;
+        let newCount = 0;
+        let primaryNewClass = "";
+
+        elemData.detections.forEach(d => {
+          // An element in B is new since Date A if it wasn't present in Date A (e.g. girder erected on pier cap)
+          // or if installed_date > compareWithDateA or marked as new
+          const isNew = Boolean(
+            d.is_new_vs_prev ||
+            d.class === "girder" ||
+            (d.installed_date && compareWithDateA && d.installed_date > compareWithDateA) ||
+            (cap.date && compareWithDateA && cap.date > compareWithDateA && (d.class === "girder" || d.tier === "confirmed"))
+          );
+
+          if (isNew && d.box_xywh && d.box_xywh.length === 4) {
+            newCount++;
+            primaryNewClass = d.class;
+            const [bx, by, bw, bh] = d.box_xywh;
+            const leftPct = (bx / W) * 100;
+            const topPct = (by / H) * 100;
+            const widthPct = (bw / W) * 100;
+            const heightPct = (bh / H) * 100;
+
+            const box = document.createElement("div");
+            box.className = "split-new-element-box";
+            box.style.left = `${leftPct.toFixed(2)}%`;
+            box.style.top = `${topPct.toFixed(2)}%`;
+            box.style.width = `${widthPct.toFixed(2)}%`;
+            box.style.height = `${heightPct.toFixed(2)}%`;
+
+            const badge = document.createElement("span");
+            badge.className = "split-new-badge";
+            badge.textContent = `✨ NEW: ${d.class} (${cap.date || "Installed"})`;
+            box.appendChild(badge);
+
+            container.appendChild(box);
+          }
+        });
+
+        const diffBanner = $("splitDiffBanner");
+        const diffCount = $("splitDiffCount");
+        if (diffBanner && diffCount) {
+          diffBanner.classList.remove("hidden");
+          diffCount.textContent = `✨ +${newCount || cap.n_detections} New ${primaryNewClass || "Elements"} Installed Since ${compareWithDateA}`;
+        }
+      }
+    } catch (err) {
+      console.warn("Failed loading split compare elements:", err);
+    }
+  } else if (isCompareB) {
+    const diffBanner = $("splitDiffBanner");
+    if (diffBanner) diffBanner.classList.add("hidden");
+  }
+}
+
+function renderStageTracker(cap) {
+  const section = $("stageTrackerSection");
+  if (section) {
+    section.classList.add("hidden");
+    section.style.display = "none";
+  }
 }
 
 function formatChronoDateWithDay(rawDate) {
@@ -1138,14 +1668,90 @@ function renderOpenspaceTimeline() {
   }).join("");
 }
 
+let SPECIFIC_DATE_INSPECTION_OPEN = false;
+
+function openSpecificDateInspection(cap) {
+  if (!cap) return;
+  SPECIFIC_DATE_INSPECTION_OPEN = true;
+  const dossier = $("workbenchDossier");
+  const chronoSec = $("chronologicalProgressSection");
+  const workbench = document.querySelector(".inspector-workbench");
+
+  if (workbench) workbench.classList.remove("dossier-closed");
+  if (dossier) {
+    dossier.classList.remove("hidden");
+    dossier.style.display = "";
+  }
+  if (chronoSec) {
+    chronoSec.classList.remove("hidden");
+    chronoSec.style.display = "";
+  }
+  renderChronologicalProgress(cap);
+  chronoSec?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function closeSpecificDateInspection() {
+  SPECIFIC_DATE_INSPECTION_OPEN = false;
+  const dossier = $("workbenchDossier");
+  const chronoSec = $("chronologicalProgressSection");
+  const workbench = document.querySelector(".inspector-workbench");
+
+  if (chronoSec) {
+    chronoSec.classList.add("hidden");
+    chronoSec.style.display = "none";
+  }
+  if (dossier) {
+    dossier.classList.add("hidden");
+    dossier.style.display = "none";
+  }
+  if (workbench) workbench.classList.add("dossier-closed");
+}
+
 function renderChronologicalProgress(cap) {
   const section = $("chronologicalProgressSection");
+  const dossier = $("workbenchDossier");
+  const workbench = document.querySelector(".inspector-workbench");
   if (!section) return;
-  if (!cap) {
+
+  if (!SPECIFIC_DATE_INSPECTION_OPEN) {
     section.classList.add("hidden");
+    section.style.display = "none";
+    if (dossier) {
+      dossier.classList.add("hidden");
+      dossier.style.display = "none";
+    }
+    if (workbench) workbench.classList.add("dossier-closed");
     return;
   }
+
+  if (!cap || !DATA?.captures?.length) {
+    section.classList.add("hidden");
+    section.style.display = "none";
+    if (dossier) {
+      dossier.classList.add("hidden");
+      dossier.style.display = "none";
+    }
+    if (workbench) workbench.classList.add("dossier-closed");
+    const deltaBar = $("chronoDeltaBar");
+    if (deltaBar) deltaBar.innerHTML = "";
+    return;
+  }
+
+  if (workbench) workbench.classList.remove("dossier-closed");
+  if (dossier) {
+    dossier.classList.remove("hidden");
+    dossier.style.display = "";
+  }
   section.classList.remove("hidden");
+  section.style.display = "";
+
+  const closeBtn = $("chronoCloseBtn");
+  if (closeBtn) {
+    closeBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeSpecificDateInspection();
+    };
+  }
 
   updateSlicerUI();
   renderOpenspaceTimeline();
@@ -1572,7 +2178,7 @@ function drawTable(cap) {
       tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
         `${esc(DATA.group_meta[g]?.label || g)}</td>` +
         `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
-        `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
+        `<td>${fmtDelta(d)}</td><td><span style="color:var(--muted)">${pct.tag || "Visual observation"}</span></td>`;
       tb.appendChild(tr);
     });
   } else {
@@ -1593,7 +2199,7 @@ function drawTable(cap) {
       tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
         `${esc(DATA.group_meta[g]?.label || g)} · F${activeFloor}</td>` +
         `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
-        `<td>${fmtDelta(d)}</td><td>${pct.v}% site <span style="color:var(--muted)">${pct.tag}</span></td>`;
+        `<td>${fmtDelta(d)}</td><td><span style="color:var(--muted)">${pct.tag || "Visual observation"}</span></td>`;
       tb.appendChild(tr);
     });
   }
@@ -1725,7 +2331,7 @@ function drawPctChart() {
     name: DATA.group_meta[g]?.label || g, color: DATA.group_meta[g]?.color || "#38bdf8",
     vals: DATA.captures.map(c => pctOf(c, g).v),
   }));
-  lineChart("chartPct", series, v => Math.round(v) + "%");
+  lineChart("chartPct", series, v => Math.round(v));
 }
 function pctAvg(c) {
   const gs = (DATA.tracking_mode === "stage" ? DATA.groups : SHOW.filter(g => DATA.groups.includes(g)));
@@ -1762,7 +2368,7 @@ function exportCsv() {
   if (!DATA || !DATA.captures || !DATA.groups) return;
   const sep = () => ",";
   const escV = v => String(v).replace(/,/g, "");
-  const rows = [["capture", "date", "group", "count", "delta vs prev", "% progress", "mode"]];
+  const rows = [["capture", "date", "group", "count", "delta vs prev", "progress status", "mode"]];
   DATA.captures.forEach((c, i) => {
     const prev = i > 0 ? DATA.captures[i - 1] : null;
     DATA.groups.forEach(g => {
@@ -1771,7 +2377,7 @@ function exportCsv() {
       const d = p === null ? "" : (n - p);
       const pct = pctOf(c, g);
       rows.push([c.label, c.date, DATA.group_meta[g].label || g, n,
-        d === "" ? "" : (d >= 0 ? "+" + d : d), pct.v + "%", pct.tag]);
+        d === "" ? "" : (d >= 0 ? "+" + d : d), pct.tag || "Observed", pct.tag]);
     });
     rows.push([c.label, c.date, "Totals", c.n_detections,
       i === 0 ? "baseline" : ((c.n_detections - (prev.n_detections)) >= 0 ? "+" : "") + (c.n_detections - prev.n_detections), c.levels + " levels", ""]);
@@ -1815,25 +2421,35 @@ function wireUpload() {
    Active Construction Site ROI Confirmation Modal & Pixel Polygon Drawer
    ========================================================================== */
 let ROI_MODAL_STATE = {
+  stems: [], // array of stems to review in multi-image batch
+  currentIndex: 0,
   stem: "",
   imgWidth: 1000,
   imgHeight: 1000,
   polygon: [], // [[x, y], ...] in image pixel space
   box: [50, 50, 950, 950],
+  drawTool: "pencil", // "pencil" | "adjust"
   isDragging: false,
-  dragMode: null, // "inside" | "vertex" | "new"
+  dragMode: null, // "pencil" | "vertex" | "inside" | "new"
   activeVertexIdx: -1,
   startPoint: { x: 0, y: 0 },
   startPolygon: [],
   startBox: [0, 0, 0, 0],
+  pencilPoints: [],
   onConfirm: null,
 };
 
 function closeRoiModal() {
   const modal = $("roiModal");
   if (modal) modal.classList.add("hidden");
+  ROI_MODAL_STATE.stems = [];
+  ROI_MODAL_STATE.currentIndex = 0;
   ROI_MODAL_STATE.stem = "";
   ROI_MODAL_STATE.polygon = [];
+  ROI_MODAL_STATE.pencilPoints = [];
+  ROI_MODAL_STATE.isDragging = false;
+  ROI_MODAL_STATE.dragMode = null;
+  ROI_MODAL_STATE.drawTool = "pencil";
   ROI_MODAL_STATE.onConfirm = null;
 }
 
@@ -1867,13 +2483,94 @@ function calculatePolygonAreaAndCoverage(poly, W, H) {
   return Math.min(100, Math.round((area / (W * H)) * 1000) / 10);
 }
 
+// Ramer-Douglas-Peucker algorithm to simplify freehand pencil strokes into clean, lightweight polygons
+function simplifyPolygon(points, tolerance = 3.0) {
+  if (!points || points.length <= 4) return points || [];
+
+  function getSqSegDist(p, p1, p2) {
+    let x = p1[0], y = p1[1];
+    let dx = p2[0] - x, dy = p2[1] - y;
+    if (dx !== 0 || dy !== 0) {
+      const t = ((p[0] - x) * dx + (p[1] - y) * dy) / (dx * dx + dy * dy);
+      if (t > 1) {
+        x = p2[0]; y = p2[1];
+      } else if (t > 0) {
+        x += dx * t; y += dy * t;
+      }
+    }
+    dx = p[0] - x; dy = p[1] - y;
+    return dx * dx + dy * dy;
+  }
+
+  function dpStep(pts, first, last, sqTolerance, simplified) {
+    let maxSqDist = sqTolerance;
+    let index = first;
+    for (let i = first + 1; i < last; i++) {
+      const sqDist = getSqSegDist(pts[i], pts[first], pts[last]);
+      if (sqDist > maxSqDist) {
+        index = i;
+        maxSqDist = sqDist;
+      }
+    }
+    if (maxSqDist > sqTolerance) {
+      if (index - first > 1) dpStep(pts, first, index, sqTolerance, simplified);
+      simplified.push(pts[index]);
+      if (last - index > 1) dpStep(pts, index, last, sqTolerance, simplified);
+    }
+  }
+
+  const sqTolerance = tolerance * tolerance;
+  const simplified = [points[0]];
+  dpStep(points, 0, points.length - 1, sqTolerance, simplified);
+  simplified.push(points[points.length - 1]);
+  return simplified;
+}
+
+function renderLivePencil(pts) {
+  const g = $("roiLiveDrawGroup");
+  if (!g || !pts || !pts.length) return;
+  if (pts.length === 1) {
+    g.innerHTML = `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>`;
+    return;
+  }
+  const d = pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(" ");
+  g.innerHTML = `
+    <path d="${d} Z" fill="rgba(245, 158, 11, 0.16)" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="roi-live-stroke"/>
+    <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="2" class="roi-live-pen-head"/>
+  `;
+}
+
 function renderRoiSvg() {
   const svg = $("roiSvgOverlay");
   if (!svg) return;
-  const { imgWidth: W, imgHeight: H, polygon: poly } = ROI_MODAL_STATE;
-  if (!W || !H || !poly || poly.length < 3) return;
+  const { imgWidth: W, imgHeight: H, polygon: poly, drawTool } = ROI_MODAL_STATE;
+  if (!W || !H) return;
 
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  if (drawTool === "pencil") {
+    svg.classList.add("pencil-mode");
+    svg.classList.remove("adjust-mode");
+  } else {
+    svg.classList.remove("pencil-mode");
+    svg.classList.add("adjust-mode");
+  }
+
+  if (!poly || poly.length < 3) {
+    svg.innerHTML = `
+      <g id="roiLiveDrawGroup"></g>
+      <rect x="0" y="0" width="${W}" height="${H}" fill="rgba(0,0,0,0.22)"/>
+      <g style="pointer-events:none;">
+        <rect x="${W / 2 - 190}" y="${H / 2 - 28}" width="380" height="56" rx="10" fill="rgba(15, 23, 42, 0.94)" stroke="#f59e0b" stroke-width="1.8"/>
+        <text x="${W / 2}" y="${H / 2 + 7}" fill="#fbbf24" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+          ✏️ Draw boundary over image with pencil
+        </text>
+      </g>
+    `;
+    const covText = $("roiCoverageText");
+    if (covText) covText.innerHTML = `Perimeter: <b>Ready (Draw boundary)</b>`;
+    return;
+  }
 
   const ptsStr = poly.map(p => `${p[0]},${p[1]}`).join(" ");
   const cov = calculatePolygonAreaAndCoverage(poly, W, H);
@@ -1892,16 +2589,21 @@ function renderRoiSvg() {
   const badgeX = Math.max(10, Math.min(W - badgeW - 10, topX - badgeW / 2));
   const badgeY = topY >= badgeH + 6 ? topY - badgeH - 4 : topY + 8;
 
-  // Invisible edge stroke lines for easy click-to-add-point
-  const edgeLines = poly.map((p, i) => {
-    const next = poly[(i + 1) % poly.length];
-    return `<line class="roi-edge-line" data-edge="${i}" x1="${p[0]}" y1="${p[1]}" x2="${next[0]}" y2="${next[1]}"/>`;
-  }).join("");
+  const isAdjustMode = (drawTool === "adjust");
 
-  // Draggable vertex handles
-  const vertexHandles = poly.map((p, i) =>
-    `<circle class="roi-vertex-handle${i === ROI_MODAL_STATE.activeVertexIdx ? ' active' : ''}" data-vidx="${i}" cx="${p[0]}" cy="${p[1]}" r="${handleRadius}"/>`
-  ).join("");
+  // In adjust mode: draggable vertex handles and edge hitboxes
+  let edgeLines = "";
+  let vertexHandles = "";
+  if (isAdjustMode) {
+    edgeLines = poly.map((p, i) => {
+      const next = poly[(i + 1) % poly.length];
+      return `<line class="roi-edge-line" data-edge="${i}" x1="${p[0]}" y1="${p[1]}" x2="${next[0]}" y2="${next[1]}"/>`;
+    }).join("");
+
+    vertexHandles = poly.map((p, i) =>
+      `<circle class="roi-vertex-handle${i === ROI_MODAL_STATE.activeVertexIdx ? ' active' : ''}" data-vidx="${i}" cx="${p[0]}" cy="${p[1]}" r="${handleRadius}"/>`
+    ).join("");
+  }
 
   svg.innerHTML = `
     <defs>
@@ -1911,17 +2613,18 @@ function renderRoiSvg() {
       </mask>
     </defs>
     <rect x="0" y="0" width="${W}" height="${H}" class="roi-dim-mask" mask="url(#roiScrimMask)"/>
-    <polygon points="${ptsStr}" class="roi-poly-shape"/>
+    <polygon points="${ptsStr}" class="roi-poly-shape${isAdjustMode ? ' adjust-mode' : ' pencil-mode'}"/>
     ${edgeLines}
     <g class="roi-badge-group">
       <rect class="roi-badge-rect" x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="4"/>
-      <text class="roi-badge-text" x="${badgeX + 8}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE WORK ZONE (${cov}%)</text>
+      <text class="roi-badge-text" x="${badgeX + 8}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE WORK ZONE</text>
     </g>
     ${vertexHandles}
+    <g id="roiLiveDrawGroup"></g>
   `;
 
   const covText = $("roiCoverageText");
-  if (covText) covText.innerHTML = `Coverage: <b>${cov}%</b> (${poly.length} vertices)`;
+  if (covText) covText.innerHTML = `Perimeter: <b>Active</b> (${poly.length} perimeter points)`;
 }
 
 function wireRoiSvgEvents() {
@@ -1943,17 +2646,26 @@ function wireRoiSvgEvents() {
     e.preventDefault();
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
     const { x, y } = getCoords(e);
+
+    if (ROI_MODAL_STATE.drawTool === "pencil") {
+      // PENCIL FREEHAND DRAW MODE
+      ROI_MODAL_STATE.isDragging = true;
+      ROI_MODAL_STATE.dragMode = "pencil";
+      ROI_MODAL_STATE.pencilPoints = [[x, y]];
+      renderLivePencil(ROI_MODAL_STATE.pencilPoints);
+      return;
+    }
+
+    // ADJUST / MOVE MODE
     ROI_MODAL_STATE.isDragging = true;
     ROI_MODAL_STATE.startPoint = { x, y };
     ROI_MODAL_STATE.startPolygon = ROI_MODAL_STATE.polygon.map(p => [...p]);
 
     if (e.target.dataset.vidx !== undefined) {
-      // Dragging a specific vertex
       ROI_MODAL_STATE.dragMode = "vertex";
       ROI_MODAL_STATE.activeVertexIdx = parseInt(e.target.dataset.vidx, 10);
       renderRoiSvg();
     } else if (e.target.dataset.edge !== undefined) {
-      // Clicked on an edge segment: insert a new vertex!
       const edgeIdx = parseInt(e.target.dataset.edge, 10);
       ROI_MODAL_STATE.polygon.splice(edgeIdx + 1, 0, [x, y]);
       ROI_MODAL_STATE.dragMode = "vertex";
@@ -1961,11 +2673,9 @@ function wireRoiSvgEvents() {
       ROI_MODAL_STATE.startPolygon = ROI_MODAL_STATE.polygon.map(p => [...p]);
       renderRoiSvg();
     } else if (e.target.classList.contains("roi-poly-shape")) {
-      // Dragging inside polygon: translate whole polygon
       ROI_MODAL_STATE.dragMode = "inside";
       ROI_MODAL_STATE.activeVertexIdx = -1;
     } else {
-      // Clicked outside: start new rectangular boundary
       ROI_MODAL_STATE.dragMode = "new";
       ROI_MODAL_STATE.activeVertexIdx = -1;
       ROI_MODAL_STATE.polygon = [[x, y], [x, y], [x, y], [x, y]];
@@ -1976,6 +2686,20 @@ function wireRoiSvgEvents() {
   svg.onpointermove = e => {
     if (!ROI_MODAL_STATE.isDragging) return;
     const { x, y } = getCoords(e);
+
+    if (ROI_MODAL_STATE.dragMode === "pencil") {
+      const pts = ROI_MODAL_STATE.pencilPoints;
+      const last = pts[pts.length - 1];
+      const distSq = (x - last[0]) ** 2 + (y - last[1]) ** 2;
+      // Sample every ~3.5 pixels for smooth tracking without point bloat
+      if (distSq >= 12) {
+        pts.push([x, y]);
+        renderLivePencil(pts);
+      }
+      return;
+    }
+
+    // Adjust mode logic (vertex, inside, new)
     const dx = x - ROI_MODAL_STATE.startPoint.x;
     const dy = y - ROI_MODAL_STATE.startPoint.y;
     const W = ROI_MODAL_STATE.imgWidth;
@@ -2008,6 +2732,43 @@ function wireRoiSvgEvents() {
 
   const endDrag = e => {
     if (!ROI_MODAL_STATE.isDragging) return;
+
+    if (ROI_MODAL_STATE.dragMode === "pencil") {
+      const pts = ROI_MODAL_STATE.pencilPoints || [];
+      const g = $("roiLiveDrawGroup");
+      if (g) g.innerHTML = "";
+
+      if (pts.length >= 4) {
+        // Automatically close loop back to start point
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 8) {
+          pts.push([first[0], first[1]]);
+        }
+        // Simplify using Ramer-Douglas-Peucker
+        const simplified = simplifyPolygon(pts, 3.0);
+        if (simplified.length > 3) {
+          const f = simplified[0];
+          const l = simplified[simplified.length - 1];
+          if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 8) {
+            simplified.pop();
+          }
+        }
+        if (simplified.length >= 3) {
+          ROI_MODAL_STATE.polygon = simplified;
+          ROI_MODAL_STATE.box = polygonToBox(simplified);
+          toast(`Site boundary drawn (${simplified.length} points). Draw again anytime to redraw.`);
+        }
+      }
+
+      ROI_MODAL_STATE.isDragging = false;
+      ROI_MODAL_STATE.dragMode = null;
+      ROI_MODAL_STATE.pencilPoints = [];
+      try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
+      renderRoiSvg();
+      return;
+    }
+
     ROI_MODAL_STATE.isDragging = false;
     ROI_MODAL_STATE.dragMode = null;
     ROI_MODAL_STATE.activeVertexIdx = -1;
@@ -2018,10 +2779,10 @@ function wireRoiSvgEvents() {
   svg.onpointerup = endDrag;
   svg.onpointercancel = endDrag;
 
-  // Double-click or right-click on a vertex to delete it (if > 3 vertices)
+  // Double-click or right-click on a vertex to delete it (if > 3 vertices in adjust mode)
   svg.oncontextmenu = e => {
     e.preventDefault();
-    if (e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
+    if (ROI_MODAL_STATE.drawTool === "adjust" && e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
       const idx = parseInt(e.target.dataset.vidx, 10);
       ROI_MODAL_STATE.polygon.splice(idx, 1);
       renderRoiSvg();
@@ -2030,7 +2791,7 @@ function wireRoiSvgEvents() {
   };
 
   svg.ondblclick = e => {
-    if (e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
+    if (ROI_MODAL_STATE.drawTool === "adjust" && e.target.dataset.vidx !== undefined && ROI_MODAL_STATE.polygon.length > 3) {
       const idx = parseInt(e.target.dataset.vidx, 10);
       ROI_MODAL_STATE.polygon.splice(idx, 1);
       renderRoiSvg();
@@ -2039,16 +2800,86 @@ function wireRoiSvgEvents() {
   };
 }
 
-async function openRoiConfirmationModal(stem, options = {}) {
+async function saveCurrentRoi() {
+  const poly = ROI_MODAL_STATE.polygon;
+  const box = polygonToBox(poly);
+  const cov = calculatePolygonAreaAndCoverage(poly, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
+  const stem = ROI_MODAL_STATE.stem;
+  if (!stem) return;
+  try {
+    await api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ box, polygon: poly, coverage_pct: cov, is_manual: true })
+    });
+  } catch (e) {
+    // Continue even if save warns
+  }
+}
+
+async function loadRoiStep(index) {
   const modal = $("roiModal");
   if (!modal) return;
   modal.classList.remove("hidden");
 
-  const badge = $("roiLoadingBadge");
-  if (badge) badge.classList.remove("hidden");
+  if (!ROI_MODAL_STATE.stems || !ROI_MODAL_STATE.stems.length) return;
+  if (index < 0) index = 0;
+  if (index >= ROI_MODAL_STATE.stems.length) index = ROI_MODAL_STATE.stems.length - 1;
 
+  ROI_MODAL_STATE.currentIndex = index;
+  const stem = ROI_MODAL_STATE.stems[index];
   ROI_MODAL_STATE.stem = stem;
-  ROI_MODAL_STATE.onConfirm = options.onConfirm || null;
+
+  ROI_MODAL_STATE.drawTool = "pencil";
+  $("roiToolPencil")?.classList.add("active");
+  $("roiToolAdjust")?.classList.remove("active");
+  const initPill = $("roiInstructionPill");
+  if (initPill) initPill.innerHTML = "✏️ <strong>Pencil active:</strong> Click and drag over image to draw boundary.";
+  const initHint = $("roiHintText");
+  if (initHint) initHint.innerHTML = "💡 Simply draw a loop around the site with your mouse or stylus";
+
+  const total = ROI_MODAL_STATE.stems.length;
+  const stepBadge = $("roiStepBadge");
+  const navControls = $("roiNavControls");
+  const prevBtn = $("roiPrevBtn");
+  const nextBtn = $("roiNextBtn");
+  const runAllBtn = $("roiRunAllBtn");
+  const confirmBtn = $("roiConfirmBtn");
+  const subtitle = $("roiModalSubtitle");
+
+  if (total > 1) {
+    if (stepBadge) {
+      stepBadge.classList.remove("hidden");
+      stepBadge.textContent = `Photo ${index + 1} of ${total}: ${stem}`;
+    }
+    if (navControls) navControls.classList.remove("hidden");
+    if (prevBtn) prevBtn.disabled = (index === 0);
+    if (nextBtn) nextBtn.disabled = (index === total - 1);
+    if (runAllBtn) runAllBtn.classList.remove("hidden");
+    if (confirmBtn) {
+      confirmBtn.textContent = (index === total - 1)
+        ? `✓ Confirm & Run Analysis (${total} Photos)`
+        : `✓ Confirm & Next Photo (${index + 1} of ${total}) ➔`;
+    }
+    if (subtitle) {
+      subtitle.textContent = `Confirm or adjust the construction zone perimeter for photo ${index + 1} of ${total}.`;
+    }
+  } else {
+    if (stepBadge) stepBadge.classList.add("hidden");
+    if (navControls) navControls.classList.add("hidden");
+    if (runAllBtn) runAllBtn.classList.add("hidden");
+    if (confirmBtn) confirmBtn.textContent = "✓ Yes, That's the Site — Analyze";
+    if (subtitle) {
+      subtitle.textContent = "Confirm or adjust the active construction zone perimeter before detection begins.";
+    }
+  }
+
+  const badge = $("roiLoadingBadge");
+  const loadingText = $("roiLoadingText");
+  if (badge) {
+    if (loadingText) loadingText.textContent = `Detecting active work zone boundary for ${stem}…`;
+    badge.classList.remove("hidden");
+  }
 
   try {
     const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
@@ -2094,7 +2925,7 @@ async function openRoiConfirmationModal(stem, options = {}) {
     renderRoiSvg();
   } catch (err) {
     if (badge) badge.classList.add("hidden");
-    toast("Site boundary proposal: " + err.message, "error");
+    toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
     ROI_MODAL_STATE.imgWidth = 1000;
     ROI_MODAL_STATE.imgHeight = 1000;
     ROI_MODAL_STATE.polygon = boxToPolygon([50, 50, 950, 950]);
@@ -2103,13 +2934,64 @@ async function openRoiConfirmationModal(stem, options = {}) {
   }
 }
 
+async function openRoiConfirmationModal(targetStems, options = {}) {
+  const stems = Array.isArray(targetStems) ? targetStems : [targetStems];
+  ROI_MODAL_STATE.stems = stems.filter(Boolean);
+  ROI_MODAL_STATE.currentIndex = 0;
+  ROI_MODAL_STATE.onConfirm = options.onConfirm || null;
+
+  if (!ROI_MODAL_STATE.stems.length) return;
+  await loadRoiStep(0);
+}
+
 function wireRoiModal() {
   const modal = $("roiModal");
   const closeBtn = $("closeRoiModal");
   const cancelBtn = $("roiCancelBtn");
   const confirmBtn = $("roiConfirmBtn");
+  const prevBtn = $("roiPrevBtn");
+  const nextBtn = $("roiNextBtn");
+  const runAllBtn = $("roiRunAllBtn");
   const snapBoxBtn = $("roiSnapBoxBtn");
   const fullFrameBtn = $("roiFullFrameBtn");
+  const pencilBtn = $("roiToolPencil");
+  const adjustBtn = $("roiToolAdjust");
+  const clearBtn = $("roiClearBtn");
+  const pill = $("roiInstructionPill");
+  const hint = $("roiHintText");
+
+  if (pencilBtn) {
+    pencilBtn.onclick = () => {
+      ROI_MODAL_STATE.drawTool = "pencil";
+      pencilBtn.classList.add("active");
+      adjustBtn?.classList.remove("active");
+      if (pill) pill.innerHTML = "✏️ <strong>Pencil active:</strong> Click and drag over image to draw boundary.";
+      if (hint) hint.innerHTML = "💡 Simply draw a loop around the site with your mouse or stylus";
+      renderRoiSvg();
+    };
+  }
+
+  if (adjustBtn) {
+    adjustBtn.onclick = () => {
+      ROI_MODAL_STATE.drawTool = "adjust";
+      adjustBtn.classList.add("active");
+      pencilBtn?.classList.remove("active");
+      if (pill) pill.innerHTML = "🖐️ <strong>Adjust mode:</strong> Drag vertices or move perimeter.";
+      if (hint) hint.innerHTML = "💡 Drag points to adjust perimeter · Click edges to add points";
+      renderRoiSvg();
+    };
+  }
+
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      ROI_MODAL_STATE.polygon = [];
+      ROI_MODAL_STATE.box = [0, 0, 0, 0];
+      const g = $("roiLiveDrawGroup");
+      if (g) g.innerHTML = "";
+      renderRoiSvg();
+      toast("Boundary cleared. Click and drag over the image to draw with the pencil.");
+    };
+  }
 
   if (closeBtn) closeBtn.onclick = closeRoiModal;
   if (cancelBtn) cancelBtn.onclick = closeRoiModal;
@@ -2139,32 +3021,61 @@ function wireRoiModal() {
     };
   }
 
+  if (prevBtn) {
+    prevBtn.onclick = async () => {
+      if (ROI_MODAL_STATE.currentIndex > 0) {
+        prevBtn.disabled = true;
+        await saveCurrentRoi();
+        await loadRoiStep(ROI_MODAL_STATE.currentIndex - 1);
+      }
+    };
+  }
+
+  if (nextBtn) {
+    nextBtn.onclick = async () => {
+      if (ROI_MODAL_STATE.currentIndex < ROI_MODAL_STATE.stems.length - 1) {
+        nextBtn.disabled = true;
+        await saveCurrentRoi();
+        await loadRoiStep(ROI_MODAL_STATE.currentIndex + 1);
+      }
+    };
+  }
+
+  if (runAllBtn) {
+    runAllBtn.onclick = async () => {
+      const onDone = ROI_MODAL_STATE.onConfirm;
+      runAllBtn.disabled = true;
+      runAllBtn.textContent = "Saving…";
+      await saveCurrentRoi();
+      closeRoiModal();
+      toast(`Starting detection across all ${ROI_MODAL_STATE.stems.length} captures…`);
+      if (typeof onDone === "function") onDone();
+    };
+  }
+
   if (confirmBtn) {
     confirmBtn.onclick = async () => {
-      const poly = ROI_MODAL_STATE.polygon;
-      const box = polygonToBox(poly);
-      const cov = calculatePolygonAreaAndCoverage(poly, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
-      const stem = ROI_MODAL_STATE.stem;
+      const total = ROI_MODAL_STATE.stems.length;
+      const index = ROI_MODAL_STATE.currentIndex;
       const onDone = ROI_MODAL_STATE.onConfirm;
 
       confirmBtn.disabled = true;
-      confirmBtn.textContent = "Confirming…";
+      confirmBtn.textContent = "Saving…";
 
-      try {
-        await api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ box, polygon: poly, coverage_pct: cov })
-        });
-      } catch (e) {
-        // Continue even if save warns
+      await saveCurrentRoi();
+
+      if (index < total - 1) {
+        confirmBtn.disabled = false;
+        toast(`Boundary saved for photo ${index + 1} of ${total}.`);
+        await loadRoiStep(index + 1);
+      } else {
+        confirmBtn.disabled = false;
+        closeRoiModal();
+        toast(total > 1
+          ? `All ${total} photo boundaries confirmed. Starting detection…`
+          : "Site perimeter confirmed. Starting element detection…");
+        if (typeof onDone === "function") onDone();
       }
-
-      confirmBtn.disabled = false;
-      confirmBtn.textContent = "✓ Yes, That's the Site — Analyze";
-      closeRoiModal();
-      toast("Site perimeter confirmed. Starting element detection…");
-      if (onDone) onDone(box);
     };
   }
 
@@ -2209,15 +3120,15 @@ async function startAnalyze() {
   const curCap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
     ? DATA.captures[typeof sel !== "undefined" ? sel : 0] : null;
 
-  const targetStem = staged.length ? staged[0].stem : (curCap ? curCap.stem : null);
-  if (!targetStem) {
+  const targetStems = staged.length ? staged.map(p => p.stem) : (curCap ? [curCap.stem] : []);
+  if (!targetStems.length) {
     toast("No captures staged or selected to analyze.", "error");
     return;
   }
 
-  openRoiConfirmationModal(targetStem, {
+  openRoiConfirmationModal(targetStems, {
     mode,
-    onConfirm: () => triggerAnalysisRun(mode, staged.length ? [targetStem] : (curCap ? [curCap.stem] : undefined))
+    onConfirm: () => triggerAnalysisRun(mode, targetStems)
   });
 }
 
@@ -2814,6 +3725,28 @@ function selectProject(p) {
   const db = $("jobDevice");
   if (db) { db.textContent = ""; db.classList.add("hidden"); db.hidden = true; }
 
+  // Immediately wipe previous project state and panels so NOTHING stale persists
+  closeElemPanel();
+  DATA = { project_id: ACTIVE_PROJECT_ID, captures: [], groups: [], group_meta: {}, mode: "relative" };
+  sel = 0;
+  SELECTED_MACRO_ID = null;
+  ACTIVE_METRO_SECTOR_ID = null;
+  COMPARE_MODE = false;
+  COMPARE_STEM_A = null;
+  COMPARE_STEM_B = null;
+  SHOW_NEW_ELEMENTS_ONLY = false;
+  $("splitCompareContainer")?.classList.add("hidden");
+  $("viewer")?.classList.remove("hidden");
+  ELEMS = {};
+  PENDING = [];
+  window.PENDING = [];
+  QUERY_VIEW = null;
+  LAST_QUERY = "";
+  CHRONO_ACTIVE_FILTER = null;
+  ACTIVE_ELEMENT_FILTER = null;
+  renderRail();
+  renderAll();
+
   closeProjectsModal();
   refreshData();
   loadPending();
@@ -2911,7 +3844,7 @@ function renderFindButtons() {
   }
   host.innerHTML = `
     <label class="elem-cut"><input type="checkbox" id="elemCutout"${host.dataset.cut === "1" ? " checked" : ""}${host.dataset.cutAvail === "0" ? " disabled" : ""}> Isolate object${host.dataset.cutAvail === "0" ? " (no mask for search hits)" : " (mask cutout)"}</label>
-    <label class="elem-pad">Crop tightness <input type="range" id="elemPad" min="0" max="20" step="1" value="${Math.round(PAD_VAL * 100)}"><b id="elemPadV">${Math.round(PAD_VAL * 100)}%</b></label>
+    <label class="elem-pad">Crop tightness <input type="range" id="elemPad" min="0" max="20" step="1" value="${Math.round(PAD_VAL * 100)}"><b id="elemPadV">${Math.round(PAD_VAL * 100)}</b></label>
     <div class="elem-actions elem-find-row">
       <button type="button" id="elemYandex" class="go-sm">🔎 Search Yandex for this</button>
       <button type="button" id="elemCopyQuery" class="ghost-sm">Copy search text</button>
@@ -2919,7 +3852,7 @@ function renderFindButtons() {
     <div id="elemFindMsg" class="elem-note"></div>`;
   $("elemPad").oninput = e => {
     PAD_VAL = Math.max(0, Math.min(0.20, Number(e.target.value) / 100));
-    $("elemPadV").textContent = `${Math.round(PAD_VAL * 100)}%`;
+    $("elemPadV").textContent = `${Math.round(PAD_VAL * 100)}`;
     refreshCropView();
   };
   const cut = $("elemCutout");
@@ -3279,7 +4212,7 @@ function drawElemLayer() {
       badgeDiv.className = "site-roi-badge";
       badgeDiv.style.left = Math.max(0, Math.min(80, (bestX / W * 100))) + "%";
       badgeDiv.style.top = Math.max(0, (minY / H * 100) - 3) + "%";
-      badgeDiv.innerHTML = `🚧 Active Site (${data.site_roi.coverage_pct || 0}%)`;
+      badgeDiv.innerHTML = `🚧 Active Site`;
       lay.appendChild(badgeDiv);
     } else if (data.site_roi.box) {
       const sbox = data.site_roi.box;
@@ -3289,8 +4222,8 @@ function drawElemLayer() {
       siteDiv.style.top = (sbox[1] / H * 100) + "%";
       siteDiv.style.width = Math.max(1, (sbox[2] - sbox[0]) / W * 100) + "%";
       siteDiv.style.height = Math.max(1, (sbox[3] - sbox[1]) / H * 100) + "%";
-      siteDiv.title = `Active Construction Work Zone (${data.site_roi.coverage_pct || 0}% of frame)`;
-      siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site (${data.site_roi.coverage_pct || 0}%)</span>`;
+      siteDiv.title = `Active Construction Work Zone`;
+      siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site</span>`;
       lay.appendChild(siteDiv);
     }
   }
@@ -3706,7 +4639,7 @@ function renderElementResult(res, det) {
     lb.labels.forEach(l => {
       html += `<div class="elem-bar"><span>${esc(l.label)}</span>
         <i style="width:${Math.max(2, l.score / max * 100)}%"></i>
-        <b>${(l.score * 100).toFixed(1)}%</b></div>`;
+        <b>${(l.score).toFixed(2)}</b></div>`;
     });
     html += `<div class="elem-verdict ${lb.confident ? "ok" : "warn"}">${lb.confident ? "Clear winner" : "Ambiguous — no dominant label"}${lb.top ? `: ${esc(lb.top)}` : ""}</div></div>`;
   }
@@ -3715,7 +4648,7 @@ function renderElementResult(res, det) {
     const cls = vf.verdict === "match" ? "ok" : (vf.verdict === "weak" ? "warn" : "bad");
     html += `<div class="elem-sec"><h4>Verify class <small>(is this really “${esc(det.class)}”?)</small></h4>
       <div class="elem-verdict ${cls}">${vf.verdict === "match" ? "✓ matches" : vf.verdict === "weak" ? "~ weak match" : "✕ likely mismatch"}
-       — own ${(vf.own_score * 100).toFixed(1)}% · top: ${esc(vf.top_label)} ${(vf.top_score * 100).toFixed(1)}%</div></div>`;
+       — score: ${(vf.own_score).toFixed(2)} · top: ${esc(vf.top_label)} (${(vf.top_score).toFixed(2)})</div></div>`;
   }
   const bat = modes.battery && modes.battery.topline;
   if (bat) {
@@ -3753,12 +4686,20 @@ function renderElementResult(res, det) {
 let GEO_MAP = null;
 let GEO_MAP_MARKERS = [];
 let GEO_MAP_SITE_LAYER = null;
+let GEO_MAP_FOV_LAYER = null;
+let GEO_MAP_PATH_LAYER = null;
 let GEO_MAP_VISIBLE = false;
 let GEO_USER_CLOSED = false;
 
 function extractGpsCoords(target) {
   if (!target) return null;
   let g = target;
+  if (typeof target === "string") {
+    const found = (DATA?.captures || []).find(c => c.stem === target)
+      || (window.PENDING || []).find(p => p.stem === target);
+    if (found) return extractGpsCoords(found);
+    return null;
+  }
   if (typeof target === "object") {
     g = target.gps || target.metadata?.gps || target.exif?.gps || target;
   }
@@ -3795,10 +4736,11 @@ function hasSpatialGeoData(target) {
 }
 
 function syncGeoMapAvailability() {
-  const caps = (DATA?.captures || []);
-  const curCap = caps[sel] || null;
+  const analyzedCaps = (DATA?.captures || []);
+  const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
+  const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
   const hasCurGeo = hasSpatialGeoData(curCap);
-  const hasAnyGeo = hasSpatialGeoData(caps);
+  const hasAnyGeo = hasSpatialGeoData(analyzedCaps) || (window.PENDING || []).some(p => hasSpatialGeoData(p));
   const toggleBtn = $("geoMapToggleBtn");
   const toggleText = $("geoMapToggleText");
 
@@ -3809,7 +4751,7 @@ function syncGeoMapAvailability() {
       toggleBtn.title = hasAnyGeo
         ? "Selected photo does not contain geospatial GPS coordinates"
         : "No geospatial GPS data found in captures";
-      if (toggleText) toggleText.textContent = "No GPS";
+      if (toggleText) toggleText.textContent = hasAnyGeo ? "Site Map" : "No GPS";
     } else {
       toggleBtn.classList.remove("disabled");
       toggleBtn.title = "Toggle interactive drone GPS geolocation map";
@@ -3872,12 +4814,52 @@ function getCaptureProgressPercent(c) {
   return 0;
 }
 
+function headingCompass(deg) {
+  if (deg == null || isNaN(deg)) return "";
+  const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+  return directions[idx];
+}
+
+function computeFovPolygonCoords(lat, lon, heading, fovDeg = 65, radiusM = 55) {
+  const coords = [[lat, lon]];
+  const half = fovDeg / 2;
+  const startA = heading - half;
+  const endA = heading + half;
+  const steps = 24;
+  const dLatM = 111320;
+  const dLonM = 111320 * Math.cos(lat * Math.PI / 180);
+  for (let i = 0; i <= steps; i++) {
+    const a = startA + (endA - startA) * (i / steps);
+    const rad = a * Math.PI / 180;
+    const dx = radiusM * Math.sin(rad);
+    const dy = radiusM * Math.cos(rad);
+    coords.push([lat + (dy / dLatM), lon + (dx / dLonM)]);
+  }
+  coords.push([lat, lon]);
+  return coords;
+}
+
 function initGeoMap() {
   const container = $("geoMapContainer");
   if (!container || typeof L === "undefined") return;
   if (!GEO_MAP) {
     try {
-      // 1. High-reliability Clean Street Map (CartoDB Voyager - Fast, crisp, CORS-open, no key needed)
+      // 1. Google Hybrid Satellite (High-res satellite imagery + roads & labels, fast & reliable)
+      const googleHybrid = L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        subdomains: "0123",
+        attribution: "&copy; Google Maps",
+        crossOrigin: true
+      });
+
+      // 2. High-Res Satellite Imagery (Esri World Imagery)
+      const esriSatellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri &mdash; Maxar, Earthstar Geographics"
+      });
+
+      // 3. Clean Street Map (CartoDB Voyager)
       const streetMap = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
         maxZoom: 20,
         subdomains: "abcd",
@@ -3885,30 +4867,26 @@ function initGeoMap() {
         crossOrigin: true
       });
 
-      // 2. High-Res Satellite Imagery (Esri World Imagery)
-      const satelliteMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 19,
-        attribution: "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
-      });
-
-      // 3. OpenStreetMap Standard
+      // 4. OpenStreetMap Standard
       const osmMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap contributors",
         crossOrigin: true
       });
 
+      // Always load in satellite mode first!
       GEO_MAP = L.map("geoMapContainer", {
         zoomControl: true,
         attributionControl: false,
-        layers: [streetMap]
+        layers: [googleHybrid] // Satellite mode active by default!
       }).setView([20.5937, 78.9629], 4);
 
-      // Interactive layer switcher
+      // Interactive layer switcher with Satellite options first
       L.control.layers({
-        "Street Map": streetMap,
-        "Satellite": satelliteMap,
-        "OpenStreetMap": osmMap
+        "🛰️ Satellite (Hybrid)": googleHybrid,
+        "🛰️ Satellite (Esri)": esriSatellite,
+        "🗺️ Street Map": streetMap,
+        "🌍 OpenStreetMap": osmMap
       }, null, { position: "topright" }).addTo(GEO_MAP);
 
       // Trigger size calculation once loaded
@@ -4153,7 +5131,7 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
   const avgLon = lonSum / geoPoints.length;
 
   // Interactive Floating Work Zone Badge
-  const badgeTitle = hasDetectedRoi ? `Active Site Work Zone (${coveragePct}% frame)` : "Active Site Work Zone (Estimated)";
+  const badgeTitle = hasDetectedRoi ? "Active Site Work Zone (Verified)" : "Active Site Work Zone (Estimated)";
   const badgeHtml = `
     <div class="geo-site-badge-pill" title="Click to view AI Site Footprint details">
       <span class="geo-badge-pulse"></span>
@@ -4191,7 +5169,7 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
         <div class="geo-popup-row"><span>Boundary Status:</span> <strong>${boundaryStatus}</strong></div>
         <div class="geo-popup-row"><span>Footprint Area:</span> <strong>~${areaM2.toLocaleString()} m² (${acres} acres)</strong></div>
         <div class="geo-popup-row"><span>Perimeter Span:</span> <strong>~${perimM.toLocaleString()} meters</strong></div>
-        <div class="geo-popup-row"><span>Frame Coverage:</span> <strong>${coveragePct}%</strong></div>
+        <div class="geo-popup-row"><span>Perimeter Boundary:</span> <strong>Active</strong></div>
         <div class="geo-popup-row"><span>Active Level:</span> <strong>${esc(activeFloor)}</strong></div>
         <div class="geo-popup-row"><span>Current Phase:</span> <strong>${esc(phase)}</strong></div>
         <div class="geo-popup-row"><span>Site Objects:</span> <strong style="color:#0284c7;">${nObjects} verified objects</strong></div>
@@ -4211,16 +5189,25 @@ function updateGeoMap() {
   // Refresh viewport geometry immediately
   GEO_MAP.invalidateSize();
 
-  // Clear existing markers & site segmentation layer
+  // Clear existing markers, flight path, FOV cone & site segmentation layer
   GEO_MAP_MARKERS.forEach(m => m.remove());
   GEO_MAP_MARKERS = [];
   if (GEO_MAP_SITE_LAYER) {
     GEO_MAP_SITE_LAYER.remove();
     GEO_MAP_SITE_LAYER = null;
   }
+  if (GEO_MAP_FOV_LAYER) {
+    GEO_MAP_FOV_LAYER.remove();
+    GEO_MAP_FOV_LAYER = null;
+  }
+  if (GEO_MAP_PATH_LAYER) {
+    GEO_MAP_PATH_LAYER.remove();
+    GEO_MAP_PATH_LAYER = null;
+  }
 
-  const caps = (DATA?.captures || []);
-  const curCap = caps[sel] || null;
+  const analyzedCaps = (DATA?.captures || []);
+  const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
+  const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
   const curCoords = extractGpsCoords(curCap);
   const validCaps = caps.map(c => ({ cap: c, coords: extractGpsCoords(c) })).filter(x => !!x.coords);
 
@@ -4249,14 +5236,25 @@ function updateGeoMap() {
     if (!meta) {
       exifBox.innerHTML = `<small style="color:#94a3b8">No technical metadata parsed.</small>`;
     } else if (meta.has_exif) {
+      const hdgVal = (typeof meta.heading === "number") ? meta.heading
+                   : ((typeof meta.yaw === "number") ? ((meta.yaw % 360 + 360) % 360) : null);
+      const facingTxt = (hdgVal != null)
+        ? `${hdgVal.toFixed(1)}° (${headingCompass(hdgVal)})`
+        : (meta.yaw != null ? `${meta.yaw}°` : "—");
+      const pitchTxt = (meta.pitch != null)
+        ? `${meta.pitch}° ${meta.pitch <= -75 ? '(Nadir)' : '(Oblique)'}`
+        : "—";
+
       exifBox.innerHTML = `
         <div class="geo-exif-grid">
           <div><span class="geo-meta-label">Camera</span><span class="geo-meta-val">${esc(meta.camera || "Standard Camera")}</span></div>
           <div><span class="geo-meta-label">Date Taken</span><span class="geo-meta-val">${esc(meta.date_taken || "Not in EXIF")}</span></div>
-          <div><span class="geo-meta-label">Resolution</span><span class="geo-meta-val">${esc(meta.dimensions)} (${meta.megapixels} MP)</span></div>
+          <div><span class="geo-meta-label">Facing (Yaw)</span><span class="geo-meta-val">${facingTxt}</span></div>
+          <div><span class="geo-meta-label">Gimbal Pitch</span><span class="geo-meta-val">${pitchTxt}</span></div>
           <div><span class="geo-meta-label">Altitude</span><span class="geo-meta-val">${meta.altitude_m != null ? meta.altitude_m + " m" : "—"}</span></div>
+          <div><span class="geo-meta-label">Roll</span><span class="geo-meta-val">${meta.roll != null ? meta.roll + "°" : "0.0°"}</span></div>
+          <div><span class="geo-meta-label">Resolution</span><span class="geo-meta-val">${esc(meta.dimensions)} (${meta.megapixels} MP)</span></div>
           <div><span class="geo-meta-label">Focal / ISO</span><span class="geo-meta-val">${[meta.focal_length, meta.iso ? "ISO " + meta.iso : null].filter(Boolean).join(" · ") || "—"}</span></div>
-          <div><span class="geo-meta-label">Software</span><span class="geo-meta-val" title="${esc(meta.software || '')}">${esc(meta.software ? meta.software.slice(0, 24) : "Standard EXIF")}</span></div>
         </div>`;
     } else {
       exifBox.innerHTML = `
@@ -4275,7 +5273,71 @@ function updateGeoMap() {
 
   const bounds = [];
 
-  // Render Site Segmentation on Map for active capture if it has GPS
+  // 1. Draw flight path polyline connecting sequential survey waypoints
+  if (validCaps.length > 1) {
+    const pathCoords = validCaps.map(item => item.coords);
+    GEO_MAP_PATH_LAYER = L.polyline(pathCoords, {
+      color: "#3b82f6",
+      weight: 3,
+      opacity: 0.75,
+      dashArray: "6, 8",
+      lineCap: "round",
+      lineJoin: "round"
+    }).addTo(GEO_MAP);
+  }
+
+  // 2. Draw Camera FOV Orientation Cone for active capture
+  if (curCap && curCoords) {
+    const meta = curCap.metadata || {};
+    const heading = (typeof meta.heading === "number") ? meta.heading
+                  : ((typeof meta.yaw === "number") ? ((meta.yaw % 360 + 360) % 360) : null);
+    const pitch = (typeof meta.pitch === "number") ? meta.pitch : -25;
+    const [cLat, cLon] = curCoords;
+
+    if (heading != null) {
+      // Realistic ground coverage footprint based on altitude & gimbal pitch
+      let coneRadius = 60; // meters default
+      if (meta.lrf_target && meta.lrf_target.distance_m > 10) {
+        coneRadius = Math.min(110, Math.max(35, meta.lrf_target.distance_m));
+      } else if (meta.altitude_m && Math.abs(pitch) > 10 && Math.abs(pitch) < 80) {
+        const radPitch = Math.abs(pitch) * Math.PI / 180;
+        const groundDist = meta.altitude_m / Math.tan(radPitch);
+        coneRadius = Math.min(100, Math.max(40, groundDist));
+      } else if (pitch <= -75) {
+        coneRadius = Math.min(45, Math.max(25, (meta.altitude_m || 50) * 0.6));
+      }
+
+      const fovAngle = 65; // Wide drone camera FOV (~65°)
+      const fovCoords = computeFovPolygonCoords(cLat, cLon, heading, fovAngle, coneRadius);
+
+      const fovPolygon = L.polygon(fovCoords, {
+        className: "geo-camera-fov-cone",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.32,
+        color: "#1d4ed8",
+        weight: 1.5,
+        opacity: 0.75
+      });
+
+      // Boresight axis line pointing from camera center to arc midpoint
+      const centerRad = heading * Math.PI / 180;
+      const bLat = cLat + ((coneRadius * Math.cos(centerRad)) / 111320);
+      const bLon = cLon + ((coneRadius * Math.sin(centerRad)) / (111320 * Math.cos(cLat * Math.PI / 180)));
+      const boresightLine = L.polyline([[cLat, cLon], [bLat, bLon]], {
+        className: "geo-camera-boresight",
+        color: "#1d4ed8",
+        weight: 1.5,
+        dashArray: "3, 4",
+        opacity: 0.8
+      });
+
+      const fovGroup = L.layerGroup([fovPolygon, boresightLine]);
+      fovGroup.addTo(GEO_MAP);
+      GEO_MAP_FOV_LAYER = fovGroup;
+    }
+  }
+
+  // 3. Render Site Segmentation on Map for active capture if it has GPS
   if (curCap && curCoords) {
     const ctx = elemCtx();
     const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
@@ -4309,61 +5371,101 @@ function updateGeoMap() {
     }
   }
 
+  // 4. Render Waypoint Markers along the Corridor
   validCaps.forEach((item, idx) => {
     const c = item.cap;
     const [lat, lon] = item.coords;
     bounds.push([lat, lon]);
     const pct = getCaptureProgressPercent(c);
-    const color = getProgressColor(pct);
     const isActive = (curCap && curCap.stem === c.stem);
     const capNum = (idx + 1);
+    const meta = c.metadata || {};
+    const heading = (typeof meta.heading === "number") ? meta.heading
+                  : ((typeof meta.yaw === "number") ? ((meta.yaw % 360 + 360) % 360) : null);
+    const pitch = (typeof meta.pitch === "number") ? meta.pitch : null;
+    const roll = (typeof meta.roll === "number") ? meta.roll : null;
+    const alt = meta.altitude_m;
 
-    // Aesthetic Drone GPS survey marker: Pin shaped with drone camera indicator and capture number
+    // Waypoint puck matching user's reference image (blue circle with clean white ring)
     const iconHtml = `
-      <div class="geo-drone-pin${isActive ? ' active-pin' : ''}">
-        <div class="geo-drone-pin-head">
-          <svg class="geo-drone-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
-            <circle cx="12" cy="10" r="3"></circle>
-          </svg>
-          <span class="geo-drone-pin-num">#${capNum}</span>
+      <div class="geo-waypoint-container">
+        ${isActive ? '<div class="geo-waypoint-pulse"></div>' : ''}
+        <div class="geo-waypoint-puck${isActive ? ' active-waypoint' : ''}" title="Waypoint #${capNum}: ${esc(c.label || c.stem)} (${heading != null ? heading.toFixed(1) + '° ' + headingCompass(heading) : 'GPS Tagged'})">
+          ${capNum}
         </div>
-        <div class="geo-drone-pin-tip"></div>
-        <div class="geo-drone-pin-pulse"></div>
       </div>
     `;
 
     const icon = L.divIcon({
-      className: "geo-drone-wrapper",
+      className: "geo-waypoint-wrapper",
       html: iconHtml,
-      iconSize: [36, 42],
-      iconAnchor: [18, 40],
-      popupAnchor: [0, -36]
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+      popupAnchor: [0, -16]
     });
 
     const isStage = (DATA?.tracking_mode === "stage" || c?.tracking_mode === "stage");
     const stgNum = c.active_stage || (c.stage_breakdown || {}).active_stage || 1;
     const stgName = c.active_stage_name || (c.stage_breakdown || {}).active_stage_name || `Stage ${stgNum}`;
     const detectedTxt = `${c.n_detections ?? 0} elements detected`;
-    const subTxt = isStage ? `Stage ${stgNum}: ${stgName}` : (pct > 0 ? `${Math.round(pct)}% Progress` : `${c.n_detections ?? 0} elements`);
+    const subTxt = isStage ? `Stage ${stgNum}: ${stgName}` : (c.milestone_label || (pct >= 100 ? "Completed" : (pct > 0 ? "In Progress" : "Upcoming")));
+
+    const facingStr = (heading != null) ? `${heading.toFixed(1)}° (${headingCompass(heading)})` : "—";
+    const pitchStr = (pitch != null) ? `${pitch.toFixed(1)}°` : "—";
+    const rollStr = (roll != null) ? `${roll.toFixed(1)}°` : "0.0°";
+    const altStr = (alt != null) ? `${alt}m` : "—";
 
     const marker = L.marker([lat, lon], { icon, zIndexOffset: isActive ? 1000 : 100 }).addTo(GEO_MAP);
     marker.bindPopup(`
       <div class="geo-pin-popup">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-          <span class="geo-gps-badge" style="font-size:9.5px;padding:1px 5px;">Drone Survey #${capNum}</span>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span class="geo-gps-badge" style="font-size:9.5px;padding:2px 6px;">Waypoint #${capNum}</span>
           <b>${esc(c.label || c.stem)}</b>
+        </div>
+        <div style="font-size:12px;color:#0284c7;font-weight:700;margin:3px 0;">
+          🎯 Camera Facing: ${facingStr}
+        </div>
+        <div style="display:flex;gap:8px;font-size:10.5px;color:#334155;background:#f1f5f9;padding:4px 8px;border-radius:4px;margin:5px 0;">
+          <span><b>Pitch:</b> ${pitchStr}</span>
+          <span><b>Roll:</b> ${rollStr}</span>
+          <span><b>Alt:</b> ${altStr}</span>
         </div>
         <div style="font-size:11.5px;color:#0284c7;font-weight:600;margin:2px 0;">${esc(subTxt)}</div>
         <div style="font-size:11px;color:#475569;margin-bottom:4px;">${esc(detectedTxt)}</div>
-        <div style="font-size:10.5px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:4px;">
+        <div style="font-size:10px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:4px;">
           GPS: ${lat.toFixed(5)}°, ${lon.toFixed(5)}°<br>
-          ${c.metadata?.altitude_m ? `Altitude: ${c.metadata.altitude_m}m · ` : ''}${esc(c.metadata?.camera || c.date || '')}
+          ${meta.camera ? `Camera: ${esc(meta.camera)} · ` : ''}${esc(meta.date_taken || c.date || '')}
         </div>
       </div>
     `);
 
+    // Hover preview cone for inactive waypoints
+    let hoverCone = null;
+    marker.on("mouseover", () => {
+      if (!isActive && heading != null && !hoverCone) {
+        const hoverCoords = computeFovPolygonCoords(lat, lon, heading, 60, 50);
+        hoverCone = L.polygon(hoverCoords, {
+          className: "geo-camera-fov-cone",
+          fillColor: "#60a5fa",
+          fillOpacity: 0.22,
+          color: "#3b82f6",
+          weight: 1.2,
+          opacity: 0.6
+        }).addTo(GEO_MAP);
+      }
+    });
+    marker.on("mouseout", () => {
+      if (hoverCone) {
+        hoverCone.remove();
+        hoverCone = null;
+      }
+    });
+
     marker.on("click", () => {
+      if (hoverCone) {
+        hoverCone.remove();
+        hoverCone = null;
+      }
       const targetIdx = caps.findIndex(item => item.stem === c.stem);
       if (targetIdx >= 0 && targetIdx !== sel) {
         sel = targetIdx;
@@ -4375,17 +5477,21 @@ function updateGeoMap() {
     GEO_MAP_MARKERS.push(marker);
   });
 
-  // Center on active capture coords or fit all
-  if (curCoords) {
-    GEO_MAP.setView(curCoords, 17, { animate: false });
-  } else if (bounds.length) {
-    GEO_MAP.fitBounds(bounds, { padding: [25, 25], maxZoom: 17 });
+  // Auto-zoom to fit all points so that every capture remains in frame regardless of distance
+  if (bounds.length > 1) {
+    GEO_MAP.fitBounds(bounds, { padding: [35, 35], maxZoom: 16 });
+  } else if (curCoords) {
+    GEO_MAP.setView(curCoords, 16, { animate: false });
+  } else if (bounds.length === 1) {
+    GEO_MAP.setView(bounds[0], 16, { animate: false });
   }
 
   // Double trigger size recalculation for instant rendering
   setTimeout(() => {
     GEO_MAP?.invalidateSize();
-    if (curCoords) {
+    if (bounds.length > 1) {
+      GEO_MAP.fitBounds(bounds, { padding: [35, 35], maxZoom: 16 });
+    } else if (curCoords) {
       GEO_MAP.panTo(curCoords, { animate: false });
     }
   }, 100);
@@ -4398,6 +5504,8 @@ function wireGeoMap() {
   const toggleBtn = $("geoMapToggleBtn");
   const closeBtn = $("geoMapClose");
   const expandBtn = $("geoMapExpandBtn");
+  const fitAllBtn = $("geoFitAllBtn");
+  const focusActiveBtn = $("geoFocusActiveBtn");
   const panel = $("geoMapPanel");
 
   if (toggleBtn) {
@@ -4419,6 +5527,30 @@ function wireGeoMap() {
       } else {
         GEO_USER_CLOSED = true;
         setGeoMapVisibility(false);
+      }
+    };
+  }
+
+  if (fitAllBtn) {
+    fitAllBtn.onclick = () => {
+      const analyzedCaps = (DATA?.captures || []);
+      const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
+      const valid = caps.map(c => extractGpsCoords(c)).filter(Boolean);
+      if (valid.length && GEO_MAP) {
+        GEO_MAP.fitBounds(valid, { padding: [35, 35], maxZoom: 16 });
+        toast(`Fitted all ${valid.length} GPS points in view.`);
+      }
+    };
+  }
+
+  if (focusActiveBtn) {
+    focusActiveBtn.onclick = () => {
+      const analyzedCaps = (DATA?.captures || []);
+      const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
+      const coords = extractGpsCoords(curCap);
+      if (coords && GEO_MAP) {
+        GEO_MAP.setView(coords, 17, { animate: true });
+        toast("Focused on active capture.");
       }
     };
   }
@@ -5211,7 +6343,7 @@ function buildSlideHtml(slide, idx) {
             ${countsSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
           </div>
           <div class="slide-chart-card" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;">
-            <h4 style="margin:0 0 10px 0;font-size:14px;color:#003366;">Estimated Progress % Trajectory</h4>
+            <h4 style="margin:0 0 10px 0;font-size:14px;color:#003366;">Estimated Progress Trajectory</h4>
             ${pctSvg || '<div style="color:#94a3b8;padding:20px;">Chart rendering...</div>'}
           </div>
         </div>
@@ -5579,6 +6711,7 @@ async function boot() {
   let saved = null;
   try { saved = localStorage.getItem("cm_project"); } catch (e) { /* private mode */ }
   if (saved && saved !== "root") ACTIVE_PROJECT_ID = saved;
+  else if (!saved) ACTIVE_PROJECT_ID = "metro-omr";
   await Promise.allSettled([refreshData(), checkHealth(), loadPending(), loadProjects(), loadLensGate()]);
   // Validate the restored project still exists; fall back to the root site.
   if (ACTIVE_PROJECT_ID) {

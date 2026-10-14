@@ -236,7 +236,7 @@
       <div class=slider-row>
         <div class=slider-label>
           <span>Mask Opacity</span>
-          <span id=alphaVal class=val-badge>45%</span>
+          <span id=alphaVal class=val-badge>0.45</span>
         </div>
         <input id=alpha type=range min=0 max=100 value=45>
       </div>
@@ -244,8 +244,8 @@
   </aside>
 
   <main>
-    <!-- Executive Text Summary (Primary Overview) -->
-    <section id="summarySection" class="summary-section hidden">
+    <!-- Executive Text Summary (Hidden per user request) -->
+    <section id="summarySection" class="summary-section hidden" style="display:none !important;">
       <div class="summary-card">
         <div class="summary-header">
           <div class="summary-title-wrap">
@@ -299,7 +299,8 @@
       </div>
     </section>
 
-    <section id="finalSummarySection" class="summary-section hidden">
+    <!-- Compiled Project Result (Hidden per user request) -->
+    <section id="finalSummarySection" class="summary-section hidden" style="display:none !important;">
       <div class="summary-card">
         <div class="summary-header">
           <div class="summary-headings">
@@ -315,10 +316,10 @@
       </div>
     </section>
 
-    <section id="cards" class="cards hidden"></section>
+    <section id="cards" class="cards hidden" style="display:none !important;"></section>
 
-    <!-- Linear Infrastructure Stage Tracker (Metro, Bridge, Rail, Road) -->
-    <section id="stageTrackerSection" class="stage-tracker-section hidden">
+    <!-- Linear Infrastructure Stage Tracker (Hidden per user request) -->
+    <section id="stageTrackerSection" class="stage-tracker-section hidden" style="display:none !important;">
       <div class="stage-tracker-card">
         <div class="stage-tracker-header">
           <div class="stage-tracker-title-wrap">
@@ -331,13 +332,13 @@
           <div id="stageTrackerBadge" class="stage-badge">Stage Detection First</div>
         </div>
         <div id="stageTrackerList" class="stage-tracker-list">
-          <!-- Injected via JavaScript: Stage 1 -> Stage 2 -> Stage 3 ... with element counts -->
+          <!-- Injected via JavaScript -->
         </div>
       </div>
     </section>
     
-    <!-- POWER BI STYLE GLOBAL SLICER TOOLBAR -->
-    <section class="pbi-slicer-bar" id="pbiSlicerBar" aria-label="Power BI Slicer and Filter Controls">
+    <!-- POWER BI STYLE GLOBAL SLICER TOOLBAR (Hidden per user request for direct image viewer focus) -->
+    <section class="pbi-slicer-bar hidden" id="pbiSlicerBar" style="display:none !important;" aria-label="Power BI Slicer and Filter Controls">
       <div class="pbi-slicer-controls">
         <div class="pbi-slicer-group" role="tablist">
           <button type="button" id="slicerOverallBtn" class="pbi-slicer-tab" data-mode="overall" title="Overall site progress across all survey dates">
@@ -382,10 +383,45 @@
     </section>
 
     <!-- OPENSPACE WORKBENCH (Big Fat Image in Center + Power BI Dossier) -->
-    <div class="inspector-workbench">
+    <div class="inspector-workbench dossier-closed">
       
       <!-- Left Column: OpenSpace Big Fat Image Hero -->
       <div class="workbench-viewer-pane">
+
+        <!-- LEVEL 2: INSIDE SECTOR DETAIL (DOCKED ON TOP OF VIEWER) -->
+        <section id="metroSectorDetailSection" class="metro-sector-detail-section hidden" aria-label="Inside Sector Detail">
+          <div class="metro-sector-detail-card">
+            <div class="metro-sector-header">
+              <div class="metro-sector-head-left">
+                <span id="metroSectorActiveBadge" class="metro-sector-pill">Sector</span>
+                <h3 id="metroSectorTitle" class="metro-sector-name">Sector Detail</h3>
+                <span id="metroSectorChainageSpan" class="metro-sector-chainage"></span>
+              </div>
+              <div class="metro-sector-head-actions">
+                <button type="button" id="metroCompareDatesBtn" class="metro-compare-btn" title="Compare survey dates in this sector">
+                  <span id="metroCompareBtnText">⚡ Compare Dates</span>
+                </button>
+                <div class="metro-sector-metric">
+                  <span class="sector-metric-lbl">Status</span>
+                  <span id="metroSectorPctBadge" class="sector-metric-val">In Progress</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Green Progress Bar Track with Interactive Survey Ticks -->
+            <div class="metro-sector-timeline-wrap">
+              <div class="metro-timeline-info-row">
+                <span class="metro-timeline-label">Sector Timeline</span>
+                <span class="metro-timeline-hint">Click tick to inspect date</span>
+              </div>
+              <div class="metro-green-bar-track">
+                <div id="metroGreenBarFill" class="metro-green-bar-fill" style="width: 0%;"></div>
+                <div id="metroGreenBarTicks" class="metro-green-bar-ticks"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section class="viewer-wrap">
           <div class="viewer-header">
             <div class="viewer-title">
@@ -413,6 +449,69 @@
           </div>
           <div class="viewer-grid">
             <div id="viewer" class="viewer"></div>
+
+            <!-- SPLIT COMPARE CONTAINER (SIDE-BY-SIDE DATE COMPARISON) -->
+            <div id="splitCompareContainer" class="split-compare-container hidden" aria-label="Side-by-side date comparison">
+              <div class="split-compare-toolbar">
+                <div class="split-toolbar-left">
+                  <span class="split-toolbar-badge">⚡ Side-by-Side Comparison</span>
+                  <span id="splitToolbarTitle" class="split-toolbar-title">Comparing Dates in Sector</span>
+                </div>
+                <div class="split-toolbar-center">
+                  <button type="button" id="splitShowNewBtn" class="split-action-btn show-new-btn" title="Highlight all structural elements in Date B that are new since Date A">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    <span id="splitShowNewBtnText">✨ Show All New Elements Since Date A</span>
+                  </button>
+                  <div id="splitDiffBanner" class="split-diff-banner hidden">
+                    <span id="splitDiffCount" class="split-diff-pill">+0 New Elements</span>
+                  </div>
+                </div>
+                <div class="split-toolbar-right">
+                  <button type="button" id="splitExitBtn" class="ghost-sm split-exit-btn" title="Exit comparison and return to single photo view">✕ Exit Split View</button>
+                </div>
+              </div>
+
+              <div class="split-compare-panes">
+                <!-- Left Pane: Date A (Baseline) -->
+                <div class="split-pane pane-a">
+                  <div class="split-pane-header">
+                    <div class="split-pane-tag">
+                      <span class="split-dot dot-a"></span>
+                      <span class="split-role-label">Date A (Baseline)</span>
+                    </div>
+                    <select id="splitSelectA" class="split-capture-select" aria-label="Select Date A capture"></select>
+                    <span id="splitDateBadgeA" class="split-date-badge">—</span>
+                  </div>
+                  <div id="splitViewportA" class="split-viewport">
+                    <!-- Layer images injected via JS -->
+                  </div>
+                  <div class="split-pane-footer">
+                    <span id="splitMetaA" class="split-meta-text">Baseline survey</span>
+                  </div>
+                </div>
+
+                <!-- Right Pane: Date B (Comparison) -->
+                <div class="split-pane pane-b">
+                  <div class="split-pane-header">
+                    <div class="split-pane-tag">
+                      <span class="split-dot dot-b"></span>
+                      <span class="split-role-label">Date B (Comparison)</span>
+                    </div>
+                    <select id="splitSelectB" class="split-capture-select" aria-label="Select Date B capture"></select>
+                    <span id="splitDateBadgeB" class="split-date-badge">—</span>
+                  </div>
+                  <div id="splitViewportB" class="split-viewport">
+                    <!-- Layer images injected via JS -->
+                  </div>
+                  <div class="split-pane-footer">
+                    <span id="splitMetaB" class="split-meta-text">Comparison survey</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div id="inspectorSidebar" class="inspector-sidebar">
               <aside id="elemPanel" class="elem-panel hidden" aria-label="Element inspector">
                 <div class="elem-head">
@@ -444,12 +543,14 @@
                       <span style="width:12px;height:8px;border:1.5px dashed #f59e0b;background:rgba(2,132,199,0.3);border-radius:2px;display:inline-block;"></span>
                       Site Segmentation
                     </span>
-                    <div class="geo-legend-tags" style="margin-left:auto;">
+                    <div class="geo-legend-tags" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;">
+                      <button type="button" id="geoFitAllBtn" class="geo-pill" style="cursor:pointer;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;font-weight:600;" title="Fit all drone survey coordinates into map frame">⛶ Fit All Points</button>
+                      <button type="button" id="geoFocusActiveBtn" class="geo-pill" style="cursor:pointer;border:1px solid #e2e8f0;background:#ffffff;color:#475569;" title="Center map on selected capture">🎯 Focus Selected</button>
                       <span class="geo-pill" style="background:#e0f2fe;color:#0284c7;border:1px solid #bae6fd;">Layer Switcher ↗</span>
                     </div>
                   </div>
                   <div id="geoMapMeta" class="geo-map-meta">
-                    <div id="geoCurrentLocation" class="geo-loc-txt">No GPS metadata found in photo</div>
+                    <div id="geoCurrentLocation" class="geo-loc-txt">Awaiting capture coordinates…</div>
                     <div id="geoExifDetails" class="geo-exif-box"></div>
                   </div>
                 </div>
@@ -461,6 +562,50 @@
           <!-- OpenSpace Quick Timeline Scrubber Strip directly beneath photo -->
           <div id="openspaceTimelineStrip" class="openspace-timeline-strip" aria-label="OpenSpace Timeline Scrubber">
             <!-- Populated dynamically with picture buttons and progress indicators -->
+          </div>
+        </section>
+
+        <!-- METRO CORRIDOR PROGRESS (DOCKED BENEATH IMAGE VIEWER) -->
+        <section id="metroChainageSection" class="metro-chainage-section hidden" aria-label="Metro Viaduct Corridor Progress">
+          <div class="metro-chainage-card">
+            <div class="metro-chainage-header">
+              <div class="metro-title-wrap">
+                <div class="metro-badge-icon" title="Corridor Progress">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="4" y="3" width="16" height="16" rx="2"></rect>
+                    <path d="M4 11h16"></path>
+                    <path d="M12 3v8"></path>
+                    <path d="M8 19l-3 3"></path>
+                    <path d="M16 19l3 3"></path>
+                  </svg>
+                </div>
+                <div class="metro-title-text">
+                  <h2 id="metroChainageHeading" class="metro-chainage-title">Corridor Progress</h2>
+                </div>
+              </div>
+              <div class="metro-header-stats" style="display:none;">
+                <span id="metroActiveStageBadge"></span>
+                <span id="metroOverallPctBadge"></span>
+                <span id="metroSectorsCountBadge"></span>
+              </div>
+            </div>
+
+            <!-- The Chainage Matrix Chart -->
+            <div class="metro-chainage-chart-container">
+              <div class="metro-chainage-title-row">
+                <div class="metro-chainage-title-left">
+                  <span class="metro-stepper-rule-note">Click to view</span>
+                </div>
+                <div class="metro-chainage-legend">
+                  <span class="chainage-legend-item"><span class="legend-swatch completed"></span> Completed</span>
+                  <span class="chainage-legend-item"><span class="legend-swatch in-progress"></span> In-Progress</span>
+                  <span class="chainage-legend-item"><span class="legend-swatch pending"></span> Upcoming</span>
+                </div>
+              </div>
+              <div class="metro-chainage-table-wrap" id="metroChainageTableWrap">
+                <!-- Dynamic Matrix Table injected via JS with X-axis at bottom -->
+              </div>
+            </div>
           </div>
         </section>
 
@@ -476,7 +621,7 @@
           <div class="chart">
             <div class="chart-hdr">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              <h3>Estimated Progress % per picture</h3>
+              <h3>Estimated Progress Trajectory per picture</h3>
             </div>
             <svg id="chartPct" viewBox="0 0 640 240"></svg>
           </div>
@@ -499,14 +644,15 @@
         </section>
       </div>
 
-      <!-- Right Column: Power BI Intelligence Dossier & Floor-by-Floor Progress -->
-      <div class="workbench-dossier-pane">
-        <section id="chronologicalProgressSection" class="chrono-progress-section" aria-label="Chronological installation progress & deltas">
+      <!-- Right Column: Power BI Intelligence Dossier & Floor-by-Floor Progress (Hidden until milestone tick clicked) -->
+      <div class="workbench-dossier-pane hidden" id="workbenchDossier" style="display:none;">
+        <section id="chronologicalProgressSection" class="chrono-progress-section hidden" style="display:none;" aria-label="Chronological installation progress & deltas">
           <div class="chrono-card">
             <div class="chrono-card-top">
               <div class="chrono-badge-row">
                 <span id="chronoModeBadge" class="chrono-mode-badge">Specific Date</span>
                 <span id="chronoSubStatus" class="chrono-sub-status">Initial Baseline Survey</span>
+                <button type="button" id="chronoCloseBtn" class="close-btn chrono-close-btn" title="Close specific date inspection" aria-label="Close date inspection">✕</button>
               </div>
               <h2 id="chronoMainTitle" class="chrono-main-title">As of [Date]:</h2>
             </div>
@@ -563,32 +709,72 @@
       <div class="modal-title">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M7 17l4-8 4 6 2-3"/></svg>
         <div>
-          <h3>Is this the construction site?</h3>
-          <p>Confirm or adjust the active construction zone perimeter before detection begins.</p>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <h3>Is this the construction site?</h3>
+            <span id="roiStepBadge" class="roi-step-badge hidden">Photo 1 of 4</span>
+          </div>
+          <p id="roiModalSubtitle">Confirm or adjust the active construction zone perimeter before detection begins.</p>
         </div>
       </div>
-      <button id="closeRoiModal" class="close-btn" aria-label="Close">✕</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div id="roiNavControls" class="roi-nav-controls hidden">
+          <button type="button" id="roiPrevBtn" class="ghost-sm" title="Previous photo in batch" disabled>◀ Prev</button>
+          <button type="button" id="roiNextBtn" class="ghost-sm" title="Next photo in batch">Next ▶</button>
+        </div>
+        <button id="closeRoiModal" class="close-btn" aria-label="Close">✕</button>
+      </div>
     </div>
 
     <div class="modal-body roi-modal-body">
+      <!-- Active Work Zone Drawing Toolbar -->
+      <div class="roi-toolbar">
+        <div class="roi-tool-group" role="radiogroup" aria-label="Perimeter tool">
+          <button type="button" id="roiToolPencil" class="roi-tool-btn active" title="Draw freehand boundary with pencil (Click & Drag over image)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>✏️ Pencil Draw</span>
+          </button>
+          <button type="button" id="roiToolAdjust" class="roi-tool-btn" title="Adjust vertices and move perimeter">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/></svg>
+            <span>🖐️ Adjust &amp; Move</span>
+          </button>
+        </div>
+        <div class="roi-tool-divider"></div>
+        <div class="roi-preset-group">
+          <button type="button" id="roiClearBtn" class="roi-action-tool-btn" title="Clear boundary and draw fresh with pencil">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Clear &amp; Redraw</span>
+          </button>
+          <button type="button" id="roiSnapBoxBtn" class="roi-action-tool-btn" title="Snap current contour to rectangular box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            <span>Snap to Box</span>
+          </button>
+          <button type="button" id="roiFullFrameBtn" class="roi-action-tool-btn" title="Select entire image">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span>Full Image</span>
+          </button>
+        </div>
+        <div class="roi-instruction-pill" id="roiInstructionPill">
+          ✏️ <strong>Pencil active:</strong> Click and drag over image to draw boundary.
+        </div>
+      </div>
+
       <div class="roi-viewer-wrap">
         <div id="roiCanvasContainer" class="roi-canvas-container">
           <img id="roiImage" class="roi-image" alt="Capture for ROI" draggable="false">
-          <svg id="roiSvgOverlay" class="roi-svg-overlay"></svg>
+          <svg id="roiSvgOverlay" class="roi-svg-overlay pencil-mode"></svg>
         </div>
         <div id="roiLoadingBadge" class="roi-loading-badge hidden">
-          <span class="pulse-dot"></span> Detecting active work zone boundary…
+          <span class="pulse-dot"></span> <span id="roiLoadingText">Detecting active work zone boundary…</span>
         </div>
       </div>
 
       <div class="roi-meta-bar">
         <div class="roi-info">
-          <span id="roiCoverageText" class="roi-cov-badge">Coverage: <b>--%</b> of frame</span>
-          <span class="roi-hint">💡 Drag vertices to hug site · Click edge to add point · Right-click point to delete</span>
+          <span id="roiCoverageText" class="roi-cov-badge">Perimeter: <b>Active</b></span>
+          <span class="roi-hint" id="roiHintText">💡 Simply draw a loop around the site with your mouse or stylus</span>
         </div>
         <div class="roi-actions">
-          <button type="button" id="roiSnapBoxBtn" class="ghost-sm" title="Snap custom contour to rectangular box">Snap to Box</button>
-          <button type="button" id="roiFullFrameBtn" class="ghost-sm" title="Select entire image">Full Image</button>
+          <button type="button" id="roiRunAllBtn" class="ghost-sm hidden" style="color:#0284c7;border-color:#bae6fd;" title="Start analysis on all staged captures immediately">Run All Staged</button>
           <button type="button" id="roiCancelBtn" class="ghost-sm">Cancel</button>
           <button type="button" id="roiConfirmBtn" class="go-sm roi-confirm-btn">✓ Yes, That's the Site — Analyze</button>
         </div>
@@ -766,7 +952,7 @@
                 <input type="checkbox" id="blockCharts" checked>
                 <span class="pbi-block-name">Progress Charts</span>
               </label>
-              <span class="pbi-block-hint">Objects + % trajectory</span>
+              <span class="pbi-block-hint">Objects + trajectory</span>
             </div>
             <div class="pbi-block-row" data-block="gallery">
               <label class="pbi-block-toggle">

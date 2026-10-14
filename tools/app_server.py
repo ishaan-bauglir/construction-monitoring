@@ -503,6 +503,7 @@ def pending_list(ctx) -> list:
                 "zone": str(m.get("zone") or ""),
                 "storey": str(m.get("storey") or ""),
                 "gps": m.get("gps"),
+                "metadata": m.get("metadata"),
                 "geo_bucket": str(m.get("geo_bucket") or ""),
                 "thumb": f"{ctx['url_base']}/{'uploads' if d == ctx['uploads'] else 'sample_images'}/{p.name}",
                 "analyzed": done,
@@ -1192,6 +1193,9 @@ def _worker_reader() -> None:
         # EOF means the worker is gone (idle timeout, crash, or a reseed exit).
         # Never trust it again, and unblock anyone waiting on it.
         _WORKER["died"] = True
+        rc = p.poll() if p else None
+        _WORKER["exitcode"] = rc
+        _log(f"[worker] process EOF reached (exitcode={rc})")
         _WORKER["p"] = None
         for key in ("ready", "done"):
             ev = _WORKER[key]
@@ -1274,7 +1278,10 @@ def _warm_run(ctx, flags: dict) -> bool:
     _log(f"[time] warm-job {time.perf_counter() - _WORKER['t_submit']:.1f}s "
          f"(stdin submit -> job_done)")
     if not closed:
-        _log("[worker] died mid-job")
+        rc = _WORKER.get("exitcode") or (proc.poll() if proc else None)
+        _log(f"[worker] died mid-job (exitcode={rc}); falling back to cold run")
+        _stop_worker("died mid-job")
+        return False
     _finish_job(ctx, error="" if closed else (fail or "worker exited mid-job"))
     return True
 
@@ -1337,6 +1344,19 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
             proj_classes_path = ctx["outputs"] / "_classes.json"
             proj_classes_path.write_text(json.dumps(custom_cfg, indent=2), encoding="utf-8")
             flags["classes"] = str(proj_classes_path)
+
+        if p_meta.get("site_type") == "metro":
+            flags["pass_mode"] = "per_class"
+            flags["tile"] = 768
+            flags["tile_overlap"] = 0.30
+
+        eng = p_meta.get("engine") or {}
+        if eng.get("pass_mode"):
+            flags["pass_mode"] = eng["pass_mode"]
+        if eng.get("tile"):
+            flags["tile"] = eng["tile"]
+        if eng.get("tile_overlap"):
+            flags["tile_overlap"] = eng["tile_overlap"]
 
     if mode == "fast":
         flags["fast"] = True
@@ -2624,7 +2644,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if roi_file.is_file():
                 try:
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
-                    return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                    is_dummy = (not data.get("is_manual")) and (data.get("coverage_pct") == 81.0) and (data.get("confidence") == 0.8)
+                    if not is_dummy:
+                        return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
                 except Exception:
                     pass
 
@@ -2671,11 +2693,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     "width": img_w,
                     "height": img_h,
                 }
-                try:
-                    roi_file.parent.mkdir(parents=True, exist_ok=True)
-                    roi_file.write_text(json.dumps(roi_data, indent=2), encoding="utf-8")
-                except Exception:
-                    pass
 
             return self._json({
                 "ok": True,
@@ -2962,16 +2979,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         if u.path == "/api/cancel":
             with _LOCK:
-                p = _PROC.get("p")
-                if p and _JOB["state"] == "running":
-                    # A warm job runs on the shared worker, so cancelling kills
-                    # it: there is no safe way to abandon an image mid-detection.
-                    # The reader notices the death and the next job respawns it.
+                p = _PROC.get("p") or _WORKER.get("p")
+                if _JOB["state"] in ("running", "queued"):
                     _WORKER["ctx"] = None
-                    try:
-                        p.terminate()
-                    except Exception:  # noqa: BLE001
-                        pass
+                    _WORKER["died"] = True
+                    if p:
+                        try:
+                            p.terminate()
+                        except Exception:  # noqa: BLE001
+                            pass
                     _JOB.update(state="cancelled", finished=time.time(),
                                 current=None, stage="")
                     return self._json({"job": "cancelled"})

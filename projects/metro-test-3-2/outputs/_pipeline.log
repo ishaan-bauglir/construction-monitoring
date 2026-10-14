@@ -1,0 +1,88 @@
+1791965038.543 | [worker] starting (gen 4): loading models, one time only
+1791965040.375 | [[serve]] waiting
+1791965040.378 | [[stage]] step=models
+1791965054.257 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1791965054.794 | [[tstep]] t=+14.423 dt=0.538 step=load.gd_proc
+1791965054.794 | [models] loading Grounding DINO weights onto cpu...
+1791965056.978 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1791965057.081 | Loading weights:   0%|          | 4/978 [00:00<00:26, 37.10it/s]
+1791965057.283 | Loading weights:   1%|          | 9/978 [00:00<00:22, 43.75it/s]
+1791965057.700 | Loading weights:  17%|#6        | 164/978 [00:00<00:01, 490.84it/s]
+1791965057.915 | Loading weights:  39%|###9      | 383/978 [00:00<00:01, 513.01it/s]
+1791965058.120 | Loading weights:  44%|####3     | 427/978 [00:01<00:01, 413.53it/s]
+1791965058.237 | Loading weights:  47%|####7     | 463/978 [00:01<00:01, 341.41it/s]
+1791965058.377 | Loading weights:  50%|#####     | 493/978 [00:01<00:01, 324.34it/s]
+1791965058.463 | Loading weights:  53%|#####3    | 521/978 [00:01<00:01, 292.42it/s]
+1791965058.463 | Loading weights: 100%|##########| 978/978 [00:01<00:00, 614.17it/s]
+1791965059.190 | [[tstep]] t=+18.822 dt=4.399 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1791965059.215 | [[tstep]] t=+18.840 dt=0.018 step=load.gd_to dev=cpu
+1791965059.215 | [models] Grounding DINO loaded successfully on cpu
+1791965059.215 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1791965059.215 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1791965059.861 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1791965060.104 | Loading weights:  23%|##2       | 71/309 [00:00<00:00, 658.41it/s]
+1791965060.170 | Loading weights:  44%|####4     | 137/309 [00:00<00:00, 362.78it/s]
+1791965060.188 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 740.16it/s]
+1791965060.188 | [[tstep]] t=+19.808 dt=0.967 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1791965060.188 | [[tstep]] t=+19.812 dt=0.004 step=load.sam_to dev=cpu
+1791965060.188 | [models] loading SAM2 processor...
+1791965060.237 | [[tstep]] t=+19.867 dt=0.055 step=load.sam_proc
+1791965060.237 | [models] SAM2 loaded successfully on cpu
+1791965060.245 | [models] loading SigLIP2 verifier onto cpu: google/siglip2-base-patch16-224...
+1791965060.245 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1791965060.285 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1791965060.285 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1791965070.546 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1791965070.660 | Loading weights:   6%|6         | 26/408 [00:00<00:01, 245.66it/s]
+1791965070.776 | Loading weights:  12%|#2        | 51/408 [00:00<00:01, 229.31it/s]
+1791965070.887 | Loading weights:  22%|##1       | 89/408 [00:00<00:01, 276.11it/s]
+1791965071.016 | Loading weights:  31%|###       | 126/408 [00:00<00:00, 297.80it/s]
+1791965071.270 | Loading weights:  61%|######    | 247/408 [00:00<00:00, 549.42it/s]
+1791965071.864 | Loading weights:  74%|#######3  | 300/408 [00:00<00:00, 370.71it/s]
+1791965071.873 | Loading weights:  84%|########3 | 342/408 [00:01<00:00, 179.57it/s]
+1791965071.873 | Loading weights: 100%|##########| 408/408 [00:01<00:00, 284.77it/s]
+1791965071.914 | [[tstep]] t=+31.539 dt=11.670 step=load.verifier model=google/siglip2-base-patch16-224
+1791965071.914 | [models] SigLIP2 verifier loaded successfully on cpu
+1791965071.914 | [[tstep]] t=+31.540 dt=0.000 step=models.devices gd=cpu sam=cpu verifier=cpu
+1791965071.914 | [[ready]]
+1791965071.914 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1791965071.914 | [time] worker-boot 33.4s (spawn -> models resident, one time only)
+1791965071.914 | [worker] models resident
+1791965071.931 | [[tstep]] t=+0.004 dt=0.004 step=gpu.unavailable why=nvidia-smi_not_found
+1791965071.931 | [time] first-marker 0.02s after submit
+1791965071.931 | images: 4 -> C:\Users\ASUS\Desktop\construction monitoring\projects\metro-test-3-2\outputs
+1791965071.931 | profile: metro (5 classes)
+1791965071.931 | [[tstep]] t=+0.007 dt=0.003 step=job.prepare id=965071913
+1791965071.931 | [[stage]] file=CMRL_Image_12_.jpg step=loading
+1791965072.200 | [[tstep]] t=+0.278 dt=0.270 step=image.decode file=CMRL_Image_12_.jpg
+1791965072.208 |      site roi: loaded confirmed perimeter (17.1% frame coverage)
+1791965072.323 | [[stage]] file=CMRL_Image_12_.jpg step=detecting
+1791965072.336 | [[pass]] class=pile_cap index=1/5 tiles=7
+1791965072.336 | [[pass]] class=pile_cap index=1/5 tile=1/7
+1791965116.262 | [time] pg-sync 0.000s
+1791965116.262 | [time] dashboard-rebuild 0.013s
+1791965135.915 | [time] pg-sync 2.036s
+1791965135.915 | [time] dashboard-rebuild 2.042s
+1791965139.879 | [metadata] CMRL_Image_1_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:24 | GPS: (12.97632, 80.25113) (Alt: 46.4m) | Software: 10.02.01.03
+1791965141.200 | [[tstep]] t=+69.285 dt=68.876 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=1/7 n_img=1 resize=0.0 pre=0.137 fwd=68.69 post=0.027 dev=cpu
+1791965141.200 | [[pass]] class=pile_cap index=1/5 tile=2/7
+1791965143.408 | [metadata] CMRL_Image_18_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:10:39 | GPS: (12.89615, 80.22731) (Alt: 35.2m) | Software: 10.02.01.03
+1791965145.487 | [metadata] CMRL_Image_19_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:10:46 | GPS: (12.89615, 80.22731) (Alt: 35.2m) | Software: 10.02.01.03
+1791965146.706 | [metadata] CMRL_Image_20_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:12:19 | GPS: (12.90014, 80.22790) (Alt: 37.0m) | Software: 10.02.01.03
+1791965149.130 | [metadata] CMRL_Image_21_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:12:49 | GPS: (12.90041, 80.22770) (Alt: 35.0m) | Software: 10.02.01.03
+1791965150.606 | [metadata] CMRL_Image_22_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:13:04 | GPS: (12.90062, 80.22748) (Alt: 35.1m) | Software: 10.02.01.03
+1791965151.341 | [metadata] CMRL_Image_23_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:46:31 | GPS: (12.90077, 80.23131) (Alt: 30.4m) | Software: 10.02.01.03
+1791965194.446 | [[tstep]] t=+122.518 dt=53.232 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=2/7 n_img=1 resize=0.0 pre=0.078 fwd=53.107 post=0.018 dev=cpu
+1791965194.458 | [[pass]] class=pile_cap index=1/5 tile=3/7
+1791965256.866 | [[tstep]] t=+184.938 dt=62.419 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=3/7 n_img=1 resize=0.0 pre=0.131 fwd=62.254 post=0.011 dev=cpu
+1791965256.866 | [[pass]] class=pile_cap index=1/5 tile=4/7
+1791965313.756 | [[tstep]] t=+241.828 dt=56.889 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=4/7 n_img=1 resize=0.0 pre=0.072 fwd=56.781 post=0.014 dev=cpu
+1791965313.757 | [[pass]] class=pile_cap index=1/5 tile=5/7
+1791965350.500 | [[tstep]] t=+278.579 dt=36.751 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=5/7 n_img=1 resize=0.0 pre=0.074 fwd=36.669 post=0.006 dev=cpu
+1791965350.508 | [[pass]] class=pile_cap index=1/5 tile=6/7
+1791965380.839 | [[tstep]] t=+308.913 dt=30.334 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=6/7 n_img=1 resize=0.0 pre=0.043 fwd=30.264 post=0.006 dev=cpu
+1791965380.839 | [[pass]] class=pile_cap index=1/5 tile=7/7
+1791965407.018 | [[tstep]] t=+335.096 dt=26.182 step=detect.batch file=CMRL_Image_12_.jpg group=pile_cap tile=7/7 n_img=1 resize=0.0 pre=0.037 fwd=26.108 post=0.009 dev=cpu
+1791965407.026 | [[pass_done]] class=pile_cap found=242 elapsed_s=334.7
+1791965407.967 | [[pass]] class=pier index=2/5 tiles=7
+1791965407.967 | [[pass]] class=pier index=2/5 tile=1/7

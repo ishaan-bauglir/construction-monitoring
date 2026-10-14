@@ -496,6 +496,306 @@ def cumulative_stages(rows: list, profile: dict) -> list:
     return out
 
 
+def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | None = None, unique_counts: dict | None = None) -> dict:
+    """Evaluate purely visual, finish-centric milestones for Metro construction without planned quantities.
+
+    Milestones track completion ('All _ Finished') rather than beginning to handle
+    overlapping and out-of-order workflows (e.g. girders placed while later piers
+    are still rising). Uses camera-telemetry deduplicated unique counts to prevent
+    double-counting across multi-view drone survey passes.
+    """
+    if not rows:
+        return {
+            "site_type": "metro",
+            "active_macro_id": "earthwork",
+            "active_macro_name": "Earthwork",
+            "overall_progress_pct": 0,
+            "macro_milestones": []
+        }
+
+    macro_defs = profile.get("macro_milestones") or [
+        {
+            "order": 1, "id": "earthwork", "name": "Earthwork",
+            "subtitle": "Site Prep & Foundations", "closing_label": "All Earthwork Finished", "weight": 25,
+            "micro_milestones": [
+                {"id": "earthwork_activity", "name": "Earthwork & Site Prep", "type": "inception"},
+                {"id": "piling_drilling", "name": "Piling Drill Active", "type": "proxy"},
+                {"id": "all_earthwork_finished", "name": "All Earthwork Finished", "type": "finish_gate"}
+            ]
+        },
+        {
+            "order": 2, "id": "substructure", "name": "Substructure",
+            "subtitle": "Piles, Piers & Pier Caps", "closing_label": "Substructure Finished", "weight": 35,
+            "micro_milestones": [
+                {"id": "first_pile_cap", "name": "First Pile Cap Placed", "type": "inception"},
+                {"id": "all_pile_caps_finished", "name": "All Pile Caps Finished", "type": "finish_gate"},
+                {"id": "first_pier", "name": "First Pier Placed", "type": "inception"},
+                {"id": "all_piers_finished", "name": "All Piers Finished", "type": "finish_gate"},
+                {"id": "first_pier_cap", "name": "First Pier Cap Placed", "type": "inception"},
+                {"id": "all_pier_caps_finished", "name": "All Pier Caps Finished", "type": "finish_gate"},
+                {"id": "all_substructure_finished", "name": "Substructure Finished", "type": "macro_gate"}
+            ]
+        },
+        {
+            "order": 3, "id": "superstructure", "name": "Superstructure",
+            "subtitle": "Viaduct Girder Erection", "closing_label": "Superstructure Finished", "weight": 25,
+            "micro_milestones": [
+                {"id": "first_girder", "name": "First Girder Placed", "type": "inception"},
+                {"id": "girder_erection_ongoing", "name": "Girder Erection Ongoing", "type": "progress"},
+                {"id": "all_girders_finished", "name": "All Girders Finished", "type": "macro_gate"}
+            ]
+        },
+        {
+            "order": 4, "id": "rail_deck", "name": "Rail & Deck",
+            "subtitle": "Track Plinth & Rail Work", "closing_label": "All Rail Work Finished", "weight": 15,
+            "micro_milestones": [
+                {"id": "deck_slab_cast", "name": "Viaduct Deck Slab Cast", "type": "inception"},
+                {"id": "all_rail_finished", "name": "All Rail Work Finished", "type": "macro_gate"}
+            ]
+        }
+    ]
+
+    running_counts = {
+        "pile_cap": 0, "pier": 0, "pier_cap": 0, "girder": 0, "deck_track": 0,
+        "piling_rig": 0, "earthwork": 0
+    }
+    first_seen_date: dict[str, str] = {}
+
+    def _eval_state(counts: dict[str, int], dates: dict[str, str], is_final: bool = False) -> dict:
+        c_pc = counts["pile_cap"]
+        c_pier = counts["pier"]
+        c_pcap = counts["pier_cap"]
+        c_girder = counts["girder"]
+        c_deck = counts["deck_track"]
+        c_rig = counts["piling_rig"]
+        c_earth = counts["earthwork"]
+
+        # 1. Earthwork
+        m_earth_act = bool(c_earth > 0 or c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0)
+        m_piling_act = bool(c_rig > 0 or c_pc > 0 or c_pier > 0)
+        m_earth_done = bool((c_pc > 0 and (c_pier > 0 or c_pcap > 0 or c_girder > 0)) or (c_pier >= 2))
+
+        # 2. Substructure
+        m_first_pc = bool(c_pc >= 1)
+        m_first_pier = bool(c_pier >= 1)
+        m_first_pcap = bool(c_pcap >= 1 and (c_pier >= 1 or c_pc >= 1))
+        m_all_pc_done = bool(c_pc >= 1 and (c_pier >= 1 or c_pcap >= 1 or c_girder >= 1))
+        m_all_piers_done = bool(c_pier >= 1 and c_pcap >= 1 and (c_girder >= 1 or c_deck >= 1 or c_pcap >= c_pier))
+        m_all_pcaps_done = bool(c_pcap >= 1 and c_pier >= 1 and (c_girder >= 1 or c_deck >= 1 or c_pcap >= c_pier))
+        m_substruct_done = bool((m_all_piers_done and m_all_pcaps_done) or (c_girder >= 2 and c_deck >= 1))
+
+        # 3. Superstructure (Physical dependency: requires substructure support)
+        has_substructure_base = bool(c_pier >= 1 or c_pcap >= 1 or m_substruct_done)
+        m_first_girder = bool(c_girder >= 1 and has_substructure_base)
+        m_girder_ongoing = bool(c_girder >= 2 and has_substructure_base)
+        m_all_girders_done = bool(c_girder >= 2 and (c_deck >= 1 or c_girder >= 4) and has_substructure_base)
+
+        # 4. Rail & Deck (Physical dependency: requires girder spans beneath)
+        has_superstructure_base = bool(c_girder >= 1 or m_all_girders_done)
+        m_first_deck = bool(c_deck >= 1 and has_superstructure_base)
+        m_steel_rail = bool(counts.get("steel_rail", 0) >= 1)
+        m_all_rail_done = bool(m_steel_rail and m_first_deck and has_superstructure_base)
+
+        micro_states = {
+            "earthwork_activity": {
+                "achieved": m_earth_act, "date": dates.get("earthwork_activity", ""),
+                "status": "completed" if m_earth_act else "pending",
+                "evidence": "Ground clearing and excavation footprint verified" if m_earth_act else "Pending excavation detection"
+            },
+            "piling_drilling": {
+                "achieved": m_piling_act, "date": dates.get("piling_drilling", ""),
+                "status": "completed" if m_piling_act else "pending",
+                "evidence": ("Piling activity confirmed via cast pile cap footings" if c_pc > 0 else "Piling drilling active on site") if m_piling_act else "Pending piling drill detection"
+            },
+            "all_earthwork_finished": {
+                "achieved": m_earth_done, "date": dates.get("all_earthwork_finished", ""),
+                "status": "completed" if m_earth_done else ("in-progress" if m_earth_act else "pending"),
+                "evidence": "Excavation sealed by cast foundation caps and rising piers" if m_earth_done else "Earthwork ongoing"
+            },
+            "first_pile_cap": {
+                "achieved": m_first_pc, "date": dates.get("first_pile_cap", ""),
+                "status": "completed" if m_first_pc else "pending",
+                "evidence": f"{c_pc} pile caps confirmed on site" if m_first_pc else "Pending foundation detection"
+            },
+            "all_pile_caps_finished": {
+                "achieved": m_all_pc_done, "date": dates.get("all_pile_caps_finished", ""),
+                "status": "completed" if m_all_pc_done else ("in-progress" if m_first_pc else "pending"),
+                "evidence": "All pile caps cast; pier columns rising above footings" if m_all_pc_done else f"{c_pc} pile caps active"
+            },
+            "first_pier": {
+                "achieved": m_first_pier, "date": dates.get("first_pier", ""),
+                "status": "completed" if m_first_pier else "pending",
+                "evidence": f"{c_pier} viaduct piers confirmed erected" if m_first_pier else "Pending pier detection"
+            },
+            "all_piers_finished": {
+                "achieved": m_all_piers_done, "date": dates.get("all_piers_finished", ""),
+                "status": "completed" if m_all_piers_done else ("in-progress" if m_first_pier else "pending"),
+                "evidence": "All pier shafts cast and capped; bearing pedestals engaged" if m_all_piers_done else f"{c_pier} piers standing"
+            },
+            "first_pier_cap": {
+                "achieved": m_first_pcap, "date": dates.get("first_pier_cap", ""),
+                "status": "completed" if m_first_pcap else "pending",
+                "evidence": f"{c_pcap} pier caps confirmed" if m_first_pcap else "Pending pier cap detection"
+            },
+            "all_pier_caps_finished": {
+                "achieved": m_all_pcaps_done, "date": dates.get("all_pier_caps_finished", ""),
+                "status": "completed" if m_all_pcaps_done else ("in-progress" if m_first_pcap else "pending"),
+                "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads" if m_all_pcaps_done else f"{c_pcap} pier caps standing"
+            },
+            "all_substructure_finished": {
+                "achieved": m_substruct_done, "date": dates.get("all_substructure_finished", ""),
+                "status": "completed" if m_substruct_done else ("in-progress" if (m_first_pc or m_first_pier or m_first_pcap) else "pending"),
+                "evidence": "All foundations, piers, and pier caps completed across corridor" if m_substruct_done else "Substructure in-progress"
+            },
+            "first_girder": {
+                "achieved": m_first_girder, "date": dates.get("first_girder", ""),
+                "status": "completed" if m_first_girder else "pending",
+                "evidence": f"{c_girder} precast girder spans placed" if m_first_girder else "Pending girder placement"
+            },
+            "girder_erection_ongoing": {
+                "achieved": m_girder_ongoing, "date": dates.get("girder_erection_ongoing", ""),
+                "status": "completed" if m_all_girders_done else ("in-progress" if m_first_girder else "pending"),
+                "evidence": f"{c_girder} girder spans actively launched across corridor" if m_first_girder else "Pending girder launch"
+            },
+            "all_girders_finished": {
+                "achieved": m_all_girders_done, "date": dates.get("all_girders_finished", ""),
+                "status": "completed" if m_all_girders_done else ("in-progress" if m_first_girder else "pending"),
+                "evidence": "Continuous girder spans bridging all piers; deck casting atop" if m_all_girders_done else f"{c_girder} girders placed"
+            },
+            "deck_slab_cast": {
+                "achieved": m_first_deck, "date": dates.get("deck_slab_cast", ""),
+                "status": "completed" if m_first_deck else "pending",
+                "evidence": f"{c_deck} deck slab & track plinth sections cast" if m_first_deck else "Pending deck slab detection"
+            },
+            "all_rail_finished": {
+                "achieved": m_all_rail_done, "date": dates.get("all_rail_finished", ""),
+                "status": "completed" if m_all_rail_done else ("in-progress" if m_first_deck else "pending"),
+                "evidence": "Continuous steel rails linked across viaduct alignment" if m_all_rail_done else "Rail installation upcoming"
+            }
+        }
+
+        macro_result = []
+        overall_pct = 0.0
+
+        for m_def in macro_defs:
+            m_id = m_def["id"]
+            m_order = m_def["order"]
+            m_weight = float(m_def.get("weight", 25))
+            m_micros_def = m_def.get("micro_milestones", [])
+
+            resolved_micros = []
+            micro_achieved_count = 0
+            for mi in m_micros_def:
+                mi_id = mi["id"]
+                state = micro_states.get(mi_id, {"achieved": False, "status": "pending", "evidence": ""})
+                if state["achieved"]:
+                    micro_achieved_count += 1
+                resolved_micros.append({
+                    "id": mi_id,
+                    "name": mi["name"],
+                    "type": mi.get("type", "step"),
+                    "status": state["status"],
+                    "achieved": state["achieved"],
+                    "date": state.get("date") or "",
+                    "evidence": state.get("evidence") or ""
+                })
+
+            if m_id == "earthwork":
+                m_status = "completed" if m_earth_done else ("in-progress" if m_earth_act else "pending")
+            elif m_id == "substructure":
+                m_status = "completed" if m_substruct_done else ("in-progress" if (m_first_pc or m_first_pier or m_first_pcap) else "pending")
+            elif m_id == "superstructure":
+                m_status = "completed" if m_all_girders_done else ("in-progress" if m_first_girder else "pending")
+            elif m_id == "rail_deck":
+                m_status = "completed" if m_all_rail_done else ("in-progress" if m_first_deck else "pending")
+            else:
+                m_status = "pending"
+
+            if m_status == "completed":
+                m_pct = 100
+                overall_pct += m_weight
+            elif m_status == "in-progress":
+                ratio = micro_achieved_count / max(1, len(m_micros_def))
+                m_pct = max(25, min(95, int(ratio * 100)))
+                overall_pct += (m_weight * (m_pct / 100.0))
+            else:
+                m_pct = 0
+
+            macro_result.append({
+                "order": m_order,
+                "id": m_id,
+                "name": m_def["name"],
+                "subtitle": m_def.get("subtitle", ""),
+                "closing_label": m_def.get("closing_label", f"All {m_def['name']} Finished"),
+                "status": m_status,
+                "complete": (m_status == "completed"),
+                "pct": m_pct,
+                "micro_milestones": resolved_micros
+            })
+
+        active_macro_id = "earthwork"
+        active_macro_name = "Earthwork"
+        for mr in macro_result:
+            if mr["status"] == "in-progress":
+                active_macro_id = mr["id"]
+                active_macro_name = mr["name"]
+                break
+        else:
+            for mr in macro_result:
+                if mr["status"] == "pending":
+                    active_macro_id = mr["id"]
+                    active_macro_name = mr["name"]
+                    break
+            else:
+                if macro_result:
+                    active_macro_id = macro_result[-1]["id"]
+                    active_macro_name = macro_result[-1]["name"]
+
+        return {
+            "site_type": "metro",
+            "active_macro_id": active_macro_id,
+            "active_macro_name": active_macro_name,
+            "overall_progress_pct": min(100, int(round(overall_pct))),
+            "macro_milestones": macro_result,
+            "observed_counts": dict(counts)
+        }
+
+    for r in rows:
+        c_date = r.get("date") or ""
+        by_c = r.get("by_class") or {}
+        for k in running_counts:
+            n_curr = int(by_c.get(k, 0) or 0)
+            if n_curr > 0:
+                if running_counts[k] == 0 and c_date:
+                    first_seen_date[k] = c_date
+                running_counts[k] = max(running_counts[k], n_curr)
+
+        if running_counts["pile_cap"] > 0 and "first_pile_cap" not in first_seen_date and c_date:
+            first_seen_date["first_pile_cap"] = c_date
+        if running_counts["pier"] > 0 and "first_pier" not in first_seen_date and c_date:
+            first_seen_date["first_pier"] = c_date
+        if running_counts["pier_cap"] > 0 and "first_pier_cap" not in first_seen_date and c_date:
+            first_seen_date["first_pier_cap"] = c_date
+        if running_counts["girder"] > 0 and "first_girder" not in first_seen_date and c_date:
+            first_seen_date["first_girder"] = c_date
+        if running_counts["deck_track"] > 0 and "deck_slab_cast" not in first_seen_date and c_date:
+            first_seen_date["deck_slab_cast"] = c_date
+
+        snap = _eval_state(running_counts, first_seen_date, is_final=False)
+        r["metro_milestones"] = snap
+
+    if unique_counts:
+        for k in running_counts:
+            if k in unique_counts:
+                running_counts[k] = int(unique_counts[k] or 0)
+    elif best_observed:
+        for k in running_counts:
+            running_counts[k] = max(running_counts[k], int(best_observed.get(k, 0) or 0))
+
+    final_state = _eval_state(running_counts, first_seen_date, is_final=True)
+    return final_state
+
+
 def _floor_supported(floor: dict) -> bool:
     """True when a band is a credible construction/work floor.
 
@@ -949,9 +1249,15 @@ def main(project: Path | None = None) -> int:
                 "color": (info.get("color") if isinstance(info, dict) and info.get("color")
                           else PALETTE[i % len(PALETTE)]),
             }
+        proj_site_type = str(meta.get("site_type") or "building").strip().lower()
         empty = {
             "project": proj_name,
             "project_id": project.name if project is not None else "",
+            "site_type": proj_site_type,
+            "tracking_mode": "stage" if proj_site_type == "metro" else "floor",
+            "stages": [],
+            "metro_milestones": None,
+            "sectors": [],
             "mode": "relative",
             "n_captures": 0,
             "groups": g_list,
@@ -1073,15 +1379,24 @@ def main(project: Path | None = None) -> int:
     for r in rows:
         del r["_sort"]
 
-    # Geo-cluster if any capture has GPS
+    # Geo-cluster if any capture has GPS (100m radius sectors)
+    sectors = []
+    sec_buckets = []
+    proj_site_type = str(meta.get("site_type") or (rows[0].get("site_type") if rows else "building")).strip().lower()
+    gc_cfg = meta.get("geo_clustering") or {"enabled": True, "radius_meters": 100, "naming_prefix": "Sector"}
     if any(r.get("gps") for r in rows):
         try:
             import geo_clustering as GC
-            gcm = GC.GeoClusterManager(radius_meters=100.0, prefix="Area Sector", enabled=True)
-            captures_meta, _ = gcm.cluster_captures(captures_meta)
+            sec_prefix = "Sector" if proj_site_type == "metro" else (gc_cfg.get("naming_prefix") or "Sector")
+            gcm = GC.GeoClusterManager(radius_meters=float(gc_cfg.get("radius_meters", 100)), prefix=sec_prefix, enabled=True)
+            captures_meta, sec_buckets = gcm.cluster_captures(captures_meta)
             for r in rows:
-                if r["stem"] in captures_meta and "geo_bucket" in captures_meta[r["stem"]]:
-                    r["geo_bucket"] = captures_meta[r["stem"]]["geo_bucket"]
+                if r["stem"] in captures_meta:
+                    cm = captures_meta[r["stem"]]
+                    if "geo_bucket" in cm:
+                        r["geo_bucket"] = cm["geo_bucket"]
+                    if "sector_id" in cm:
+                        r["sector_id"] = cm["sector_id"]
             meta_dirty = True
         except Exception:
             pass
@@ -1189,12 +1504,136 @@ def main(project: Path | None = None) -> int:
     final_summary = (photo_progress_summary.summarize_sequence(rows)
                      if photo_progress_summary is not None else None)
     has_plan = any(v is not None for r in rows for v in r["pct_plan"].values())
+
+    metro_milestones = None
+    if proj_site_type == "metro":
+        metro_milestones = evaluate_metro_milestones(rows, proj_prof, best)
+
+    # Project-wide and sector-wide camera metadata spatial deduplication
+    import geo_clustering as GC
+
+    site_dedup = None
+    if hasattr(GC, "CameraSpatialDeduplicator"):
+        try:
+            enriched_all_rows = []
+            for r in rows:
+                r_copy = dict(r)
+                inst_file = out_dir / f"{r['stem']}_instances.json"
+                if inst_file.is_file():
+                    try:
+                        inst_data = load_json(inst_file, {})
+                        r_copy["detections"] = inst_data.get("detections", [])
+                    except Exception:
+                        pass
+                enriched_all_rows.append(r_copy)
+            site_dedup = GC.CameraSpatialDeduplicator.deduplicate_captures(enriched_all_rows, distance_threshold_m=15.0)
+        except Exception as e:
+            print(f"[dedup] Site dedup notice: {e}")
+
+    site_uniq_counts = site_dedup.get("unique_by_class", {}) if site_dedup else {}
+    metro_milestones = None
+    if proj_site_type == "metro":
+        metro_milestones = evaluate_metro_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts)
+
+    for b in sec_buckets:
+        b_stems = set(b.get("stems", []))
+        b_rows = [r for r in rows if r["stem"] in b_stems]
+        b_best = {g: max((group_value(r, g) for r in b_rows), default=0) for g in groups}
+
+        # Multi-camera spatial deduplication using camera metadata (GPS, heading, altitude, pitch, timestamp)
+        # Prevents double-counting of piers, pier caps, girders across multiple drone shots
+        sec_dedup = None
+        if hasattr(GC, "CameraSpatialDeduplicator"):
+            try:
+                enriched_b_rows = []
+                for br in b_rows:
+                    br_copy = dict(br)
+                    inst_file = out_dir / f"{br['stem']}_instances.json"
+                    if inst_file.is_file():
+                        try:
+                            inst_data = load_json(inst_file, {})
+                            br_copy["detections"] = inst_data.get("detections", [])
+                        except Exception:
+                            pass
+                    enriched_b_rows.append(br_copy)
+                sec_dedup = GC.CameraSpatialDeduplicator.deduplicate_captures(enriched_b_rows, distance_threshold_m=15.0)
+            except Exception as e:
+                print(f"[dedup] Sector {b.get('id')} dedup notice: {e}")
+
+        uniq_counts = sec_dedup.get("unique_by_class", {}) if sec_dedup else {}
+        if uniq_counts:
+            dedup_best = {}
+            for cls_k, cnt_k in uniq_counts.items():
+                grp_k = map_group(cls_k, labels)
+                dedup_best[grp_k] = dedup_best.get(grp_k, 0) + cnt_k
+            b_best = dedup_best
+
+        b_metro = None
+        if proj_site_type == "metro":
+            b_metro = evaluate_metro_milestones(b_rows, proj_prof, b_best, unique_counts=uniq_counts)
+
+        sec_caps = []
+        for br in sorted(b_rows, key=lambda x: (x.get("date") or "", x.get("metadata", {}).get("date_taken") or "")):
+            sec_caps.append({
+                "stem": br["stem"],
+                "label": br.get("label", br["stem"]),
+                "date": br.get("date") or br.get("metadata", {}).get("date_taken", ""),
+                "n_detections": br.get("n_detections", 0),
+                "by_class": br.get("by_class", {}),
+                "image": br.get("image") or (br.get("images") or {}).get("annotated") or (br.get("images") or {}).get("original") or "",
+                "original": (br.get("images") or {}).get("original") or br.get("image") or ""
+            })
+
+        sectors.append({
+            "id": b["id"],
+            "index": b.get("index", 1),
+            "name": b.get("label", f"Sector {b.get('index', 1)}"),
+            "label": b.get("label", f"Sector {b.get('index', 1)}"),
+            "locality": b.get("locality", ""),
+            "locality_index": b.get("locality_index", 1),
+            "chainage": b.get("chainage", ""),
+            "centroid": [round(b["centroid_lat"], 6), round(b["centroid_lon"], 6)],
+            "radius_meters": 100,
+            "n_captures": len(b_rows),
+            "stems": list(b_stems),
+            "captures": sec_caps,
+            "overall_progress_pct": b_metro.get("overall_progress_pct", 0) if b_metro else 0,
+            "metro_milestones": b_metro,
+            "unique_physical_counts": uniq_counts,
+            "n_unique_elements": sec_dedup.get("total_unique", 0) if sec_dedup else sum(c["n_detections"] for c in sec_caps),
+            "duplicates_prevented": sec_dedup.get("duplicates_prevented", 0) if sec_dedup else 0
+        })
+
+    if not sectors and rows:
+        b_metro = evaluate_metro_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts) if proj_site_type == "metro" else None
+        sectors.append({
+            "id": "sector_1",
+            "index": 1,
+            "name": "Sector 1 (Main Corridor)",
+            "label": "Sector 1",
+            "chainage": "CH 0000 - 0100m",
+            "centroid": None,
+            "radius_meters": 100,
+            "n_captures": len(rows),
+            "stems": [r["stem"] for r in rows],
+            "captures": [{"stem": r["stem"], "label": r.get("label", r["stem"]), "date": r.get("date", ""), "n_detections": r.get("n_detections", 0), "by_class": r.get("by_class", {}), "image": r.get("image") or ""} for r in rows],
+            "overall_progress_pct": b_metro.get("overall_progress_pct", 0) if b_metro else 0,
+            "metro_milestones": b_metro,
+            "unique_physical_counts": site_uniq_counts,
+            "n_unique_elements": site_dedup.get("total_unique", 0) if site_dedup else sum(r.get("n_detections", 0) for r in rows),
+            "duplicates_prevented": site_dedup.get("duplicates_prevented", 0) if site_dedup else 0
+        })
+
     payload = {
         "project": proj_name,
         "project_id": project.name if project is not None else "",
         "site_type": proj_site_type,
         "tracking_mode": tracking_mode,
         "stages": proj_prof.get("stages", []),
+        "metro_milestones": metro_milestones,
+        "sectors": sectors,
+        "geo_sectors": sectors,
+        "geo_buckets": sectors,
         "mode": "plan" if has_plan else "relative",
         "n_captures": len(rows),
         "groups": groups,
@@ -1204,6 +1643,9 @@ def main(project: Path | None = None) -> int:
         "plan_expected": plan,
         "captures": rows,
         "final_summary": final_summary,
+        "site_unique_counts": site_uniq_counts,
+        "site_unique_elements": site_dedup.get("total_unique", 0) if site_dedup else sum(r.get("n_detections", 0) for r in rows),
+        "site_duplicates_prevented": site_dedup.get("duplicates_prevented", 0) if site_dedup else 0,
     }
     data_path.parent.mkdir(parents=True, exist_ok=True)
     with open(data_path, "w", encoding="utf-8") as f:

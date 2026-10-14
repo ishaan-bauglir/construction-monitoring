@@ -1,0 +1,46 @@
+{
+  "provider": "ollama",
+  "model": "moondream:latest",
+  "storey_index": null,
+  "storey_symbol": "top",
+  "storey_label": "Top floor",
+  "confidence": "medium",
+  "answer": "The construction workers are working on the top floor of a building.",
+  "attempts": [
+    {
+      "rung": "floor-under-construction",
+      "prompt": "Which floor of the building is under construction in this photo?",
+      "answer": "In the photo, the under construction floor is the one with the crane.",
+      "index": null,
+      "symbol": null,
+      "confidence": "low",
+      "error": null
+    },
+    {
+      "rung": "floor-of-photo",
+      "prompt": "What floor of the building does this photo show?",
+      "answer": "",
+      "index": null,
+      "symbol": null,
+      "confidence": "low",
+      "error": "empty answer"
+    },
+    {
+      "rung": "top-or-lower",
+      "prompt": "Are the construction workers working on the top floor or on a lower floor?",
+      "answer": "The construction workers are working on the top floor of a building.",
+      "index": null,
+      "symbol": "top",
+      "confidence": "medium",
+      "error": null
+    }
+  ],
+  "errors": {
+    "hf": "ImportError: This modeling file requires the following packages that were not found in your environment: pyvips. Run `pip install pyvips`"
+  },
+  "stem": "CMRL_Image_20_",
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\metro-omr\\uploads\\CMRL_Image_20_.jpg",
+  "source": "ollama",
+  "generated_at": "2026-10-14T00:10:06",
+  "elapsed_s": 16.64
+}

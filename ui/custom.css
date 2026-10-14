@@ -1797,6 +1797,90 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 /* Custom Leaflet Pin Styling */
+/* Drone Waypoint Puck & Orientation Cone (matching camera GPS navigation design) */
+.geo-waypoint-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.geo-waypoint-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.geo-waypoint-puck {
+  width: 18px;
+  height: 18px;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  z-index: 2;
+}
+
+.geo-waypoint-puck:hover {
+  transform: scale(1.25);
+  background: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.geo-waypoint-puck.active-waypoint {
+  width: 26px;
+  height: 26px;
+  background: #1d4ed8;
+  border: 4px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.65), 0 0 0 2px rgba(37, 99, 235, 0.4);
+  font-size: 11px;
+  transform: scale(1.1);
+  z-index: 10;
+}
+
+.geo-waypoint-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  border-radius: 50%;
+  border: 2px solid rgba(59, 130, 246, 0.75);
+  background: rgba(59, 130, 246, 0.2);
+  animation: geoWaypointPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes geoWaypointPulse {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+/* Camera FOV Direction Cone (Sector / Wedge) */
+.geo-camera-fov-cone {
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.45));
+  transition: all 0.25s ease;
+}
+
+.geo-camera-boresight {
+  pointer-events: none;
+}
+
 .geo-drone-wrapper {
   background: transparent !important;
   border: none !important;
@@ -2075,6 +2159,141 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   gap: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   z-index: 20;
+}
+
+.roi-step-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  letter-spacing: 0.02em;
+  display: inline-block;
+}
+
+.roi-nav-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ROI Dedicated Freehand / Pencil Drawing Toolbar */
+.roi-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #0f172a;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+.roi-tool-group {
+  display: inline-flex;
+  background: #1e293b;
+  border-radius: 6px;
+  padding: 2px;
+  border: 1px solid #334155;
+}
+
+.roi-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.roi-tool-btn:hover {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.roi-tool-btn.active {
+  background: #f59e0b;
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 1px 6px rgba(245, 158, 11, 0.45);
+}
+
+.roi-tool-divider {
+  width: 1px;
+  height: 22px;
+  background: #334155;
+}
+
+.roi-preset-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.roi-action-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.roi-action-tool-btn:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.roi-instruction-pill {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 6px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.roi-svg-overlay.pencil-mode {
+  cursor: crosshair;
+}
+
+.roi-svg-overlay.adjust-mode {
+  cursor: default;
+}
+
+.roi-live-stroke {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.85));
+  animation: roi-pulse-stroke 1.5s infinite alternate ease-in-out;
+}
+
+@keyframes roi-pulse-stroke {
+  from { stroke-width: 3.2px; }
+  to { stroke-width: 4.2px; }
+}
+
+.roi-live-pen-head {
+  filter: drop-shadow(0 0 6px #f59e0b);
 }
 
 .roi-meta-bar {
@@ -4734,6 +4953,14 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   width: 100%;
 }
 
+.inspector-workbench.dossier-closed {
+  grid-template-columns: 1fr !important;
+}
+
+.inspector-workbench.dossier-closed .workbench-dossier-pane {
+  display: none !important;
+}
+
 @media (max-width: 1120px) {
   .inspector-workbench {
     grid-template-columns: 1fr;
@@ -5070,5 +5297,1437 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 .geo-popup-row strong {
   color: #0f172a;
 }
+
+/* ==========================================================================
+   METRO VIADUCT MILESTONE HERO COMPLETION BAR (TOP-LEVEL)
+   Matches the Multi-Step Progress Tracker reference design with
+   finish-centric visual inference logic.
+   ========================================================================== */
+
+.metro-milestone-hero {
+  margin: 16px 24px 20px 24px;
+}
+
+.metro-milestone-card {
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--border-subtle, #dbe3ed);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  padding: 22px 26px 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.metro-milestone-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #16a34a 0%, #22c55e 50%, #0284c7 100%);
+}
+
+.metro-milestone-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.metro-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.metro-badge-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bbf7d0;
+  flex-shrink: 0;
+}
+
+.metro-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.metro-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #059669;
+}
+
+.metro-active-stage-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.metro-milestone-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.02em;
+}
+
+.metro-header-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.metro-stat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.metro-stat-box.secondary {
+  background: #ffffff;
+}
+
+.metro-stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.metro-stat-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.metro-stat-val.text-emerald {
+  color: #16a34a;
+}
+
+.metro-stat-val.text-green {
+  color: #059669;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* --- THE BIG STEPPER COMPLETION BAR (REFERENCE DESIGN) --- */
+.metro-stepper-container {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px 24px 22px 24px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.metro-stepper-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.metro-stepper-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metro-stepper-rule-note {
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.metro-stepper-track {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  width: 100%;
+}
+
+.metro-step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  flex: 0 0 120px;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+
+.metro-step-item:hover {
+  transform: translateY(-2px);
+}
+
+.metro-step-item.active-macro-selected .metro-step-circle {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+
+/* Numbered Circle Nodes */
+.metro-step-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  z-index: 2;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+  user-select: none;
+}
+
+/* Circle: Completed */
+.metro-step-item.completed .metro-step-circle {
+  background: #22c55e;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.45);
+}
+
+/* Circle: In-Progress (Pulsing halo) */
+.metro-step-item.in-progress .metro-step-circle {
+  background: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 0 0 7px rgba(34, 197, 94, 0.22), 0 4px 16px rgba(22, 163, 74, 0.4);
+  animation: metro-node-pulse 2.2s infinite ease-in-out;
+}
+
+@keyframes metro-node-pulse {
+  0% {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25), 0 4px 12px rgba(22, 163, 74, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0.12), 0 4px 18px rgba(22, 163, 74, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25), 0 4px 12px rgba(22, 163, 74, 0.35);
+  }
+}
+
+/* Circle: Pending */
+.metro-step-item.pending .metro-step-circle {
+  background: #cbd5e1;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(148, 163, 184, 0.2);
+}
+
+/* Connecting Horizontal Bars */
+.metro-step-connector {
+  flex: 1;
+  height: 12px;
+  margin-top: 20px;
+  border-radius: 6px;
+  position: relative;
+  z-index: 1;
+  transition: background 0.3s ease;
+}
+
+.metro-step-connector.completed {
+  background: #22c55e;
+  box-shadow: 0 2px 6px rgba(34, 197, 94, 0.25);
+}
+
+.metro-step-connector.in-progress {
+  background: linear-gradient(90deg, #22c55e 0%, rgba(34, 197, 94, 0.75) 65%, #cbd5e1 100%);
+  box-shadow: 0 2px 6px rgba(34, 197, 94, 0.15);
+}
+
+.metro-step-connector.pending {
+  background: #cbd5e1;
+}
+
+/* Step Typography & Status Badges Below */
+.metro-step-name {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.metro-step-sub {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.metro-step-pill {
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metro-step-item.completed .metro-step-pill {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.metro-step-item.in-progress .metro-step-pill {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.metro-step-item.pending .metro-step-pill {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border: 1px solid #e2e8f0;
+}
+
+/* --- MICRO-MILESTONES DETAILED TRAIL --- */
+.metro-micro-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.metro-micro-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.metro-micro-hdr-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metro-micro-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metro-micro-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.metro-micro-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.metro-micro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.metro-micro-chip:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.metro-micro-chip.achieved {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.metro-micro-chip.active {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.metro-micro-chip-icon {
+  font-size: 12px;
+  font-weight: 800;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metro-micro-chip.achieved .metro-micro-chip-icon {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.metro-micro-chip.active .metro-micro-chip-icon {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.metro-micro-chip.pending .metro-micro-chip-icon {
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.metro-micro-chip-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.metro-micro-chip-date {
+  font-size: 10px;
+  font-weight: 700;
+  color: #059669;
+  background: #dcfce7;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.metro-micro-chip-evidence {
+  font-size: 11px;
+  color: #64748b;
+  margin-left: 2px;
+}
+
+/* ==========================================================================
+   METRO CHAINAGE MATRIX & SECTORS (100m SPATIAL BUCKETS)
+   ========================================================================== */
+.metro-chainage-section {
+  margin: 12px 0 20px 0;
+}
+
+.metro-chainage-card {
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--border-subtle, #dbe3ed);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  padding: 22px 26px 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.metro-chainage-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #10b981 0%, #059669 45%, #0284c7 100%);
+}
+
+.metro-chainage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.metro-chainage-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  letter-spacing: -0.02em;
+}
+
+.metro-chainage-chart-container {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metro-chainage-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.metro-chainage-title-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.metro-chainage-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.chainage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-swatch.completed {
+  background: #10b981;
+  border: 1px solid #059669;
+}
+
+.legend-swatch.in-progress {
+  background: #f59e0b;
+  border: 1px solid #d97706;
+}
+
+.legend-swatch.pending {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+}
+
+/* Chainage Table / Matrix */
+.metro-chainage-table-wrap {
+  overflow-x: hidden;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+}
+
+.chainage-matrix-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 0 !important;
+  font-size: 11.5px;
+}
+
+.chainage-matrix-table th,
+.chainage-matrix-table td {
+  padding: 8px 6px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f5f9;
+  border-right: 1px solid #f1f5f9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chainage-matrix-table th:last-child,
+.chainage-matrix-table td:last-child {
+  border-right: none;
+}
+
+.chainage-matrix-table tr:last-child td {
+  border-bottom: none;
+}
+
+.chainage-corner-th {
+  width: 160px;
+  min-width: 130px;
+  max-width: 160px;
+  text-align: left !important;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 10px !important;
+}
+
+/* Sector Column Headers (X-Axis) */
+.chainage-sector-th {
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+  overflow: hidden;
+}
+
+.chainage-sector-th:hover {
+  background: #f0fdf4;
+}
+
+.chainage-sector-th.active-sector {
+  background: #ecfdf5;
+  border-bottom: 2px solid #10b981 !important;
+  box-shadow: inset 0 3px 0 #10b981;
+}
+
+.sector-th-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.sector-th-title {
+  font-weight: 800;
+  font-size: 12px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.chainage-sector-th.active-sector .sector-th-title {
+  color: #059669;
+}
+
+.sector-th-chainage {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sector-th-badge {
+  margin-top: 1px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.chainage-sector-th.active-sector .sector-th-badge {
+  background: #10b981;
+  color: #ffffff;
+}
+
+/* Bottom X-Axis Sector Row */
+.chainage-matrix-table tfoot .chainage-sector-th {
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+  border-top: 2px solid #cbd5e1 !important;
+  border-bottom: none !important;
+  padding: 12px 14px;
+}
+
+.chainage-matrix-table tfoot .chainage-sector-th:hover {
+  background: #f0fdf4;
+}
+
+.chainage-matrix-table tfoot .chainage-sector-th.active-sector {
+  background: #ecfdf5;
+  border-top: 3px solid #10b981 !important;
+  box-shadow: inset 0 -3px 0 #10b981;
+}
+
+.chainage-corner-bottom {
+  border-top: 2px solid #cbd5e1 !important;
+  border-bottom: none !important;
+  background: #f1f5f9 !important;
+  padding: 10px 14px !important;
+}
+
+.chainage-axis-corner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.axis-y-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #059669;
+  letter-spacing: 0.04em;
+}
+
+.axis-x-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #0284c7;
+  letter-spacing: 0.04em;
+}
+
+/* Milestone Row Headers (Y-Axis) */
+.chainage-milestone-td {
+  text-align: left !important;
+  background: #f8fafc;
+  color: #1e293b;
+  font-weight: 700;
+  border-right: 1.5px solid #e2e8f0 !important;
+}
+
+.milestone-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.milestone-idx {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.milestone-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.milestone-sub {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: normal;
+  display: block;
+  margin-left: 28px;
+}
+
+/* Cell Visual State Rules:
+   Completed -> Green
+   In-Progress -> Yellow
+   Not Completed -> Plain white with just grey text and line outline */
+.chainage-cell-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 6px 4px;
+  min-height: 38px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  overflow: hidden;
+}
+
+.chainage-cell-wrapper:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.chainage-cell-wrapper.completed {
+  background: #10b981;
+  color: #ffffff;
+  border: 1px solid #059669;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
+
+.chainage-cell-wrapper.in-progress {
+  background: #f59e0b;
+  color: #ffffff;
+  border: 1px solid #d97706;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+  animation: cell-pulse-soft 2.5s infinite ease-in-out;
+}
+
+@keyframes cell-pulse-soft {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.08); }
+}
+
+.chainage-cell-wrapper.pending {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #94a3b8;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.chainage-cell-status {
+  font-weight: 700;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.chainage-cell-pct {
+  font-size: 10px;
+  opacity: 0.92;
+  margin-top: 1px;
+}
+
+/* ==========================================================================
+   LEVEL 2: INSIDE SECTOR DETAIL (GREEN DOTTED BAR & PHOTO TICKS)
+   ========================================================================== */
+.metro-sector-detail-section {
+  animation: slide-in-down 0.22s ease-out;
+  margin-bottom: 14px;
+}
+
+@keyframes slide-in-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.metro-sector-detail-card {
+  background: #ffffff;
+  border: 1.5px solid #10b981;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.08);
+}
+
+.metro-sector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.metro-sector-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.metro-sector-badge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #ecfdf5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a7f3d0;
+}
+
+.metro-sector-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.metro-sector-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #10b981;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.metro-sector-chainage {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.metro-sector-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.metro-sector-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.metro-sector-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: #f8fafc;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.sector-metric-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.sector-metric-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.metro-compare-btn {
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #0369a1;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+
+.metro-compare-btn:hover {
+  background: #0369a1;
+  transform: translateY(-1px);
+}
+
+.metro-compare-btn.active {
+  background: #d97706;
+  border-color: #b45309;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25);
+}
+
+/* Green Progress Bar Track */
+.metro-sector-timeline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.metro-timeline-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.metro-timeline-label {
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.metro-timeline-hint {
+  font-size: 11px;
+  color: #0284c7;
+  font-weight: 600;
+}
+
+.metro-green-bar-track {
+  height: 16px;
+  background: #e2e8f0;
+  border-radius: 8px;
+  position: relative;
+  overflow: visible;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.metro-green-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.metro-green-bar-ticks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.metro-bar-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 2px;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  z-index: 4;
+}
+
+.metro-bar-tick:hover {
+  background: #ffffff;
+  width: 6px;
+  transform: scaleY(1.3);
+  box-shadow: 0 0 10px #ffffff;
+}
+
+.metro-bar-tick.active-tick {
+  background: #38bdf8;
+  width: 5px;
+  transform: scaleY(1.3);
+  box-shadow: 0 0 10px #38bdf8;
+}
+
+.metro-bar-tick-label {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+
+.metro-bar-tick:hover .metro-bar-tick-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.chrono-close-btn {
+  margin-left: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 8px;
+  line-height: 1.2;
+  transition: all 0.15s ease;
+}
+
+.chrono-close-btn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+/* Micro & Photo Upload Timeline Strip */
+.metro-captures-timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.metro-capture-tick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.metro-capture-tick-chip:hover {
+  border-color: #10b981;
+  background: #f0fdf4;
+  transform: translateY(-1px);
+}
+
+.metro-capture-tick-chip.active-viewing {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  color: #0284c7;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+}
+
+.metro-capture-tick-chip.compare-a {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.3);
+}
+
+.metro-capture-tick-chip.compare-b {
+  border-color: #10b981;
+  background: #d1fae5;
+  color: #047857;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+}
+
+.tick-chip-icon {
+  font-size: 13px;
+}
+
+.tick-chip-date {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tick-chip-name {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.tick-chip-count {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+/* ==========================================================================
+   SIDE-BY-SIDE SPLIT VIEW COMPARISON
+   ========================================================================== */
+.split-compare-container {
+  grid-column: 1 / -1;
+  width: 100%;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.split-compare-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.split-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.split-toolbar-badge {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.split-toolbar-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.split-toolbar-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.split-action-btn.show-new-btn {
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #10b981;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+}
+
+.split-action-btn.show-new-btn:hover {
+  background: #10b981;
+  transform: translateY(-1px);
+}
+
+.split-action-btn.show-new-btn.active {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4), 0 0 16px rgba(16, 185, 129, 0.6);
+}
+
+.split-diff-banner {
+  display: inline-flex;
+  align-items: center;
+}
+
+.split-diff-pill {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  animation: pulse-diff 2s infinite ease-in-out;
+}
+
+@keyframes pulse-diff {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.03); }
+}
+
+.split-exit-btn {
+  color: #cbd5e1 !important;
+  border-color: #475569 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.split-exit-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+.split-compare-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  background: #090d16;
+}
+
+.split-pane {
+  background: #10151d;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.split-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #1a2230;
+  border-bottom: 1px solid #2d3748;
+  gap: 8px;
+}
+
+.split-pane-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.split-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.split-dot.dot-a {
+  background: #0284c7;
+  box-shadow: 0 0 6px #0284c7;
+}
+
+.split-dot.dot-b {
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.split-role-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-transform: uppercase;
+}
+
+.split-capture-select {
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.split-date-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(2, 132, 199, 0.15);
+  border: 1px solid rgba(2, 132, 199, 0.3);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.split-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 280px;
+  background: #000000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.split-viewport img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.split-pane-footer {
+  padding: 6px 12px;
+  background: #141b24;
+  border-top: 1px solid #1e293b;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Dynamic New Element Highlight Boxes in Split View B */
+.split-new-element-box {
+  position: absolute;
+  border: 2.5px solid #10b981;
+  background: rgba(16, 185, 129, 0.22);
+  border-radius: 4px;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.8), inset 0 0 8px rgba(16, 185, 129, 0.3);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 10;
+  animation: pulse-new-box 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes pulse-new-box {
+  from {
+    border-color: #10b981;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+  }
+  to {
+    border-color: #34d399;
+    box-shadow: 0 0 20px rgba(52, 211, 153, 0.95), inset 0 0 12px rgba(16, 185, 129, 0.4);
+  }
+}
+
+.split-new-badge {
+  position: absolute;
+  top: -18px;
+  left: -2px;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 900px) {
+  .split-compare-panes {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
