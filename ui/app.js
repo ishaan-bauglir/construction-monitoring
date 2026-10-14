@@ -2184,8 +2184,10 @@ function drawTable(cap) {
     const activeStgName = cap.active_stage_name || cum.active_stage_name || `Stage ${activeStg}`;
     const prevStg = prev?.active_stage || prev?.cumulative?.active_stage || 1;
 
-    $("thPrev").textContent = prev ? `Prev Stage ${prevStg}` : "Prev";
-    $("thCur").textContent = `Current Stage ${activeStg}`;
+    const thPrev = $("thPrev");
+    const thCur = $("thCur");
+    if (thPrev) thPrev.textContent = prev ? `Prev Stage ${prevStg}` : "Prev";
+    if (thCur) thCur.textContent = `Current Stage ${activeStg}`;
 
     DATA.groups.forEach(g => {
       const n = cap.by_group?.[g] || 0;
@@ -2207,8 +2209,10 @@ function drawTable(cap) {
     const currentRow = (cum.floors || []).find(f => f.floor === activeFloor) || cum.rising || {};
     const prevRow = (prevCum.floors || []).find(f => f.floor === activeFloor) || null;
     const metricMap = { columns: "columns", walls: "walls", floors: "slabs" };
-    $("thPrev").textContent = prev ? `Prev F${activeFloor}` : "Prev";
-    $("thCur").textContent = `Current F${activeFloor}`;
+    const thPrev = $("thPrev");
+    const thCur = $("thCur");
+    if (thPrev) thPrev.textContent = prev ? `Prev F${activeFloor}` : "Prev";
+    if (thCur) thCur.textContent = `Current F${activeFloor}`;
     DATA.groups.forEach(g => {
       const key = metricMap[g] || g;
       const n = currentRow[key] || 0;
