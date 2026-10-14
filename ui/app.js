@@ -815,11 +815,7 @@ function renderMetroChainageChart(cap) {
   }
 
   const allSectors = DATA?.sectors || [];
-  const sectors = allSectors.filter(s => {
-    const hasDetections = (s.captures || []).some(c => (c.n_detections || 0) > 0);
-    const hasMilestones = (s.metro_milestones?.macro_milestones || []).some(m => m.status === "completed" || m.status === "in-progress" || (m.pct || 0) > 0);
-    return hasDetections || hasMilestones;
-  });
+  const sectors = allSectors.length ? allSectors : [];
   if (!sectors.length) {
     chainSec.classList.add("hidden");
     $("metroSectorDetailSection")?.classList.add("hidden");
@@ -827,6 +823,7 @@ function renderMetroChainageChart(cap) {
   }
 
   chainSec.classList.remove("hidden");
+  $("metroSectorDetailSection")?.classList.remove("hidden");
 
   // Hide the lower redundant sequential tracker for metro
   const oldStageSec = $("stageTrackerSection");
