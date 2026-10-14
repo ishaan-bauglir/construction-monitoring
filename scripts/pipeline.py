@@ -396,8 +396,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="class profile: structure (default from config)")
     ap.add_argument("--groups", default=None,
                     help="comma-separated groups for multi-pass, e.g. columns,walls,slabs")
-    ap.add_argument("--pass-mode", choices=["single", "groups"], default=None,
-                    help="one GDINO pass for all classes, or one pass per group")
+    ap.add_argument("--pass-mode", choices=["single", "groups", "per_class"], default=None,
+                    help="one GDINO pass for all classes, one pass per group, or one pass per class")
     ap.add_argument("--tile", type=int, default=None,
                     help="tile size in px for tiled detection, 0 = off (helps thin elements)")
     ap.add_argument("--tile-overlap", type=float, default=None)

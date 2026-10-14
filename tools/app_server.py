@@ -1282,7 +1282,7 @@ def _warm_run(ctx, flags: dict) -> bool:
         _log(f"[worker] died mid-job (exitcode={rc}); falling back to cold run")
         _stop_worker("died mid-job")
         return False
-    _finish_job(ctx, error="" if closed else (fail or "worker exited mid-job"))
+    _finish_job(ctx, error=fail if fail else "")
     return True
 
 
@@ -1300,6 +1300,11 @@ def _identify_storeys(ctx, stems: list) -> None:
     never fails the job.  The pipeline already runs the same script per batch -
     this covers older outputs and runs launched with --no-storey.
     """
+    # Skip storey identification for horizontal civil infrastructure where storeys do not exist:
+    p_meta = PS.load_json(ctx["dir"] / "project.json", {})
+    if p_meta.get("site_type") in ("metro", "rail", "road", "bridge"):
+        return
+
     out = ctx["outputs"]
     todo = [s for s in stems
             if (out / f"{s}_instances.json").is_file()
@@ -1345,10 +1350,12 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
             proj_classes_path.write_text(json.dumps(custom_cfg, indent=2), encoding="utf-8")
             flags["classes"] = str(proj_classes_path)
 
-        if p_meta.get("site_type") == "metro":
-            flags["pass_mode"] = "per_class"
-            flags["tile"] = 768
-            flags["tile_overlap"] = 0.30
+        if p_meta.get("site_type") in ("metro", "rail", "road", "bridge"):
+            flags["no_storey"] = True
+            if p_meta.get("site_type") == "metro":
+                flags["pass_mode"] = "per_class"
+                flags["tile"] = 768
+                flags["tile_overlap"] = 0.30
 
         eng = p_meta.get("engine") or {}
         if eng.get("pass_mode"):

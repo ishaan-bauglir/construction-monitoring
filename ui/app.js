@@ -1415,6 +1415,26 @@ function formatElementButtonLabel(cnt, label) {
 }
 
 function getVlmSiteState(cap) {
+  const isMetro = (DATA && DATA.site_type === "metro") || cap?.metro_milestones != null;
+
+  if (isMetro) {
+    if (cap?.metro_milestones?.active_macro_name) {
+      return cap.metro_milestones.active_macro_name;
+    }
+    const girders = cap?.by_class?.girder || cap?.by_group?.girders || 0;
+    const piers = cap?.by_class?.pier || cap?.by_group?.piers || 0;
+    const pierCaps = cap?.by_class?.pier_cap || cap?.by_group?.pier_caps || 0;
+    const pileCaps = cap?.by_class?.pile_cap || cap?.by_group?.pile_caps || 0;
+    const deck = cap?.by_class?.deck_track || cap?.by_group?.deck || 0;
+
+    if (deck > 0) return "Deck & Track";
+    if (girders > 0) return "Girder Launching";
+    if (pierCaps > 0) return "Pier Caps";
+    if (piers > 0) return "Piers";
+    if (pileCaps > 0) return "Pile Caps";
+    return "Viaduct Substructure";
+  }
+
   const ans = cap?.storey_info?.answer || "";
   if (ans) {
     const l = ans.toLowerCase();
