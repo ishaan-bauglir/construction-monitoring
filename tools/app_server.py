@@ -2785,13 +2785,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # "N file(s) failed" during analysis.
             try:
                 import io as _io
-                from PIL import Image as _Image
+                from PIL import Image as _Image, ImageFile as _ImageFile
+                _ImageFile.LOAD_TRUNCATED_IMAGES = True
                 with _Image.open(_io.BytesIO(raw)) as _im:
-                    _im.verify()
-                with _Image.open(_io.BytesIO(raw)) as _im2:
-                    _im2.load()
-            except Exception:  # noqa: BLE001 - any decode failure = bad file
-                return self._json({"error": f"{name}: not a valid, readable image"}, 400)
+                    fmt = _im.format
+                    _w, _h = _im.size
+                if not fmt or _w <= 0 or _h <= 0:
+                    raise ValueError(f"unusable image geometry: {fmt} {_w}x{_h}")
+            except Exception as exc:  # noqa: BLE001
+                _log(f"[upload] rejected {name} ({len(raw)} bytes): {type(exc).__name__}: {exc}")
+                return self._json({"error": f"{name}: not a valid, readable image ({type(exc).__name__}: {exc})"}, 400)
             (target_upload_dir / f"{stem}{ext}").write_bytes(raw)
             date = (qs.get("date") or [""])[0].strip()
             label = (qs.get("label") or [""])[0].strip()
