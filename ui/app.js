@@ -112,7 +112,7 @@ function renderProbe(j) {
     html += '<div class="probe-row' + (on ? " on" : "") + '">' +
               '<span class="probe-t">t=+' + probeClock(r.t) + '</span> ' +
               '<span class="probe-t">dt=' + probeClock(r.dt) + 's</span> ' +
-              '<span class="probe-m">✓</span>' +
+              '<span class="probe-m"></span>' +
               '<span class="probe-s">' + esc(r.step) + '</span>' +
               (r.file ? '<span class="probe-f">' + esc(r.file) + '</span>' : "") +
             '</div>';
@@ -171,7 +171,7 @@ function pollJob() {
                          : "~" + Math.max(5, Math.round(j.eta_s / 5) * 5) + " sec left")
         : "";
       const beats = Array.isArray(j.beats) && j.beats.length
-        ? j.beats.map(b => `${b.class} ✓${b.found ? " (" + b.found + ")" : ""}`).join(" → ")
+        ? j.beats.map(b => `${b.class} ${b.found ? " (" + b.found + ")" : ""}`).join(" → ")
         : "";
       const phase = j.pass || j.stage || (j.current ? "analyzing " + j.current : "working");
       const progress = (eta ? eta : "") + (beats ? (eta ? " · " : "") + beats : "");
@@ -619,7 +619,7 @@ function generateClientSummary(cap, prev) {
   if (typeof cum.cumulative_total === "number") {
     const fl = (cap.floors || []).map(f =>
       `F${f.floor}: ${f.columns}c/${f.walls}w/${f.slabs}s` +
-      (f.complete ? " ✓" : " (rising)")).join(" · ");
+      (f.complete ? " " : " (rising)")).join(" · ");
     const dc = cum.delta_cumulative;
     const dcTxt = (dc === null || dc === undefined) ? "baseline"
       : `${dc >= 0 ? "+" : ""}${dc} vs ${prevLabel}`;
@@ -880,7 +880,7 @@ function renderMetroChainageChart(cap) {
           <div class="sector-th-wrap">
             <span class="sector-th-title">${esc(sec.label || sec.name || sec.id)}</span>
             <span class="sector-th-chainage">${esc(sec.chainage || "100m Span")}</span>
-            <span class="sector-th-badge">${statusPill} · ${nCaps} 📷</span>
+            <span class="sector-th-badge">${statusPill} · ${nCaps} </span>
           </div>
         </th>
       `;
@@ -894,14 +894,14 @@ function renderMetroChainageChart(cap) {
         const pct = mm.pct ?? (st === "completed" ? 100 : 0);
 
         // Styling rules (No percentage numbers):
-        // completed: green (✓ Completed)
+        // completed: green (Completed)
         // in-progress: yellow (● In Progress)
         // not completed: plain white with grey text and line outline (○ Upcoming)
         let cellClass = "pending";
         let statusText = "○ Upcoming";
         if (st === "completed" || pct >= 100) {
           cellClass = "completed";
-          statusText = "✓ Completed";
+          statusText = "Completed";
         } else if (st === "in-progress" || pct > 0) {
           cellClass = "in-progress";
           statusText = "● In Progress";
@@ -1032,10 +1032,10 @@ function renderMetroSectorDetail(secId) {
   if (compareBtn && compareBtnText) {
     if (COMPARE_MODE) {
       compareBtn.classList.add("active");
-      compareBtnText.textContent = "✕ Close Split View";
+      compareBtnText.textContent = "Close Split View";
     } else {
       compareBtn.classList.remove("active");
-      compareBtnText.textContent = "⚡ Compare Dates";
+      compareBtnText.textContent = "Compare Dates";
     }
 
     compareBtn.onclick = (e) => {
@@ -1063,7 +1063,7 @@ function renderMetroSectorDetail(secId) {
                style="left: ${leftPct}%;" 
                data-cap-stem="${esc(c.stem)}"
                title="Survey Tick: ${esc(c.date || "Survey")} · ${esc(c.label || c.stem)} — Click to inspect specific date">
-            <div class="metro-bar-tick-label">📷 ${esc(c.date || "Survey")}</div>
+            <div class="metro-bar-tick-label">Capture: ${esc(c.date || "Survey")}</div>
           </div>
         `;
       }).join("");
@@ -1234,7 +1234,7 @@ function renderSplitCompareView() {
 
   const showNewBtnText = $("splitShowNewBtnText");
   if (showNewBtnText) {
-    showNewBtnText.textContent = `✨ Show All New Elements Since ${dateA}`;
+    showNewBtnText.textContent = `Show All New Elements Since ${dateA}`;
   }
 
   // Render Viewport A
@@ -1311,7 +1311,7 @@ async function renderSplitPane(containerId, cap, isCompareB, compareWithDateA) {
 
             const badge = document.createElement("span");
             badge.className = "split-new-badge";
-            badge.textContent = `✨ NEW: ${d.class} (${cap.date || "Installed"})`;
+            badge.textContent = `NEW: ${d.class} (${cap.date || "Installed"})`;
             box.appendChild(badge);
 
             container.appendChild(box);
@@ -1322,7 +1322,7 @@ async function renderSplitPane(containerId, cap, isCompareB, compareWithDateA) {
         const diffCount = $("splitDiffCount");
         if (diffBanner && diffCount) {
           diffBanner.classList.remove("hidden");
-          diffCount.textContent = `✨ +${newCount || cap.n_detections} New ${primaryNewClass || "Elements"} Installed Since ${compareWithDateA}`;
+          diffCount.textContent = `+${newCount || cap.n_detections} New ${primaryNewClass || "Elements"} Installed Since ${compareWithDateA}`;
         }
       }
     } catch (err) {
@@ -2584,7 +2584,7 @@ function renderRoiSvg() {
       <g style="pointer-events:none;">
         <rect x="${W / 2 - 190}" y="${H / 2 - 28}" width="380" height="56" rx="10" fill="rgba(15, 23, 42, 0.94)" stroke="#f59e0b" stroke-width="1.8"/>
         <text x="${W / 2}" y="${H / 2 + 7}" fill="#fbbf24" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
-          ✏️ Draw boundary over image with pencil
+          Draw boundary over image with pencil
         </text>
       </g>
     `;
@@ -2638,7 +2638,7 @@ function renderRoiSvg() {
     ${edgeLines}
     <g class="roi-badge-group">
       <rect class="roi-badge-rect" x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="4"/>
-      <text class="roi-badge-text" x="${badgeX + 8}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">🚧 ACTIVE WORK ZONE</text>
+      <text class="roi-badge-text" x="${badgeX + 8}" y="${badgeY + badgeH * 0.70}" font-size="${Math.round(badgeH * 0.52)}px">ACTIVE WORK ZONE</text>
     </g>
     ${vertexHandles}
     <g id="roiLiveDrawGroup"></g>
@@ -2855,9 +2855,9 @@ async function loadRoiStep(index) {
   $("roiToolPencil")?.classList.add("active");
   $("roiToolAdjust")?.classList.remove("active");
   const initPill = $("roiInstructionPill");
-  if (initPill) initPill.innerHTML = "✏️ <strong>Pencil active:</strong> Click and drag over image to draw boundary.";
+  if (initPill) initPill.innerHTML = "<strong>Pencil active:</strong> Click and drag over image to draw boundary.";
   const initHint = $("roiHintText");
-  if (initHint) initHint.innerHTML = "💡 Simply draw a loop around the site with your mouse or stylus";
+  if (initHint) initHint.innerHTML = "Simply draw a loop around the site with your mouse or stylus";
 
   const total = ROI_MODAL_STATE.stems.length;
   const stepBadge = $("roiStepBadge");
@@ -2879,8 +2879,8 @@ async function loadRoiStep(index) {
     if (runAllBtn) runAllBtn.classList.remove("hidden");
     if (confirmBtn) {
       confirmBtn.textContent = (index === total - 1)
-        ? `✓ Confirm & Run Analysis (${total} Photos)`
-        : `✓ Confirm & Next Photo (${index + 1} of ${total}) ➔`;
+        ? `Confirm & Run Analysis (${total} Photos)`
+        : `Confirm & Next Photo (${index + 1} of ${total}) `;
     }
     if (subtitle) {
       subtitle.textContent = `Confirm or adjust the construction zone perimeter for photo ${index + 1} of ${total}.`;
@@ -2889,7 +2889,7 @@ async function loadRoiStep(index) {
     if (stepBadge) stepBadge.classList.add("hidden");
     if (navControls) navControls.classList.add("hidden");
     if (runAllBtn) runAllBtn.classList.add("hidden");
-    if (confirmBtn) confirmBtn.textContent = "✓ Yes, That's the Site — Analyze";
+    if (confirmBtn) confirmBtn.textContent = "Confirm — Analyze";
     if (subtitle) {
       subtitle.textContent = "Confirm or adjust the active construction zone perimeter before detection begins.";
     }
@@ -2986,8 +2986,8 @@ function wireRoiModal() {
       ROI_MODAL_STATE.drawTool = "pencil";
       pencilBtn.classList.add("active");
       adjustBtn?.classList.remove("active");
-      if (pill) pill.innerHTML = "✏️ <strong>Pencil active:</strong> Click and drag over image to draw boundary.";
-      if (hint) hint.innerHTML = "💡 Simply draw a loop around the site with your mouse or stylus";
+      if (pill) pill.innerHTML = "<strong>Pencil active:</strong> Click and drag over image to draw boundary.";
+      if (hint) hint.innerHTML = "Simply draw a loop around the site with your mouse or stylus";
       renderRoiSvg();
     };
   }
@@ -2997,8 +2997,8 @@ function wireRoiModal() {
       ROI_MODAL_STATE.drawTool = "adjust";
       adjustBtn.classList.add("active");
       pencilBtn?.classList.remove("active");
-      if (pill) pill.innerHTML = "🖐️ <strong>Adjust mode:</strong> Drag vertices or move perimeter.";
-      if (hint) hint.innerHTML = "💡 Drag points to adjust perimeter · Click edges to add points";
+      if (pill) pill.innerHTML = "<strong>Adjust mode:</strong> Drag vertices or move perimeter.";
+      if (hint) hint.innerHTML = "Drag points to adjust perimeter · Click edges to add points";
       renderRoiSvg();
     };
   }
@@ -3867,7 +3867,7 @@ function renderFindButtons() {
     <label class="elem-cut"><input type="checkbox" id="elemCutout"${host.dataset.cut === "1" ? " checked" : ""}${host.dataset.cutAvail === "0" ? " disabled" : ""}> Isolate object${host.dataset.cutAvail === "0" ? " (no mask for search hits)" : " (mask cutout)"}</label>
     <label class="elem-pad">Crop tightness <input type="range" id="elemPad" min="0" max="20" step="1" value="${Math.round(PAD_VAL * 100)}"><b id="elemPadV">${Math.round(PAD_VAL * 100)}</b></label>
     <div class="elem-actions elem-find-row">
-      <button type="button" id="elemYandex" class="go-sm">🔎 Search Yandex for this</button>
+      <button type="button" id="elemYandex" class="go-sm">Search Yandex for this</button>
       <button type="button" id="elemCopyQuery" class="ghost-sm">Copy search text</button>
     </div>
     <div id="elemFindMsg" class="elem-note"></div>`;
@@ -4233,7 +4233,7 @@ function drawElemLayer() {
       badgeDiv.className = "site-roi-badge";
       badgeDiv.style.left = Math.max(0, Math.min(80, (bestX / W * 100))) + "%";
       badgeDiv.style.top = Math.max(0, (minY / H * 100) - 3) + "%";
-      badgeDiv.innerHTML = `🚧 Active Site`;
+      badgeDiv.innerHTML = `Active Site`;
       lay.appendChild(badgeDiv);
     } else if (data.site_roi.box) {
       const sbox = data.site_roi.box;
@@ -4244,7 +4244,7 @@ function drawElemLayer() {
       siteDiv.style.width = Math.max(1, (sbox[2] - sbox[0]) / W * 100) + "%";
       siteDiv.style.height = Math.max(1, (sbox[3] - sbox[1]) / H * 100) + "%";
       siteDiv.title = `Active Construction Work Zone`;
-      siteDiv.innerHTML = `<span class="site-roi-badge">🚧 Active Construction Site</span>`;
+      siteDiv.innerHTML = `<span class="site-roi-badge">Active Construction Site</span>`;
       lay.appendChild(siteDiv);
     }
   }
@@ -4401,7 +4401,7 @@ function toggleMapExpanded() {
       if (elemExpBtn) elemExpBtn.classList.add("hidden");
     }
     if (expBtn) {
-      expBtn.textContent = "⛶ Expand Map";
+      expBtn.textContent = "Expand Map";
       expBtn.title = "Expand map to full size";
     }
   }
@@ -4423,7 +4423,7 @@ function expandElemPanel() {
   if (geoPanel && !geoPanel.classList.contains("hidden")) {
     geoPanel.classList.add("squished");
     if (expBtn) {
-      expBtn.textContent = "⛶ Expand Map";
+      expBtn.textContent = "Expand Map";
       expBtn.title = "Expand map to full size";
     }
   }
@@ -4450,7 +4450,7 @@ function closeElemPanel() {
     geoPanel.classList.remove("squished");
     const expBtn = $("geoMapExpandBtn");
     if (expBtn) {
-      expBtn.textContent = "⛶ Expand Map";
+      expBtn.textContent = "Expand Map";
       expBtn.title = "Expand map to full size";
     }
     triggerMapResize();
@@ -4476,7 +4476,7 @@ async function selectElement(i) {
     geoPanel.classList.add("squished");
     const expBtn = $("geoMapExpandBtn");
     if (expBtn) {
-      expBtn.textContent = "⛶ Expand Map";
+      expBtn.textContent = "Expand Map";
       expBtn.title = "Expand map to full size";
     }
     triggerMapResize();
@@ -4514,7 +4514,7 @@ async function selectElement(i) {
           <span class="elem-cost-basis-txt">${esc(cost.basis || '')}</span>
           <span class="elem-cost-src">Source: ${esc(cost.source || '')}</span>
         </div>
-        ${cost.search_url ? `<a href="${esc(cost.search_url)}" target="_blank" rel="noopener noreferrer" class="elem-cost-link">🔍 Verify live ${esc(cost.locality || '')} market rate ↗</a>` : ''}
+        ${cost.search_url ? `<a href="${esc(cost.search_url)}" target="_blank" rel="noopener noreferrer" class="elem-cost-link">Verify live ${esc(cost.locality || '')} market rate ↗</a>` : ''}
       </div>`;
   }
 
@@ -4590,7 +4590,7 @@ async function runElementVlm(det) {
       body: JSON.stringify({ q: ctx.query || undefined })
     });
     if (r.status !== 200) {
-      if (out) out.innerHTML = `<div class="elem-err">✕ ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
+      if (out) out.innerHTML = `<div class="elem-err">x ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
       return;
     }
     if (r.body && r.body.vlm) {
@@ -4602,7 +4602,7 @@ async function runElementVlm(det) {
     if (out) out.innerHTML = r.body && r.body.cached
       ? `<div class="elem-note">cached description — re-click Deep describe with refresh to recompute</div>` : "";
   } catch (err) {
-    if (out) out.innerHTML = `<div class="elem-err">✕ ${esc(err.message)}</div>`;
+    if (out) out.innerHTML = `<div class="elem-err">x ${esc(err.message)}</div>`;
   } finally {
     ELEM_BUSY = false;
   }
@@ -4624,7 +4624,7 @@ async function runElementAnalysis(mode, det) {
       body: JSON.stringify({ mode, phrase: det.prompt || "", q: ctx.query || undefined })
     });
     if (r.status !== 200) {
-      out.innerHTML = `<div class="elem-err">✕ ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
+      out.innerHTML = `<div class="elem-err">x ${esc((r.body && r.body.error) || ("HTTP " + r.status))}</div>`;
       return;
     }
     renderElementResult(r.body, det);
@@ -4639,7 +4639,7 @@ async function runElementAnalysis(mode, det) {
       drawElemLayer();
     }
   } catch (err) {
-    out.innerHTML = `<div class="elem-err">✕ ${esc(err.message)}</div>`;
+    out.innerHTML = `<div class="elem-err">x ${esc(err.message)}</div>`;
   } finally {
     ELEM_BUSY = false;
   }
@@ -4668,7 +4668,7 @@ function renderElementResult(res, det) {
   if (vf && vf.verdict) {
     const cls = vf.verdict === "match" ? "ok" : (vf.verdict === "weak" ? "warn" : "bad");
     html += `<div class="elem-sec"><h4>Verify class <small>(is this really “${esc(det.class)}”?)</small></h4>
-      <div class="elem-verdict ${cls}">${vf.verdict === "match" ? "✓ matches" : vf.verdict === "weak" ? "~ weak match" : "✕ likely mismatch"}
+      <div class="elem-verdict ${cls}">${vf.verdict === "match" ? " matches" : vf.verdict === "weak" ? "~ weak match" : "x likely mismatch"}
        — score: ${(vf.own_score).toFixed(2)} · top: ${esc(vf.top_label)} (${(vf.top_score).toFixed(2)})</div></div>`;
   }
   const bat = modes.battery && modes.battery.topline;
@@ -4685,7 +4685,7 @@ function renderElementResult(res, det) {
   }
   const rd = modes.redetect;
   if (rd) {
-    if (rd.error) html += `<div class="elem-sec"><h4>Re-detect</h4><div class="elem-err">✕ ${esc(rd.error)}</div></div>`;
+    if (rd.error) html += `<div class="elem-sec"><h4>Re-detect</h4><div class="elem-err">x ${esc(rd.error)}</div></div>`;
     else html += `<div class="elem-sec"><h4>Re-detect inside crop <small>(${esc(rd.phrase || "")})</small></h4>
       <div class="elem-stats"><div><span>Found</span><b>${rd.detections_found}</b></div>
       <div><span>Top score</span><b>${rd.top_score ? Number(rd.top_score).toFixed(3) : "—"}</b></div></div>
@@ -4904,10 +4904,10 @@ function initGeoMap() {
 
       // Interactive layer switcher with Satellite options first
       L.control.layers({
-        "🛰️ Satellite (Hybrid)": googleHybrid,
-        "🛰️ Satellite (Esri)": esriSatellite,
-        "🗺️ Street Map": streetMap,
-        "🌍 OpenStreetMap": osmMap
+        "Satellite (Hybrid)": googleHybrid,
+        "Satellite (Esri)": esriSatellite,
+        "Street Map": streetMap,
+        "OpenStreetMap": osmMap
       }, null, { position: "topright" }).addTo(GEO_MAP);
 
       // Trigger size calculation once loaded
@@ -5156,7 +5156,7 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
   const badgeHtml = `
     <div class="geo-site-badge-pill" title="Click to view AI Site Footprint details">
       <span class="geo-badge-pulse"></span>
-      <span>🚧 ${badgeTitle}</span>
+      <span>${badgeTitle}</span>
     </div>
   `;
   const badgeIcon = L.divIcon({
@@ -5241,7 +5241,7 @@ function updateGeoMap() {
       const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
       const loc = elData?.locality;
       const locText = loc && loc.formatted_location
-        ? `<div style="margin-top:4px;font-size:11px;color:#0284c7;font-weight:600;">📍 ${esc(loc.formatted_location)} · Currency: ${esc(loc.currency || 'USD')} (${esc(loc.symbol || '$')})</div>`
+        ? `<div style="margin-top:4px;font-size:11px;color:#0284c7;font-weight:600;">${esc(loc.formatted_location)} · Currency: ${esc(loc.currency || 'USD')} (${esc(loc.symbol || '$')})</div>`
         : "";
       locEl.innerHTML = `<span class="geo-gps-badge">GPS Tagged</span> <strong>${lat.toFixed(5)}°, ${lon.toFixed(5)}°</strong> <small style="color:#64748b">${esc(bkt)}</small>${locText}`;
     } else {
@@ -5444,7 +5444,7 @@ function updateGeoMap() {
           <b>${esc(c.label || c.stem)}</b>
         </div>
         <div style="font-size:12px;color:#0284c7;font-weight:700;margin:3px 0;">
-          🎯 Camera Facing: ${facingStr}
+          Camera Facing: ${facingStr}
         </div>
         <div style="display:flex;gap:8px;font-size:10.5px;color:#334155;background:#f1f5f9;padding:4px 8px;border-radius:4px;margin:5px 0;">
           <span><b>Pitch:</b> ${pitchStr}</span>
@@ -5870,7 +5870,7 @@ function renderPresImagePicker(caps) {
 
     item.innerHTML = `
       <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cap.label || cap.stem)}" loading="lazy">
-      <div class="pbi-thumb-check">${PRES_STATE.selectedStems.has(cap.stem) ? "✓" : ""}</div>
+      <div class="pbi-thumb-check">${PRES_STATE.selectedStems.has(cap.stem) ? "" : ""}</div>
       <div class="pbi-thumb-label">${escapeHtml(dateLabel)}</div>
     `;
 
@@ -5889,7 +5889,7 @@ function renderPresImagePicker(caps) {
       } else {
         PRES_STATE.selectedStems.add(cap.stem);
         item.classList.add("selected");
-        item.querySelector(".pbi-thumb-check").textContent = "✓";
+        item.querySelector(".pbi-thumb-check").textContent = "";
       }
       updatePresSelectedBadge();
       updatePresPreview();
@@ -6079,7 +6079,7 @@ function renderSlideDeckView() {
   }
 
   const formatToggle = $("deckToggleFormatBtn");
-  if (formatToggle) formatToggle.textContent = "📄 Document View";
+  if (formatToggle) formatToggle.textContent = "Document View";
 
   showSlide(0);
 }
@@ -6126,7 +6126,7 @@ function buildSlideHtml(slide, idx) {
         <div class="lt-hero-single-frame">
           <img src="${escapeHtml(img)}" alt="${escapeHtml(slide.title)}">
           <div class="lt-photo-caption-bar">
-            <span>📍 ${escapeHtml(slide.title)} — Primary Site View</span>
+            <span>${escapeHtml(slide.title)} — Primary Site View</span>
           </div>
         </div>
       `;
@@ -6185,7 +6185,7 @@ function buildSlideHtml(slide, idx) {
             </div>
 
             <div class="lt-cover-period-strip">
-              <span>📅 Survey Period: <strong>${escapeHtml(slide.dateRange)}</strong></span>
+              <span>Survey Period: <strong>${escapeHtml(slide.dateRange)}</strong></span>
             </div>
           </div>
 
@@ -6276,7 +6276,7 @@ function buildSlideHtml(slide, idx) {
             <img src="${escapeHtml(imgUrl)}" alt="Latest Milestone" loading="lazy">
           </div>
           <div class="lt-photo-caption-bar">
-            <span>📍 ${escapeHtml(DATA.project || "Site")} — Date: ${escapeHtml(dateStr)} · Level: ${escapeHtml(activeFloorText)} · Phase: ${escapeHtml(phaseText)} · ${cap?.n_detections || 0} Site Objects</span>
+            <span>${escapeHtml(DATA.project || "Site")} — Date: ${escapeHtml(dateStr)} · Level: ${escapeHtml(activeFloorText)} · Phase: ${escapeHtml(phaseText)} · ${cap?.n_detections || 0} Site Objects</span>
           </div>
         </div>
 
@@ -6506,7 +6506,7 @@ async function enhanceSlideAiRemarks(slide, container) {
 
     if (res.status === 200 && res.body && res.body.enhanced_text) {
       contentEl.innerHTML = `<strong>[${escapeHtml(res.body.model || "AI")}]</strong> ${escapeHtml(res.body.enhanced_text)}`;
-      btn.textContent = "✓ Enhanced";
+      btn.textContent = "Enhanced";
     } else {
       toast("AI text enhancement could not complete. Using fallback note.", "warn");
       btn.textContent = "AI Enhance";
@@ -6531,7 +6531,7 @@ function renderDocumentView() {
   docContainer.classList.remove("hidden");
 
   const formatToggle = $("deckToggleFormatBtn");
-  if (formatToggle) formatToggle.textContent = "🖥️ Slides View";
+  if (formatToggle) formatToggle.textContent = "Slides View";
 
   docContainer.innerHTML = "";
 
