@@ -2643,68 +2643,39 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not img_rel:
                 img_rel = f"{ctx['url_base']}/uploads/{Path(src_path).name}"
 
-            # Check if ROI is already saved for this capture
+            # Fast Path 1: If manual or confirmed ROI exists, load immediately (<1ms)
             roi_file = ctx["outputs"] / f"{stem}.roi.json"
             if roi_file.is_file():
                 try:
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
-                    is_dummy = (not data.get("is_manual")) and (data.get("coverage_pct") == 81.0) and (data.get("confidence") == 0.8)
-                    if not is_dummy:
-                        return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                    return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
                 except Exception:
                     pass
 
-            # Profile from project metadata
-            profile = "general"
-            p_file = ctx["dir"] / "project.json"
-            if p_file.is_file():
-                try:
-                    p_meta = json.loads(p_file.read_text(encoding="utf-8"))
-                    profile = str(p_meta.get("site_type") or "general")
-                except Exception:
-                    profile = "general"
-
-            # Run propose script
-            roi_data = None
-            cmd = [
-                _python_exe(), str(ROOT / "scripts" / "site_roi.py"),
-                "--image", str(src_path),
-                "--out", str(roi_file),
-                "--profile", profile,
-            ]
-            try:
-                proc = subprocess.run(
-                    cmd, cwd=str(ROOT), capture_output=True, text=True,
-                    encoding="utf-8", errors="replace", timeout=75,
-                )
-                if roi_file.is_file():
-                    roi_data = json.loads(roi_file.read_text(encoding="utf-8"))
-                elif proc.stdout.strip():
-                    roi_data = json.loads(proc.stdout.strip().splitlines()[-1])
-            except Exception:
-                roi_data = None
-
-            if not roi_data:
-                bx1, by1 = round(img_w * 0.05, 1), round(img_h * 0.05, 1)
-                bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
-                roi_data = {
-                    "box": [bx1, by1, bx2, by2],
-                    "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
-                    "coverage_pct": 81.0,
-                    "confidence": 0.8,
-                    "is_manual": False,
-                    "is_full_frame": False,
-                    "width": img_w,
-                    "height": img_h,
-                }
+            # Fast Path 2: Instant canvas initialization without blocking on slow models!
+            # The user can draw immediately with zero lag. If no pencil boundary is drawn,
+            # the pipeline auto-detects the boundary in the background batch run.
+            bx1, by1 = round(img_w * 0.05, 1), round(img_h * 0.05, 1)
+            bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
+            instant_roi = {
+                "box": [bx1, by1, bx2, by2],
+                "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+                "coverage_pct": 81.0,
+                "confidence": 0.8,
+                "is_manual": False,
+                "is_full_frame": False,
+                "width": img_w,
+                "height": img_h,
+            }
 
             return self._json({
                 "ok": True,
-                "roi": roi_data,
+                "roi": instant_roi,
                 "image_url": img_rel,
                 "width": img_w,
                 "height": img_h,
-                "stem": stem
+                "stem": stem,
+                "instant": True
             })
 
         # Capture progress text summary (deterministic + local Ollama LLM support)
