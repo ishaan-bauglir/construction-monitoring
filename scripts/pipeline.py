@@ -1590,10 +1590,18 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     roi_poly = site_roi_data.get("polygon") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
     roi_scope_box = site_roi_data.get("box") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
 
-    # Feed unmasked full-fidelity image to Grounding DINO. Masking out context with black fill
-    # degrades text-guided feature embeddings and causes false negatives. Geometric containment
-    # is enforced cleanly in post-filter spatial gating.
+    # Focus detection strictly on the active site curve:
+    # Instead of sending the full image (which sees adjacent/irrelevant sites) or a harsh pitch-black box
+    # (which hurts feature embeddings), we apply a smooth gaussian-feathered curve mask. The active site
+    # remains pin-sharp, while other background sites are softly defocused and suppressed.
     det_input_img = img
+    if roi_poly and len(roi_poly) >= 3:
+        try:
+            import site_roi as SROI
+            det_input_img = SROI.mask_image_by_polygon(img, roi_poly, blur_outside=True, feather_radius=15)
+        except Exception as exc:
+            print(f"     site roi smooth curve warning: {exc}", flush=True)
+            det_input_img = img
 
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
     raw = detect_passes(gd, gd_proc, det_input_img, classes, det_cfg, args, roi_box=roi_scope_box)

@@ -418,19 +418,40 @@ def detect_construction_site_roi(
 def mask_image_by_polygon(
     image: Image.Image,
     polygon: List[List[float]],
-    fill_color: Tuple[int, int, int] = (0, 0, 0),
+    blur_outside: bool = True,
+    feather_radius: int = 15,
 ) -> Image.Image:
-    """Mask image pixels outside the given polygon with fill_color (default black)."""
+    """Softly mask/suppress image pixels outside the given polygon curve.
+    
+    Instead of hard pitch-black fill (which creates harsh artificial edges that degrade
+    neural network feature embeddings), this blends the background into a heavily blurred,
+    dimmed vignette while preserving smooth natural lighting and continuity.
+    """
     if not polygon or len(polygon) < 3:
         return image
     w, h = image.size
+    
+    # 1. Create binary mask of the user-drawn curve
     mask = Image.new("L", (w, h), 0)
     draw = ImageDraw.Draw(mask)
     pts = [(float(p[0]), float(p[1])) for p in polygon]
     draw.polygon(pts, fill=255)
-    masked = Image.new(image.mode, (w, h), fill_color)
-    masked.paste(image, mask=mask)
-    return masked
+
+    # 2. Feather the mask boundary smoothly (smooth sigmoid-like curve transition)
+    from PIL import ImageFilter, ImageEnhance
+    feathered_mask = mask.filter(ImageFilter.GaussianBlur(radius=feather_radius))
+
+    if blur_outside:
+        # Background: heavily blurred and desaturated + dimmed to remove distracting adjacent sites
+        bg = image.filter(ImageFilter.GaussianBlur(radius=28))
+        bg = ImageEnhance.Brightness(bg).enhance(0.35)
+        bg = ImageEnhance.Color(bg).enhance(0.2)
+        # Composite: sharp focal site inside curve, smooth dimmed defocus outside
+        return Image.composite(image, bg, feathered_mask)
+    else:
+        # Neutral neutral-grey soft vignette
+        neutral_bg = Image.new(image.mode, (w, h), (35, 35, 35))
+        return Image.composite(image, neutral_bg, feathered_mask)
 
 
 def filter_detections_by_site_roi(

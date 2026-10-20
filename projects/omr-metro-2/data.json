@@ -1,8 +1,3240 @@
 {
  "project": "omr metro 2",
  "project_id": "omr-metro-2",
+ "site_type": "metro",
+ "tracking_mode": "stage",
+ "stages": [
+  {
+   "stage": 1,
+   "id": "foundation",
+   "name": "Piling & Foundation",
+   "classes": [
+    "pile_cap"
+   ],
+   "required_for_complete": [
+    "pile_cap"
+   ]
+  },
+  {
+   "stage": 2,
+   "id": "substructure",
+   "name": "Pier Substructure",
+   "classes": [
+    "pier"
+   ],
+   "required_for_complete": [
+    "pier"
+   ]
+  },
+  {
+   "stage": 3,
+   "id": "crosshead",
+   "name": "Pier Cap & Crosshead",
+   "classes": [
+    "pier_cap"
+   ],
+   "required_for_complete": [
+    "pier_cap"
+   ]
+  },
+  {
+   "stage": 4,
+   "id": "superstructure",
+   "name": "Girder Superstructure",
+   "classes": [
+    "girder"
+   ],
+   "required_for_complete": [
+    "girder"
+   ]
+  },
+  {
+   "stage": 5,
+   "id": "deck",
+   "name": "Viaduct Deck & Plinth",
+   "classes": [
+    "deck_track"
+   ],
+   "required_for_complete": [
+    "deck_track"
+   ]
+  }
+ ],
+ "metro_milestones": {
+  "site_type": "metro",
+  "active_macro_id": "rail_deck",
+  "active_macro_name": "Rail & Deck",
+  "overall_progress_pct": 92,
+  "macro_milestones": [
+   {
+    "order": 1,
+    "id": "earthwork",
+    "name": "Earthwork",
+    "subtitle": "Site Prep & Foundations",
+    "closing_label": "All Earthwork Finished",
+    "status": "completed",
+    "complete": true,
+    "pct": 100,
+    "micro_milestones": [
+     {
+      "id": "earthwork_activity",
+      "name": "Earthwork & Site Prep",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "Ground clearing and excavation footprint verified"
+     },
+     {
+      "id": "piling_drilling",
+      "name": "Piling Drill Active",
+      "type": "proxy",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "Piling activity confirmed via cast pile cap footings"
+     },
+     {
+      "id": "all_earthwork_finished",
+      "name": "All Earthwork Finished",
+      "type": "finish_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "Excavation sealed by cast foundation caps and rising piers"
+     }
+    ]
+   },
+   {
+    "order": 2,
+    "id": "substructure",
+    "name": "Substructure",
+    "subtitle": "Piles, Piers & Pier Caps",
+    "closing_label": "Substructure Finished",
+    "status": "completed",
+    "complete": true,
+    "pct": 100,
+    "micro_milestones": [
+     {
+      "id": "first_pile_cap",
+      "name": "First Pile Cap Placed",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "2026-10-14",
+      "evidence": "12 pile caps confirmed on site"
+     },
+     {
+      "id": "all_pile_caps_finished",
+      "name": "All Pile Caps Finished",
+      "type": "finish_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "All pile caps cast; pier columns rising above footings"
+     },
+     {
+      "id": "first_pier",
+      "name": "First Pier Placed",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "2026-10-14",
+      "evidence": "69 viaduct piers confirmed erected"
+     },
+     {
+      "id": "all_piers_finished",
+      "name": "All Piers Finished",
+      "type": "finish_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+     },
+     {
+      "id": "first_pier_cap",
+      "name": "First Pier Cap Placed",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "2026-10-14",
+      "evidence": "2 pier caps confirmed"
+     },
+     {
+      "id": "all_pier_caps_finished",
+      "name": "All Pier Caps Finished",
+      "type": "finish_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+     },
+     {
+      "id": "all_substructure_finished",
+      "name": "Substructure Finished",
+      "type": "macro_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "All foundations, piers, and pier caps completed across corridor"
+     }
+    ]
+   },
+   {
+    "order": 3,
+    "id": "superstructure",
+    "name": "Superstructure",
+    "subtitle": "Viaduct Girder Erection",
+    "closing_label": "Superstructure Finished",
+    "status": "completed",
+    "complete": true,
+    "pct": 100,
+    "micro_milestones": [
+     {
+      "id": "first_girder",
+      "name": "First Girder Placed",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "2026-10-15",
+      "evidence": "5 precast girder spans placed"
+     },
+     {
+      "id": "girder_erection_ongoing",
+      "name": "Girder Erection Ongoing",
+      "type": "progress",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "5 girder spans actively launched across corridor"
+     },
+     {
+      "id": "all_girders_finished",
+      "name": "All Girders Finished",
+      "type": "macro_gate",
+      "status": "completed",
+      "achieved": true,
+      "date": "",
+      "evidence": "Continuous girder spans bridging all piers; deck casting atop"
+     }
+    ]
+   },
+   {
+    "order": 4,
+    "id": "rail_deck",
+    "name": "Rail & Deck",
+    "subtitle": "Track Plinth & Rail Work",
+    "closing_label": "All Rail Work Finished",
+    "status": "in-progress",
+    "complete": false,
+    "pct": 50,
+    "micro_milestones": [
+     {
+      "id": "deck_slab_cast",
+      "name": "Viaduct Deck Slab Cast",
+      "type": "inception",
+      "status": "completed",
+      "achieved": true,
+      "date": "2026-10-14",
+      "evidence": "38 deck slab & track plinth sections cast"
+     },
+     {
+      "id": "all_rail_finished",
+      "name": "All Rail Work Finished",
+      "type": "macro_gate",
+      "status": "in-progress",
+      "achieved": false,
+      "date": "",
+      "evidence": "Rail installation upcoming"
+     }
+    ]
+   }
+  ],
+  "observed_counts": {
+   "pile_cap": 12,
+   "pier": 69,
+   "pier_cap": 2,
+   "girder": 5,
+   "deck_track": 38,
+   "piling_rig": 0,
+   "earthwork": 0
+  }
+ },
+ "sectors": [
+  {
+   "id": "sector_1",
+   "index": 1,
+   "name": "Perungudi Sector - 1",
+   "label": "Perungudi Sector - 1",
+   "locality": "Perungudi",
+   "locality_index": 1,
+   "chainage": "CH 0000 - 0100m",
+   "centroid": [
+    12.976317,
+    80.251132
+   ],
+   "radius_meters": 100,
+   "n_captures": 2,
+   "stems": [
+    "CMRL_Image_1_-2",
+    "CMRL_Image_1_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_1_",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-14",
+     "n_detections": 70,
+     "by_class": {
+      "deck_track": 6,
+      "pier": 5,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg"
+    },
+    {
+     "stem": "CMRL_Image_1_-2",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-15",
+     "n_detections": 391,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 12,
+      "pile_cap": 2,
+      "girder": 1,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg"
+    }
+   ],
+   "overall_progress_pct": 76,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 76,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "12 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "14 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 12,
+     "pier_cap": 1,
+     "girder": 1,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "deck_track": 14,
+    "pier": 12,
+    "pier_cap": 1,
+    "pile_cap": 3,
+    "girder": 1
+   },
+   "n_unique_elements": 31,
+   "duplicates_prevented": 14
+  },
+  {
+   "id": "sector_2",
+   "index": 2,
+   "name": "Perungudi Sector - 2",
+   "label": "Perungudi Sector - 2",
+   "locality": "Perungudi",
+   "locality_index": 2,
+   "chainage": "CH 0100 - 0200m",
+   "centroid": [
+    12.97191,
+    80.24989
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_12_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_12_",
+     "label": "CMRL Image  (12)",
+     "date": "2026-10-14",
+     "n_detections": 86,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 6,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg"
+    }
+   ],
+   "overall_progress_pct": 60,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 60,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "6 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder placement"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder launch"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "2026-10-14",
+        "evidence": "Pending deck slab detection"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 6,
+     "pier_cap": 1,
+     "girder": 0,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "pier": 6,
+    "deck_track": 14,
+    "pier_cap": 1,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 24,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_3",
+   "index": 3,
+   "name": "Sholinganallur Sector - 1",
+   "label": "Sholinganallur Sector - 1",
+   "locality": "Sholinganallur",
+   "locality_index": 1,
+   "chainage": "CH 0200 - 0300m",
+   "centroid": [
+    12.901341,
+    80.228728
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_28_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_28_",
+     "label": "CMRL Image  (28)",
+     "date": "2026-10-15",
+     "n_detections": 219,
+     "by_class": {
+      "pier": 31,
+      "deck_track": 6,
+      "girder": 3,
+      "pile_cap": 3
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg"
+    }
+   ],
+   "overall_progress_pct": 92,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "rail_deck",
+    "active_macro_name": "Rail & Deck",
+    "overall_progress_pct": 92,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "31 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "31 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "3 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Continuous girder spans bridging all piers; deck casting atop"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "6 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 31,
+     "pier_cap": 0,
+     "girder": 3,
+     "deck_track": 6,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 3,
+    "pier": 31,
+    "deck_track": 6,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 43,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_4",
+   "index": 4,
+   "name": "Sholinganallur Sector - 2",
+   "label": "Sholinganallur Sector - 2",
+   "locality": "Sholinganallur",
+   "locality_index": 2,
+   "chainage": "CH 0300 - 0400m",
+   "centroid": [
+    12.900407,
+    80.227701
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_21_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_21_",
+     "label": "CMRL Image  (21)",
+     "date": "2026-10-15",
+     "n_detections": 125,
+     "by_class": {
+      "pier": 20,
+      "deck_track": 4,
+      "pile_cap": 3,
+      "girder": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg"
+    }
+   ],
+   "overall_progress_pct": 55,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "substructure",
+    "active_macro_name": "Substructure",
+    "overall_progress_pct": 55,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 42,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "20 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "20 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Substructure in-progress"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "4 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 20,
+     "pier_cap": 0,
+     "girder": 1,
+     "deck_track": 4,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 1,
+    "deck_track": 4,
+    "pier": 20,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 28,
+   "duplicates_prevented": 0
+  }
+ ],
+ "geo_sectors": [
+  {
+   "id": "sector_1",
+   "index": 1,
+   "name": "Perungudi Sector - 1",
+   "label": "Perungudi Sector - 1",
+   "locality": "Perungudi",
+   "locality_index": 1,
+   "chainage": "CH 0000 - 0100m",
+   "centroid": [
+    12.976317,
+    80.251132
+   ],
+   "radius_meters": 100,
+   "n_captures": 2,
+   "stems": [
+    "CMRL_Image_1_-2",
+    "CMRL_Image_1_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_1_",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-14",
+     "n_detections": 70,
+     "by_class": {
+      "deck_track": 6,
+      "pier": 5,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg"
+    },
+    {
+     "stem": "CMRL_Image_1_-2",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-15",
+     "n_detections": 391,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 12,
+      "pile_cap": 2,
+      "girder": 1,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg"
+    }
+   ],
+   "overall_progress_pct": 76,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 76,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "12 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "14 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 12,
+     "pier_cap": 1,
+     "girder": 1,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "deck_track": 14,
+    "pier": 12,
+    "pier_cap": 1,
+    "pile_cap": 3,
+    "girder": 1
+   },
+   "n_unique_elements": 31,
+   "duplicates_prevented": 14
+  },
+  {
+   "id": "sector_2",
+   "index": 2,
+   "name": "Perungudi Sector - 2",
+   "label": "Perungudi Sector - 2",
+   "locality": "Perungudi",
+   "locality_index": 2,
+   "chainage": "CH 0100 - 0200m",
+   "centroid": [
+    12.97191,
+    80.24989
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_12_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_12_",
+     "label": "CMRL Image  (12)",
+     "date": "2026-10-14",
+     "n_detections": 86,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 6,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg"
+    }
+   ],
+   "overall_progress_pct": 60,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 60,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "6 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder placement"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder launch"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "2026-10-14",
+        "evidence": "Pending deck slab detection"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 6,
+     "pier_cap": 1,
+     "girder": 0,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "pier": 6,
+    "deck_track": 14,
+    "pier_cap": 1,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 24,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_3",
+   "index": 3,
+   "name": "Sholinganallur Sector - 1",
+   "label": "Sholinganallur Sector - 1",
+   "locality": "Sholinganallur",
+   "locality_index": 1,
+   "chainage": "CH 0200 - 0300m",
+   "centroid": [
+    12.901341,
+    80.228728
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_28_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_28_",
+     "label": "CMRL Image  (28)",
+     "date": "2026-10-15",
+     "n_detections": 219,
+     "by_class": {
+      "pier": 31,
+      "deck_track": 6,
+      "girder": 3,
+      "pile_cap": 3
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg"
+    }
+   ],
+   "overall_progress_pct": 92,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "rail_deck",
+    "active_macro_name": "Rail & Deck",
+    "overall_progress_pct": 92,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "31 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "31 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "3 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Continuous girder spans bridging all piers; deck casting atop"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "6 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 31,
+     "pier_cap": 0,
+     "girder": 3,
+     "deck_track": 6,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 3,
+    "pier": 31,
+    "deck_track": 6,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 43,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_4",
+   "index": 4,
+   "name": "Sholinganallur Sector - 2",
+   "label": "Sholinganallur Sector - 2",
+   "locality": "Sholinganallur",
+   "locality_index": 2,
+   "chainage": "CH 0300 - 0400m",
+   "centroid": [
+    12.900407,
+    80.227701
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_21_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_21_",
+     "label": "CMRL Image  (21)",
+     "date": "2026-10-15",
+     "n_detections": 125,
+     "by_class": {
+      "pier": 20,
+      "deck_track": 4,
+      "pile_cap": 3,
+      "girder": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg"
+    }
+   ],
+   "overall_progress_pct": 55,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "substructure",
+    "active_macro_name": "Substructure",
+    "overall_progress_pct": 55,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 42,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "20 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "20 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Substructure in-progress"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "4 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 20,
+     "pier_cap": 0,
+     "girder": 1,
+     "deck_track": 4,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 1,
+    "deck_track": 4,
+    "pier": 20,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 28,
+   "duplicates_prevented": 0
+  }
+ ],
+ "geo_buckets": [
+  {
+   "id": "sector_1",
+   "index": 1,
+   "name": "Perungudi Sector - 1",
+   "label": "Perungudi Sector - 1",
+   "locality": "Perungudi",
+   "locality_index": 1,
+   "chainage": "CH 0000 - 0100m",
+   "centroid": [
+    12.976317,
+    80.251132
+   ],
+   "radius_meters": 100,
+   "n_captures": 2,
+   "stems": [
+    "CMRL_Image_1_-2",
+    "CMRL_Image_1_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_1_",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-14",
+     "n_detections": 70,
+     "by_class": {
+      "deck_track": 6,
+      "pier": 5,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg"
+    },
+    {
+     "stem": "CMRL_Image_1_-2",
+     "label": "CMRL Image  (1)",
+     "date": "2026-10-15",
+     "n_detections": 391,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 12,
+      "pile_cap": 2,
+      "girder": 1,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg"
+    }
+   ],
+   "overall_progress_pct": 76,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 76,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "12 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "14 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 12,
+     "pier_cap": 1,
+     "girder": 1,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "deck_track": 14,
+    "pier": 12,
+    "pier_cap": 1,
+    "pile_cap": 3,
+    "girder": 1
+   },
+   "n_unique_elements": 31,
+   "duplicates_prevented": 14
+  },
+  {
+   "id": "sector_2",
+   "index": 2,
+   "name": "Perungudi Sector - 2",
+   "label": "Perungudi Sector - 2",
+   "locality": "Perungudi",
+   "locality_index": 2,
+   "chainage": "CH 0100 - 0200m",
+   "centroid": [
+    12.97191,
+    80.24989
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_12_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_12_",
+     "label": "CMRL Image  (12)",
+     "date": "2026-10-14",
+     "n_detections": 86,
+     "by_class": {
+      "deck_track": 14,
+      "pier": 6,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg"
+    }
+   ],
+   "overall_progress_pct": 60,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 60,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "6 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder placement"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder launch"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "2026-10-14",
+        "evidence": "Pending deck slab detection"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 6,
+     "pier_cap": 1,
+     "girder": 0,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "pier": 6,
+    "deck_track": 14,
+    "pier_cap": 1,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 24,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_3",
+   "index": 3,
+   "name": "Sholinganallur Sector - 1",
+   "label": "Sholinganallur Sector - 1",
+   "locality": "Sholinganallur",
+   "locality_index": 1,
+   "chainage": "CH 0200 - 0300m",
+   "centroid": [
+    12.901341,
+    80.228728
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_28_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_28_",
+     "label": "CMRL Image  (28)",
+     "date": "2026-10-15",
+     "n_detections": 219,
+     "by_class": {
+      "pier": 31,
+      "deck_track": 6,
+      "girder": 3,
+      "pile_cap": 3
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg"
+    }
+   ],
+   "overall_progress_pct": 92,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "rail_deck",
+    "active_macro_name": "Rail & Deck",
+    "overall_progress_pct": 92,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "31 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "31 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "3 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Continuous girder spans bridging all piers; deck casting atop"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "6 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 31,
+     "pier_cap": 0,
+     "girder": 3,
+     "deck_track": 6,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 3,
+    "pier": 31,
+    "deck_track": 6,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 43,
+   "duplicates_prevented": 0
+  },
+  {
+   "id": "sector_4",
+   "index": 4,
+   "name": "Sholinganallur Sector - 2",
+   "label": "Sholinganallur Sector - 2",
+   "locality": "Sholinganallur",
+   "locality_index": 2,
+   "chainage": "CH 0300 - 0400m",
+   "centroid": [
+    12.900407,
+    80.227701
+   ],
+   "radius_meters": 100,
+   "n_captures": 1,
+   "stems": [
+    "CMRL_Image_21_"
+   ],
+   "captures": [
+    {
+     "stem": "CMRL_Image_21_",
+     "label": "CMRL Image  (21)",
+     "date": "2026-10-15",
+     "n_detections": 125,
+     "by_class": {
+      "pier": 20,
+      "deck_track": 4,
+      "pile_cap": 3,
+      "girder": 1
+     },
+     "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg",
+     "original": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg"
+    }
+   ],
+   "overall_progress_pct": 55,
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "substructure",
+    "active_macro_name": "Substructure",
+    "overall_progress_pct": 55,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 42,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "20 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "20 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Substructure in-progress"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "4 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 20,
+     "pier_cap": 0,
+     "girder": 1,
+     "deck_track": 4,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   },
+   "unique_physical_counts": {
+    "girder": 1,
+    "deck_track": 4,
+    "pier": 20,
+    "pile_cap": 3
+   },
+   "n_unique_elements": 28,
+   "duplicates_prevented": 0
+  }
+ ],
  "mode": "relative",
- "n_captures": 0,
+ "n_captures": 5,
  "groups": [
   "columns",
   "walls",
@@ -11,7 +3243,12 @@
   "temporary",
   "materials",
   "mep",
-  "masonry"
+  "masonry",
+  "deck_track",
+  "pier",
+  "pile_cap",
+  "pier_cap",
+  "girder"
  ],
  "group_meta": {
   "columns": {
@@ -45,11 +3282,4581 @@
   "masonry": {
    "label": "Masonry (other)",
    "color": "#AC8E68"
+  },
+  "deck_track": {
+   "label": "deck_track",
+   "color": "#AC8E68"
+  },
+  "pier": {
+   "label": "pier",
+   "color": "#6E6E73"
+  },
+  "pile_cap": {
+   "label": "pile_cap",
+   "color": "#FF3B30"
+  },
+  "pier_cap": {
+   "label": "pier_cap",
+   "color": "#FF9500"
+  },
+  "girder": {
+   "label": "girder",
+   "color": "#FFD60A"
   }
  },
- "classes": [],
- "best_observed": {},
+ "classes": [
+  "deck_track",
+  "girder",
+  "pier",
+  "pier_cap",
+  "pile_cap"
+ ],
+ "best_observed": {
+  "columns": 0,
+  "walls": 0,
+  "floors": 0,
+  "frame": 0,
+  "temporary": 0,
+  "materials": 0,
+  "mep": 0,
+  "masonry": 0,
+  "deck_track": 14,
+  "pier": 31,
+  "pile_cap": 3,
+  "pier_cap": 1,
+  "girder": 3
+ },
  "plan_expected": {},
- "captures": [],
- "final_summary": null
+ "captures": [
+  {
+   "stem": "CMRL_Image_12_",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_12_.jpg",
+   "width": 4032,
+   "height": 3024,
+   "label": "CMRL Image  (12)",
+   "date": "2026-10-14",
+   "zone": "",
+   "storey": "",
+   "site_type": "metro",
+   "tracking_mode": "stage",
+   "gps": [
+    12.9719096,
+    80.2498897
+   ],
+   "geo_bucket": "Perungudi Sector - 2",
+   "metadata": {
+    "format": "MPO",
+    "dimensions": "4032x3024",
+    "width": 4032,
+    "height": 3024,
+    "megapixels": 12.19,
+    "has_exif": true,
+    "camera": "DJI M4T",
+    "camera_make": "DJI",
+    "camera_model": "M4T",
+    "software": "10.02.01.03",
+    "date_taken": "2026:04:01 12:29:05",
+    "gps": [
+     12.9719096,
+     80.2498897
+    ],
+    "altitude_m": 61.3,
+    "focal_length": "6.7mm",
+    "iso": 130,
+    "raw_tags_count": 14,
+    "gimbal_yaw": 105.6,
+    "gimbal_pitch": -87.5,
+    "gimbal_roll": 0.0,
+    "flight_yaw": 105.2,
+    "flight_pitch": -3.2,
+    "flight_roll": 2.0,
+    "relative_altitude_m": 149.1,
+    "yaw": 105.6,
+    "heading": 105.6,
+    "pitch": -87.5,
+    "roll": 0.0,
+    "lrf_target": {
+     "lat": 12.971895,
+     "lon": 80.249943,
+     "distance_m": 147.9
+    }
+   },
+   "storey_info": null,
+   "files": {
+    "original": "/projects/omr-metro-2/uploads/CMRL_Image_12_.jpg",
+    "annotated": "/projects/omr-metro-2/outputs/CMRL_Image_12__annotated.png",
+    "boxes": "/projects/omr-metro-2/outputs/CMRL_Image_12__boxes.png",
+    "masks": "/projects/omr-metro-2/outputs/CMRL_Image_12__masks.png"
+   },
+   "taxonomy": {
+    "pile_cap": {
+     "group": "foundation",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "pier": {
+     "group": "piers",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "pier_cap": {
+     "group": "pier_caps",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "girder": {
+     "group": "girders",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "deck_track": {
+     "group": "deck",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 24,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 0,
+    "columns": 0,
+    "walls": 0,
+    "slabs": 0,
+    "n": 24,
+    "complete": false
+   },
+   "stage_breakdown": {
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "classes": [
+       "pile_cap"
+      ],
+      "by_class": {
+       "pile_cap": 3
+      },
+      "n": 3,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "classes": [
+       "pier"
+      ],
+      "by_class": {
+       "pier": 6
+      },
+      "n": 6,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "classes": [
+       "pier_cap"
+      ],
+      "by_class": {
+       "pier_cap": 1
+      },
+      "n": 1,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "classes": [
+       "girder"
+      ],
+      "by_class": {
+       "girder": 0
+      },
+      "n": 0,
+      "has_elements": false,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "classes": [
+       "deck_track"
+      ],
+      "by_class": {
+       "deck_track": 14
+      },
+      "n": 14,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     }
+    ],
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "stages_completed": 5,
+    "stages_total": 5
+   },
+   "active_stage": 5,
+   "active_stage_name": "Viaduct Deck & Plinth",
+   "stages": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "classes": [
+      "pile_cap"
+     ],
+     "by_class": {
+      "pile_cap": 3
+     },
+     "n": 3,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "classes": [
+      "pier"
+     ],
+     "by_class": {
+      "pier": 6
+     },
+     "n": 6,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "classes": [
+      "pier_cap"
+     ],
+     "by_class": {
+      "pier_cap": 1
+     },
+     "n": 1,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "classes": [
+      "girder"
+     ],
+     "by_class": {
+      "girder": 0
+     },
+     "n": 0,
+     "has_elements": false,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "classes": [
+      "deck_track"
+     ],
+     "by_class": {
+      "deck_track": 14
+     },
+     "n": 14,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    }
+   ],
+   "n_detections": 86,
+   "n_confirmed": 24,
+   "n_unconfirmed": 62,
+   "by_class": {
+    "deck_track": 14,
+    "pier": 6,
+    "pile_cap": 3,
+    "pier_cap": 1
+   },
+   "by_group": {
+    "deck_track": 14,
+    "pier": 6,
+    "pile_cap": 3,
+    "pier_cap": 1
+   },
+   "by_group_unconfirmed": {
+    "pier_cap": 31,
+    "girder": 10,
+    "pier": 9,
+    "pile_cap": 9,
+    "deck_track": 3
+   },
+   "coverage_total": 0.1422,
+   "coverage_by_group": {
+    "pier": 0.0373,
+    "deck_track": 0.0956,
+    "pier_cap": 0.0018,
+    "pile_cap": 0.0075
+   },
+   "levels": 1,
+   "band_sizes": [
+    24
+   ],
+   "slab_decks": [],
+   "mean_score": 0.2611,
+   "sector_id": "sector_2",
+   "cumulative": {
+    "cumulative_total": 24,
+    "stages_completed": 5,
+    "stages_total": 5,
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "active_stage_delta_n": 14,
+    "active_stage_new": 14,
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "n": 3,
+      "by_class": {
+       "pile_cap": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 3
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "n": 6,
+      "by_class": {
+       "pier": 31
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 6
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "n": 1,
+      "by_class": {
+       "pier_cap": 1
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 1
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "n": 0,
+      "by_class": {
+       "girder": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "n": 14,
+      "by_class": {
+       "deck_track": 14
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 14
+     }
+    ],
+    "delta_cumulative": null
+   },
+   "stage_progress": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "n": 3,
+     "by_class": {
+      "pile_cap": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 3
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "n": 6,
+     "by_class": {
+      "pier": 31
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 6
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "n": 1,
+     "by_class": {
+      "pier_cap": 1
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 1
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "n": 0,
+     "by_class": {
+      "girder": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "n": 14,
+     "by_class": {
+      "deck_track": 14
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 14
+    }
+   ],
+   "delta": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "cumulative_delta": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_relative": {
+    "columns": 0.0,
+    "walls": 0.0,
+    "floors": 0.0,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0,
+    "deck_track": 100.0,
+    "pier": 19.4,
+    "pile_cap": 100.0,
+    "pier_cap": 100.0,
+    "girder": 0.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative_total": null,
+   "delta_total": null,
+   "delta_levels": null,
+   "summary": {
+    "title": "Site Progress — CMRL Image  (12)",
+    "text": "<strong>As of 2026-10-14:</strong> Initial baseline inspection for Stage 5: Viaduct Deck &amp; Plinth (14 deck tracks, 6 piers, 1 pier cap, 3 pile caps). Upload subsequent inspection captures to track installation deltas over time.",
+    "highlights": [
+     {
+      "label": "As of: 2026-10-14",
+      "type": "neutral"
+     },
+     {
+      "label": "Stage 5: Viaduct Deck & Plinth",
+      "type": "neutral"
+     },
+     {
+      "label": "Site Total: 24 elements",
+      "type": "neutral"
+     },
+     {
+      "label": "Deck_Track: 14",
+      "type": "neutral"
+     },
+     {
+      "label": "Pier: 6",
+      "type": "neutral"
+     },
+     {
+      "label": "Pile_Cap: 3",
+      "type": "neutral"
+     },
+     {
+      "label": "Pier_Cap: 1",
+      "type": "neutral"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-10-15T12:59:30",
+    "progress_vs_previous": {
+     "previous_stem": null,
+     "previous_label": null,
+     "current_stem": "CMRL_Image_12_",
+     "current_label": "CMRL Image  (12)",
+     "groups": [
+      "deck_track",
+      "pier",
+      "pier_cap",
+      "pile_cap"
+     ],
+     "previous_counts": {},
+     "current_counts": {
+      "deck_track": 14,
+      "pier": 6,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "delta_by_group": {
+      "deck_track": null,
+      "pier": null,
+      "pier_cap": null,
+      "pile_cap": null
+     },
+     "net_delta_total": null,
+     "additions_by_group": {
+      "deck_track": 0,
+      "pier": 0,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "additions_total": 24,
+     "reduction_by_group": {
+      "deck_track": 0,
+      "pier": 0,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "reduction_total": 0
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": null,
+    "previous_label": null,
+    "current_stem": "CMRL_Image_12_",
+    "current_label": "CMRL Image  (12)",
+    "groups": [
+     "deck_track",
+     "pier",
+     "pier_cap",
+     "pile_cap"
+    ],
+    "previous_counts": {},
+    "current_counts": {
+     "deck_track": 14,
+     "pier": 6,
+     "pile_cap": 3,
+     "pier_cap": 1
+    },
+    "delta_by_group": {
+     "deck_track": null,
+     "pier": null,
+     "pier_cap": null,
+     "pile_cap": null
+    },
+    "net_delta_total": null,
+    "additions_by_group": {
+     "deck_track": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 24,
+    "reduction_by_group": {
+     "deck_track": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "reduction_total": 0
+   },
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 60,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "6 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder placement"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder launch"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "2026-10-14",
+        "evidence": "Pending deck slab detection"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 6,
+     "pier_cap": 1,
+     "girder": 0,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   }
+  },
+  {
+   "stem": "CMRL_Image_1_",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_.jpg",
+   "width": 4032,
+   "height": 3024,
+   "label": "CMRL Image  (1)",
+   "date": "2026-10-14",
+   "zone": "",
+   "storey": "",
+   "site_type": "metro",
+   "tracking_mode": "stage",
+   "gps": [
+    12.9763171,
+    80.251132
+   ],
+   "geo_bucket": "Perungudi Sector - 1",
+   "metadata": {
+    "format": "MPO",
+    "dimensions": "4032x3024",
+    "width": 4032,
+    "height": 3024,
+    "megapixels": 12.19,
+    "has_exif": true,
+    "camera": "DJI M4T",
+    "camera_make": "DJI",
+    "camera_model": "M4T",
+    "software": "10.02.01.03",
+    "date_taken": "2026:04:01 12:20:24",
+    "gps": [
+     12.9763171,
+     80.251132
+    ],
+    "altitude_m": 46.4,
+    "focal_length": "6.7mm",
+    "iso": 140,
+    "raw_tags_count": 14,
+    "gimbal_yaw": -164.2,
+    "gimbal_pitch": -25.2,
+    "gimbal_roll": 0.0,
+    "flight_yaw": -163.6,
+    "flight_pitch": 1.8,
+    "flight_roll": -4.2,
+    "relative_altitude_m": 40.4,
+    "yaw": -164.2,
+    "heading": 195.8,
+    "pitch": -25.2,
+    "roll": 0.0,
+    "lrf_target": {
+     "lat": 12.975571,
+     "lon": 80.250907,
+     "distance_m": 94.6
+    }
+   },
+   "storey_info": null,
+   "files": {
+    "original": "/projects/omr-metro-2/uploads/CMRL_Image_1_.jpg",
+    "annotated": "/projects/omr-metro-2/outputs/CMRL_Image_1__annotated.png",
+    "boxes": "/projects/omr-metro-2/outputs/CMRL_Image_1__boxes.png",
+    "masks": "/projects/omr-metro-2/outputs/CMRL_Image_1__masks.png"
+   },
+   "taxonomy": {
+    "pile_cap": {
+     "group": "foundation",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "pier": {
+     "group": "piers",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "pier_cap": {
+     "group": "pier_caps",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "girder": {
+     "group": "girders",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "deck_track": {
+     "group": "deck",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 13,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    },
+    {
+     "floor": 1,
+     "bands": [
+      1
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 2,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 1,
+    "columns": 0,
+    "walls": 0,
+    "slabs": 0,
+    "n": 2,
+    "complete": false
+   },
+   "stage_breakdown": {
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "classes": [
+       "pile_cap"
+      ],
+      "by_class": {
+       "pile_cap": 3
+      },
+      "n": 3,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "classes": [
+       "pier"
+      ],
+      "by_class": {
+       "pier": 5
+      },
+      "n": 5,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "classes": [
+       "pier_cap"
+      ],
+      "by_class": {
+       "pier_cap": 1
+      },
+      "n": 1,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "classes": [
+       "girder"
+      ],
+      "by_class": {
+       "girder": 0
+      },
+      "n": 0,
+      "has_elements": false,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "classes": [
+       "deck_track"
+      ],
+      "by_class": {
+       "deck_track": 6
+      },
+      "n": 6,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     }
+    ],
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "stages_completed": 5,
+    "stages_total": 5
+   },
+   "active_stage": 5,
+   "active_stage_name": "Viaduct Deck & Plinth",
+   "stages": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "classes": [
+      "pile_cap"
+     ],
+     "by_class": {
+      "pile_cap": 3
+     },
+     "n": 3,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "classes": [
+      "pier"
+     ],
+     "by_class": {
+      "pier": 5
+     },
+     "n": 5,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "classes": [
+      "pier_cap"
+     ],
+     "by_class": {
+      "pier_cap": 1
+     },
+     "n": 1,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "classes": [
+      "girder"
+     ],
+     "by_class": {
+      "girder": 0
+     },
+     "n": 0,
+     "has_elements": false,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "classes": [
+      "deck_track"
+     ],
+     "by_class": {
+      "deck_track": 6
+     },
+     "n": 6,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    }
+   ],
+   "n_detections": 70,
+   "n_confirmed": 15,
+   "n_unconfirmed": 55,
+   "by_class": {
+    "deck_track": 6,
+    "pier": 5,
+    "pile_cap": 3,
+    "pier_cap": 1
+   },
+   "by_group": {
+    "deck_track": 6,
+    "pier": 5,
+    "pile_cap": 3,
+    "pier_cap": 1
+   },
+   "by_group_unconfirmed": {
+    "girder": 20,
+    "pier": 16,
+    "pier_cap": 15,
+    "pile_cap": 4
+   },
+   "coverage_total": 0.1022,
+   "coverage_by_group": {
+    "deck_track": 0.0628,
+    "pier": 0.0235,
+    "pier_cap": 0.0027,
+    "pile_cap": 0.0131
+   },
+   "levels": 2,
+   "band_sizes": [
+    13,
+    2
+   ],
+   "slab_decks": [],
+   "mean_score": 0.2622,
+   "sector_id": "sector_1",
+   "cumulative": {
+    "cumulative_total": 24,
+    "stages_completed": 5,
+    "stages_total": 5,
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "active_stage_delta_n": 0,
+    "active_stage_new": 0,
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "n": 3,
+      "by_class": {
+       "pile_cap": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "n": 6,
+      "by_class": {
+       "pier": 31
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "n": 1,
+      "by_class": {
+       "pier_cap": 1
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "n": 0,
+      "by_class": {
+       "girder": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "n": 14,
+      "by_class": {
+       "deck_track": 14
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-14",
+      "delta_n": 0
+     }
+    ],
+    "delta_cumulative": 0
+   },
+   "stage_progress": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "n": 3,
+     "by_class": {
+      "pile_cap": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "n": 6,
+     "by_class": {
+      "pier": 31
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "n": 1,
+     "by_class": {
+      "pier_cap": 1
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "n": 0,
+     "by_class": {
+      "girder": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "n": 14,
+     "by_class": {
+      "deck_track": 14
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-14",
+     "delta_n": 0
+    }
+   ],
+   "delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": -8,
+    "pier": -1,
+    "pile_cap": 0,
+    "pier_cap": 0,
+    "girder": 0
+   },
+   "cumulative_delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": -8,
+    "pier": -1,
+    "pile_cap": 0,
+    "pier_cap": 0,
+    "girder": 0
+   },
+   "pct_relative": {
+    "columns": 0.0,
+    "walls": 0.0,
+    "floors": 0.0,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0,
+    "deck_track": 42.9,
+    "pier": 16.1,
+    "pile_cap": 100.0,
+    "pier_cap": 100.0,
+    "girder": 0.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative_total": null,
+   "delta_total": -16,
+   "delta_levels": 1,
+   "summary": {
+    "title": "Site Progress — CMRL Image  (1)",
+    "text": "<strong>Progress Update (2026-10-14 — CMRL Image  (1)):</strong> Active works ongoing at <strong>Stage 5: Viaduct Deck &amp; Plinth</strong> (steady state since CMRL Image  (12)). Total site infrastructure count stands at <strong>24 elements</strong>, with <strong>5 of 5 sequential stages</strong> verified complete.",
+    "highlights": [
+     {
+      "label": "Stage 5: Viaduct Deck & Plinth",
+      "type": "neutral"
+     },
+     {
+      "label": "Total: 24",
+      "type": "neutral"
+     },
+     {
+      "label": "5/5 Stages Complete",
+      "type": "neutral"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-10-15T12:59:30",
+    "progress_vs_previous": {
+     "previous_stem": "CMRL_Image_12_",
+     "previous_label": "CMRL Image  (12)",
+     "current_stem": "CMRL_Image_1_",
+     "current_label": "CMRL Image  (1)",
+     "groups": [
+      "deck_track",
+      "pier",
+      "pier_cap",
+      "pile_cap"
+     ],
+     "previous_counts": {
+      "deck_track": 14,
+      "pier": 6,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "current_counts": {
+      "deck_track": 6,
+      "pier": 5,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "delta_by_group": {
+      "deck_track": -8,
+      "pier": -1,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "net_delta_total": -9,
+     "additions_by_group": {
+      "deck_track": 0,
+      "pier": 0,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "additions_total": 0,
+     "reduction_by_group": {
+      "deck_track": 8,
+      "pier": 1,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "reduction_total": 9
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "CMRL_Image_12_",
+    "previous_label": "CMRL Image  (12)",
+    "current_stem": "CMRL_Image_1_",
+    "current_label": "CMRL Image  (1)",
+    "groups": [
+     "deck_track",
+     "pier",
+     "pier_cap",
+     "pile_cap"
+    ],
+    "previous_counts": {
+     "deck_track": 14,
+     "pier": 6,
+     "pile_cap": 3,
+     "pier_cap": 1
+    },
+    "current_counts": {
+     "deck_track": 6,
+     "pier": 5,
+     "pile_cap": 3,
+     "pier_cap": 1
+    },
+    "delta_by_group": {
+     "deck_track": -8,
+     "pier": -1,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "net_delta_total": -9,
+    "additions_by_group": {
+     "deck_track": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 0,
+    "reduction_by_group": {
+     "deck_track": 8,
+     "pier": 1,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "reduction_total": 9
+   },
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 60,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "5 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder placement"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending girder launch"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "pending",
+      "complete": false,
+      "pct": 0,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "2026-10-14",
+        "evidence": "Pending deck slab detection"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 5,
+     "pier_cap": 1,
+     "girder": 0,
+     "deck_track": 6,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   }
+  },
+  {
+   "stem": "CMRL_Image_1_-2",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_1_-2.jpg",
+   "width": 4032,
+   "height": 3024,
+   "label": "CMRL Image  (1)",
+   "date": "2026-10-15",
+   "zone": "",
+   "storey": "",
+   "site_type": "metro",
+   "tracking_mode": "stage",
+   "gps": [
+    12.9763171,
+    80.251132
+   ],
+   "geo_bucket": "Perungudi Sector - 1",
+   "metadata": {
+    "format": "MPO",
+    "dimensions": "4032x3024",
+    "width": 4032,
+    "height": 3024,
+    "megapixels": 12.19,
+    "has_exif": true,
+    "camera": "DJI M4T",
+    "camera_make": "DJI",
+    "camera_model": "M4T",
+    "software": "10.02.01.03",
+    "date_taken": "2026:04:01 12:20:24",
+    "gps": [
+     12.9763171,
+     80.251132
+    ],
+    "altitude_m": 46.4,
+    "focal_length": "6.7mm",
+    "iso": 140,
+    "raw_tags_count": 14,
+    "gimbal_yaw": -164.2,
+    "gimbal_pitch": -25.2,
+    "gimbal_roll": 0.0,
+    "flight_yaw": -163.6,
+    "flight_pitch": 1.8,
+    "flight_roll": -4.2,
+    "relative_altitude_m": 40.4,
+    "yaw": -164.2,
+    "heading": 195.8,
+    "pitch": -25.2,
+    "roll": 0.0,
+    "lrf_target": {
+     "lat": 12.975571,
+     "lon": 80.250907,
+     "distance_m": 94.6
+    }
+   },
+   "storey_info": null,
+   "files": {
+    "original": "/projects/omr-metro-2/uploads/CMRL_Image_1_-2.jpg",
+    "annotated": "/projects/omr-metro-2/outputs/CMRL_Image_1_-2_annotated.png",
+    "boxes": "/projects/omr-metro-2/outputs/CMRL_Image_1_-2_boxes.png",
+    "masks": "/projects/omr-metro-2/outputs/CMRL_Image_1_-2_masks.png"
+   },
+   "taxonomy": {
+    "pile_cap": {
+     "group": "foundation",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "pier": {
+     "group": "piers",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "pier_cap": {
+     "group": "pier_caps",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "girder": {
+     "group": "girders",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "deck_track": {
+     "group": "deck",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 26,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    },
+    {
+     "floor": 1,
+     "bands": [
+      1
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 4,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 1,
+    "columns": 0,
+    "walls": 0,
+    "slabs": 0,
+    "n": 4,
+    "complete": false
+   },
+   "stage_breakdown": {
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "classes": [
+       "pile_cap"
+      ],
+      "by_class": {
+       "pile_cap": 2
+      },
+      "n": 2,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "classes": [
+       "pier"
+      ],
+      "by_class": {
+       "pier": 12
+      },
+      "n": 12,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "classes": [
+       "pier_cap"
+      ],
+      "by_class": {
+       "pier_cap": 1
+      },
+      "n": 1,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "classes": [
+       "girder"
+      ],
+      "by_class": {
+       "girder": 1
+      },
+      "n": 1,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "classes": [
+       "deck_track"
+      ],
+      "by_class": {
+       "deck_track": 14
+      },
+      "n": 14,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     }
+    ],
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "stages_completed": 5,
+    "stages_total": 5
+   },
+   "active_stage": 5,
+   "active_stage_name": "Viaduct Deck & Plinth",
+   "stages": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "classes": [
+      "pile_cap"
+     ],
+     "by_class": {
+      "pile_cap": 2
+     },
+     "n": 2,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "classes": [
+      "pier"
+     ],
+     "by_class": {
+      "pier": 12
+     },
+     "n": 12,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "classes": [
+      "pier_cap"
+     ],
+     "by_class": {
+      "pier_cap": 1
+     },
+     "n": 1,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "classes": [
+      "girder"
+     ],
+     "by_class": {
+      "girder": 1
+     },
+     "n": 1,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "classes": [
+      "deck_track"
+     ],
+     "by_class": {
+      "deck_track": 14
+     },
+     "n": 14,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    }
+   ],
+   "n_detections": 391,
+   "n_confirmed": 30,
+   "n_unconfirmed": 361,
+   "by_class": {
+    "deck_track": 14,
+    "pier": 12,
+    "pile_cap": 2,
+    "girder": 1,
+    "pier_cap": 1
+   },
+   "by_group": {
+    "deck_track": 14,
+    "pier": 12,
+    "pile_cap": 2,
+    "girder": 1,
+    "pier_cap": 1
+   },
+   "by_group_unconfirmed": {
+    "pier": 132,
+    "pier_cap": 88,
+    "girder": 64,
+    "pile_cap": 44,
+    "deck_track": 33
+   },
+   "coverage_total": 0.1437,
+   "coverage_by_group": {
+    "pier": 0.0215,
+    "deck_track": 0.1087,
+    "girder": 0.0039,
+    "pile_cap": 0.0085,
+    "pier_cap": 0.001
+   },
+   "levels": 2,
+   "band_sizes": [
+    26,
+    4
+   ],
+   "slab_decks": [],
+   "mean_score": 0.2322,
+   "sector_id": "sector_1",
+   "cumulative": {
+    "cumulative_total": 31,
+    "stages_completed": 5,
+    "stages_total": 5,
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "active_stage_delta_n": 0,
+    "active_stage_new": 0,
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "n": 3,
+      "by_class": {
+       "pile_cap": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "n": 12,
+      "by_class": {
+       "pier": 31
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 6
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "n": 1,
+      "by_class": {
+       "pier_cap": 1
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "n": 1,
+      "by_class": {
+       "girder": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 1
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "n": 14,
+      "by_class": {
+       "deck_track": 14
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     }
+    ],
+    "delta_cumulative": 7
+   },
+   "stage_progress": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "n": 3,
+     "by_class": {
+      "pile_cap": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "n": 12,
+     "by_class": {
+      "pier": 31
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 6
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "n": 1,
+     "by_class": {
+      "pier_cap": 1
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "n": 1,
+     "by_class": {
+      "girder": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 1
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "n": 14,
+     "by_class": {
+      "deck_track": 14
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    }
+   ],
+   "delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": 8,
+    "pier": 7,
+    "pile_cap": -1,
+    "pier_cap": 0,
+    "girder": 1
+   },
+   "cumulative_delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": 8,
+    "pier": 7,
+    "pile_cap": -1,
+    "pier_cap": 0,
+    "girder": 1
+   },
+   "pct_relative": {
+    "columns": 0.0,
+    "walls": 0.0,
+    "floors": 0.0,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0,
+    "deck_track": 100.0,
+    "pier": 38.7,
+    "pile_cap": 66.7,
+    "pier_cap": 100.0,
+    "girder": 33.3
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative_total": null,
+   "delta_total": 321,
+   "delta_levels": 0,
+   "summary": {
+    "title": "Site Progress — CMRL Image  (1)",
+    "text": "<strong>Progress Update (2026-10-15 — CMRL Image  (1)):</strong> Active works ongoing at <strong>Stage 5: Viaduct Deck &amp; Plinth</strong> (<strong>16 new elements</strong> verified since CMRL Image  (1)). Total site infrastructure count stands at <strong>31 elements</strong> (+7 net change), with <strong>5 of 5 sequential stages</strong> verified complete.",
+    "highlights": [
+     {
+      "label": "Stage 5: Viaduct Deck & Plinth",
+      "type": "neutral"
+     },
+     {
+      "label": "Total: 31 (+7)",
+      "type": "up"
+     },
+     {
+      "label": "5/5 Stages Complete",
+      "type": "neutral"
+     },
+     {
+      "label": "+8 Deck_Track",
+      "type": "col"
+     },
+     {
+      "label": "+1 Girder",
+      "type": "col"
+     },
+     {
+      "label": "+7 Pier",
+      "type": "col"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-10-15T12:59:30",
+    "progress_vs_previous": {
+     "previous_stem": "CMRL_Image_1_",
+     "previous_label": "CMRL Image  (1)",
+     "current_stem": "CMRL_Image_1_-2",
+     "current_label": "CMRL Image  (1)",
+     "groups": [
+      "deck_track",
+      "girder",
+      "pier",
+      "pier_cap",
+      "pile_cap"
+     ],
+     "previous_counts": {
+      "deck_track": 6,
+      "pier": 5,
+      "pile_cap": 3,
+      "pier_cap": 1
+     },
+     "current_counts": {
+      "deck_track": 14,
+      "pier": 12,
+      "pile_cap": 2,
+      "girder": 1,
+      "pier_cap": 1
+     },
+     "delta_by_group": {
+      "deck_track": 8,
+      "girder": 1,
+      "pier": 7,
+      "pier_cap": 0,
+      "pile_cap": -1
+     },
+     "net_delta_total": 15,
+     "additions_by_group": {
+      "deck_track": 8,
+      "girder": 1,
+      "pier": 7,
+      "pier_cap": 0,
+      "pile_cap": 0
+     },
+     "additions_total": 16,
+     "reduction_by_group": {
+      "deck_track": 0,
+      "girder": 0,
+      "pier": 0,
+      "pier_cap": 0,
+      "pile_cap": 1
+     },
+     "reduction_total": 1
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "CMRL_Image_1_",
+    "previous_label": "CMRL Image  (1)",
+    "current_stem": "CMRL_Image_1_-2",
+    "current_label": "CMRL Image  (1)",
+    "groups": [
+     "deck_track",
+     "girder",
+     "pier",
+     "pier_cap",
+     "pile_cap"
+    ],
+    "previous_counts": {
+     "deck_track": 6,
+     "pier": 5,
+     "pile_cap": 3,
+     "pier_cap": 1
+    },
+    "current_counts": {
+     "deck_track": 14,
+     "pier": 12,
+     "pile_cap": 2,
+     "girder": 1,
+     "pier_cap": 1
+    },
+    "delta_by_group": {
+     "deck_track": 8,
+     "girder": 1,
+     "pier": 7,
+     "pier_cap": 0,
+     "pile_cap": -1
+    },
+    "net_delta_total": 15,
+    "additions_by_group": {
+     "deck_track": 8,
+     "girder": 1,
+     "pier": 7,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 16,
+    "reduction_by_group": {
+     "deck_track": 0,
+     "girder": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 1
+    },
+    "reduction_total": 1
+   },
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "superstructure",
+    "active_macro_name": "Superstructure",
+    "overall_progress_pct": 76,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "12 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier shafts cast and capped; bearing pedestals engaged"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "1 pier caps confirmed"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pier caps cast and cured; viaduct girders bearing onto crossheads"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-14",
+        "evidence": "14 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 12,
+     "pier_cap": 1,
+     "girder": 1,
+     "deck_track": 14,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   }
+  },
+  {
+   "stem": "CMRL_Image_21_",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_21_.jpg",
+   "width": 4032,
+   "height": 3024,
+   "label": "CMRL Image  (21)",
+   "date": "2026-10-15",
+   "zone": "",
+   "storey": "",
+   "site_type": "metro",
+   "tracking_mode": "stage",
+   "gps": [
+    12.9004074,
+    80.2277014
+   ],
+   "geo_bucket": "Sholinganallur Sector - 2",
+   "metadata": {
+    "format": "MPO",
+    "dimensions": "4032x3024",
+    "width": 4032,
+    "height": 3024,
+    "megapixels": 12.19,
+    "has_exif": true,
+    "camera": "DJI M4T",
+    "camera_make": "DJI",
+    "camera_model": "M4T",
+    "software": "10.02.01.03",
+    "date_taken": "2026:04:01 13:12:49",
+    "gps": [
+     12.9004074,
+     80.2277014
+    ],
+    "altitude_m": 35.0,
+    "focal_length": "6.7mm",
+    "iso": 130,
+    "raw_tags_count": 14,
+    "gimbal_yaw": 29.1,
+    "gimbal_pitch": -34.7,
+    "gimbal_roll": 0.0,
+    "flight_yaw": 29.1,
+    "flight_pitch": 2.0,
+    "flight_roll": -1.5,
+    "relative_altitude_m": 52.4,
+    "yaw": 29.1,
+    "heading": 29.1,
+    "pitch": -34.7,
+    "roll": 0.0,
+    "lrf_target": {
+     "lat": 12.900763,
+     "lon": 80.227905,
+     "distance_m": 55.7
+    }
+   },
+   "storey_info": null,
+   "files": {
+    "original": "/projects/omr-metro-2/uploads/CMRL_Image_21_.jpg",
+    "annotated": "/projects/omr-metro-2/outputs/CMRL_Image_21__annotated.png",
+    "boxes": "/projects/omr-metro-2/outputs/CMRL_Image_21__boxes.png",
+    "masks": "/projects/omr-metro-2/outputs/CMRL_Image_21__masks.png"
+   },
+   "taxonomy": {
+    "pile_cap": {
+     "group": "foundation",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "pier": {
+     "group": "piers",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "pier_cap": {
+     "group": "pier_caps",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "girder": {
+     "group": "girders",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "deck_track": {
+     "group": "deck",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 28,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 0,
+    "columns": 0,
+    "walls": 0,
+    "slabs": 0,
+    "n": 28,
+    "complete": false
+   },
+   "stage_breakdown": {
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "classes": [
+       "pile_cap"
+      ],
+      "by_class": {
+       "pile_cap": 3
+      },
+      "n": 3,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "classes": [
+       "pier"
+      ],
+      "by_class": {
+       "pier": 20
+      },
+      "n": 20,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "classes": [
+       "pier_cap"
+      ],
+      "by_class": {
+       "pier_cap": 0
+      },
+      "n": 0,
+      "has_elements": false,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "classes": [
+       "girder"
+      ],
+      "by_class": {
+       "girder": 1
+      },
+      "n": 1,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "classes": [
+       "deck_track"
+      ],
+      "by_class": {
+       "deck_track": 4
+      },
+      "n": 4,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     }
+    ],
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "stages_completed": 5,
+    "stages_total": 5
+   },
+   "active_stage": 5,
+   "active_stage_name": "Viaduct Deck & Plinth",
+   "stages": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "classes": [
+      "pile_cap"
+     ],
+     "by_class": {
+      "pile_cap": 3
+     },
+     "n": 3,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "classes": [
+      "pier"
+     ],
+     "by_class": {
+      "pier": 20
+     },
+     "n": 20,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "classes": [
+      "pier_cap"
+     ],
+     "by_class": {
+      "pier_cap": 0
+     },
+     "n": 0,
+     "has_elements": false,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "classes": [
+      "girder"
+     ],
+     "by_class": {
+      "girder": 1
+     },
+     "n": 1,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "classes": [
+      "deck_track"
+     ],
+     "by_class": {
+      "deck_track": 4
+     },
+     "n": 4,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    }
+   ],
+   "n_detections": 125,
+   "n_confirmed": 28,
+   "n_unconfirmed": 97,
+   "by_class": {
+    "pier": 20,
+    "deck_track": 4,
+    "pile_cap": 3,
+    "girder": 1
+   },
+   "by_group": {
+    "pier": 20,
+    "deck_track": 4,
+    "pile_cap": 3,
+    "girder": 1
+   },
+   "by_group_unconfirmed": {
+    "pier_cap": 37,
+    "pier": 17,
+    "girder": 15,
+    "pile_cap": 15,
+    "deck_track": 13
+   },
+   "coverage_total": 0.0902,
+   "coverage_by_group": {
+    "girder": 0.0061,
+    "deck_track": 0.0224,
+    "pier": 0.052,
+    "pile_cap": 0.0097
+   },
+   "levels": 1,
+   "band_sizes": [
+    28
+   ],
+   "slab_decks": [],
+   "mean_score": 0.261,
+   "sector_id": "sector_4",
+   "cumulative": {
+    "cumulative_total": 39,
+    "stages_completed": 5,
+    "stages_total": 5,
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "active_stage_delta_n": 0,
+    "active_stage_new": 0,
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "n": 3,
+      "by_class": {
+       "pile_cap": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "n": 20,
+      "by_class": {
+       "pier": 31
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 8
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "n": 1,
+      "by_class": {
+       "pier_cap": 1
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "n": 1,
+      "by_class": {
+       "girder": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "n": 14,
+      "by_class": {
+       "deck_track": 14
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     }
+    ],
+    "delta_cumulative": 8
+   },
+   "stage_progress": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "n": 3,
+     "by_class": {
+      "pile_cap": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "n": 20,
+     "by_class": {
+      "pier": 31
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 8
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "n": 1,
+     "by_class": {
+      "pier_cap": 1
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "n": 1,
+     "by_class": {
+      "girder": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "n": 14,
+     "by_class": {
+      "deck_track": 14
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    }
+   ],
+   "delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": -10,
+    "pier": 8,
+    "pile_cap": 1,
+    "pier_cap": -1,
+    "girder": 0
+   },
+   "cumulative_delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": -10,
+    "pier": 8,
+    "pile_cap": 1,
+    "pier_cap": -1,
+    "girder": 0
+   },
+   "pct_relative": {
+    "columns": 0.0,
+    "walls": 0.0,
+    "floors": 0.0,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0,
+    "deck_track": 28.6,
+    "pier": 64.5,
+    "pile_cap": 100.0,
+    "pier_cap": 0.0,
+    "girder": 33.3
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative_total": null,
+   "delta_total": -266,
+   "delta_levels": -1,
+   "summary": {
+    "title": "Site Progress — CMRL Image  (21)",
+    "text": "<strong>Progress Update (2026-10-15 — CMRL Image  (21)):</strong> Active works ongoing at <strong>Stage 5: Viaduct Deck &amp; Plinth</strong> (<strong>9 new elements</strong> verified since CMRL Image  (1)). Total site infrastructure count stands at <strong>39 elements</strong> (+8 net change), with <strong>5 of 5 sequential stages</strong> verified complete.",
+    "highlights": [
+     {
+      "label": "Stage 5: Viaduct Deck & Plinth",
+      "type": "neutral"
+     },
+     {
+      "label": "Total: 39 (+8)",
+      "type": "up"
+     },
+     {
+      "label": "5/5 Stages Complete",
+      "type": "neutral"
+     },
+     {
+      "label": "+8 Pier",
+      "type": "col"
+     },
+     {
+      "label": "+1 Pile_Cap",
+      "type": "col"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-10-15T12:59:30",
+    "progress_vs_previous": {
+     "previous_stem": "CMRL_Image_1_-2",
+     "previous_label": "CMRL Image  (1)",
+     "current_stem": "CMRL_Image_21_",
+     "current_label": "CMRL Image  (21)",
+     "groups": [
+      "deck_track",
+      "girder",
+      "pier",
+      "pier_cap",
+      "pile_cap"
+     ],
+     "previous_counts": {
+      "deck_track": 14,
+      "pier": 12,
+      "pile_cap": 2,
+      "girder": 1,
+      "pier_cap": 1
+     },
+     "current_counts": {
+      "pier": 20,
+      "deck_track": 4,
+      "pile_cap": 3,
+      "girder": 1
+     },
+     "delta_by_group": {
+      "deck_track": -10,
+      "girder": 0,
+      "pier": 8,
+      "pier_cap": -1,
+      "pile_cap": 1
+     },
+     "net_delta_total": -2,
+     "additions_by_group": {
+      "deck_track": 0,
+      "girder": 0,
+      "pier": 8,
+      "pier_cap": 0,
+      "pile_cap": 1
+     },
+     "additions_total": 9,
+     "reduction_by_group": {
+      "deck_track": 10,
+      "girder": 0,
+      "pier": 0,
+      "pier_cap": 1,
+      "pile_cap": 0
+     },
+     "reduction_total": 11
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "CMRL_Image_1_-2",
+    "previous_label": "CMRL Image  (1)",
+    "current_stem": "CMRL_Image_21_",
+    "current_label": "CMRL Image  (21)",
+    "groups": [
+     "deck_track",
+     "girder",
+     "pier",
+     "pier_cap",
+     "pile_cap"
+    ],
+    "previous_counts": {
+     "deck_track": 14,
+     "pier": 12,
+     "pile_cap": 2,
+     "girder": 1,
+     "pier_cap": 1
+    },
+    "current_counts": {
+     "pier": 20,
+     "deck_track": 4,
+     "pile_cap": 3,
+     "girder": 1
+    },
+    "delta_by_group": {
+     "deck_track": -10,
+     "girder": 0,
+     "pier": 8,
+     "pier_cap": -1,
+     "pile_cap": 1
+    },
+    "net_delta_total": -2,
+    "additions_by_group": {
+     "deck_track": 0,
+     "girder": 0,
+     "pier": 8,
+     "pier_cap": 0,
+     "pile_cap": 1
+    },
+    "additions_total": 9,
+    "reduction_by_group": {
+     "deck_track": 10,
+     "girder": 0,
+     "pier": 0,
+     "pier_cap": 1,
+     "pile_cap": 0
+    },
+    "reduction_total": 11
+   },
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "substructure",
+    "active_macro_name": "Substructure",
+    "overall_progress_pct": 55,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 42,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "20 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "20 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Substructure in-progress"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 33,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "1 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "1 girders placed"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "4 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 20,
+     "pier_cap": 0,
+     "girder": 1,
+     "deck_track": 4,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   }
+  },
+  {
+   "stem": "CMRL_Image_28_",
+   "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\omr-metro-2\\uploads\\CMRL_Image_28_.jpg",
+   "width": 4032,
+   "height": 3024,
+   "label": "CMRL Image  (28)",
+   "date": "2026-10-15",
+   "zone": "",
+   "storey": "",
+   "site_type": "metro",
+   "tracking_mode": "stage",
+   "gps": [
+    12.901341,
+    80.2287279
+   ],
+   "geo_bucket": "Sholinganallur Sector - 1",
+   "metadata": {
+    "format": "MPO",
+    "dimensions": "4032x3024",
+    "width": 4032,
+    "height": 3024,
+    "megapixels": 12.19,
+    "has_exif": true,
+    "camera": "DJI M4T",
+    "camera_make": "DJI",
+    "camera_model": "M4T",
+    "software": "10.02.01.03",
+    "date_taken": "2026:04:01 14:47:45",
+    "gps": [
+     12.901341,
+     80.2287279
+    ],
+    "altitude_m": 34.7,
+    "focal_length": "6.7mm",
+    "iso": 220,
+    "raw_tags_count": 14,
+    "gimbal_yaw": -134.4,
+    "gimbal_pitch": -25.2,
+    "gimbal_roll": 0.0,
+    "flight_yaw": -135.2,
+    "flight_pitch": -1.2,
+    "flight_roll": -5.6,
+    "relative_altitude_m": 47.9,
+    "yaw": -134.4,
+    "heading": 225.6,
+    "pitch": -25.2,
+    "roll": 0.0,
+    "lrf_target": {
+     "lat": 12.900933,
+     "lon": 80.228301,
+     "distance_m": 70.8
+    }
+   },
+   "storey_info": null,
+   "files": {
+    "original": "/projects/omr-metro-2/uploads/CMRL_Image_28_.jpg",
+    "annotated": "/projects/omr-metro-2/outputs/CMRL_Image_28__annotated.png",
+    "boxes": "/projects/omr-metro-2/outputs/CMRL_Image_28__boxes.png",
+    "masks": "/projects/omr-metro-2/outputs/CMRL_Image_28__masks.png"
+   },
+   "taxonomy": {
+    "pile_cap": {
+     "group": "foundation",
+     "ifc": "IfcFooting",
+     "metric": "count"
+    },
+    "pier": {
+     "group": "piers",
+     "ifc": "IfcColumn",
+     "metric": "count"
+    },
+    "pier_cap": {
+     "group": "pier_caps",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "girder": {
+     "group": "girders",
+     "ifc": "IfcBeam",
+     "metric": "count"
+    },
+    "deck_track": {
+     "group": "deck",
+     "ifc": "IfcSlab",
+     "metric": "area"
+    }
+   },
+   "floors": [
+    {
+     "floor": 0,
+     "bands": [
+      0
+     ],
+     "columns": 0,
+     "walls": 0,
+     "slabs": 0,
+     "n": 43,
+     "has_deck": false,
+     "complete": false,
+     "index_geometry": 0,
+     "index_shift": 0
+    }
+   ],
+   "rising_floor": {
+    "floor": 0,
+    "columns": 0,
+    "walls": 0,
+    "slabs": 0,
+    "n": 43,
+    "complete": false
+   },
+   "stage_breakdown": {
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "classes": [
+       "pile_cap"
+      ],
+      "by_class": {
+       "pile_cap": 3
+      },
+      "n": 3,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "classes": [
+       "pier"
+      ],
+      "by_class": {
+       "pier": 31
+      },
+      "n": 31,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "classes": [
+       "pier_cap"
+      ],
+      "by_class": {
+       "pier_cap": 0
+      },
+      "n": 0,
+      "has_elements": false,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "classes": [
+       "girder"
+      ],
+      "by_class": {
+       "girder": 3
+      },
+      "n": 3,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "classes": [
+       "deck_track"
+      ],
+      "by_class": {
+       "deck_track": 6
+      },
+      "n": 6,
+      "has_elements": true,
+      "complete": true,
+      "status": "completed"
+     }
+    ],
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "stages_completed": 5,
+    "stages_total": 5
+   },
+   "active_stage": 5,
+   "active_stage_name": "Viaduct Deck & Plinth",
+   "stages": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "classes": [
+      "pile_cap"
+     ],
+     "by_class": {
+      "pile_cap": 3
+     },
+     "n": 3,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "classes": [
+      "pier"
+     ],
+     "by_class": {
+      "pier": 31
+     },
+     "n": 31,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "classes": [
+      "pier_cap"
+     ],
+     "by_class": {
+      "pier_cap": 0
+     },
+     "n": 0,
+     "has_elements": false,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "classes": [
+      "girder"
+     ],
+     "by_class": {
+      "girder": 3
+     },
+     "n": 3,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "classes": [
+      "deck_track"
+     ],
+     "by_class": {
+      "deck_track": 6
+     },
+     "n": 6,
+     "has_elements": true,
+     "complete": true,
+     "status": "completed"
+    }
+   ],
+   "n_detections": 219,
+   "n_confirmed": 43,
+   "n_unconfirmed": 176,
+   "by_class": {
+    "pier": 31,
+    "deck_track": 6,
+    "girder": 3,
+    "pile_cap": 3
+   },
+   "by_group": {
+    "pier": 31,
+    "deck_track": 6,
+    "girder": 3,
+    "pile_cap": 3
+   },
+   "by_group_unconfirmed": {
+    "pier_cap": 55,
+    "pier": 43,
+    "deck_track": 27,
+    "pile_cap": 26,
+    "girder": 25
+   },
+   "coverage_total": 0.137,
+   "coverage_by_group": {
+    "girder": 0.0119,
+    "pier": 0.0922,
+    "deck_track": 0.0259,
+    "pile_cap": 0.0069
+   },
+   "levels": 1,
+   "band_sizes": [
+    43
+   ],
+   "slab_decks": [],
+   "mean_score": 0.2532,
+   "sector_id": "sector_3",
+   "cumulative": {
+    "cumulative_total": 52,
+    "stages_completed": 5,
+    "stages_total": 5,
+    "active_stage": 5,
+    "active_stage_name": "Viaduct Deck & Plinth",
+    "active_stage_delta_n": 0,
+    "active_stage_new": 0,
+    "stages": [
+     {
+      "stage": 1,
+      "id": "foundation",
+      "name": "Piling & Foundation",
+      "n": 3,
+      "by_class": {
+       "pile_cap": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 2,
+      "id": "substructure",
+      "name": "Pier Substructure",
+      "n": 31,
+      "by_class": {
+       "pier": 31
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 11
+     },
+     {
+      "stage": 3,
+      "id": "crosshead",
+      "name": "Pier Cap & Crosshead",
+      "n": 1,
+      "by_class": {
+       "pier_cap": 1
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     },
+     {
+      "stage": 4,
+      "id": "superstructure",
+      "name": "Girder Superstructure",
+      "n": 3,
+      "by_class": {
+       "girder": 3
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 2
+     },
+     {
+      "stage": 5,
+      "id": "deck",
+      "name": "Viaduct Deck & Plinth",
+      "n": 14,
+      "by_class": {
+       "deck_track": 14
+      },
+      "complete": true,
+      "status": "completed",
+      "first_seen": "2026-10-14",
+      "last_seen": "2026-10-15",
+      "delta_n": 0
+     }
+    ],
+    "delta_cumulative": 13
+   },
+   "stage_progress": [
+    {
+     "stage": 1,
+     "id": "foundation",
+     "name": "Piling & Foundation",
+     "n": 3,
+     "by_class": {
+      "pile_cap": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 2,
+     "id": "substructure",
+     "name": "Pier Substructure",
+     "n": 31,
+     "by_class": {
+      "pier": 31
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 11
+    },
+    {
+     "stage": 3,
+     "id": "crosshead",
+     "name": "Pier Cap & Crosshead",
+     "n": 1,
+     "by_class": {
+      "pier_cap": 1
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    },
+    {
+     "stage": 4,
+     "id": "superstructure",
+     "name": "Girder Superstructure",
+     "n": 3,
+     "by_class": {
+      "girder": 3
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 2
+    },
+    {
+     "stage": 5,
+     "id": "deck",
+     "name": "Viaduct Deck & Plinth",
+     "n": 14,
+     "by_class": {
+      "deck_track": 14
+     },
+     "complete": true,
+     "status": "completed",
+     "first_seen": "2026-10-14",
+     "last_seen": "2026-10-15",
+     "delta_n": 0
+    }
+   ],
+   "delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": 2,
+    "pier": 11,
+    "pile_cap": 0,
+    "pier_cap": 0,
+    "girder": 2
+   },
+   "cumulative_delta": {
+    "columns": 0,
+    "walls": 0,
+    "floors": 0,
+    "frame": 0,
+    "temporary": 0,
+    "materials": 0,
+    "mep": 0,
+    "masonry": 0,
+    "deck_track": 2,
+    "pier": 11,
+    "pile_cap": 0,
+    "pier_cap": 0,
+    "girder": 2
+   },
+   "pct_relative": {
+    "columns": 0.0,
+    "walls": 0.0,
+    "floors": 0.0,
+    "frame": 0.0,
+    "temporary": 0.0,
+    "materials": 0.0,
+    "mep": 0.0,
+    "masonry": 0.0,
+    "deck_track": 42.9,
+    "pier": 100.0,
+    "pile_cap": 100.0,
+    "pier_cap": 0.0,
+    "girder": 100.0
+   },
+   "pct_plan": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative": {
+    "columns": null,
+    "walls": null,
+    "floors": null,
+    "frame": null,
+    "temporary": null,
+    "materials": null,
+    "mep": null,
+    "masonry": null,
+    "deck_track": null,
+    "pier": null,
+    "pile_cap": null,
+    "pier_cap": null,
+    "girder": null
+   },
+   "pct_cumulative_total": null,
+   "delta_total": 94,
+   "delta_levels": 0,
+   "summary": {
+    "title": "Site Progress — CMRL Image  (28)",
+    "text": "<strong>Progress Update (2026-10-15 — CMRL Image  (28)):</strong> Active works ongoing at <strong>Stage 5: Viaduct Deck &amp; Plinth</strong> (<strong>15 new elements</strong> verified since CMRL Image  (21)). Total site infrastructure count stands at <strong>52 elements</strong> (+13 net change), with <strong>5 of 5 sequential stages</strong> verified complete.",
+    "highlights": [
+     {
+      "label": "Stage 5: Viaduct Deck & Plinth",
+      "type": "neutral"
+     },
+     {
+      "label": "Total: 52 (+13)",
+      "type": "up"
+     },
+     {
+      "label": "5/5 Stages Complete",
+      "type": "neutral"
+     },
+     {
+      "label": "+2 Deck_Track",
+      "type": "col"
+     },
+     {
+      "label": "+2 Girder",
+      "type": "col"
+     },
+     {
+      "label": "+11 Pier",
+      "type": "col"
+     }
+    ],
+    "source": "photo-delta",
+    "model": null,
+    "generated_at": "2026-10-15T12:59:30",
+    "progress_vs_previous": {
+     "previous_stem": "CMRL_Image_21_",
+     "previous_label": "CMRL Image  (21)",
+     "current_stem": "CMRL_Image_28_",
+     "current_label": "CMRL Image  (28)",
+     "groups": [
+      "deck_track",
+      "girder",
+      "pier",
+      "pile_cap"
+     ],
+     "previous_counts": {
+      "pier": 20,
+      "deck_track": 4,
+      "pile_cap": 3,
+      "girder": 1
+     },
+     "current_counts": {
+      "pier": 31,
+      "deck_track": 6,
+      "girder": 3,
+      "pile_cap": 3
+     },
+     "delta_by_group": {
+      "deck_track": 2,
+      "girder": 2,
+      "pier": 11,
+      "pile_cap": 0
+     },
+     "net_delta_total": 15,
+     "additions_by_group": {
+      "deck_track": 2,
+      "girder": 2,
+      "pier": 11,
+      "pile_cap": 0
+     },
+     "additions_total": 15,
+     "reduction_by_group": {
+      "deck_track": 0,
+      "girder": 0,
+      "pier": 0,
+      "pile_cap": 0
+     },
+     "reduction_total": 0
+    }
+   },
+   "progress_vs_previous": {
+    "previous_stem": "CMRL_Image_21_",
+    "previous_label": "CMRL Image  (21)",
+    "current_stem": "CMRL_Image_28_",
+    "current_label": "CMRL Image  (28)",
+    "groups": [
+     "deck_track",
+     "girder",
+     "pier",
+     "pile_cap"
+    ],
+    "previous_counts": {
+     "pier": 20,
+     "deck_track": 4,
+     "pile_cap": 3,
+     "girder": 1
+    },
+    "current_counts": {
+     "pier": 31,
+     "deck_track": 6,
+     "girder": 3,
+     "pile_cap": 3
+    },
+    "delta_by_group": {
+     "deck_track": 2,
+     "girder": 2,
+     "pier": 11,
+     "pile_cap": 0
+    },
+    "net_delta_total": 15,
+    "additions_by_group": {
+     "deck_track": 2,
+     "girder": 2,
+     "pier": 11,
+     "pile_cap": 0
+    },
+    "additions_total": 15,
+    "reduction_by_group": {
+     "deck_track": 0,
+     "girder": 0,
+     "pier": 0,
+     "pile_cap": 0
+    },
+    "reduction_total": 0
+   },
+   "metro_milestones": {
+    "site_type": "metro",
+    "active_macro_id": "rail_deck",
+    "active_macro_name": "Rail & Deck",
+    "overall_progress_pct": 92,
+    "macro_milestones": [
+     {
+      "order": 1,
+      "id": "earthwork",
+      "name": "Earthwork",
+      "subtitle": "Site Prep & Foundations",
+      "closing_label": "All Earthwork Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "earthwork_activity",
+        "name": "Earthwork & Site Prep",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Ground clearing and excavation footprint verified"
+       },
+       {
+        "id": "piling_drilling",
+        "name": "Piling Drill Active",
+        "type": "proxy",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Piling activity confirmed via cast pile cap footings"
+       },
+       {
+        "id": "all_earthwork_finished",
+        "name": "All Earthwork Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Excavation sealed by cast foundation caps and rising piers"
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "id": "substructure",
+      "name": "Substructure",
+      "subtitle": "Piles, Piers & Pier Caps",
+      "closing_label": "Substructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_pile_cap",
+        "name": "First Pile Cap Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 pile caps confirmed on site"
+       },
+       {
+        "id": "all_pile_caps_finished",
+        "name": "All Pile Caps Finished",
+        "type": "finish_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All pile caps cast; pier columns rising above footings"
+       },
+       {
+        "id": "first_pier",
+        "name": "First Pier Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "31 viaduct piers confirmed erected"
+       },
+       {
+        "id": "all_piers_finished",
+        "name": "All Piers Finished",
+        "type": "finish_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "31 piers standing"
+       },
+       {
+        "id": "first_pier_cap",
+        "name": "First Pier Cap Placed",
+        "type": "inception",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "Pending pier cap detection"
+       },
+       {
+        "id": "all_pier_caps_finished",
+        "name": "All Pier Caps Finished",
+        "type": "finish_gate",
+        "status": "pending",
+        "achieved": false,
+        "date": "",
+        "evidence": "0 pier caps standing"
+       },
+       {
+        "id": "all_substructure_finished",
+        "name": "Substructure Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "All foundations, piers, and pier caps completed across corridor"
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "id": "superstructure",
+      "name": "Superstructure",
+      "subtitle": "Viaduct Girder Erection",
+      "closing_label": "Superstructure Finished",
+      "status": "completed",
+      "complete": true,
+      "pct": 100,
+      "micro_milestones": [
+       {
+        "id": "first_girder",
+        "name": "First Girder Placed",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "3 precast girder spans placed"
+       },
+       {
+        "id": "girder_erection_ongoing",
+        "name": "Girder Erection Ongoing",
+        "type": "progress",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "3 girder spans actively launched across corridor"
+       },
+       {
+        "id": "all_girders_finished",
+        "name": "All Girders Finished",
+        "type": "macro_gate",
+        "status": "completed",
+        "achieved": true,
+        "date": "",
+        "evidence": "Continuous girder spans bridging all piers; deck casting atop"
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "id": "rail_deck",
+      "name": "Rail & Deck",
+      "subtitle": "Track Plinth & Rail Work",
+      "closing_label": "All Rail Work Finished",
+      "status": "in-progress",
+      "complete": false,
+      "pct": 50,
+      "micro_milestones": [
+       {
+        "id": "deck_slab_cast",
+        "name": "Viaduct Deck Slab Cast",
+        "type": "inception",
+        "status": "completed",
+        "achieved": true,
+        "date": "2026-10-15",
+        "evidence": "6 deck slab & track plinth sections cast"
+       },
+       {
+        "id": "all_rail_finished",
+        "name": "All Rail Work Finished",
+        "type": "macro_gate",
+        "status": "in-progress",
+        "achieved": false,
+        "date": "",
+        "evidence": "Rail installation upcoming"
+       }
+      ]
+     }
+    ],
+    "observed_counts": {
+     "pile_cap": 3,
+     "pier": 31,
+     "pier_cap": 0,
+     "girder": 3,
+     "deck_track": 6,
+     "piling_rig": 0,
+     "earthwork": 0
+    }
+   }
+  }
+ ],
+ "final_summary": {
+  "title": "Overall Site Progress Summary",
+  "text": "<strong>Overall Infrastructure Progress Summary across 5 Milestones (from 2026-10-14 to 2026-10-15):</strong> Over this monitoring window, construction focused on <strong>Stage 5 (Viaduct Deck &amp; Plinth)</strong>. A total of <strong>40 new structural elements</strong> were verified across milestone inspections, bringing the cumulative total to <strong>52 elements</strong> with <strong>5 of 5 stages</strong> completed (CMRL Image  (12) → CMRL Image  (28)).",
+  "highlights": [
+   {
+    "label": "Milestones: 5 photos",
+    "type": "neutral"
+   },
+   {
+    "label": "Active: Stage 5 (Viaduct Deck & Plinth)",
+    "type": "neutral"
+   },
+   {
+    "label": "+40 Elements Added",
+    "type": "up"
+   },
+   {
+    "label": "Site Total: 52",
+    "type": "neutral"
+   },
+   {
+    "label": "5 of 5 Stages Complete",
+    "type": "neutral"
+   }
+  ],
+  "source": "photo-delta",
+  "model": null,
+  "generated_at": "2026-10-15T12:59:30",
+  "first_capture": "CMRL_Image_12_",
+  "last_capture": "CMRL_Image_28_",
+  "first_total": 24,
+  "last_total": 43,
+  "net_delta_total": 0,
+  "positive_additions_total": 40,
+  "active_additions_total": 0,
+  "active_floor_first": null,
+  "active_floor_last": null,
+  "net_delta_by_group": {
+   "deck_track": -8,
+   "girder": 3,
+   "pier": 25,
+   "pier_cap": -1,
+   "pile_cap": 0
+  },
+  "steps": [
+   {
+    "capture": "CMRL_Image_12_",
+    "label": "CMRL Image  (12)",
+    "date": "2026-10-14",
+    "previous_capture": null,
+    "active_floor": null,
+    "active_floor_new": 0,
+    "net_delta_total": null,
+    "additions_by_group": {
+     "deck_track": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 24,
+    "reduction_total": 0,
+    "delta_by_group": {
+     "deck_track": null,
+     "pier": null,
+     "pier_cap": null,
+     "pile_cap": null
+    }
+   },
+   {
+    "capture": "CMRL_Image_1_",
+    "label": "CMRL Image  (1)",
+    "date": "2026-10-14",
+    "previous_capture": "CMRL_Image_12_",
+    "active_floor": null,
+    "active_floor_new": 0,
+    "net_delta_total": -9,
+    "additions_by_group": {
+     "deck_track": 0,
+     "pier": 0,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 0,
+    "reduction_total": 9,
+    "delta_by_group": {
+     "deck_track": -8,
+     "pier": -1,
+     "pier_cap": 0,
+     "pile_cap": 0
+    }
+   },
+   {
+    "capture": "CMRL_Image_1_-2",
+    "label": "CMRL Image  (1)",
+    "date": "2026-10-15",
+    "previous_capture": "CMRL_Image_1_",
+    "active_floor": null,
+    "active_floor_new": 0,
+    "net_delta_total": 15,
+    "additions_by_group": {
+     "deck_track": 8,
+     "girder": 1,
+     "pier": 7,
+     "pier_cap": 0,
+     "pile_cap": 0
+    },
+    "additions_total": 16,
+    "reduction_total": 1,
+    "delta_by_group": {
+     "deck_track": 8,
+     "girder": 1,
+     "pier": 7,
+     "pier_cap": 0,
+     "pile_cap": -1
+    }
+   },
+   {
+    "capture": "CMRL_Image_21_",
+    "label": "CMRL Image  (21)",
+    "date": "2026-10-15",
+    "previous_capture": "CMRL_Image_1_-2",
+    "active_floor": null,
+    "active_floor_new": 0,
+    "net_delta_total": -2,
+    "additions_by_group": {
+     "deck_track": 0,
+     "girder": 0,
+     "pier": 8,
+     "pier_cap": 0,
+     "pile_cap": 1
+    },
+    "additions_total": 9,
+    "reduction_total": 11,
+    "delta_by_group": {
+     "deck_track": -10,
+     "girder": 0,
+     "pier": 8,
+     "pier_cap": -1,
+     "pile_cap": 1
+    }
+   },
+   {
+    "capture": "CMRL_Image_28_",
+    "label": "CMRL Image  (28)",
+    "date": "2026-10-15",
+    "previous_capture": "CMRL_Image_21_",
+    "active_floor": null,
+    "active_floor_new": 0,
+    "net_delta_total": 15,
+    "additions_by_group": {
+     "deck_track": 2,
+     "girder": 2,
+     "pier": 11,
+     "pile_cap": 0
+    },
+    "additions_total": 15,
+    "reduction_total": 0,
+    "delta_by_group": {
+     "deck_track": 2,
+     "girder": 2,
+     "pier": 11,
+     "pile_cap": 0
+    }
+   }
+  ]
+ },
+ "site_unique_counts": {
+  "pier": 69,
+  "deck_track": 38,
+  "pier_cap": 2,
+  "pile_cap": 12,
+  "girder": 5
+ },
+ "site_unique_elements": 126,
+ "site_duplicates_prevented": 14
 }
