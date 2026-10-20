@@ -2050,6 +2050,70 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path.startswith("/api/"):
             # an unknown API route is an API error, not a missing file
             return self._json({"error": f"unknown route {u.path}"}, 404)
+
+        # On-demand static fallback: if an annotated/boxes/masks layer PNG is requested
+        # but only instances.json exists (or pipeline was terminated early), dynamically render or serve original
+        m_layer_png = re.match(r"^/projects/([a-z0-9][a-z0-9-]{0,63})/outputs/([A-Za-z0-9._-]+)_(annotated|boxes|masks)\.png$", u.path)
+        if m_layer_png:
+            ctx = _ctx(m_layer_png.group(1))
+            stem = m_layer_png.group(2)
+            kind = m_layer_png.group(3)
+            png_file = ctx["outputs"] / f"{stem}_{kind}.png"
+            if not png_file.is_file():
+                inst_file = ctx["outputs"] / f"{stem}_instances.json"
+                src_path = _capture_source(ctx, stem)
+                if inst_file.is_file() and src_path and src_path.is_file():
+                    try:
+                        from PIL import Image, ImageOps
+                        import render as R
+                        base_img = Image.open(src_path)
+                        base_img = ImageOps.exif_transpose(base_img).convert("RGB")
+                        w, h = base_img.size
+                        inst = _load_instances(ctx, stem)
+                        render_dets = []
+                        for d in (inst.get("detections") or []):
+                            rd = dict(d)
+                            if "box_xyxy" not in rd:
+                                b = rd.get("box_xywh") or [0, 0, 0, 0]
+                                rd["box_xyxy"] = [b[0], b[1], b[0] + b[2], b[1] + b[3]]
+                            rd["mask"] = None
+                            render_dets.append(rd)
+                        classes_cfg = _load_classes_cfg(ctx)
+                        color_map = {c["name"]: R.hex_to_rgb(c.get("color", "#f59e0b")) for c in classes_cfg.get("classes", [])}
+                        for d in render_dets:
+                            if d.get("class") and d["class"] not in color_map:
+                                color_map[d["class"]] = (245, 158, 11)
+                        if kind == "masks":
+                            out_img = R.render_mask_index((w, h), render_dets, color_map)
+                        elif kind == "boxes":
+                            from PIL import ImageDraw
+                            canvas = base_img.convert("RGBA")
+                            draw = ImageDraw.Draw(canvas)
+                            font = R.load_font(16)
+                            R.draw_boxes(draw, render_dets, font, color_map)
+                            out_img = canvas.convert("RGB")
+                        else:
+                            out_img = R.render_annotated(base_img, render_dets, color_map, mask_alpha=0.45, draw_legend_on=False)
+                        import io
+                        buf = io.BytesIO()
+                        out_img.save(buf, format="PNG")
+                        # Also save to disk for future fast loads
+                        try:
+                            png_file.write_bytes(buf.getvalue())
+                        except Exception:
+                            pass
+                        return self._send_bytes(buf.getvalue(), "image/png")
+                    except Exception:
+                        pass
+                # If render fails or no instances, serve original upload as graceful fallback
+                if src_path and src_path.is_file():
+                    try:
+                        data = src_path.read_bytes()
+                        ctype = "image/jpeg" if src_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                        return self._send_bytes(data, ctype)
+                    except Exception:
+                        pass
+
         return super().do_GET()
 
     def do_PUT(self):  # noqa: N802

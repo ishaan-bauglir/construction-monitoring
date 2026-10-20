@@ -764,7 +764,7 @@ def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | N
         c_date = r.get("date") or ""
         by_c = r.get("by_class") or {}
         for k in running_counts:
-            n_curr = int(by_c.get(k, 0) or 0)
+            n_curr = int(by_c.get(k, 0) or (r.get('by_group_unconfirmed') or {}).get(k, 0) or 0)
             if n_curr > 0:
                 if running_counts[k] == 0 and c_date:
                     first_seen_date[k] = c_date

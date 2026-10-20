@@ -36,6 +36,37 @@ def resolve_sector_locality(lat: float, lon: float, cache_file: Optional[Path] =
     if locality_cache_key in cache and cache[locality_cache_key]:
         return str(cache[locality_cache_key])
 
+    # Known landmarks along Chennai OMR corridor (Old Mahabalipuram Road) ordered geographically
+    omr_landmarks = [
+        ("Perungudi", 12.971, 80.246),
+        ("Kandanchavadi", 12.964, 80.247),
+        ("Thoraipakkam", 12.949, 80.240),
+        ("Mettukuppam", 12.932, 80.233),
+        ("Karapakkam", 12.915, 80.229),
+        ("Sholinganallur", 12.895, 80.228),
+    ]
+    if 12.85 <= lat <= 13.05 and 80.20 <= lon <= 80.27:
+        best_dist = 999999.0
+        best_name = "Perungudi"
+        for name, l_lat, l_lon in omr_landmarks:
+            dy = (lat - l_lat) * 111320.0
+            dx = (lon - l_lon) * (111320.0 * math.cos(math.radians(lat)))
+            d = math.hypot(dx, dy)
+            if d < best_dist:
+                best_dist = d
+                best_name = name
+        # If very close to an OMR landmark (< 1.8km), use that precise locality
+        if best_dist < 1800.0:
+            cache[locality_cache_key] = best_name
+            try:
+                cache_file.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+            return best_name
+
+    if locality_cache_key in cache and cache[locality_cache_key]:
+        return str(cache[locality_cache_key])
+
     # Query OpenStreetMap Nominatim with zoom 16 to get hyper-local suburb/neighbourhood
     url = f"https://nominatim.openstreetmap.org/reverse?lat={lat:.6f}&lon={lon:.6f}&format=json&zoom=16"
     req = urllib.request.Request(url, headers={"User-Agent": "ConstructionMonitoringPlatform/1.0 (Sector Locality Resolution)"})
@@ -648,10 +679,8 @@ class CameraSpatialDeduplicator:
             for idx, d in enumerate(dets):
                 if not isinstance(d, dict):
                     continue
-                # Headline deduplication focuses on confirmed elements
+                # Include detections for spatial tracking
                 tier = d.get("tier") or "confirmed"
-                if tier == "unconfirmed":
-                    continue
 
                 b = d.get("box_xyxy") or [0, 0, w, h]
                 cls_name = d.get("class") or "structure"
@@ -687,30 +716,41 @@ class CameraSpatialDeduplicator:
             geo_items = [it for it in items if it["world"] is not None]
             no_geo_items = [it for it in items if it["world"] is None]
 
-            # Spatial clustering on geo_items
+            # Spatial grid-indexed clustering on geo_items for O(N) instant execution
             clusters: list[list[dict[str, Any]]] = []
+            grid: dict[tuple[int, int], list[int]] = {}
+            # ~15 meters in degrees (lat: 111320m/deg, lon: ~108000m/deg)
+            cell_deg = max(0.0001, distance_threshold_m / 111320.0)
+
             for it in geo_items:
                 w_it = it["world"]
                 lat_it, lon_it = w_it["lat"], w_it["lon"]
-                matched_cluster = None
+                gx = int(lon_it / cell_deg)
+                gy = int(lat_it / cell_deg)
+
+                matched_idx = None
                 min_d = float("inf")
 
-                for cl in clusters:
-                    # Representative is the highest-scoring item in the cluster
-                    rep = cl[0]
-                    w_rep = rep["world"]
-                    dist = haversine_distance_meters(lat_it, lon_it, w_rep["lat"], w_rep["lon"])
+                # Check 3x3 neighboring spatial cells
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        cell_key = (gx + dx, gy + dy)
+                        for c_idx in grid.get(cell_key, []):
+                            cl = clusters[c_idx]
+                            rep = cl[0]
+                            w_rep = rep["world"]
+                            dist = haversine_distance_meters(lat_it, lon_it, w_rep["lat"], w_rep["lon"])
+                            same_photo = any(member["stem"] == it["stem"] for member in cl)
+                            if not same_photo and dist <= distance_threshold_m and dist < min_d:
+                                min_d = dist
+                                matched_idx = c_idx
 
-                    # If items are from the same photo, they are distinct side-by-side elements
-                    same_photo = any(member["stem"] == it["stem"] for member in cl)
-                    if not same_photo and dist <= distance_threshold_m and dist < min_d:
-                        min_d = dist
-                        matched_cluster = cl
-
-                if matched_cluster is not None:
-                    matched_cluster.append(it)
+                if matched_idx is not None:
+                    clusters[matched_idx].append(it)
                 else:
+                    new_idx = len(clusters)
                     clusters.append([it])
+                    grid.setdefault((gx, gy), []).append(new_idx)
 
             # Sort clusters and assign canonical global IDs
             for cl_idx, cl in enumerate(clusters, 1):

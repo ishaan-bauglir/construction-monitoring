@@ -189,6 +189,15 @@ function pollJob() {
       }
       renderProbe(j);
       window.__jobItems = j.items || {};
+      // Real-time morphing: as each photo completes in the background batch,
+      // refresh data.json so the corridor matrix, sector nodes, chainage, and rail update live
+      if (!isSearch && typeof j.done === "number") {
+        if (window.__lastJobDoneCount === undefined) window.__lastJobDoneCount = j.done;
+        if (j.done > window.__lastJobDoneCount) {
+          window.__lastJobDoneCount = j.done;
+          refreshData();
+        }
+      }
       // Mirror onto surfaces that are always on screen, in case the sidebar
       // bar is scrolled away or the page is an older cached copy.
       const ab2 = $("analyzeBtn");
@@ -213,6 +222,7 @@ function pollJob() {
       if (rb) { rb.disabled = false; rb.textContent = "Re-analyze"; }
       $("cancelBtn")?.classList.add("hidden");
       if (j.state === "completed" || j.state === "done" || j.state === "idle") {
+        window.__lastJobDoneCount = undefined;
         clearInterval(POLL);
         POLL = null;
         if (isSearch) {
@@ -930,8 +940,9 @@ function renderMetroChainageChart(cap) {
       `;
     }).join("");
 
+    const isMinimalist = sectors.length > 9;
     tableWrap.innerHTML = `
-      <table class="chainage-matrix-table x-axis-bottom">
+      <table class="chainage-matrix-table x-axis-bottom ${isMinimalist ? 'minimalist-blocks' : ''}">
         <tbody>
           ${tbodyRows}
         </tbody>
@@ -2128,10 +2139,18 @@ function drawViewer() {
     heading.textContent = `${cap.label || "Capture"} — ${cap.date || ""} (${cap.n_detections} elements)`;
   }
 
-  const mk = (src, on, op) => {
+  const mk = (src, on, op, fallbackSrc) => {
+    if (!src && !fallbackSrc) return;
     const img = document.createElement("img");
     img.className = "layer" + (on ? " on" : "");
-    img.src = src;
+    img.src = src || fallbackSrc;
+    if (fallbackSrc) {
+      img.onerror = () => {
+        if (img.src !== fallbackSrc && !img.src.endsWith(fallbackSrc)) {
+          img.src = fallbackSrc;
+        }
+      };
+    }
     if (op !== undefined) img.style.opacity = op;
     img.onload = () => updateElemLayerBounds();
     v.appendChild(img);
@@ -2145,7 +2164,8 @@ function drawViewer() {
     mk(bust(`${filterBase}&kind=boxes`), layer.boxes);
     mk(bust(`${filterBase}&kind=masks`), layer.masks, document.getElementById("alpha").value / 100);
   } else {
-    mk(bust(cap.files.annotated), layer.annotated);
+    const origUrl = bust(cap.files.original || cap.image);
+    mk(bust(cap.files.annotated), layer.annotated, undefined, origUrl);
     mk(bust(cap.files.boxes), layer.boxes);
     mk(bust(cap.files.masks), layer.masks, document.getElementById("alpha").value / 100);
   }
