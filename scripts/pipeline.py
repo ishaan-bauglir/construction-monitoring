@@ -1590,15 +1590,10 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     roi_poly = site_roi_data.get("polygon") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
     roi_scope_box = site_roi_data.get("box") if (site_roi_data and not site_roi_data.get("is_full_frame")) else None
 
-    # Mask image so Grounding DINO only sees active construction site pixels
+    # Feed unmasked full-fidelity image to Grounding DINO. Masking out context with black fill
+    # degrades text-guided feature embeddings and causes false negatives. Geometric containment
+    # is enforced cleanly in post-filter spatial gating.
     det_input_img = img
-    if roi_poly and len(roi_poly) >= 3:
-        try:
-            import site_roi as SROI
-            det_input_img = SROI.mask_image_by_polygon(img, roi_poly)
-        except Exception as exc:
-            print(f"     site roi mask warning: {exc}", flush=True)
-            det_input_img = img
 
     print(f"[[stage]] file={path.name} step=detecting", flush=True)
     raw = detect_passes(gd, gd_proc, det_input_img, classes, det_cfg, args, roi_box=roi_scope_box)
@@ -1901,8 +1896,9 @@ def query_class(query: str, args) -> dict:
     if query not in variants:
         variants.insert(0, query)
     is_deep = bool(getattr(args, "deep_scan", False))
-    default_box = 0.08 if is_deep else 0.16
-    default_text = 0.08 if is_deep else 0.10
+    # Tightened thresholds: 0.16 / 0.14 prevents random texture matching
+    default_box = 0.15 if is_deep else 0.22
+    default_text = 0.12 if is_deep else 0.18
     box = float(args.box_threshold) if args.box_threshold is not None else default_box
     text = float(args.text_threshold) if args.text_threshold is not None else default_text
     # SigLIP2 verify captions: the query's own variants phrased as photo
@@ -1918,9 +1914,9 @@ def query_class(query: str, args) -> dict:
         "verify": verify_caps,
         "box_threshold": box,
         "text_threshold": text,
-        "min_area_frac": 0.00002,
-        "max_area_frac": 0.98,
-        "max_per_class": 300,
+        "min_area_frac": 0.0001,
+        "max_area_frac": 0.90,
+        "max_per_class": 200,
     }
 
 

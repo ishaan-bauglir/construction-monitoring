@@ -154,14 +154,18 @@
       <div id=dropZone class=drop>
         <div class=drop-icon>
           <svg width=28 height=28 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=1.75>
-            <rect x=3 y=3 width=18 height=18 rx=3 ry=3></rect>
-            <circle cx=8.5 cy=8.5 r=1.5></circle>
-            <polyline points=21 15 16 10 5 21></polyline>
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
           </svg>
         </div>
-        <b>Drop site photos</b>
-        <span>or click to browse from device</span>
+        <b>Drop photos or folder</b>
+        <span>Auto-sorted chronologically via EXIF metadata</span>
+        <div class="drop-actions" style="margin-top: 8px; display: flex; gap: 6px; justify-content: center;">
+          <button type="button" id="btnBrowseFiles" class="btn btn-sm btn-ghost" style="font-size: 11px; padding: 4px 8px;">Files</button>
+          <button type="button" id="btnBrowseFolder" class="btn btn-sm btn-ghost" style="font-size: 11px; padding: 4px 8px; font-weight: 600; color: var(--accent);">Full Folder</button>
+        </div>
         <input id=filePick type=file accept=image/* multiple hidden>
+        <input id=folderPick type=file webkitdirectory directory multiple hidden>
+        <div id="uploadProgress" class="upload-progress hidden" style="margin-top:8px; font-size:11px; color:var(--accent); font-weight:500;"></div>
       </div>
 
       <div id=analyzeBox class=analyze>
@@ -985,6 +989,15 @@
             <button class="pbi-theme-chip" data-theme="blueprint">Blueprint</button>
             <button class="pbi-theme-chip" data-theme="corporate">Report</button>
           </div>
+        </div>
+
+        <div class="pbi-panel-section">
+          <div class="pbi-section-label">Typography & Font</div>
+          <select id="presFontFamily" class="pbi-format-select" style="margin-bottom: 8px;">
+            <option value="system">Modern Technical (Inter / System Sans)</option>
+            <option value="editorial">Editorial Executive (Charter / Georgia)</option>
+            <option value="mono">Blueprint Monospace (JetBrains / Roboto)</option>
+          </select>
         </div>
 
         <div class="pbi-panel-section">

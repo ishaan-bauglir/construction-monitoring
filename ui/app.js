@@ -1412,6 +1412,14 @@ function formatElementButtonLabel(cnt, label) {
 }
 
 function getVlmSiteState(cap) {
+  // 1. Direct visual milestone inspection from site_state_inspector (highest accuracy)
+  if (cap?.storey_info?.site_state_summary) {
+    return cap.storey_info.site_state_summary;
+  }
+  if (cap?.storey_info?.active_milestone) {
+    return cap.storey_info.active_milestone;
+  }
+
   const isMetro = (DATA && DATA.site_type === "metro") || cap?.metro_milestones != null;
 
   if (isMetro) {
@@ -2416,20 +2424,100 @@ function exportCsv() {
 /* ---------------- upload + analyze ---------------- */
 
 function wireUpload() {
-  const dz = $("dropZone"), fp = $("filePick");
-  dz.onclick = e => { if (e.target !== fp) fp.click(); };
-  fp.onchange = () => { sendFiles(fp.files); fp.value = ""; };
+  const dz = $("dropZone"), fp = $("filePick"), fdp = $("folderPick");
+  const btnFiles = $("btnBrowseFiles"), btnFolder = $("btnBrowseFolder");
+
+  if (btnFiles) {
+    btnFiles.onclick = e => { e.stopPropagation(); fp.click(); };
+  }
+  if (btnFolder) {
+    btnFolder.onclick = e => { e.stopPropagation(); fdp.click(); };
+  }
+
+  dz.onclick = e => {
+    if (e.target !== fp && e.target !== fdp && e.target !== btnFiles && e.target !== btnFolder) {
+      fp.click();
+    }
+  };
+
+  fp.onchange = () => { if (fp.files && fp.files.length) { sendFiles(fp.files); fp.value = ""; } };
+  if (fdp) {
+    fdp.onchange = () => { if (fdp.files && fdp.files.length) { sendFiles(fdp.files); fdp.value = ""; } };
+  }
+
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
     e.preventDefault(); dz.classList.add("over");
   }));
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => {
     e.preventDefault(); dz.classList.remove("over");
   }));
-  dz.addEventListener("drop", e => {
-    const fs = [...(e.dataTransfer.files || [])].filter(f =>
-      /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
-    sendFiles(fs);
+
+  // Helper to read all files from DataTransferItemList supporting directories recursively
+  async function scanEntries(items) {
+    const files = [];
+    const queue = [];
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (typeof item.webkitGetAsEntry === "function") {
+        const entry = item.webkitGetAsEntry();
+        if (entry) queue.push(entry);
+      } else {
+        const f = item.getAsFile ? item.getAsFile() : null;
+        if (f) files.push(f);
+      }
+    }
+
+    async function readEntry(entry) {
+      if (entry.isFile) {
+        return new Promise(resolve => {
+          entry.file(f => {
+            if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name)) {
+              files.push(f);
+            }
+            resolve();
+          }, () => resolve());
+        });
+      } else if (entry.isDirectory) {
+        const dirReader = entry.createReader();
+        const readAllEntries = () => new Promise(resolve => {
+          dirReader.readEntries(async entries => {
+            if (entries.length === 0) {
+              resolve();
+            } else {
+              for (const child of entries) {
+                await readEntry(child);
+              }
+              await readAllEntries();
+              resolve();
+            }
+          }, () => resolve());
+        });
+        await readAllEntries();
+      }
+    }
+
+    for (const entry of queue) {
+      await readEntry(entry);
+    }
+    return files;
+  }
+
+  dz.addEventListener("drop", async e => {
+    e.preventDefault();
+    let fs = [];
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      fs = await scanEntries(e.dataTransfer.items);
+    }
+    if (!fs.length && e.dataTransfer.files) {
+      fs = [...e.dataTransfer.files].filter(f =>
+        /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    }
+    if (fs.length > 0) {
+      sendFiles(fs);
+    }
   });
+
   $("analyzeBtn").onclick = startAnalyze;
   $("cancelBtn").onclick = async () => {
     await api("/api/cancel", { method: "POST" });
@@ -3156,13 +3244,44 @@ async function startAnalyze() {
 
 
 async function sendFiles(fs) {
-  for (const f of fs) {
+  const list = Array.from(fs);
+  const total = list.length;
+  if (!total) return;
+
+  const prog = $("uploadProgress");
+  if (prog) {
+    prog.classList.remove("hidden");
+    prog.textContent = `Uploading 0/${total}...`;
+  }
+
+  let successCount = 0;
+  for (let i = 0; i < total; i++) {
+    const f = list[i];
+    if (prog) {
+      prog.textContent = `Uploading ${i + 1}/${total}: ${f.name.slice(0, 20)}...`;
+    }
     const url = apiUrl("/upload") + "?name=" + encodeURIComponent(f.name);
     try {
       const r = await api(url, { method: "POST", body: f });
-      if (r.status !== 200) { toast(`upload failed for ${f.name}: ${(r.body || {}).error || r.status}`); }
-    } catch (e) { toast(`upload failed for ${f.name}: network`); }
+      if (r.status !== 200) {
+        toast(`Upload failed for ${f.name}: ${(r.body || {}).error || r.status}`, "error");
+      } else {
+        successCount++;
+      }
+    } catch (e) {
+      toast(`Upload failed for ${f.name}: network error`, "error");
+    }
   }
+
+  if (prog) {
+    prog.textContent = `Uploaded ${successCount}/${total} photos. Sorted chronologically!`;
+    setTimeout(() => {
+      prog.classList.add("hidden");
+      prog.textContent = "";
+    }, 4000);
+  }
+
+  toast(`Successfully added & sorted ${successCount} capture(s) by capture date.`, "success");
   await loadPending();
   refreshThumb(ACTIVE_PROJECT_ID || "root"); // home card backdrop follows the newest upload
 }
@@ -3171,7 +3290,10 @@ function pendRow(p) {
   const d = document.createElement("div");
   d.className = "pend";
   const st = (window.__jobItems && window.__jobItems[p.stem]) || p.status;
-  d.innerHTML = `<img alt=""><div class="meta"><div class="t">${esc(p.label || p.stem)}</div>
+  const timeBadge = p.datetime_taken && p.datetime_taken.includes("T") && !p.datetime_taken.endsWith("T00:00:00")
+    ? `<span style="font-size:10px; color:var(--subtle); margin-left:4px;">${p.datetime_taken.split("T")[1]}</span>`
+    : "";
+  d.innerHTML = `<img alt=""><div class="meta"><div class="t">${esc(p.label || p.stem)}${timeBadge}</div>
     <input data-k="date" value="${esc(p.date || "")}" placeholder="YYYY-MM-DD" title="capture date">
     <input data-k="label" value="${esc(p.label || "")}" placeholder="label" title="label"></div>
     <span class="pill ${esc(st)}">${esc(st)}</span>`;
@@ -5294,17 +5416,81 @@ function updateGeoMap() {
 
   const bounds = [];
 
-  // 1. Draw flight path polyline connecting sequential survey waypoints
+  // 1. Draw Engineered Construction Corridor Alignment Ribbon (Metro Viaduct / Road Centerline)
   if (validCaps.length > 1) {
-    const pathCoords = validCaps.map(item => item.coords);
-    GEO_MAP_PATH_LAYER = L.polyline(pathCoords, {
-      color: "#3b82f6",
-      weight: 3,
-      opacity: 0.75,
-      dashArray: "6, 8",
+    const corridorGroup = L.layerGroup();
+    const allCoords = validCaps.map(item => item.coords);
+
+    // Outer corridor casing (bed footprint)
+    L.polyline(allCoords, {
+      color: "#0f172a",
+      weight: 10,
+      opacity: 0.65,
       lineCap: "round",
-      lineJoin: "round"
-    }).addTo(GEO_MAP);
+      lineJoin: "round",
+      interactive: false
+    }).addTo(corridorGroup);
+
+    // Inner glow ribbon
+    L.polyline(allCoords, {
+      color: "#1e293b",
+      weight: 6,
+      opacity: 0.9,
+      lineCap: "round",
+      lineJoin: "round",
+      interactive: false
+    }).addTo(corridorGroup);
+
+    // Segmented corridor lines colored by progress between sequential chainage waypoints
+    for (let i = 0; i < validCaps.length - 1; i++) {
+      const p1 = validCaps[i];
+      const p2 = validCaps[i + 1];
+      const c1 = p1.cap;
+      const c2 = p2.cap;
+
+      const pct1 = getCaptureProgressPercent(c1);
+      const pct2 = getCaptureProgressPercent(c2);
+      const avgPct = Math.round((pct1 + pct2) / 2);
+
+      // Status color matching Google Maps style navigation corridor
+      let segColor = "#64748b"; // Pending / unbuilt grey
+      let segStatus = "Upcoming / Ground Prep";
+      if (avgPct >= 80 || (c1.n_detections > 5 && c2.n_detections > 5)) {
+        segColor = "#10b981"; // Emerald Green = Structurally complete / Deck placed
+        segStatus = "Structurally Advanced / Completed";
+      } else if (avgPct >= 30 || (c1.n_detections > 0 || c2.n_detections > 0)) {
+        segColor = "#f59e0b"; // Amber = Active In-Progress (Piers / Pier Caps standing)
+        segStatus = "Active Works In Progress";
+      }
+
+      const segLine = L.polyline([p1.coords, p2.coords], {
+        color: segColor,
+        weight: 4.5,
+        opacity: 0.95,
+        lineCap: "round",
+        lineJoin: "round"
+      }).addTo(corridorGroup);
+
+      segLine.bindPopup(`
+        <div style="font-family:system-ui,sans-serif;font-size:12px;padding:4px 6px;">
+          <div style="font-weight:700;color:${segColor};margin-bottom:2px;">Alignment Span ${i + 1} → ${i + 2}</div>
+          <div>Status: <b>${segStatus}</b></div>
+          <div style="color:#64748b;font-size:11px;margin-top:2px;">Span: ${esc(c1.label || c1.stem)} to ${esc(c2.label || c2.stem)}</div>
+        </div>
+      `);
+    }
+
+    // Flight waypoint dashed trajectory line
+    L.polyline(allCoords, {
+      color: "#38bdf8",
+      weight: 1.5,
+      opacity: 0.75,
+      dashArray: "4, 6",
+      interactive: false
+    }).addTo(corridorGroup);
+
+    corridorGroup.addTo(GEO_MAP);
+    GEO_MAP_PATH_LAYER = corridorGroup;
   }
 
   // 2. Draw Camera FOV Orientation Cone for active capture
@@ -5498,27 +5684,19 @@ function updateGeoMap() {
     GEO_MAP_MARKERS.push(marker);
   });
 
-  // Auto-zoom to fit all points so that every capture remains in frame regardless of distance
+  // Smooth cinematic auto-zoom to fit corridor bounds with easing
   if (bounds.length > 1) {
-    GEO_MAP.fitBounds(bounds, { padding: [35, 35], maxZoom: 16 });
+    GEO_MAP.flyToBounds(bounds, { padding: [38, 38], maxZoom: 16, duration: 1.25, easeLinearity: 0.25 });
   } else if (curCoords) {
-    GEO_MAP.setView(curCoords, 16, { animate: false });
+    GEO_MAP.flyTo(curCoords, 16, { duration: 1.1, easeLinearity: 0.25 });
   } else if (bounds.length === 1) {
-    GEO_MAP.setView(bounds[0], 16, { animate: false });
+    GEO_MAP.flyTo(bounds[0], 16, { duration: 1.1, easeLinearity: 0.25 });
   }
 
-  // Double trigger size recalculation for instant rendering
+  // Refresh size gracefully
   setTimeout(() => {
     GEO_MAP?.invalidateSize();
-    if (bounds.length > 1) {
-      GEO_MAP.fitBounds(bounds, { padding: [35, 35], maxZoom: 16 });
-    } else if (curCoords) {
-      GEO_MAP.panTo(curCoords, { animate: false });
-    }
-  }, 100);
-  setTimeout(() => {
-    GEO_MAP?.invalidateSize();
-  }, 350);
+  }, 200);
 }
 
 function wireGeoMap() {
@@ -5558,7 +5736,7 @@ function wireGeoMap() {
       const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
       const valid = caps.map(c => extractGpsCoords(c)).filter(Boolean);
       if (valid.length && GEO_MAP) {
-        GEO_MAP.fitBounds(valid, { padding: [35, 35], maxZoom: 16 });
+        GEO_MAP.flyToBounds(valid, { padding: [38, 38], maxZoom: 16, duration: 1.25, easeLinearity: 0.25 });
         toast(`Fitted all ${valid.length} GPS points in view.`);
       }
     };
@@ -5570,7 +5748,7 @@ function wireGeoMap() {
       const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
       const coords = extractGpsCoords(curCap);
       if (coords && GEO_MAP) {
-        GEO_MAP.setView(coords, 17, { animate: true });
+        GEO_MAP.flyTo(coords, 17, { duration: 1.15, easeLinearity: 0.25 });
         toast("Focused on active capture.");
       }
     };
@@ -5629,6 +5807,7 @@ let PRES_STATE = {
   dateFrom: null,        // string
   dateTo: null,          // string
   theme: "executive",    // executive | blueprint | corporate
+  font: "system",        // system | editorial | mono
   exportFormat: "slides",// slides | document
   blocks: {
     cover:     true,
@@ -6060,7 +6239,7 @@ function renderSlideDeckView() {
   const docContainer = $("deckDocContainer");
   if (!viewer || !stage) return;
 
-  viewer.className = `pres-deck-overlay deck-theme-${PRES_STATE.theme}`;
+  viewer.className = `pres-deck-overlay deck-theme-${PRES_STATE.theme} deck-font-${PRES_STATE.font || 'system'}`;
   viewer.classList.remove("hidden");
   docContainer.classList.add("hidden");
   stage.parentElement.classList.remove("hidden");
@@ -6622,6 +6801,15 @@ function wirePresentationMaker() {
   if (fmtSelect) {
     fmtSelect.onchange = () => {
       PRES_STATE.exportFormat = fmtSelect.value;
+    };
+  }
+
+  // 8b. Typography font family selector
+  const fontSelect = $("presFontFamily");
+  if (fontSelect) {
+    fontSelect.onchange = () => {
+      PRES_STATE.font = fontSelect.value;
+      updatePresPreview();
     };
   }
 

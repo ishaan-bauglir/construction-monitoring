@@ -1112,7 +1112,10 @@ def parse_storey_index(value):
 
 
 def load_storey(out_dir: Path, stem: str):
-    """Cached storey record for one capture, or None when never computed."""
+    """Cached site state / milestone record for one capture, or None when never computed."""
+    rec = load_json(out_dir / f"{stem}.site_state.json", None)
+    if isinstance(rec, dict):
+        return rec
     rec = load_json(out_dir / f"{stem}.storey.json", None)
     return rec if isinstance(rec, dict) else None
 

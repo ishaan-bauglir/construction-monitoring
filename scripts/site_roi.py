@@ -493,15 +493,20 @@ def filter_detections_by_site_roi(
 
         # 3. Check polygon containment if custom contour polygon exists
         inside_poly = True
+        poly_vertex_inside = False
         if len(poly) >= 3:
             inside_poly = point_in_polygon(cx, cy, poly)
+            # Also test corner points to prevent dropping elements whose center is slightly near the drawn edge
+            if not inside_poly:
+                corners = [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]]
+                poly_vertex_inside = any(point_in_polygon(cpt[0], cpt[1], poly) for cpt in corners)
 
-        # Criteria: Box must have substantial overlap and center point inside polygon/site box
+        # Criteria: Box must have overlap with site and be located within boundary
         center_in_box = (sx1 <= cx <= sx2) and (sy1 <= cy <= sy2)
-        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask) and inside_poly
+        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask or poly_vertex_inside) and (inside_poly or poly_vertex_inside or overlap_frac >= 0.50)
 
         d["in_roi"] = in_site
-        d["roi_overlap"] = round(overlap_frac if inside_poly else 0.0, 2)
+        d["roi_overlap"] = round(overlap_frac, 2)
 
         if not in_site:
             off_site_count += 1

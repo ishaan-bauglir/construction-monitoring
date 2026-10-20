@@ -400,17 +400,24 @@ def _job_progress(snap: dict) -> tuple[float, float | None]:
     pct = max(2.0, min(99.0, pct))
 
     times = [float(t) for t in (snap.get("img_times") or []) if float(t) > 0]
+    dev = str(snap.get("device") or RT.device()).lower()
+    is_cuda = "cuda" in dev
+
     if times:
         est = sum(times) / len(times)
     elif p_total > 0:
-        est = 20.0 * p_total + 25.0
+        # Hardware-aware estimate per tile: ~0.08s on CUDA H200/4090 vs ~1.8s on CPU
+        tile_cost = 0.08 if is_cuda else 1.5
+        est = (t_total or 20) * p_total * tile_cost + (1.5 if is_cuda else 8.0)
     else:
-        est = 60.0
+        est = 12.0 if is_cuda else 65.0
+
     remaining_imgs = max(0, total - done - (1 if p_total > 0 else 0))
     eta = est * (remaining_imgs + (1.0 - in_img if p_total > 0 else 1.0))
-    if p_total == 0:
-        eta += max(0.0, 45.0 - elapsed)
-    return round(pct, 1), (int(round(eta)) if eta >= 5 else None)
+    if p_total == 0 and not times:
+        warmup = 5.0 if is_cuda else 35.0
+        eta += max(0.0, warmup - elapsed)
+    return round(pct, 1), (int(round(eta)) if eta >= 3 else None)
 
 
 #: Where the full pipeline stdout is also appended during a job (set per job
@@ -493,12 +500,14 @@ def pending_list(ctx) -> list:
             done = (ctx["outputs"] / f"{stem}_instances.json").exists()
             job_matches_proj = (_JOB.get("project_id") == ctx.get("id"))
             status = _JOB["items"].get(stem, "done" if done else "staged") if job_matches_proj else ("done" if done else "staged")
+            dt_taken = str(m.get("datetime_taken") or (f"{m.get('date')}T00:00:00" if m.get("date") else ""))
             items.append({
                 "stem": stem,
                 "src": "uploads" if d == ctx["uploads"] else "sample_images",
                 "ext": p.suffix.lower(),
                 "size_kb": round(p.stat().st_size / 1024, 1),
                 "date": str(m.get("date") or ""),
+                "datetime_taken": dt_taken,
                 "label": str(m.get("label") or stem),
                 "zone": str(m.get("zone") or ""),
                 "storey": str(m.get("storey") or ""),
@@ -509,7 +518,7 @@ def pending_list(ctx) -> list:
                 "analyzed": done,
                 "status": status,
             })
-    items.sort(key=lambda r: (r["date"] or "9999-99-99", r["stem"]))
+    items.sort(key=lambda r: (r["datetime_taken"] or r["date"] or "9999-99-99", r["stem"]))
     return items
 
 
@@ -1292,38 +1301,26 @@ def _query_dir(ctx, query: str):
 
 
 def _identify_storeys(ctx, stems: list) -> None:
-    """Floor anchoring: VLM reads which storey each capture frames.
-
-    Writes <outputs>/<stem>.storey.json (cached, so re-runs are no-ops);
-    progress_counts consumes it as the floor anchor and a manual captures.json
-    "storey" always wins over it.  Best-effort: any failure is logged and
-    never fails the job.  The pipeline already runs the same script per batch -
-    this covers older outputs and runs launched with --no-storey.
-    """
-    # Skip storey identification for horizontal civil infrastructure where storeys do not exist:
-    p_meta = PS.load_json(ctx["dir"] / "project.json", {})
-    if p_meta.get("site_type") in ("metro", "rail", "road", "bridge"):
-        return
-
+    """Evaluate capture site state and active milestones using domain-aware VLM."""
     out = ctx["outputs"]
     todo = [s for s in stems
             if (out / f"{s}_instances.json").is_file()
-            and not (out / f"{s}.storey.json").is_file()]
+            and not (out / f"{s}.site_state.json").is_file()]
     if not todo:
         return
     _t0 = time.perf_counter()
-    cmd = [_python_exe(), str(ROOT / "scripts" / "storey_identify.py"),
-           "--out", str(out), "--stems", ",".join(todo)]
+    cmd = [_python_exe(), str(ROOT / "scripts" / "site_state_inspector.py"),
+           "--project-dir", str(ctx["dir"]), "--stems", ",".join(todo)]
     try:
         res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True,
-                             text=True, timeout=120 + 90 * len(todo))
+                             text=True, timeout=180 + 60 * len(todo))
         lines = (res.stdout or "").strip().splitlines()
-        _log(f"[time] storey-catchup {time.perf_counter() - _t0:.1f}s over "
+        _log(f"[time] site-state-catchup {time.perf_counter() - _t0:.1f}s over "
              f"{len(todo)} capture(s): {lines[-1] if lines else ''}")
         if res.returncode != 0 and (res.stderr or "").strip():
-            _log(f"[storey] {(res.stderr or '').strip()[-300:]}")
-    except Exception as exc:  # noqa: BLE001 - a storey miss must not fail a job
-        _log(f"[storey] failed: {type(exc).__name__}: {exc}")
+            _log(f"[site-state] {(res.stderr or '').strip()[-300:]}")
+    except Exception as exc:  # noqa: BLE001 - a state miss must not fail a job
+        _log(f"[site-state] failed: {type(exc).__name__}: {exc}")
 
 
 def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
@@ -2810,12 +2807,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 _log(f"[upload] rejected {name} ({len(raw)} bytes): {type(exc).__name__}: {exc}")
                 return self._json({"error": f"{name}: not a valid, readable image ({type(exc).__name__}: {exc})"}, 400)
             (target_upload_dir / f"{stem}{ext}").write_bytes(raw)
-            date = (qs.get("date") or [""])[0].strip()
-            label = (qs.get("label") or [""])[0].strip()
-            if not date or not label:
-                gd, gl = guess_date_label(name)
-                date = date or gd
-                label = label or gl
             try:
                 import geo_clustering as GC
                 img_meta = GC.extract_full_image_metadata(raw)
@@ -2825,22 +2816,78 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 _log(f"[metadata] EXIF extraction skipped: {exc}")
                 img_meta = {"has_exif": False, "format": ext.lstrip(".").upper()}
                 gps = None
+
+            date = (qs.get("date") or [""])[0].strip()
+            label = (qs.get("label") or [""])[0].strip()
+            datetime_taken = ""
+
+            # Check EXIF date_taken first (format typically "YYYY:MM:DD HH:MM:SS" or "YYYY-MM-DD HH:MM:SS")
+            raw_dt = img_meta.get("date_taken")
+            if raw_dt and isinstance(raw_dt, str):
+                import re as _re_dt
+                m_exif = _re_dt.match(r"^(\d{4})[:\-](\d{2})[:\-](\d{2})(?:[T\s](\d{2}):(\d{2}):(\d{2}))?", raw_dt.strip())
+                if m_exif:
+                    y, mo, d, h, mi, s = m_exif.groups()
+                    if 1990 <= int(y) <= 2100:
+                        if not date:
+                            date = f"{y}-{mo}-{d}"
+                        if h and mi and s:
+                            datetime_taken = f"{y}-{mo}-{d}T{h}:{mi}:{s}"
+                        else:
+                            datetime_taken = f"{y}-{mo}-{d}T00:00:00"
+
+            if not date or not label:
+                gd, gl = guess_date_label(name)
+                date = date or gd
+                label = label or gl
+
+            if not datetime_taken and date:
+                datetime_taken = f"{date}T00:00:00"
+
             meta = _load_captures_meta(ctx)
-            if stem not in meta:
-                meta[stem] = {"date": date, "label": label, "zone": "", "storey": "", "gps": gps, "metadata": img_meta}
-            else:
-                if date:
-                    meta[stem]["date"] = date
-                if label:
-                    meta[stem]["label"] = label
-                meta[stem]["gps"] = gps
-                meta[stem]["metadata"] = img_meta
+            entry = meta.get(stem) or {}
+            entry["date"] = date
+            entry["label"] = label
+            entry["zone"] = entry.get("zone", "")
+            entry["storey"] = entry.get("storey", "")
+            entry["gps"] = gps
+            entry["metadata"] = img_meta
+            if datetime_taken:
+                entry["datetime_taken"] = datetime_taken
+            meta[stem] = entry
             _save_captures_meta(ctx, meta)
+
+            # Auto-detect site type upon initial photo upload if project is new or set to auto
+            detected_site_type = None
+            if ctx.get("id") and len(meta) == 1:
+                try:
+                    p_file = Path(ctx["root"]) / "project.json"
+                    p_data = PS.load_json(p_file, {})
+                    cur_st = str(p_data.get("site_type") or "").strip().lower()
+                    if cur_st in ("", "auto", "general", "building"):
+                        # Propose domain based on uploaded filename and EXIF keywords
+                        lower_name = name.lower()
+                        if any(k in lower_name for k in ("metro", "cmrl", "viaduct", "pier", "girder", "station")):
+                            detected_site_type = "metro"
+                        elif any(k in lower_name for k in ("rail", "train", "track", "sleeper", "ballast")):
+                            detected_site_type = "rail"
+                        elif any(k in lower_name for k in ("road", "highway", "asphalt", "expressway", "pavement")):
+                            detected_site_type = "road"
+                        elif any(k in lower_name for k in ("bridge", "flyover", "span", "abutment")):
+                            detected_site_type = "bridge"
+                        
+                        if detected_site_type and detected_site_type != cur_st:
+                            PS.update_project(ctx["id"], site_type=detected_site_type)
+                            _log(f"[auto-domain] Project {ctx['id']} classified as '{detected_site_type}' from first upload {name}")
+                except Exception as exc:
+                    _log(f"[auto-domain] Site type detection skipped: {exc}")
+
             with _LOCK:
                 _JOB["items"].setdefault(stem, "staged")
-            return self._json({"stem": stem, "date": date, "label": label,
-                               "size_kb": round(len(raw) / 1024, 1),
-                               "project": ctx["id"]})
+            return self._json({"stem": stem, "date": date, "datetime_taken": datetime_taken,
+                               "label": label, "size_kb": round(len(raw) / 1024, 1),
+                               "project": ctx["id"],
+                               "detected_site_type": detected_site_type})
 
         m_rm = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?remove", u.path)
         if m_rm:

@@ -428,6 +428,84 @@ def describe() -> dict:
         "runtime_config": str(CONFIG_PATH),
         "runtime_config_present": CONFIG_PATH.is_file(),
         "ollama_host": ollama_host(),
+        "vlm_spec": get_vlm_spec(),
+    }
+
+
+def get_vlm_spec() -> dict:
+    """Hardware-tiered VLM model selection.
+
+    Selects the optimal vision model based on host hardware:
+    - Tier 1 (Enterprise GPU: H200/A100 >= 40GB VRAM): Qwen 2.5-VL 32B or 72B
+    - Tier 2 (Standard GPU: RTX 4090/A5000/T4 >= 14GB VRAM): Qwen 2.5-VL 7B
+    - Tier 3 (Edge/Laptop/CPU: Snapdragon ARM64 / No CUDA): Lightweight local model
+    """
+    cfg = load_config()
+    custom_model = cfg.get("vlm_model") or os.environ.get("CM_VLM_MODEL")
+    if custom_model:
+        return {
+            "tier": "custom",
+            "model_name": custom_model,
+            "device": device(),
+            "provider": "ollama",
+            "supports_json": True,
+            "hardware_desc": f"Custom override: {custom_model}"
+        }
+
+    vram_gb = 0.0
+    gpu_name = ""
+    if gpu_present():
+        rc, out = _smi_query("--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
+        if rc == 0 and out.strip():
+            try:
+                line = out.splitlines()[0]
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 2:
+                    gpu_name = parts[0]
+                    vram_gb = float(parts[1]) / 1024.0
+            except Exception:
+                pass
+
+    if vram_gb >= 38.0:
+        return {
+            "tier": "enterprise_gpu",
+            "model_name": "qwen2.5-vl:32b",
+            "fallback_model": "qwen2.5-vl:7b",
+            "device": "cuda",
+            "vram_gb": round(vram_gb, 1),
+            "gpu_name": gpu_name or "NVIDIA Enterprise GPU (H200/A100)",
+            "provider": "ollama",
+            "supports_json": True,
+            "timeout_s": 60,
+            "hardware_desc": f"{gpu_name} ({round(vram_gb, 1)} GB VRAM)"
+        }
+
+    if vram_gb >= 12.0:
+        return {
+            "tier": "standard_gpu",
+            "model_name": "qwen2.5-vl:7b",
+            "fallback_model": "llama3.2-vision",
+            "device": "cuda",
+            "vram_gb": round(vram_gb, 1),
+            "gpu_name": gpu_name or "NVIDIA Standard GPU",
+            "provider": "ollama",
+            "supports_json": True,
+            "timeout_s": 40,
+            "hardware_desc": f"{gpu_name} ({round(vram_gb, 1)} GB VRAM)"
+        }
+
+    # Laptop CPU / Snapdragon ARM64
+    return {
+        "tier": "edge_cpu",
+        "model_name": "qwen2.5-vl:3b",
+        "fallback_model": "moondream",
+        "device": "cpu",
+        "vram_gb": 0.0,
+        "gpu_name": "None (CPU Inference)",
+        "provider": "ollama",
+        "supports_json": True,
+        "timeout_s": 45,
+        "hardware_desc": f"CPU ({cpu_count()} cores, {round(total_memory_gb(), 1)} GB RAM)"
     }
 
 
