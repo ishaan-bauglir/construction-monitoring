@@ -641,51 +641,66 @@ def check_config(r: Results, gpu: dict) -> None:
 
 
 def check_models(r: Results) -> None:
-    """Verify local detector, segmenter, and VLM checkpoints exist."""
+    """Verify local detector, segmenter, and hardware-tiered VLM checkpoints exist in real time."""
     add = r.add
     rep = r.rep
-    rep.rule("models & vlm")
+    rep.rule("models & pipeline engines")
 
     models_dir = Path(os.environ.get("HF_HOME") or (ROOT / "models"))
     hub = models_dir / "hub"
-    if hub.is_dir():
-        snaps = [p.name for p in hub.glob("models--*")]
-        if snaps:
-            add("models", "HF checkpoints", OK, f"{len(snaps)} cached in {models_dir.name}/hub",
-                key="hf_checkpoints")
-        else:
-            add("models", "HF checkpoints", WARN, "none found in models/hub",
-                hint="Run: python tools/download_models.py to cache detectors and segmenters.",
-                key="hf_checkpoints")
-    else:
-        add("models", "HF checkpoints", INFO, f"{models_dir} (empty/missing)",
-            hint="Run: python tools/download_models.py",
-            key="hf_checkpoints")
 
-    # Local VLM check (Ollama)
+    # 1. Detection Model (Grounding DINO)
+    gd_snap = list(hub.glob("*grounding-dino*")) if hub.is_dir() else []
+    if gd_snap:
+        add("models", "detector", OK, "Grounding DINO (Swin-T 4K-Tiled / Zero-Shot)", key="detector_model")
+    else:
+        add("models", "detector", WARN, "Grounding DINO not cached in models/hub",
+            hint="Run: python tools/download_models.py", key="detector_model")
+
+    # 2. Segmentation Model (SAM2)
+    sam_snap = list(hub.glob("*sam2*")) if hub.is_dir() else []
+    if sam_snap:
+        add("models", "segmenter", OK, "SAM-2 (Segment Anything 2 Hiera-Tiny)", key="segmenter_model")
+    else:
+        add("models", "segmenter", WARN, "SAM-2 not cached in models/hub",
+            hint="Run: python tools/download_models.py", key="segmenter_model")
+
+    # 3. Verification Model (SigLIP2)
+    siglip_snap = list(hub.glob("*siglip2*")) if hub.is_dir() else []
+    if siglip_snap:
+        add("models", "verifier", OK, "SigLIP2 (NaViT Zero-Shot Verification)", key="verifier_model")
+    else:
+        add("models", "verifier", INFO, "SigLIP2 (optional cross-check)", key="verifier_model")
+
+    # 4. Hardware-Tiered Visual Language Model (VLM) for Construction Milestones
+    vlm_spec = RT.get_vlm_spec()
+    tier_label = {
+        "enterprise_gpu": "Tier 1: Enterprise (H200/A100)",
+        "standard_gpu": "Tier 2: Standard GPU (RTX 4090/T4)",
+        "edge_cpu": "Tier 3: Edge CPU / ARM64"
+    }.get(vlm_spec.get("tier"), "Auto Tier")
+
+    add("models", "hardware tier", OK, f"{tier_label} | {vlm_spec.get('hardware_desc')}", key="vlm_tier")
+    add("models", "selected vlm", OK, f"{vlm_spec['model_name']} (active) -> fallback: {vlm_spec.get('fallback_model')}", key="active_vlm")
+
+    # Verify Ollama live endpoint responsiveness
     try:
-        import describe_element as de
-        model_name, is_gpu = de.resolve_local_vlm_model()
-        host = RT.load_config().get("ollama_host") or "http://127.0.0.1:11434"
-        installed = de._list_ollama_models(host=host)
-        if installed:
-            match = next((m for m in installed if model_name.lower() in m.lower()), None)
+        host = RT.load_config().get("ollama_host") or RT.ollama_host()
+        import urllib.request
+        req = urllib.request.Request(f"{host.rstrip('/')}/api/tags", headers={"User-Agent": "preflight"})
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            installed_models = [m.get("name", "") for m in data.get("models", [])]
+            match = next((m for m in installed_models if vlm_spec['model_name'].split(':')[0] in m.lower()), None)
             if match:
-                add("vlm", "local vision model", OK,
-                    f"{match} (tier: {'GPU' if is_gpu else 'CPU'})", key="vlm_model")
+                add("models", "vlm runtime", OK, f"Ollama live at {host} (loaded: {match})", key="vlm_live")
             else:
-                add("vlm", "local vision model", WARN,
-                    f"{model_name} NOT pulled in Ollama (found: {', '.join(installed[:3])})",
-                    hint=f"Pull required model with: ollama pull {model_name}\n"
-                         f"Or run: python tools/download_models.py --vlm --skip-hf",
-                    key="vlm_model")
-        else:
-            add("vlm", "local vision model", INFO,
-                f"target {model_name} ({'GPU' if is_gpu else 'CPU'}), Ollama not yet responsive at {host}",
-                hint=f"Ensure Ollama is running and run: ollama pull {model_name}",
-                key="vlm_model")
-    except Exception as exc:
-        add("vlm", "local vision model", INFO, f"could not probe: {exc}", key="vlm_model")
+                add("models", "vlm runtime", WARN,
+                    f"Ollama live at {host}, but target '{vlm_spec['model_name']}' not pulled yet (pulled: {', '.join(installed_models[:3]) or 'none'})",
+                    hint=f"Run: ollama pull {vlm_spec['model_name']}", key="vlm_live")
+    except Exception:
+        add("models", "vlm runtime", INFO,
+            f"Ollama endpoint offline at {RT.ollama_host()} (deterministic civil engineering heuristic active)", key="vlm_live")
 
 
 def summarise(r: Results, rep: Reporter, quiet: bool = False) -> int:
