@@ -1030,16 +1030,32 @@ function renderMetroSectorDetail(secId) {
   const compareBtn = $("metroCompareDatesBtn");
   const compareBtnText = $("metroCompareBtnText");
   if (compareBtn && compareBtnText) {
+    const hasMultipleDates = secCaptures.length >= 2;
     if (COMPARE_MODE) {
+      compareBtn.disabled = false;
+      compareBtn.classList.remove("disabled");
       compareBtn.classList.add("active");
+      compareBtn.title = "Exit side-by-side date comparison view";
       compareBtnText.textContent = "Close Split View";
-    } else {
+    } else if (!hasMultipleDates) {
+      compareBtn.disabled = true;
+      compareBtn.classList.add("disabled");
       compareBtn.classList.remove("active");
+      compareBtn.title = "Requires at least 2 surveys in this sector to compare dates";
+      compareBtnText.textContent = "Compare Dates";
+    } else {
+      compareBtn.disabled = false;
+      compareBtn.classList.remove("disabled", "active");
+      compareBtn.title = "Compare survey dates in this sector side-by-side";
       compareBtnText.textContent = "Compare Dates";
     }
 
     compareBtn.onclick = (e) => {
       e.stopPropagation();
+      if (!hasMultipleDates && !COMPARE_MODE) {
+        toast("Requires at least 2 survey dates in this sector to compare.", "warning");
+        return;
+      }
       if (COMPARE_MODE) {
         exitSplitCompareMode();
       } else {
