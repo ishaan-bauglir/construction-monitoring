@@ -2500,9 +2500,32 @@ function wireUpload() {
     }
   };
 
-  fp.onchange = () => { if (fp.files && fp.files.length) { sendFiles(fp.files); fp.value = ""; } };
+  const isImg = f => /^image\//i.test(f.type) || /\.(jpe?g|png|webp|bmp|mpo)$/i.test(f.name);
+
+  fp.onchange = () => {
+    if (fp.files && fp.files.length) {
+      const valid = Array.from(fp.files).filter(isImg);
+      if (valid.length) sendFiles(valid);
+      fp.value = "";
+    }
+  };
   if (fdp) {
-    fdp.onchange = () => { if (fdp.files && fdp.files.length) { sendFiles(fdp.files); fdp.value = ""; } };
+    fdp.onchange = () => {
+      if (fdp.files && fdp.files.length) {
+        // Filter out git, internal system files, hidden dotfiles, and non-image artifacts
+        const valid = Array.from(fdp.files).filter(f => {
+          const path = f.webkitRelativePath || f.name;
+          if (/(^|[\/])\.(git|svn|hg|DS_Store|vscode|idea)($|[\/])/i.test(path)) return false;
+          return isImg(f);
+        });
+        if (valid.length) {
+          sendFiles(valid);
+        } else {
+          toast("No valid image files found in selected folder.", "warning");
+        }
+        fdp.value = "";
+      }
+    };
   }
 
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
