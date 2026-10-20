@@ -6265,11 +6265,11 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 .metro-sector-timeline-wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 16px 18px 40px 18px;
 }
 
 .metro-timeline-info-row {
@@ -6457,17 +6457,21 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   padding: 3px 8px;
   border-radius: 5px;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  opacity: 0.95;
   pointer-events: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   z-index: 12;
   border: 1px solid #334155;
+  transition: all 0.2s ease;
 }
 
 .metro-milestone-node:hover .metro-milestone-label {
   opacity: 1;
-  transform: translateX(-50%) translateY(2px);
+  transform: translateX(-50%) translateY(2px) scale(1.05);
+  background: #1e293b;
+  border-color: #38bdf8;
+  color: #38bdf8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 @keyframes pulseMilestone {
