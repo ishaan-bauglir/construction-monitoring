@@ -1091,6 +1091,50 @@ function renderMetroSectorDetail(secId) {
       });
     }
   }
+
+  // Milestone Circular Nodes with Checkmarks (Matching user reference diagram)
+  const barMilestonesEl = $("metroGreenBarMilestones");
+  if (barMilestonesEl) {
+    const secMm = sec.metro_milestones?.macro_milestones || [];
+    const macroRows = [
+      { order: 1, id: "earthwork", name: "Earthwork" },
+      { order: 2, id: "substructure", name: "Substructure" },
+      { order: 3, id: "superstructure", name: "Superstructure" },
+      { order: 4, id: "rail_deck", name: "Viaduct Deck" }
+    ];
+
+    const nMilestones = macroRows.length;
+    barMilestonesEl.innerHTML = macroRows.map((m, i) => {
+      const mm = secMm.find(x => x.id === m.id) || {};
+      const status = mm.status || "pending";
+      const isDone = (status === "completed");
+      const isInProg = (status === "in_progress");
+      const nodeClass = isDone ? "completed" : (isInProg ? "in-progress" : "pending");
+
+      // Position evenly across the timeline
+      const leftPct = Math.round(6 + (i / (nMilestones - 1)) * 88);
+
+      const checkSvg = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      `;
+
+      return `
+        <div class="metro-milestone-node ${nodeClass}" 
+             style="left: ${leftPct}%;" 
+             data-milestone-id="${esc(m.id)}"
+             title="Milestone: ${esc(m.name)} (${isDone ? 'Completed' : (isInProg ? 'In Progress' : 'Upcoming')})">
+          <div class="metro-milestone-icon">
+            ${isDone ? checkSvg : ''}
+          </div>
+          <div class="metro-milestone-label">
+            ${esc(m.name)}: <strong>${isDone ? 'Completed' : (isInProg ? 'In Progress' : 'Upcoming')}</strong>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
 }
 
 function selectCaptureByStem(stem) {
