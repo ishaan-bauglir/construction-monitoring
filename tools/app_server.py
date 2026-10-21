@@ -2725,9 +2725,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
             instant_roi = {
                 "box": [bx1, by1, bx2, by2],
-                "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
-                "coverage_pct": 81.0,
-                "confidence": 0.8,
+                "polygon": [],
+                "coverage_pct": 0.0,
+                "confidence": 0.0,
                 "is_manual": False,
                 "is_full_frame": False,
                 "width": img_w,

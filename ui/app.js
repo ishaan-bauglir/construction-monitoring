@@ -3014,6 +3014,7 @@ function wireRoiSvgEvents() {
 
 async function saveCurrentRoi() {
   const poly = ROI_MODAL_STATE.polygon;
+  if (!poly || poly.length < 3) return;
   const box = polygonToBox(poly);
   const cov = calculatePolygonAreaAndCoverage(poly, ROI_MODAL_STATE.imgWidth, ROI_MODAL_STATE.imgHeight);
   const stem = ROI_MODAL_STATE.stem;
@@ -3124,13 +3125,10 @@ async function loadRoiStep(index) {
 
     if (res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
       ROI_MODAL_STATE.polygon = res.roi.polygon.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
-    } else if (res.roi && res.roi.box && res.roi.box.length >= 4) {
+    } else if (res.roi && res.roi.box && res.roi.box.length >= 4 && !res.instant) {
       ROI_MODAL_STATE.polygon = boxToPolygon(res.roi.box);
     } else {
-      ROI_MODAL_STATE.polygon = boxToPolygon([
-        Math.round(W * 0.05), Math.round(H * 0.05),
-        Math.round(W * 0.95), Math.round(H * 0.95)
-      ]);
+      ROI_MODAL_STATE.polygon = [];
     }
     ROI_MODAL_STATE.box = polygonToBox(ROI_MODAL_STATE.polygon);
 
@@ -3140,7 +3138,7 @@ async function loadRoiStep(index) {
     toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
     ROI_MODAL_STATE.imgWidth = 1000;
     ROI_MODAL_STATE.imgHeight = 1000;
-    ROI_MODAL_STATE.polygon = boxToPolygon([50, 50, 950, 950]);
+    ROI_MODAL_STATE.polygon = [];
     ROI_MODAL_STATE.box = [50, 50, 950, 950];
     renderRoiSvg();
   }
@@ -7045,3 +7043,5 @@ async function boot() {
 }
 
 document.addEventListener("DOMContentLoaded", boot);
+
+

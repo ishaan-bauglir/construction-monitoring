@@ -363,9 +363,10 @@ def detect_construction_site_roi(
             except ImportError:
                 from scripts.pipeline import segment
             from PIL import ImageFilter
-            # Segment individual candidate structural zones plus the union envelope
-            sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in candidate_boxes[:8]]
-            sam_boxes.append([site_x1 * scale, site_y1 * scale, site_x2 * scale, site_y2 * scale])
+            # Segment individual candidate structural zones
+            # (Note: we deliberately omit the union bounding box so SAM2 segments
+            # only the actual structural corridor rather than filling the entire rectangular extent)
+            sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in candidate_boxes[:12]]
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
                 combined_mask = np.any([r[0] for r in sam_res], axis=0)
@@ -575,7 +576,7 @@ def render_site_roi_overlay(
 
     # Draw small label badge at top-left of site
     bx1, by1 = (site_roi.get("box") or [10, 10])[:2]
-    badge_text = f"🚧 ACTIVE CONSTRUCTION ZONE ({site_roi.get('coverage_pct', 0)}% frame)"
+    badge_text = f"ACTIVE CONSTRUCTION ZONE ({site_roi.get('coverage_pct', 0)} frame)"
     draw.rectangle([bx1, max(0, by1 - 22), bx1 + 280, max(22, by1)], fill=(20, 20, 20, 220))
     draw.text((bx1 + 8, max(2, by1 - 18)), badge_text, fill=border_color + (255,))
 

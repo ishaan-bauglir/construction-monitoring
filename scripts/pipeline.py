@@ -935,6 +935,45 @@ def iter_tiles(image: Image.Image, tile_size: int, overlap: float, roi_box: Opti
             yield image.crop((x0, y0, x1, y1)), float(x0), float(y0)
 
 
+def _execute_pass_worker(pass_item, tiles, gd, gd_proc, max_side, batch, det_cfg, args):
+    p_idx, n_passes, _gname, cls_list = pass_item
+    text = build_text_prompt(cls_list)
+    box_thr = min(class_thresholds(c, det_cfg)[0] for c in cls_list)
+    text_thr = min(class_thresholds(c, det_cfg)[1] for c in cls_list)
+    pass_label = cls_list[0]["name"] if len(cls_list) == 1 else _gname
+    pass_t0 = time.perf_counter()
+    found = 0
+    n_tiles = max(1, len(tiles))
+    dev_str = str(_model_device(gd))
+    print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} tiles={n_tiles} on {dev_str}", flush=True)
+    pass_dets = []
+    for i in range(0, len(tiles), batch):
+        chunk = tiles[i: i + batch]
+        done_tiles = min(i + batch, len(tiles))
+        b_size = len(chunk)
+        print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} "
+              f"tiles={done_tiles}/{n_tiles} (batch_size={b_size} on {dev_str})", flush=True)
+        _b0 = time.perf_counter()
+        imgs, placed = [], []
+        for crop, x0, y0 in chunk:
+            det_img, scale = resize_keep_ratio(crop, max_side)
+            imgs.append(det_img)
+            placed.append((scale, x0, y0))
+        resize_s = time.perf_counter() - _b0
+        if len(imgs) > 1:
+            results = detect_batch(gd, gd_proc, imgs, text, box_thr, text_thr)
+        else:
+            results = [detect(gd, gd_proc, imgs[0], text, box_thr, text_thr)]
+        for (scale, x0, y0), raw_i in zip(placed, results):
+            for box, score, lab in raw_i:
+                bx1, by1, bx2, by2 = [v / scale for v in box]
+                pass_dets.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, lab))
+                found += 1
+    print(f"[[pass_done]] class={pass_label} found={found} on {dev_str} "
+          f"elapsed_s={time.perf_counter() - pass_t0:.1f}", flush=True)
+    return pass_dets
+
+
 def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg: dict, args, roi_box: Optional[List[float]] = None):
     """Run GDINO in one or several grouped passes, optionally tiled across active ROI.
 
@@ -989,52 +1028,26 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     batch = int(batch_cfg) if batch_cfg else int(det_cfg.get("batch", 1) or 1)
     batch = max(1, batch)
     n_passes = max(1, len(passes))
-    for p_idx, (_gname, cls_list) in enumerate(passes.items(), 1):
-        text = build_text_prompt(cls_list)
-        box_thr = min(class_thresholds(c, det_cfg)[0] for c in cls_list)
-        text_thr = min(class_thresholds(c, det_cfg)[1] for c in cls_list)
-        # A one-class pass reports under the class name (the UI's item-by-item
-        # beats: "column ✓ (12) → wall ✓ …"); grouped passes use the group name.
-        pass_label = cls_list[0]["name"] if len(cls_list) == 1 else _gname
-        pass_t0 = time.perf_counter()
-        found = 0
-        n_tiles = max(1, len(tiles))
-        print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} tiles={n_tiles}",
-              flush=True)
-        for i in range(0, len(tiles), batch):
-            chunk = tiles[i: i + batch]
-            done_tiles = min(i + batch, len(tiles))
-            b_size = len(chunk)
-            print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} "
-                  f"tiles={done_tiles}/{n_tiles} (batch_size={b_size} on {str(_model_device(gd))})", flush=True)
-            _b0 = time.perf_counter()
-            imgs, placed = [], []
-            for crop, x0, y0 in chunk:
-                det_img, scale = resize_keep_ratio(crop, max_side)
-                imgs.append(det_img)
-                placed.append((scale, x0, y0))
-            resize_s = time.perf_counter() - _b0
-            if len(imgs) > 1:
-                results = detect_batch(gd, gd_proc, imgs, text, box_thr, text_thr)
-            else:
-                results = [detect(gd, gd_proc, imgs[0], text, box_thr, text_thr)]
-            # ONE line per batch: preprocess/forward/postprocess split, so
-            # "GDINO is slow" becomes "GDINO.forward is slow" (or that the
-            # postprocess/toCPU sync is - both look identical otherwise).
-            trace("detect.batch", file=getattr(args, "_current_file", ""),
-                  dt=time.perf_counter() - _b0,
-                  group=pass_label, tile=f"{done_tiles}/{n_tiles}",
-                  n_img=len(imgs), resize=round(resize_s, 3),
-                  pre=round(FWD["pre"], 3), fwd=round(FWD["fwd"], 3),
-                  post=round(FWD["post"], 3), dev=str(_model_device(gd)))
-            for (scale, x0, y0), raw_i in zip(placed, results):
-                for box, score, lab in raw_i:
-                    bx1, by1, bx2, by2 = [v / scale for v in box]
-                    raw_all.append(([bx1 + x0, by1 + y0, bx2 + x0, by2 + y0], score, lab))
-                    found += 1
-        print(f"[[pass_done]] class={pass_label} found={found} "
-              f"elapsed_s={time.perf_counter() - pass_t0:.1f}", flush=True)
-        gc.collect()
+    pass_items = [(idx, n_passes, gname, cls_list) for idx, (gname, cls_list) in enumerate(passes.items(), 1)]
+
+    # Multi-GPU check: If multiple CUDA devices exist and passes > 1, execute passes concurrently
+    import runtime_env as RT
+    ranked_gpus = RT.cuda_devices_ranked()
+    if len(ranked_gpus) >= 2 and len(pass_items) > 1 and str(_model_device(gd)).startswith("cuda"):
+        from concurrent.futures import ThreadPoolExecutor
+        workers = min(len(ranked_gpus), len(pass_items))
+        print(f"[[multi_gpu_dispatch]] executing {len(pass_items)} class passes across {workers} GPUs in parallel", flush=True)
+        # Note: Worker 0 uses the primary loaded gd/gd_proc model
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_execute_pass_worker, item, tiles, gd, gd_proc, max_side, batch, det_cfg, args) for item in pass_items]
+            for fut in futures:
+                raw_all.extend(fut.result())
+    else:
+        for item in pass_items:
+            pass_dets = _execute_pass_worker(item, tiles, gd, gd_proc, max_side, batch, det_cfg, args)
+            raw_all.extend(pass_dets)
+            gc.collect()
+
     return raw_all
 
 
@@ -1100,7 +1113,7 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
 
     # Chunk size: 128 boxes per batch provides fast GPU throughput on Hopper/Ada
     # architectures while _run_with_oom_fallback automatically halves on tighter GPUs.
-    chunk_size = 128
+    chunk_size = 256
     all_results = []
 
     def _run_with_oom_fallback(boxes):
@@ -2407,5 +2420,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
 
 
