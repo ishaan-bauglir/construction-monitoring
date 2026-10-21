@@ -3107,6 +3107,13 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
     def server_bind(self):
+        import socket
+        try:
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if hasattr(socket, 'SO_REUSEPORT'):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+        except Exception:
+            pass
         """Widen to dual-stack BEFORE binding (that is the only time it works).
 
         The previous version set IPV6_V6ONLY after bind(), which silently does
