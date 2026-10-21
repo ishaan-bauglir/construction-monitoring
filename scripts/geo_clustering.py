@@ -36,46 +36,15 @@ def resolve_sector_locality(lat: float, lon: float, cache_file: Optional[Path] =
     if locality_cache_key in cache and cache[locality_cache_key]:
         return str(cache[locality_cache_key])
 
-    # Known landmarks along Chennai OMR corridor (Old Mahabalipuram Road) ordered geographically
-    omr_landmarks = [
-        ("Perungudi", 12.971, 80.246),
-        ("Kandanchavadi", 12.964, 80.247),
-        ("Thoraipakkam", 12.949, 80.240),
-        ("Mettukuppam", 12.932, 80.233),
-        ("Karapakkam", 12.915, 80.229),
-        ("Sholinganallur", 12.895, 80.228),
-    ]
-    if 12.85 <= lat <= 13.05 and 80.20 <= lon <= 80.27:
-        best_dist = 999999.0
-        best_name = "Perungudi"
-        for name, l_lat, l_lon in omr_landmarks:
-            dy = (lat - l_lat) * 111320.0
-            dx = (lon - l_lon) * (111320.0 * math.cos(math.radians(lat)))
-            d = math.hypot(dx, dy)
-            if d < best_dist:
-                best_dist = d
-                best_name = name
-        # If very close to an OMR landmark (< 1.8km), use that precise locality
-        if best_dist < 1800.0:
-            cache[locality_cache_key] = best_name
-            try:
-                cache_file.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
-            except Exception:
-                pass
-            return best_name
-
-    if locality_cache_key in cache and cache[locality_cache_key]:
-        return str(cache[locality_cache_key])
-
     # Query OpenStreetMap Nominatim with zoom 16 to get hyper-local suburb/neighbourhood
     url = f"https://nominatim.openstreetmap.org/reverse?lat={lat:.6f}&lon={lon:.6f}&format=json&zoom=16"
-    req = urllib.request.Request(url, headers={"User-Agent": "ConstructionMonitoringPlatform/1.0 (Sector Locality Resolution)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ConstructionMonitoringPlatform/2.0 (Corridor Locality Resolution)"})
     try:
         with urllib.request.urlopen(req, timeout=3.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             addr = data.get("address", {})
 
-            # Clean suburb or neighbourhood (strip 'Zone 15', 'Ward 197', etc.)
+            # Clean suburb or neighbourhood (strip administrative prefixes like Zone, Ward)
             suburb = addr.get("suburb") or ""
             cleaned_suburb = re.sub(r"^(?:Zone\s*\d+\s*[-:]?\s*|Ward\s*\d+\s*[-:]?\s*)", "", suburb, flags=re.IGNORECASE).strip()
 
@@ -94,9 +63,9 @@ def resolve_sector_locality(lat: float, lon: float, cache_file: Optional[Path] =
             ]
 
             loc = None
-            for c in candidates:
-                if c:
-                    cleaned = re.sub(r"^(?:Zone\s*\d+\s*[-:]?\s*|Ward\s*\d+\s*[-:]?\s*)", "", str(c), flags=re.IGNORECASE).strip()
+            for cand in candidates:
+                if cand:
+                    cleaned = re.sub(r"^(?:Zone\s*\d+\s*[-:]?\s*|Ward\s*\d+\s*[-:]?\s*)", "", str(cand), flags=re.IGNORECASE).strip()
                     if cleaned and not cleaned.lower().startswith("ward "):
                         loc = cleaned
                         break
@@ -112,19 +81,11 @@ def resolve_sector_locality(lat: float, lon: float, cache_file: Optional[Path] =
                 pass
             return loc
     except Exception:
-        # Fallback heuristic if offline or network unreachable
+        # Fallback if offline or network unreachable
         if cache_key in cache and isinstance(cache[cache_key], dict):
             city = cache[cache_key].get("city")
             if city and city != "Regional Metropol":
                 return city
-        # India OMR fallback heuristics if coordinates match Chennai corridor
-        if 12.85 <= lat <= 13.05 and 80.20 <= lon <= 80.27:
-            if lat >= 12.96:
-                return "Perungudi"
-            elif lat <= 12.92:
-                return "Sholinganallur"
-            else:
-                return "Karapakkam"
         return "Corridor"
 
 
