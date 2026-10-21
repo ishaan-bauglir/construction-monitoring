@@ -26,8 +26,26 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import gc
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
+
+# Background rendering executor: decouple CPU-heavy PNG saving from the GPU AI loop
+_RENDER_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="render_bg")
+_PENDING_RENDERS: list = []
+
+
+def drain_pending_renders() -> None:
+    """Wait for any asynchronous rendering jobs to finish."""
+    global _PENDING_RENDERS
+    if _PENDING_RENDERS:
+        for f in _PENDING_RENDERS:
+            try:
+                f.result()
+            except Exception as e:
+                print(f"[render] background task error: {e}", flush=True)
+        _PENDING_RENDERS.clear()
+
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -679,13 +697,16 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
 
             v_cfg = cfg.get("verification", {}) or {}
             v_id = v_cfg.get("model_id", "google/siglip2-base-patch16-224")
-            print(f"[models] loading SigLIP2 verifier onto {device}: {v_id}...", flush=True)
+            # If multiple GPUs exist, place verifier on secondary GPU to avoid VRAM contention
+            import runtime_env as RT
+            ver_device = RT.secondary_cuda_device() if str(device).startswith("cuda") else device
+            print(f"[models] loading SigLIP2 verifier onto {ver_device}: {v_id}...", flush=True)
             with step("load.verifier",
                       model=v_id):
                 verifier = CropVerifier(
                     v_id,
-                    device=device,
-                    batch_size=int(v_cfg.get("batch_size", 16)),
+                    device=ver_device,
+                    batch_size=int(v_cfg.get("batch_size", 32)),
                 )
             print(f"[models] SigLIP2 verifier loaded successfully on {device}", flush=True)
         except Exception as exc:  # noqa: BLE001
@@ -1542,6 +1563,64 @@ def collect_detections(raw, classes, scale_inv, orig_size, det_cfg, prompt_map=N
     return kept
 
 
+
+def _async_save_renders(path_name, stem, out_dir, img, dets, color_map, seg_cfg, cfg, site_roi_data, w, h):
+    try:
+        import render as R
+        with step("render.annotated", file=path_name, dets=len(dets)):
+            annotated = R.render_annotated(
+                img, dets, color_map,
+                mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
+                draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
+            )
+            if site_roi_data and not site_roi_data.get("is_full_frame"):
+                import site_roi as SROI
+                annotated = SROI.render_site_roi_overlay(annotated, site_roi_data)
+            annotated.save(out_dir / f"{stem}_annotated.png")
+
+        with step("render.boxes", file=path_name, dets=len(dets)):
+            from PIL import ImageDraw
+
+            boxes_img = img.copy()
+            draw = ImageDraw.Draw(boxes_img, "RGBA")
+            R.draw_boxes(draw, dets, R.load_font(16), color_map)
+            counts: dict = {}
+            counts_unconf: dict = {}
+            for d in dets:
+                if d.get("tier", "confirmed") == "confirmed":
+                    counts[d["class"]] = counts.get(d["class"], 0) + 1
+                else:
+                    counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
+            if cfg.get("output", {}).get("draw_legend", True):
+                R.draw_legend(draw, counts, color_map, R.load_font(16),
+                              extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
+            if site_roi_data and not site_roi_data.get("is_full_frame"):
+                import site_roi as SROI
+                boxes_img = SROI.render_site_roi_overlay(boxes_img, site_roi_data)
+            boxes_img.save(out_dir / f"{stem}_boxes.png")
+
+        if dets and cfg.get("output", {}).get("save_masks", True):
+            with step("render.masks", file=path_name, dets=len(dets)):
+                R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
+                R.save_binary_masks(dets, out_dir / stem / "masks", stem)
+
+        if site_roi_data:
+            clean_roi = {
+                "box": site_roi_data.get("box"),
+                "polygon": site_roi_data.get("polygon"),
+                "coverage_pct": site_roi_data.get("coverage_pct"),
+                "confidence": site_roi_data.get("confidence"),
+                "is_manual": bool(site_roi_data.get("is_manual")),
+                "is_full_frame": bool(site_roi_data.get("is_full_frame")),
+            }
+            try:
+                (out_dir / f"{stem}.roi.json").write_text(json.dumps(clean_roi, indent=2), encoding="utf-8")
+            except Exception:
+                pass
+    except Exception as exc:
+        print(f"[render.async_error] {path_name}: {exc}", flush=True)
+
+
 def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     import render as R
 
@@ -1739,57 +1818,22 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = path.stem
 
-    import render as R2  # noqa: F401  (same module as R; kept for clarity)
-    with step("render.annotated", file=path.name, dets=len(dets)):
-        annotated = R.render_annotated(
-            img, dets, color_map,
-            mask_alpha=float(seg_cfg.get("mask_alpha", 0.45)),
-            draw_legend_on=bool(cfg.get("output", {}).get("draw_legend", True)),
-        )
-        if site_roi_data and not site_roi_data.get("is_full_frame"):
-            import site_roi as SROI
-            annotated = SROI.render_site_roi_overlay(annotated, site_roi_data)
-        annotated.save(out_dir / f"{stem}_annotated.png")
+    # Calculate confirmed / unconfirmed counts for summary/report
+    counts: dict = {}
+    counts_unconf: dict = {}
+    for d in dets:
+        if d.get("tier", "confirmed") == "confirmed":
+            counts[d["class"]] = counts.get(d["class"], 0) + 1
+        else:
+            counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
 
-    with step("render.boxes", file=path.name, dets=len(dets)):
-        from PIL import ImageDraw
-
-        boxes_img = img.copy()
-        draw = ImageDraw.Draw(boxes_img, "RGBA")
-        R.draw_boxes(draw, dets, R.load_font(16), color_map)
-        counts: dict = {}
-        counts_unconf: dict = {}
-        for d in dets:
-            if d.get("tier", "confirmed") == "confirmed":
-                counts[d["class"]] = counts.get(d["class"], 0) + 1
-            else:
-                counts_unconf[d["class"]] = counts_unconf.get(d["class"], 0) + 1
-        if cfg.get("output", {}).get("draw_legend", True):
-            R.draw_legend(draw, counts, color_map, R.load_font(16),
-                          extra=f"+{sum(counts_unconf.values())} to review" if counts_unconf else None)
-        if site_roi_data and not site_roi_data.get("is_full_frame"):
-            import site_roi as SROI
-            boxes_img = SROI.render_site_roi_overlay(boxes_img, site_roi_data)
-        boxes_img.save(out_dir / f"{stem}_boxes.png")
-
-    if dets and cfg.get("output", {}).get("save_masks", True):
-        with step("render.masks", file=path.name, dets=len(dets)):
-            R.render_mask_index((w, h), dets, color_map).save(out_dir / f"{stem}_masks.png")
-            R.save_binary_masks(dets, out_dir / stem / "masks", stem)
-
-    if site_roi_data:
-        clean_roi = {
-            "box": site_roi_data.get("box"),
-            "polygon": site_roi_data.get("polygon"),
-            "coverage_pct": site_roi_data.get("coverage_pct"),
-            "confidence": site_roi_data.get("confidence"),
-            "is_manual": bool(site_roi_data.get("is_manual")),
-            "is_full_frame": bool(site_roi_data.get("is_full_frame")),
-        }
-        try:
-            (out_dir / f"{stem}.roi.json").write_text(json.dumps(clean_roi, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+    # Offload heavy PNG disk encoding to background worker pool
+    # Allows the GPU detection loop to proceed immediately to the next image
+    render_fut = _RENDER_POOL.submit(
+        _async_save_renders,
+        path.name, stem, out_dir, img, dets, color_map, seg_cfg, cfg, site_roi_data, w, h
+    )
+    _PENDING_RENDERS.append(render_fut)
 
     t4 = time.perf_counter()
     TIMINGS.append({"stage": "render", "file": path.name,
@@ -2114,6 +2158,7 @@ def run_files(files: list, out_dir: Path, cfg: dict, models, args) -> tuple:
             traceback.print_exc()
             print(f"[[fail]] file={p.name}", flush=True)
             failures += 1
+    drain_pending_renders()
     return reports, ok_files, failures
 
 

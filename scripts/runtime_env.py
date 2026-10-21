@@ -174,8 +174,8 @@ def gpu_present() -> bool:
     return _GPU_PRESENT
 
 
-def best_cuda_device() -> str:
-    """Find the CUDA device index with the most free VRAM using nvidia-smi."""
+def cuda_devices_ranked() -> list[str]:
+    """Return list of available CUDA device strings ranked by free VRAM."""
     try:
         rc, out = _smi_query("--query-gpu=index,memory.free", "--format=csv,noheader,nounits")
         if rc == 0 and out.strip():
@@ -188,11 +188,24 @@ def best_cuda_device() -> str:
                     candidates.append((free_mb, idx))
             if candidates:
                 candidates.sort(reverse=True)
-                _, best_idx = candidates[0]
-                return f"cuda:{best_idx}"
+                return [f"cuda:{idx}" for _, idx in candidates]
     except Exception:
         pass
-    return "cuda"
+    return ["cuda:0"] if gpu_present() else []
+
+
+def best_cuda_device() -> str:
+    """Find the CUDA device index with the most free VRAM using nvidia-smi."""
+    ranked = cuda_devices_ranked()
+    return ranked[0] if ranked else ("cuda" if gpu_present() else "cpu")
+
+
+def secondary_cuda_device() -> str:
+    """Find a secondary CUDA device for offloading verifier/rendering tasks if available."""
+    ranked = cuda_devices_ranked()
+    if len(ranked) >= 2:
+        return ranked[1]
+    return ranked[0] if ranked else ("cuda" if gpu_present() else "cpu")
 
 
 def device() -> str:

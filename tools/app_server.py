@@ -1353,6 +1353,8 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
                 flags["pass_mode"] = "per_class"
                 flags["tile"] = 768
                 flags["tile_overlap"] = 0.30
+                # Accelerate H200 GPU throughput with batched tile inference
+                flags["batch"] = 16
 
         eng = p_meta.get("engine") or {}
         if eng.get("pass_mode"):
