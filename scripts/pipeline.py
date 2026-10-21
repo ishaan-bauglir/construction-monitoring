@@ -265,12 +265,7 @@ def env_block() -> dict:
 
 
 def device_banner() -> str:
-    """One line saying exactly where the compute landed.
-
-    A job that ran on the CPU is indistinguishable from one that ran on the
-    GPU unless it says so, and that is the first thing to rule out when a run
-    is far slower than expected.
-    """
+    """Detailed summary of compute devices and VRAM distribution."""
     try:
         import torch
     except Exception as exc:  # noqa: BLE001
@@ -278,11 +273,20 @@ def device_banner() -> str:
     if not torch.cuda.is_available():
         return f"cpu only | torch {torch.__version__} | no CUDA device visible"
     try:
-        i = torch.cuda.current_device()
-        p = torch.cuda.get_device_properties(i)
-        gib = getattr(p, "total_memory", 0) / 1024 ** 3
-        return (f"cuda:{i} | {p.name} | {gib:.1f} GiB | "
-                f"torch {torch.__version__} (cu{torch.version.cuda})")
+        n_gpus = torch.cuda.device_count()
+        curr = torch.cuda.current_device()
+        gpu_descs = []
+        for idx in range(n_gpus):
+            p = torch.cuda.get_device_properties(idx)
+            total_gib = getattr(p, "total_memory", 0) / (1024 ** 3)
+            # Free memory if queried
+            try:
+                free_b, total_b = torch.cuda.mem_get_info(idx)
+                free_gib = free_b / (1024 ** 3)
+                gpu_descs.append(f"gpu:{idx} [{p.name} {free_gib:.1f}/{total_gib:.1f} GiB free]")
+            except Exception:
+                gpu_descs.append(f"gpu:{idx} [{p.name} {total_gib:.1f} GiB]")
+        return f"{n_gpus} GPU(s) active | primary=cuda:{curr} | " + " | ".join(gpu_descs)
     except Exception as exc:  # noqa: BLE001
         return f"CUDA present but device query failed: {type(exc).__name__}"
 
@@ -700,6 +704,7 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
             # If multiple GPUs exist, place verifier on secondary GPU to avoid VRAM contention
             import runtime_env as RT
             ver_device = RT.secondary_cuda_device() if str(device).startswith("cuda") else device
+            print(f"[models] multi-gpu layout: Grounding DINO on {device} | SAM2 on {device} | SigLIP2 verifier on {ver_device}", flush=True)
             print(f"[models] loading SigLIP2 verifier onto {ver_device}: {v_id}...", flush=True)
             with step("load.verifier",
                       model=v_id):
@@ -708,7 +713,7 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
                     device=ver_device,
                     batch_size=int(v_cfg.get("batch_size", 32)),
                 )
-            print(f"[models] SigLIP2 verifier loaded successfully on {device}", flush=True)
+            print(f"[models] SigLIP2 verifier loaded successfully on {ver_device}", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"[models] verifier unavailable ({exc}); continuing without", flush=True)
 
@@ -999,8 +1004,9 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
         for i in range(0, len(tiles), batch):
             chunk = tiles[i: i + batch]
             done_tiles = min(i + batch, len(tiles))
+            b_size = len(chunk)
             print(f"[[pass]] class={pass_label} index={p_idx}/{n_passes} "
-                  f"tile={done_tiles}/{n_tiles}", flush=True)
+                  f"tiles={done_tiles}/{n_tiles} (batch_size={b_size} on {str(_model_device(gd))})", flush=True)
             _b0 = time.perf_counter()
             imgs, placed = [], []
             for crop, x0, y0 in chunk:
@@ -1129,10 +1135,15 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
     with step("sam.pre", n_boxes=len(boxes_xyxy)):
         pass
     with step("sam.forward", dev=str(_model_device(sam))):
-        for i in range(0, len(boxes_xyxy), chunk_size):
+        n_chunks = (len(boxes_xyxy) + chunk_size - 1) // chunk_size
+        for c_idx, i in enumerate(range(0, len(boxes_xyxy), chunk_size), 1):
             chunk = boxes_xyxy[i : i + chunk_size]
+            t_chunk0 = time.perf_counter()
             res = _run_with_oom_fallback(chunk)
             all_results.extend(res)
+            chunk_s = time.perf_counter() - t_chunk0
+            if len(boxes_xyxy) > chunk_size:
+                print(f"     [sam2] chunk {c_idx}/{n_chunks}: {len(chunk)} boxes on {str(_model_device(sam))} ({chunk_s:.2f}s)", flush=True)
             try:
                 import torch
                 if torch.cuda.is_available():
@@ -1834,6 +1845,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         path.name, stem, out_dir, img, dets, color_map, seg_cfg, cfg, site_roi_data, w, h
     )
     _PENDING_RENDERS.append(render_fut)
+    # Prune finished futures from the tracking list
+    _PENDING_RENDERS[:] = [f for f in _PENDING_RENDERS if not f.done()]
+    print(f"     [render] async queue: {_async_save_renders.__name__} scheduled ({len(_PENDING_RENDERS)} pending background tasks)", flush=True)
 
     t4 = time.perf_counter()
     TIMINGS.append({"stage": "render", "file": path.name,
