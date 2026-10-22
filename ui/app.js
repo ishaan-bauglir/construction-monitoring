@@ -3030,6 +3030,21 @@ async function saveCurrentRoi() {
   }
 }
 
+// In-memory cache for pre-fetched or background-computed ROI proposals
+const ROI_PROPOSAL_CACHE = new Map();
+
+async function prefetchRoiProposal(stem) {
+  if (!stem || ROI_PROPOSAL_CACHE.has(stem)) return;
+  try {
+    const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), { method: "POST" });
+    if (r.status === 200 && r.body && r.body.roi) {
+      ROI_PROPOSAL_CACHE.set(stem, r.body);
+    }
+  } catch (e) {
+    // Non-blocking prefetch failure
+  }
+}
+
 async function loadRoiStep(index) {
   const modal = $("roiModal");
   if (!modal) return;
@@ -3087,25 +3102,47 @@ async function loadRoiStep(index) {
     }
   }
 
-  const badge = $("roiLoadingBadge");
-  const loadingText = $("roiLoadingText");
-  if (badge) {
-    if (loadingText) loadingText.textContent = `Detecting active work zone boundary for ${stem}…`;
-    badge.classList.remove("hidden");
+  let res = ROI_PROPOSAL_CACHE.get(stem);
+  if (!res) {
+    const badge = $("roiLoadingBadge");
+    const loadingText = $("roiLoadingText");
+    if (badge) {
+      if (loadingText) loadingText.textContent = `Detecting active work zone boundary for ${stem}…`;
+      badge.classList.remove("hidden");
+    }
+
+    try {
+      const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
+        method: "POST"
+      });
+
+      if (badge) badge.classList.add("hidden");
+
+      if (r.status !== 200 || !r.body || !r.body.roi) {
+        throw new Error((r.body && r.body.error) || "Could not load site ROI proposal");
+      }
+      res = r.body;
+      ROI_PROPOSAL_CACHE.set(stem, res);
+    } catch (err) {
+      if (badge) badge.classList.add("hidden");
+      toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
+      ROI_MODAL_STATE.imgWidth = 1000;
+      ROI_MODAL_STATE.imgHeight = 1000;
+      ROI_MODAL_STATE.polygon = [];
+      ROI_MODAL_STATE.box = [50, 50, 950, 950];
+      renderRoiSvg();
+      return;
+    }
+  }
+
+  // Pre-fetch next captures in batch in parallel in background
+  if (total > 1) {
+    for (let k = 1; k <= 3 && (index + k) < total; k++) {
+      prefetchRoiProposal(ROI_MODAL_STATE.stems[index + k]);
+    }
   }
 
   try {
-    const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
-      method: "POST"
-    });
-
-    if (badge) badge.classList.add("hidden");
-
-    if (r.status !== 200 || !r.body || !r.body.roi) {
-      throw new Error((r.body && r.body.error) || "Could not load site ROI proposal");
-    }
-
-    const res = r.body;
     const imgEl = $("roiImage");
     if (imgEl && res.image_url) {
       imgEl.src = res.image_url;
@@ -3151,6 +3188,10 @@ async function openRoiConfirmationModal(targetStems, options = {}) {
   ROI_MODAL_STATE.onConfirm = options.onConfirm || null;
 
   if (!ROI_MODAL_STATE.stems.length) return;
+
+  // Immediately pre-fetch all target stems in the batch in background
+  ROI_MODAL_STATE.stems.forEach(stem => prefetchRoiProposal(stem));
+
   await loadRoiStep(0);
 }
 

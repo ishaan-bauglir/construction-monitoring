@@ -492,6 +492,85 @@ def _save_captures_meta(ctx, meta: dict) -> None:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
 
+# -----------------------------------------------------------------------------
+# Background Asynchronous Pre-computation of Site ROI boundaries
+# Ensures every staged photo has its ML perimeter already computed BEFORE
+# the user clicks 'Run Detection' or opens the site boundary modal.
+# -----------------------------------------------------------------------------
+_ROI_PRECOMPUTE_QUEUE = []
+_ROI_PRECOMPUTE_LOCK = threading.Lock()
+_ROI_PRECOMPUTE_THREAD = None
+
+
+def _roi_precompute_worker():
+    while True:
+        job = None
+        with _ROI_PRECOMPUTE_LOCK:
+            if _ROI_PRECOMPUTE_QUEUE:
+                job = _ROI_PRECOMPUTE_QUEUE.pop(0)
+        if not job:
+            time.sleep(0.5)
+            continue
+        try:
+            ctx, stem, src_path, profile = job
+            roi_file = ctx["outputs"] / f"{stem}.roi.json"
+            if roi_file.is_file():
+                continue
+            roi_file.parent.mkdir(parents=True, exist_ok=True)
+            cmd = [_python_exe(), str(ROOT / "scripts" / "site_roi.py"),
+                   "--image", str(src_path),
+                   "--profile", profile,
+                   "--out", str(roi_file)]
+            _log(f"[roi-precompute] Background detecting perimeter for {stem}...")
+            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=25)
+            if res.returncode == 0 and roi_file.is_file():
+                _log(f"[roi-precompute] Successfully precomputed perimeter for {stem}")
+            else:
+                _log(f"[roi-precompute] Precompute finished for {stem} (rc={res.returncode})")
+        except Exception as exc:
+            _log(f"[roi-precompute] Error for {job[1] if job else 'unknown'}: {exc}")
+
+
+def _ensure_roi_precompute_worker():
+    global _ROI_PRECOMPUTE_THREAD
+    with _ROI_PRECOMPUTE_LOCK:
+        if _ROI_PRECOMPUTE_THREAD is None or not _ROI_PRECOMPUTE_THREAD.is_alive():
+            _ROI_PRECOMPUTE_THREAD = threading.Thread(target=_roi_precompute_worker, daemon=True)
+            _ROI_PRECOMPUTE_THREAD.start()
+
+
+def queue_roi_precompute(ctx, stem: str, src_path: str | Path = None):
+    """Enqueue a capture to have its site ROI boundary precomputed in the background."""
+    if src_path is None:
+        src_path = _capture_source(ctx, stem)
+    if not src_path or not Path(src_path).is_file():
+        return
+    roi_file = ctx["outputs"] / f"{stem}.roi.json"
+    if roi_file.is_file():
+        return
+    p_meta = PS.load_json(ctx["dir"] / "project.json", {})
+    profile = p_meta.get("site_type", "metro")
+    with _ROI_PRECOMPUTE_LOCK:
+        # Avoid duplicate queuing
+        for item in _ROI_PRECOMPUTE_QUEUE:
+            if item[1] == stem and item[0].get("id") == ctx.get("id"):
+                return
+        _ROI_PRECOMPUTE_QUEUE.append((ctx, stem, str(src_path), profile))
+    _ensure_roi_precompute_worker()
+
+
+def scan_and_precompute_all_rois(ctx):
+    """Scan all staged/pending captures in project and enqueue any missing ROI boundaries."""
+    _ensure_roi_precompute_worker()
+    for item in pending_list(ctx):
+        stem = item["stem"]
+        roi_file = ctx["outputs"] / f"{stem}.roi.json"
+        if not roi_file.is_file():
+            src_path = _capture_source(ctx, stem)
+            if src_path and Path(src_path).is_file():
+                queue_roi_precompute(ctx, stem, src_path)
+
+
 def pending_list(ctx) -> list:
     """Staged uploads + already-analyzed outputs, chronological (date, then name)."""
     meta = _load_captures_meta(ctx)
@@ -1612,7 +1691,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except OSError as exc:
                 return self._json({"error": f"failed to read log: {exc}"}, 500)
         if u.path == "/api/pending":
-            return self._json({"items": pending_list(_ctx(None)), "job": _JOB["state"]})
+            ctx = _ctx(None)
+            scan_and_precompute_all_rois(ctx)
+            return self._json({"items": pending_list(ctx), "job": _JOB["state"]})
         if u.path in ("/api/query/results", "/api/search/results"):
             qs = urllib.parse.parse_qs(u.query or "")
             phrase = " ".join((qs.get("q") or [""])[0].split())[:200]
@@ -1740,6 +1821,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not ctx:
                 return self._json({"error": "no such project"}, 404)
             if m.group(2) == "pending":
+                scan_and_precompute_all_rois(ctx)
                 return self._json({"items": pending_list(ctx), "job": _JOB["state"]})
             with _LOCK:
                 snap = dict(_JOB)
@@ -2940,6 +3022,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
             with _LOCK:
                 _JOB["items"].setdefault(stem, "staged")
+            # Proactively precompute ML site ROI boundary in background so modal opens instantly
+            queue_roi_precompute(ctx, stem, target_upload_dir / f"{stem}{ext}")
             return self._json({"stem": stem, "date": date, "datetime_taken": datetime_taken,
                                "label": label, "size_kb": round(len(raw) / 1024, 1),
                                "project": ctx["id"],
