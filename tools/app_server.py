@@ -3238,7 +3238,22 @@ def main() -> int:
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
     print(f"[startup] Binding server to {host}:{port}...", flush=True)
-    with ThreadingServer((host, port), handler) as httpd:
+    import socket
+    actual_port = port
+    httpd = None
+    for p_candidate in [port] + list(range(port + 1, port + 20)):
+        try:
+            httpd = ThreadingServer((host, p_candidate), handler)
+            actual_port = p_candidate
+            break
+        except OSError as e:
+            if e.errno == 98 or 'already in use' in str(e).lower():
+                print(f'[startup] Port {p_candidate} already in use, trying port {p_candidate + 1}...', flush=True)
+                continue
+            raise
+
+    port = actual_port
+    with httpd:
         shown = "localhost" if host in ("0.0.0.0", "::") else host
         url = f"http://{shown}:{port}/ui/"
         print(f"\nserving {ROOT}")
