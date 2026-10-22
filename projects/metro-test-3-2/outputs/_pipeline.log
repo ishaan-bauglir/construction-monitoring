@@ -58129,3 +58129,269 @@
 1792489543.858 | [time] dashboard-rebuild 2.726s
 1792489543.858 |   +  53.045    0.002  site.gate                  file=CMRL_Image_3_.jpg
 1792489543.858 | [job] finished, dashboard rebuilt
+1792593104.419 | [worker] starting (gen 1): loading models, one time only
+1792593106.548 | [[serve]] waiting
+1792593106.549 | [[stage]] step=models
+1792593112.691 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1792593112.849 | [[tstep]] t=+6.304 dt=0.159 step=load.gd_proc
+1792593112.851 | [models] loading Grounding DINO weights onto cpu...
+1792593113.677 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1792593113.778 | Loading weights:  11%|#1        | 109/978 [00:00<00:00, 993.93it/s]
+1792593114.184 | Loading weights:  40%|####      | 394/978 [00:00<00:00, 2028.27it/s]
+1792593114.568 | Loading weights:  61%|######1   | 601/978 [00:00<00:00, 866.52it/s]
+1792593114.587 | Loading weights:  75%|#######5  | 737/978 [00:01<00:00, 606.49it/s]
+1792593114.588 | Loading weights: 100%|##########| 978/978 [00:01<00:00, 958.78it/s]
+1792593114.674 | [[tstep]] t=+8.128 dt=1.824 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1792593114.696 | [[tstep]] t=+8.151 dt=0.022 step=load.gd_to dev=cpu
+1792593114.697 | [models] Grounding DINO loaded successfully on cpu
+1792593114.699 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1792593114.703 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1792593115.064 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1792593115.160 | Loading weights:  65%|######4   | 200/309 [00:00<00:00, 1889.94it/s]
+1792593115.162 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 1532.42it/s]
+1792593115.175 | [[tstep]] t=+8.629 dt=0.478 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1792593115.181 | [[tstep]] t=+8.635 dt=0.006 step=load.sam_to dev=cpu
+1792593115.181 | [models] loading SAM2 processor...
+1792593115.207 | [[tstep]] t=+8.661 dt=0.026 step=load.sam_proc
+1792593115.209 | [models] SAM2 loaded successfully on cpu
+1792593115.211 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 verifier on cpu
+1792593115.211 | [models] loading SigLIP2 verifier onto cpu: google/siglip2-base-patch16-224...
+1792593115.212 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1792593115.255 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1792593115.255 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1792593120.231 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1792593120.362 | Loading weights:   5%|▌         | 22/408 [00:00<00:02, 183.88it/s]
+1792593120.465 | Loading weights:  19%|█▊        | 76/408 [00:00<00:01, 322.43it/s]
+1792593120.614 | Loading weights:  26%|██▋       | 108/408 [00:00<00:00, 316.66it/s]
+1792593120.737 | Loading weights:  34%|███▍      | 140/408 [00:00<00:00, 270.69it/s]
+1792593120.845 | Loading weights:  41%|████      | 168/408 [00:00<00:00, 255.63it/s]
+1792593121.027 | Loading weights:  50%|████▉     | 202/408 [00:00<00:00, 273.76it/s]
+1792593121.137 | Loading weights:  56%|█████▋    | 230/408 [00:00<00:00, 223.06it/s]
+1792593121.184 | Loading weights:  66%|██████▌   | 270/408 [00:01<00:00, 260.70it/s]
+1792593121.184 | Loading weights: 100%|██████████| 408/408 [00:01<00:00, 380.77it/s]
+1792593121.220 | [[tstep]] t=+14.675 dt=6.009 step=load.verifier model=google/siglip2-base-patch16-224
+1792593121.222 | [models] SigLIP2 verifier loaded successfully on cpu
+1792593121.223 | [[tstep]] t=+14.675 dt=0.000 step=models.devices gd=cpu sam=cpu verifier=cpu
+1792593121.223 | [[ready]]
+1792593121.225 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1792593121.225 | [time] worker-boot 16.8s (spawn -> models resident, one time only)
+1792593121.226 | [worker] models resident
+1792593121.235 | [[tstep]] t=+0.006 dt=0.006 step=gpu.unavailable why=nvidia-smi_not_found
+1792593121.235 | [time] first-marker 0.01s after submit
+1792593121.240 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\metro-test-3-2\outputs
+1792593121.240 | profile: metro (5 classes)
+1792593121.241 | [[tstep]] t=+0.010 dt=0.004 step=job.prepare id=593121226
+1792593121.241 | [[stage]] file=CMRL_Image_7_.jpg step=loading
+1792593121.469 | [[tstep]] t=+0.239 dt=0.228 step=image.decode file=CMRL_Image_7_.jpg
+1792593121.471 |      site roi: loaded confirmed perimeter (16.9% frame coverage)
+1792593122.973 | [[stage]] file=CMRL_Image_7_.jpg step=detecting
+1792593122.999 | [[pass]] class=pile_cap index=1/5 tiles=12 on cpu
+1792593123.000 | [[pass]] class=pile_cap index=1/5 tiles=12/12 (batch_size=12 on cpu)
+1792593503.646 | [[pass_done]] class=pile_cap found=333 on cpu elapsed_s=380.6
+1792593504.520 | [[pass]] class=pier index=2/5 tiles=12 on cpu
+1792593504.521 | [[pass]] class=pier index=2/5 tiles=12/12 (batch_size=12 on cpu)
+1792593884.975 | [[pass_done]] class=pier found=377 on cpu elapsed_s=380.5
+1792593885.844 | [[pass]] class=pier_cap index=3/5 tiles=12 on cpu
+1792593885.846 | [[pass]] class=pier_cap index=3/5 tiles=12/12 (batch_size=12 on cpu)
+1792594134.489 | [metadata] CMRL_Image_1_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:24 | GPS: (12.97632, 80.25113) (Alt: 46.4m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594134.571 | [metadata] CMRL_Image_10_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:27:03 | GPS: (12.97263, 80.24970) (Alt: 49.0m) | Cam: Hdg: 151.5° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594134.643 | [metadata] CMRL_Image_100_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:39:25 | GPS: (12.94945, 80.23862) (Alt: 38.4m) | Cam: Hdg: 103.0° Pitch: -20.6° Roll: 0.0° | Software: 10.02.01.03
+1792594134.717 | [metadata] CMRL_Image_101_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:39:36 | GPS: (12.94929, 80.23925) (Alt: 38.4m) | Cam: Hdg: 104.1° Pitch: -20.6° Roll: 0.0° | Software: 10.02.01.03
+1792594134.791 | [metadata] CMRL_Image_102_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:39:43 | GPS: (12.94919, 80.23967) (Alt: 38.4m) | Cam: Hdg: 104.1° Pitch: -20.6° Roll: 0.0° | Software: 10.02.01.03
+1792594134.873 | [metadata] CMRL_Image_103_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:39:45 | GPS: (12.94918, 80.23973) (Alt: 38.4m) | Cam: Hdg: 104.1° Pitch: -20.6° Roll: 0.0° | Software: 10.02.01.03
+1792594134.967 | [metadata] CMRL_Image_104_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:05 | GPS: (12.94867, 80.24020) (Alt: 38.3m) | Cam: Hdg: 67.4° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.054 | [metadata] CMRL_Image_105_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:09 | GPS: (12.94861, 80.24027) (Alt: 38.2m) | Cam: Hdg: 59.4° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.144 | [metadata] CMRL_Image_106_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:15 | GPS: (12.94850, 80.24044) (Alt: 38.0m) | Cam: Hdg: 29.2° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.224 | [metadata] CMRL_Image_107_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:25 | GPS: (12.94842, 80.24082) (Alt: 38.1m) | Cam: Hdg: 353.0° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.315 | [metadata] CMRL_Image_108_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:27 | GPS: (12.94843, 80.24087) (Alt: 38.1m) | Cam: Hdg: 342.7° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.395 | [metadata] CMRL_Image_109_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:28 | GPS: (12.94845, 80.24092) (Alt: 38.1m) | Cam: Hdg: 335.0° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.461 | [metadata] CMRL_Image_11_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:27:13 | GPS: (12.97263, 80.24970) (Alt: 49.1m) | Cam: Hdg: 151.9° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.542 | [metadata] CMRL_Image_110_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:29 | GPS: (12.94847, 80.24097) (Alt: 38.2m) | Cam: Hdg: 326.7° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.629 | [metadata] CMRL_Image_111_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:34 | GPS: (12.94862, 80.24111) (Alt: 38.4m) | Cam: Hdg: 302.8° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.719 | [metadata] CMRL_Image_112_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:35 | GPS: (12.94868, 80.24115) (Alt: 38.4m) | Cam: Hdg: 295.1° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.800 | [metadata] CMRL_Image_113_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:37 | GPS: (12.94875, 80.24117) (Alt: 38.4m) | Cam: Hdg: 287.1° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.886 | [metadata] CMRL_Image_114_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:38 | GPS: (12.94881, 80.24119) (Alt: 38.3m) | Cam: Hdg: 280.3° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594135.973 | [metadata] CMRL_Image_115_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:39 | GPS: (12.94887, 80.24119) (Alt: 38.3m) | Cam: Hdg: 273.3° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594136.058 | [metadata] CMRL_Image_116_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:40:40 | GPS: (12.94893, 80.24119) (Alt: 38.3m) | Cam: Hdg: 266.3° Pitch: -31.2° Roll: 0.0° | Software: 10.02.01.03
+1792594136.133 | [metadata] CMRL_Image_117_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:41:09 | GPS: (12.94893, 80.24069) (Alt: 63.1m) | Cam: Hdg: 287.9° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594136.207 | [metadata] CMRL_Image_118_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:41:13 | GPS: (12.94893, 80.24069) (Alt: 63.1m) | Cam: Hdg: 290.0° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594136.275 | [metadata] CMRL_Image_119_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:04 | GPS: (12.95556, 80.24289) (Alt: 47.7m) | Cam: Hdg: 177.9° Pitch: -24.5° Roll: 0.0° | Software: 10.02.01.03
+1792594136.340 | [metadata] CMRL_Image_12_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:29:05 | GPS: (12.97191, 80.24989) (Alt: 61.3m) | Cam: Hdg: 105.6° Pitch: -87.5° Roll: 0.0° | Software: 10.02.01.03
+1792594136.410 | [metadata] CMRL_Image_120_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:08 | GPS: (12.95556, 80.24288) (Alt: 47.7m) | Cam: Hdg: 173.8° Pitch: -22.1° Roll: 0.0° | Software: 10.02.01.03
+1792594136.492 | [metadata] CMRL_Image_121_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:19 | GPS: (12.95551, 80.24309) (Alt: 47.9m) | Cam: Hdg: 202.0° Pitch: -22.1° Roll: 0.0° | Software: 10.02.01.03
+1792594136.582 | [metadata] CMRL_Image_122_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:36 | GPS: (12.95551, 80.24310) (Alt: 47.8m) | Cam: Hdg: 202.4° Pitch: -24.7° Roll: 0.0° | Software: 10.02.01.03
+1792594136.675 | [metadata] CMRL_Image_123_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:44 | GPS: (12.95544, 80.24325) (Alt: 47.9m) | Cam: Hdg: 222.5° Pitch: -24.7° Roll: 0.0° | Software: 10.02.01.03
+1792594136.773 | [metadata] CMRL_Image_124_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:48:53 | GPS: (12.95543, 80.24324) (Alt: 48.6m) | Cam: Hdg: 223.7° Pitch: -31.0° Roll: 0.0° | Software: 10.02.01.03
+1792594136.819 | [metadata] CMRL_Image_125_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:49:21 | GPS: (12.95547, 80.24326) (Alt: 56.7m) | Cam: Hdg: 220.5° Pitch: -23.1° Roll: 0.0° | Software: 10.02.01.03
+1792594136.900 | [metadata] CMRL_Image_126_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:49:24 | GPS: (12.95547, 80.24326) (Alt: 56.8m) | Cam: Hdg: 220.5° Pitch: -27.7° Roll: 0.0° | Software: 10.02.01.03
+1792594136.975 | [metadata] CMRL_Image_127_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:15 | GPS: (12.95494, 80.24287) (Alt: 37.7m) | Cam: Hdg: 290.8° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.048 | [metadata] CMRL_Image_128_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:20 | GPS: (12.95487, 80.24284) (Alt: 37.6m) | Cam: Hdg: 290.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.125 | [metadata] CMRL_Image_129_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:23 | GPS: (12.95486, 80.24284) (Alt: 43.2m) | Cam: Hdg: 290.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.199 | [metadata] CMRL_Image_13_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:29:06 | GPS: (12.97191, 80.24989) (Alt: 61.3m) | Cam: Hdg: 105.6° Pitch: -87.5° Roll: 0.0° | Software: 10.02.01.03
+1792594137.281 | [metadata] CMRL_Image_130_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:24 | GPS: (12.95486, 80.24284) (Alt: 49.8m) | Cam: Hdg: 290.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.362 | [metadata] CMRL_Image_131_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:25 | GPS: (12.95486, 80.24284) (Alt: 56.9m) | Cam: Hdg: 290.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.433 | [metadata] CMRL_Image_132_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:27 | GPS: (12.95487, 80.24284) (Alt: 64.7m) | Cam: Hdg: 290.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594137.509 | [metadata] CMRL_Image_133_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:50:51 | GPS: (12.95490, 80.24284) (Alt: 5.5m) | Cam: Hdg: 24.5° Pitch: -18.3° Roll: 0.0° | Software: 10.02.01.03
+1792594137.586 | [metadata] CMRL_Image_134_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:51:00 | GPS: (12.95504, 80.24289) (Alt: 5.5m) | Cam: Hdg: 200.9° Pitch: -18.3° Roll: 0.0° | Software: 10.02.01.03
+1792594137.659 | [metadata] CMRL_Image_135_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:03:04 | GPS: (12.96359, 80.24670) (Alt: 49.9m) | Cam: Hdg: 204.1° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594137.748 | [metadata] CMRL_Image_136_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:03:28 | GPS: (12.96339, 80.24663) (Alt: 48.1m) | Cam: Hdg: 21.4° Pitch: -20.3° Roll: 0.0° | Software: 10.02.01.03
+1792594137.825 | [metadata] CMRL_Image_137_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:03:30 | GPS: (12.96341, 80.24664) (Alt: 48.0m) | Cam: Hdg: 21.4° Pitch: -20.3° Roll: 0.0° | Software: 10.02.01.03
+1792594137.925 | [metadata] CMRL_Image_138_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:03:32 | GPS: (12.96345, 80.24665) (Alt: 48.0m) | Cam: Hdg: 21.4° Pitch: -20.3° Roll: 0.0° | Software: 10.02.01.03
+1792594138.011 | [metadata] CMRL_Image_139_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:04:02 | GPS: (12.96344, 80.24681) (Alt: 48.9m) | Cam: Hdg: 359.5° Pitch: -27.2° Roll: 0.0° | Software: 10.02.01.03
+1792594138.080 | [metadata] CMRL_Image_14_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:29:20 | GPS: (12.97189, 80.24994) (Alt: 61.5m) | Cam: Hdg: 196.0° Pitch: -87.5° Roll: 0.0° | Software: 10.02.01.03
+1792594138.162 | [metadata] CMRL_Image_140_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:04:21 | GPS: (12.96354, 80.24656) (Alt: 46.8m) | Cam: Hdg: 40.2° Pitch: -27.2° Roll: 0.0° | Software: 10.02.01.03
+1792594138.246 | [metadata] CMRL_Image_141_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:04:28 | GPS: (12.96356, 80.24655) (Alt: 48.3m) | Cam: Hdg: 37.6° Pitch: -29.1° Roll: 0.0° | Software: 10.02.01.03
+1792594138.355 | [metadata] CMRL_Image_142_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:05:05 | GPS: (12.96419, 80.24705) (Alt: 43.3m) | Cam: Hdg: 288.0° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594138.481 | [metadata] CMRL_Image_143_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 17:05:09 | GPS: (12.96420, 80.24702) (Alt: 43.3m) | Cam: Hdg: 288.0° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594138.619 | [metadata] CMRL_Image_15_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:08:39 | GPS: (12.89525, 80.22772) (Alt: 46.6m) | Cam: Hdg: 2.0° Pitch: -29.1° Roll: 0.0° | Software: 10.02.01.03
+1792594138.742 | [metadata] CMRL_Image_16_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:09:51 | GPS: (12.89531, 80.22804) (Alt: 35.5m) | Cam: Hdg: 335.4° Pitch: -26.9° Roll: 0.0° | Software: 10.02.01.03
+1792594138.897 | [metadata] CMRL_Image_17_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:10:19 | GPS: (12.89596, 80.22808) (Alt: 35.4m) | Cam: Hdg: 331.5° Pitch: -27.8° Roll: 0.0° | Software: 10.02.01.03
+1792594139.105 | [metadata] CMRL_Image_18_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:10:39 | GPS: (12.89615, 80.22731) (Alt: 35.2m) | Cam: Hdg: 49.6° Pitch: -32.4° Roll: 0.0° | Software: 10.02.01.03
+1792594139.190 | [metadata] CMRL_Image_19_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:10:46 | GPS: (12.89615, 80.22731) (Alt: 35.2m) | Cam: Hdg: 124.9° Pitch: -32.4° Roll: 0.0° | Software: 10.02.01.03
+1792594139.260 | [metadata] CMRL_Image_2_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:20:26 | GPS: (12.97632, 80.25113) (Alt: 46.5m) | Cam: Hdg: 195.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594139.356 | [metadata] CMRL_Image_20_-2: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:12:19 | GPS: (12.90014, 80.22790) (Alt: 37.0m) | Cam: Hdg: 4.4° Pitch: -28.5° Roll: 0.0° | Software: 10.02.01.03
+1792594139.416 | [metadata] CMRL_Image_21_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:12:49 | GPS: (12.90041, 80.22770) (Alt: 35.0m) | Cam: Hdg: 29.1° Pitch: -34.7° Roll: 0.0° | Software: 10.02.01.03
+1792594139.510 | [metadata] CMRL_Image_22_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 13:13:04 | GPS: (12.90062, 80.22748) (Alt: 35.1m) | Cam: Hdg: 58.4° Pitch: -34.7° Roll: 0.0° | Software: 10.02.01.03
+1792594139.592 | [metadata] CMRL_Image_23_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:46:31 | GPS: (12.90077, 80.23131) (Alt: 30.4m) | Cam: Hdg: 274.0° Pitch: -24.6° Roll: 0.0° | Software: 10.02.01.03
+1792594139.674 | [metadata] CMRL_Image_24_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:46:40 | GPS: (12.90078, 80.23064) (Alt: 35.2m) | Cam: Hdg: 275.4° Pitch: -24.6° Roll: 0.0° | Software: 10.02.01.03
+1792594139.758 | [metadata] CMRL_Image_25_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:46:44 | GPS: (12.90084, 80.23045) (Alt: 35.7m) | Cam: Hdg: 273.7° Pitch: -24.6° Roll: 0.0° | Software: 10.02.01.03
+1792594139.824 | [metadata] CMRL_Image_26_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:03 | GPS: (12.90084, 80.23041) (Alt: 19.7m) | Cam: Hdg: 273.7° Pitch: -7.2° Roll: 0.0° | Software: 10.02.01.03
+1792594139.893 | [metadata] CMRL_Image_27_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:33 | GPS: (12.90118, 80.22885) (Alt: 35.2m) | Cam: Hdg: 244.4° Pitch: -16.0° Roll: 0.0° | Software: 10.02.01.03
+1792594139.988 | [metadata] CMRL_Image_28_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:45 | GPS: (12.90134, 80.22873) (Alt: 34.7m) | Cam: Hdg: 225.6° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594140.058 | [metadata] CMRL_Image_29_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:47:50 | GPS: (12.90134, 80.22873) (Alt: 34.5m) | Cam: Hdg: 224.0° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594140.147 | [metadata] CMRL_Image_3_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:21:37 | GPS: (12.97538, 80.25034) (Alt: 48.6m) | Cam: Hdg: 105.7° Pitch: -34.7° Roll: 0.0° | Software: 10.02.01.03
+1792594140.223 | [metadata] CMRL_Image_30_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:48:16 | GPS: (12.90142, 80.22825) (Alt: 32.4m) | Cam: Hdg: 212.2° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594140.314 | [metadata] CMRL_Image_31_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:48:19 | GPS: (12.90144, 80.22821) (Alt: 32.4m) | Cam: Hdg: 204.8° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594140.404 | [metadata] CMRL_Image_32_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:48:27 | GPS: (12.90150, 80.22804) (Alt: 32.6m) | Cam: Hdg: 185.7° Pitch: -29.4° Roll: 0.0° | Software: 10.02.01.03
+1792594140.491 | [metadata] CMRL_Image_33_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:48:38 | GPS: (12.90146, 80.22804) (Alt: 32.5m) | Cam: Hdg: 198.4° Pitch: -29.4° Roll: 0.0° | Software: 10.02.01.03
+1792594140.588 | [metadata] CMRL_Image_34_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:49:02 | GPS: (12.90041, 80.22792) (Alt: 31.9m) | Cam: Hdg: 349.2° Pitch: -38.3° Roll: 0.0° | Software: 10.02.01.03
+1792594140.669 | [metadata] CMRL_Image_35_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:49:05 | GPS: (12.90041, 80.22792) (Alt: 32.0m) | Cam: Hdg: 335.7° Pitch: -38.3° Roll: 0.0° | Software: 10.02.01.03
+1792594140.756 | [metadata] CMRL_Image_36_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:49:53 | GPS: (12.90090, 80.22792) (Alt: 87.0m) | Cam: Hdg: 273.1° Pitch: -89.9° Roll: 0.0° | Software: 10.02.01.03
+1792594140.832 | [metadata] CMRL_Image_37_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 14:49:59 | GPS: (12.90091, 80.22792) (Alt: 87.0m) | Cam: Hdg: 271.2° Pitch: -89.9° Roll: 0.0° | Software: 10.02.01.03
+1792594140.913 | [metadata] CMRL_Image_38_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:46:26 | GPS: (12.91692, 80.22974) (Alt: 47.2m) | Cam: Hdg: 7.8° Pitch: -24.9° Roll: 0.0° | Software: 10.02.01.03
+1792594140.993 | [metadata] CMRL_Image_39_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:46:43 | GPS: (12.91710, 80.22948) (Alt: 46.8m) | Cam: Hdg: 37.2° Pitch: -27.1° Roll: 0.0° | Software: 10.02.01.03
+1792594141.058 | [metadata] CMRL_Image_4_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:21:42 | GPS: (12.97537, 80.25037) (Alt: 48.7m) | Cam: Hdg: 105.6° Pitch: -34.9° Roll: 0.0° | Software: 10.02.01.03
+1792594141.121 | [metadata] CMRL_Image_40_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:47:44 | GPS: (12.91722, 80.22946) (Alt: 61.0m) | Cam: Hdg: 36.2° Pitch: -13.9° Roll: 0.0° | Software: 10.02.01.03
+1792594141.180 | [metadata] CMRL_Image_41_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:47:49 | GPS: (12.91722, 80.22946) (Alt: 61.0m) | Cam: Hdg: 35.1° Pitch: -13.9° Roll: 0.0° | Software: 10.02.01.03
+1792594141.258 | [metadata] CMRL_Image_42_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:48:58 | GPS: (12.91805, 80.22989) (Alt: 23.7m) | Cam: Hdg: 277.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594141.338 | [metadata] CMRL_Image_43_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:49:03 | GPS: (12.91802, 80.22988) (Alt: 23.8m) | Cam: Hdg: 277.7° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594141.430 | [metadata] CMRL_Image_44_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:49:13 | GPS: (12.91802, 80.22988) (Alt: 23.8m) | Cam: Hdg: 6.2° Pitch: -20.2° Roll: 0.0° | Software: 10.02.01.03
+1792594141.510 | [metadata] CMRL_Image_45_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:49:58 | GPS: (12.91792, 80.23037) (Alt: 47.6m) | Cam: Hdg: 262.2° Pitch: -29.6° Roll: 0.0° | Software: 10.02.01.03
+1792594141.604 | [metadata] CMRL_Image_46_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:50:01 | GPS: (12.91792, 80.23037) (Alt: 47.6m) | Cam: Hdg: 305.8° Pitch: -29.6° Roll: 0.0° | Software: 10.02.01.03
+1792594141.693 | [metadata] CMRL_Image_47_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:01 | GPS: (12.91588, 80.22957) (Alt: 11.5m) | Cam: Hdg: 186.5° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594141.784 | [metadata] CMRL_Image_48_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:05 | GPS: (12.91571, 80.22954) (Alt: 11.5m) | Cam: Hdg: 188.3° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594141.881 | [metadata] CMRL_Image_49_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:15 | GPS: (12.91476, 80.22940) (Alt: 11.6m) | Cam: Hdg: 188.4° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594141.967 | [metadata] CMRL_Image_5_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:22:30 | GPS: (12.97515, 80.25115) (Alt: 51.0m) | Cam: Hdg: 281.9° Pitch: -44.2° Roll: 0.0° | Software: 10.02.01.03
+1792594142.058 | [metadata] CMRL_Image_50_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:16 | GPS: (12.91463, 80.22938) (Alt: 11.6m) | Cam: Hdg: 188.4° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594142.149 | [metadata] CMRL_Image_51_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:21 | GPS: (12.91413, 80.22930) (Alt: 11.6m) | Cam: Hdg: 188.3° Pitch: -16.3° Roll: 0.0° | Software: 10.02.01.03
+1792594142.249 | [metadata] CMRL_Image_52_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:53 | GPS: (12.91040, 80.22878) (Alt: 7.6m) | Cam: Hdg: 187.9° Pitch: -33.2° Roll: 0.0° | Software: 10.02.01.03
+1792594142.360 | [metadata] CMRL_Image_53_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:51:56 | GPS: (12.91040, 80.22878) (Alt: 7.6m) | Cam: Hdg: 187.9° Pitch: -27.0° Roll: 0.0° | Software: 10.02.01.03
+1792594142.442 | [metadata] CMRL_Image_54_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:52:33 | GPS: (12.90923, 80.22860) (Alt: 71.6m) | Cam: Hdg: 8.3° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594142.523 | [metadata] CMRL_Image_55_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:52:40 | GPS: (12.90923, 80.22860) (Alt: 71.6m) | Cam: Hdg: 273.5° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594142.607 | [metadata] CMRL_Image_56_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:52:44 | GPS: (12.90923, 80.22860) (Alt: 71.6m) | Cam: Hdg: 279.0° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594142.710 | [metadata] CMRL_Image_57_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:52:46 | GPS: (12.90923, 80.22860) (Alt: 71.5m) | Cam: Hdg: 281.0° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594142.809 | [metadata] CMRL_Image_58_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:53:48 | GPS: (12.90862, 80.22814) (Alt: 37.8m) | Cam: Hdg: 42.3° Pitch: -26.4° Roll: 0.0° | Software: 10.02.01.03
+1792594142.918 | [metadata] CMRL_Image_59_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:53:55 | GPS: (12.90865, 80.22817) (Alt: 44.0m) | Cam: Hdg: 43.9° Pitch: -26.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.018 | [metadata] CMRL_Image_6_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:23:00 | GPS: (12.97539, 80.25115) (Alt: 46.8m) | Cam: Hdg: 230.7° Pitch: -35.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.118 | [metadata] CMRL_Image_60_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:54:01 | GPS: (12.90871, 80.22822) (Alt: 48.4m) | Cam: Hdg: 43.9° Pitch: -26.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.237 | [metadata] CMRL_Image_61_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:54:22 | GPS: (12.90864, 80.22856) (Alt: 48.7m) | Cam: Hdg: 8.7° Pitch: -26.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.334 | [metadata] CMRL_Image_62_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:54:38 | GPS: (12.90860, 80.22874) (Alt: 48.7m) | Cam: Hdg: 345.2° Pitch: -22.9° Roll: 0.0° | Software: 10.02.01.03
+1792594143.425 | [metadata] CMRL_Image_63_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:54:40 | GPS: (12.90860, 80.22874) (Alt: 48.7m) | Cam: Hdg: 345.2° Pitch: -24.8° Roll: 0.0° | Software: 10.02.01.03
+1792594143.516 | [metadata] CMRL_Image_64_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 15:54:47 | GPS: (12.90855, 80.22876) (Alt: 48.7m) | Cam: Hdg: 339.0° Pitch: -27.5° Roll: 0.0° | Software: 10.02.01.03
+1792594143.615 | [metadata] CMRL_Image_65_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:01:49 | GPS: (12.92262, 80.23044) (Alt: 48.2m) | Cam: Hdg: 12.4° Pitch: -24.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.709 | [metadata] CMRL_Image_66_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:02:09 | GPS: (12.92282, 80.23010) (Alt: 47.8m) | Cam: Hdg: 46.8° Pitch: -24.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.811 | [metadata] CMRL_Image_67_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:02:11 | GPS: (12.92282, 80.23010) (Alt: 47.8m) | Cam: Hdg: 44.4° Pitch: -24.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.901 | [metadata] CMRL_Image_68_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:03:13 | GPS: (12.92248, 80.23104) (Alt: 22.1m) | Cam: Hdg: 331.6° Pitch: -24.4° Roll: 0.0° | Software: 10.02.01.03
+1792594143.999 | [metadata] CMRL_Image_69_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:03:18 | GPS: (12.92248, 80.23104) (Alt: 22.0m) | Cam: Hdg: 333.1° Pitch: -28.5° Roll: 0.0° | Software: 10.02.01.03
+1792594144.075 | [metadata] CMRL_Image_7_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 12:25:26 | GPS: (12.97276, 80.25014) (Alt: 34.4m) | Cam: Hdg: 194.4° Pitch: -25.2° Roll: 0.0° | Software: 10.02.01.03
+1792594144.179 | [metadata] CMRL_Image_70_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:04:31 | GPS: (12.92388, 80.23066) (Alt: 105.0m) | Cam: Hdg: 276.6° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594144.289 | [metadata] CMRL_Image_71_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:04:33 | GPS: (12.92388, 80.23066) (Alt: 105.0m) | Cam: Hdg: 275.4° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594144.397 | [metadata] CMRL_Image_72_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:04:36 | GPS: (12.92388, 80.23066) (Alt: 104.9m) | Cam: Hdg: 257.9° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594144.534 | [metadata] CMRL_Image_73_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:04:38 | GPS: (12.92388, 80.23066) (Alt: 104.9m) | Cam: Hdg: 246.2° Pitch: -90.0° Roll: 180.0° | Software: 10.02.01.03
+1792594144.676 | [metadata] CMRL_Image_74_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:06:00 | GPS: (12.92284, 80.23054) (Alt: 21.9m) | Cam: Hdg: 7.1° Pitch: -31.9° Roll: 0.0° | Software: 10.02.01.03
+1792594144.805 | [metadata] CMRL_Image_75_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:06:06 | GPS: (12.92255, 80.23050) (Alt: 22.1m) | Cam: Hdg: 7.1° Pitch: -31.9° Roll: 0.0° | Software: 10.02.01.03
+1792594144.941 | [metadata] CMRL_Image_76_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:06:11 | GPS: (12.92251, 80.23049) (Alt: 22.2m) | Cam: Hdg: 9.9° Pitch: -31.9° Roll: 0.0° | Software: 10.02.01.03
+1792594145.055 | [metadata] CMRL_Image_77_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:14:26 | GPS: (12.93218, 80.23187) (Alt: 41.4m) | Cam: Hdg: 42.9° Pitch: -22.0° Roll: 0.0° | Software: 10.02.01.03
+1792594145.161 | [metadata] CMRL_Image_78_: MPO 4032x3024 (12.19 MP) | Camera: DJI M4T | Taken: 2026:04:01 16:14:34 | GPS: (12.93217, 80.23187) (Alt: 41.5m) | Cam: Hdg: 44.7° Pitch: -22.0° Roll: 0.0° | Software: 10.02.01.03
+1792594283.209 | [[pass_done]] class=pier_cap found=386 on cpu elapsed_s=397.4
+1792594284.142 | [[pass]] class=girder index=4/5 tiles=12 on cpu
+1792594284.145 | [[pass]] class=girder index=4/5 tiles=12/12 (batch_size=12 on cpu)
+1792594678.736 | [[pass_done]] class=girder found=285 on cpu elapsed_s=394.6
+1792594679.610 | [[pass]] class=deck_track index=5/5 tiles=12 on cpu
+1792594679.612 | [[pass]] class=deck_track index=5/5 tiles=12/12 (batch_size=12 on cpu)
+1792601736.228 | [[pass_done]] class=deck_track found=202 on cpu elapsed_s=7056.6
+1792601737.296 |      gates: 1496 discarded, 42 kept as unconfirmed (45 confirmed)
+1792601737.298 | [[tstep]] t=+8616.069 dt=0.200 step=collect file=CMRL_Image_7_.jpg raw=1583
+1792601737.303 |      spatial gate: dropped 1 element(s) outside construction perimeter
+1792601737.304 | [[tstep]] t=+8616.073 dt=0.003 step=site.gate file=CMRL_Image_7_.jpg
+1792601815.821 | [[tstep]] t=+8694.591 dt=78.514 step=verify.forward file=CMRL_Image_7_.jpg crops=44 dev=cpu
+1792601815.822 | [[tstep]] t=+8694.591 dt=0.000 step=verify.tiers file=CMRL_Image_7_.jpg crops=44
+1792601815.823 |      verify: 32 crop(s) demoted to unconfirmed
+1792601815.944 | [[tstep]] t=+8694.716 dt=0.123 step=seg.resize file=CMRL_Image_7_.jpg n_boxes=86
+1792601815.947 | [[stage]] file=CMRL_Image_7_.jpg step=segmenting
+1792601815.949 | [[tstep]] t=+8694.716 dt=0.000 step=sam.pre n_boxes=86
+1792601855.463 | [[tstep]] t=+8734.234 dt=39.518 step=sam.forward dev=cpu
+1792601856.045 | [[tstep]] t=+8734.816 dt=0.581 step=seg.masks file=CMRL_Image_7_.jpg in_dets=86
+1792601856.046 |      tiers: 12 confirmed, 74 unconfirmed
+1792601856.055 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1792601856.066 | [[tstep]] t=+8734.836 dt=0.009 step=render.json file=CMRL_Image_7_.jpg dets=86
+1792601856.066 | [ok] CMRL_Image_7_.jpg  (4032x3024)
+1792601856.068 |      detect 8615.63s | segment 40.43s | render 0.01s | 86 element(s)
+1792601856.068 |        - deck_track: 5 (+6 to review)
+1792601856.068 |        - pier: 4 (+16 to review)
+1792601856.070 |        - girder: 3 (+19 to review)
+1792601856.072 | [[done]] file=CMRL_Image_7_.jpg elapsed=8734.83
+1792601900.846 | [time] pg-sync 2.056s
+1792601900.846 | [time] dashboard-rebuild 44.772s
+1792601900.849 | [[tstep]] t=+8740.438 dt=5.612 step=render.annotated file=CMRL_Image_7_.jpg dets=86
+1792601900.849 | [[tstep]] t=+8744.138 dt=3.700 step=render.boxes file=CMRL_Image_7_.jpg dets=86
+1792601900.851 | [[tstep]] t=+8745.481 dt=1.342 step=render.masks file=CMRL_Image_7_.jpg dets=86
+1792601900.852 | [[job_done]] id=593121226 failures=0 elements=86
+1792601900.852 | === TIMING ===
+1792601900.856 | [time] warm-job 8779.6s (stdin submit -> job_done)
+1792601900.858 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1792601900.858 | [time] job-wall 8796.5s (server-side, submit to settle)
+1792601900.858 |     8615.63s  detect         file=CMRL_Image_7_.jpg raw=1583
+1792601900.858 |       78.52s  verify         file=CMRL_Image_7_.jpg crops=44
+1792601900.867 |       40.43s  segment        file=CMRL_Image_7_.jpg dets=86
+1792601900.868 |       14.67s  models-load    device=cpu
+1792601900.868 |        0.23s  decode         file=CMRL_Image_7_.jpg
+1792601900.873 |        0.20s  collect        file=CMRL_Image_7_.jpg dets=86
+1792601900.893 |        0.01s  render         file=CMRL_Image_7_.jpg dets=86
+1792601900.900 |        0.00s  storey         images=1
+1792601900.911 |     8749.69s  TOTAL
+1792601900.921 | === TRACE (per step) ===
+1792601900.939 |        t(s)    dt(s)  step
+1792601900.946 |   +   0.006    0.006  gpu.unavailable            why=nvidia-smi_not_found
+1792601900.959 |   +   0.010    0.004  job.prepare                id=593121226
+1792601900.967 |   +   0.239    0.228  image.decode               file=CMRL_Image_7_.jpg
+1792601900.972 |   +8616.069    0.200  collect                    file=CMRL_Image_7_.jpg raw=1583
+1792601900.990 |   +8616.073    0.003  site.gate                  file=CMRL_Image_7_.jpg
+1792601901.005 |   +8694.591   78.514  verify.forward             file=CMRL_Image_7_.jpg crops=44 dev=cpu
+1792601901.007 |   +8694.591    0.000  verify.tiers               file=CMRL_Image_7_.jpg crops=44
+1792601901.010 |   +8694.716    0.123  seg.resize                 file=CMRL_Image_7_.jpg n_boxes=86
+1792601901.027 |   +8694.716    0.000  sam.pre                    n_boxes=86
+1792601901.041 |   +8734.234   39.518  sam.forward                dev=cpu
+1792601901.046 |   +8734.816    0.581  seg.masks                  file=CMRL_Image_7_.jpg in_dets=86
+1792601901.061 |   +8734.836    0.009  render.json                file=CMRL_Image_7_.jpg dets=86
+1792601901.071 |   +8740.438    5.612  render.annotated           file=CMRL_Image_7_.jpg dets=86
+1792601901.090 |   +8744.138    3.700  render.boxes               file=CMRL_Image_7_.jpg dets=86
+1792601901.104 |   +8745.481    1.342  render.masks               file=CMRL_Image_7_.jpg dets=86
+1792601901.130 | === ACCOUNT (where the wall clock went) ===
+1792601901.139 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1792601901.158 |     8615.63s  detect
+1792601901.172 |       78.52s  verify
+1792601901.178 |       40.43s  segment
+1792601901.196 |       14.67s  models-load
+1792601901.208 |        0.23s  decode
+1792601901.224 |        0.20s  collect
+1792601901.226 |        0.01s  render
+1792601901.239 |        0.00s  storey
+1792601901.242 |     8749.69s  accounted stages
+1792601901.246 |     8745.53s  job wall
+1792601901.259 |       -4.17s  UNACCOUNTED (-0%)  queue/spawn/IPC/IO/untimed work
+1792601901.268 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1792601901.271 |   job: 593121226
+1792601952.437 | [time] pg-sync 2.023s
+1792601952.442 | [time] dashboard-rebuild 51.580s
+1792601952.444 | [job] finished, dashboard rebuilt
