@@ -672,17 +672,25 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
     gd_id = cfg["detection"]["model_id"]
     sam_id = cfg["segmentation"]["model_id"]
 
+    import runtime_env as RT
+    gpu_map = RT.multi_gpu_assignment()
+    gd_device = gpu_map.get("gdino", device) if str(device).startswith("cuda") else device
+    sam_device = gpu_map.get("sam2", device) if str(device).startswith("cuda") else device
+    ver_device = gpu_map.get("verifier", device) if str(device).startswith("cuda") else device
+
+    print(f"[models] multi-gpu layout: Grounding DINO on {gd_device} | SAM2 on {sam_device} | SigLIP2 on {ver_device}", flush=True)
+
     print(f"[models] loading Grounding DINO processor: {gd_id}", flush=True)
     with step("load.gd_proc"):
         gd_proc = AutoProcessor.from_pretrained(gd_id)
-    print(f"[models] loading Grounding DINO weights onto {device}...", flush=True)
+    print(f"[models] loading Grounding DINO weights onto {gd_device}...", flush=True)
     with step("load.gd_weights", model=gd_id):
         gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id)
-    with step("load.gd_to", dev=str(device)):
-        gd = gd.to(device).eval()
-    print(f"[models] Grounding DINO loaded successfully on {device}", flush=True)
+    with step("load.gd_to", dev=str(gd_device)):
+        gd = gd.to(gd_device).eval()
+    print(f"[models] Grounding DINO loaded successfully on {gd_device}", flush=True)
 
-    print(f"[models] loading SAM2 weights onto {device}: {sam_id}...", flush=True)
+    print(f"[models] loading SAM2 weights onto {sam_device}: {sam_id}...", flush=True)
     try:
         with step("load.sam_weights", model=sam_id):
             sam = Sam2Model.from_pretrained(sam_id)
@@ -693,12 +701,12 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
         with step("load.sam_weights", model=sam_id):
             sam_cfg = Sam2Config.from_pretrained(sam_id)
             sam = Sam2Model.from_pretrained(sam_id, config=sam_cfg)
-    with step("load.sam_to", dev=str(device)):
-        sam = sam.to(device).eval()
+    with step("load.sam_to", dev=str(sam_device)):
+        sam = sam.to(sam_device).eval()
     print(f"[models] loading SAM2 processor...", flush=True)
     with step("load.sam_proc"):
         sam_proc = Sam2Processor.from_pretrained(sam_id)
-    print(f"[models] SAM2 loaded successfully on {device}", flush=True)
+    print(f"[models] SAM2 loaded successfully on {sam_device}", flush=True)
 
     verifier = None
     if use_verify:
@@ -707,17 +715,14 @@ def load_models(cfg: dict, device: str, use_verify: bool = False):
 
             v_cfg = cfg.get("verification", {}) or {}
             v_id = v_cfg.get("model_id", "google/siglip2-base-patch16-224")
-            # If multiple GPUs exist, place verifier on secondary GPU to avoid VRAM contention
-            import runtime_env as RT
-            ver_device = RT.secondary_cuda_device() if str(device).startswith("cuda") else device
-            print(f"[models] multi-gpu layout: Grounding DINO on {device} | SAM2 on {device} | SigLIP2 verifier on {ver_device}", flush=True)
-            print(f"[models] loading SigLIP2 verifier onto {ver_device}: {v_id}...", flush=True)
+            v_batch = int(v_cfg.get("batch_size", 128))
+            print(f"[models] loading SigLIP2 verifier onto {ver_device} (batch_size={v_batch}): {v_id}...", flush=True)
             with step("load.verifier",
                       model=v_id):
                 verifier = CropVerifier(
                     v_id,
                     device=ver_device,
-                    batch_size=int(v_cfg.get("batch_size", 32)),
+                    batch_size=v_batch,
                 )
             print(f"[models] SigLIP2 verifier loaded successfully on {ver_device}", flush=True)
         except Exception as exc:  # noqa: BLE001
@@ -1036,16 +1041,27 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     n_passes = max(1, len(passes))
     pass_items = [(idx, n_passes, gname, cls_list) for idx, (gname, cls_list) in enumerate(passes.items(), 1)]
 
-    # Multi-GPU check: If multiple CUDA devices exist and passes > 1, execute passes concurrently
+    # Multi-GPU check: If multiple CUDA devices exist, execute across available GDINO devices in parallel
     import runtime_env as RT
-    ranked_gpus = RT.cuda_devices_ranked()
-    if len(ranked_gpus) >= 2 and len(pass_items) > 1 and str(_model_device(gd)).startswith("cuda"):
+    gpu_map = RT.multi_gpu_assignment()
+    gd_workers = gpu_map.get("gdino_workers", [str(_model_device(gd))])
+    
+    if len(pass_items) > 1 and len(gd_workers) >= 2 and str(_model_device(gd)).startswith("cuda"):
         from concurrent.futures import ThreadPoolExecutor
-        workers = min(len(ranked_gpus), len(pass_items))
+        workers = min(len(gd_workers), len(pass_items))
         print(f"[[multi_gpu_dispatch]] executing {len(pass_items)} class passes across {workers} GPUs in parallel", flush=True)
-        # Note: Worker 0 uses the primary loaded gd/gd_proc model
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [pool.submit(_execute_pass_worker, item, tiles, gd, gd_proc, max_side, batch, det_cfg, args) for item in pass_items]
+            for fut in futures:
+                raw_all.extend(fut.result())
+    elif len(tiles) > 1 and len(gd_workers) >= 2 and str(_model_device(gd)).startswith("cuda"):
+        # Single pass (or metro single pass): parallelize tile evaluation across GDINO GPUs!
+        from concurrent.futures import ThreadPoolExecutor
+        mid = (len(tiles) + 1) // 2
+        tile_chunks = [tiles[:mid], tiles[mid:]]
+        print(f"[[multi_gpu_dispatch]] executing {len(tiles)} tiles split across {len(tile_chunks)} parallel workers", flush=True)
+        with ThreadPoolExecutor(max_workers=len(tile_chunks)) as pool:
+            futures = [pool.submit(_execute_pass_worker, pass_items[0], chunk, gd, gd_proc, max_side, batch, det_cfg, args) for chunk in tile_chunks if chunk]
             for fut in futures:
                 raw_all.extend(fut.result())
     else:

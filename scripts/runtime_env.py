@@ -208,6 +208,53 @@ def secondary_cuda_device() -> str:
     return ranked[0] if ranked else ("cuda" if gpu_present() else "cpu")
 
 
+def multi_gpu_assignment() -> dict[str, str]:
+    """Assign pipeline models across all available GPUs to maximize parallelism.
+    
+    4 GPUs: GDINO on GPU 0 & 1, SigLIP2 on GPU 2, SAM2 on GPU 3.
+    3 GPUs: GDINO on GPU 0, SigLIP2 on GPU 1, SAM2 on GPU 2.
+    2 GPUs: GDINO + SAM2 on GPU 0, SigLIP2 on GPU 1.
+    1 GPU : All on GPU 0.
+    """
+    ranked = cuda_devices_ranked()
+    if not ranked:
+        return {"gdino": "cpu", "sam2": "cpu", "verifier": "cpu", "all_gpus": []}
+    
+    n = len(ranked)
+    if n >= 4:
+        return {
+            "gdino": ranked[0],
+            "gdino_workers": [ranked[0], ranked[1]],
+            "verifier": ranked[2],
+            "sam2": ranked[3],
+            "all_gpus": ranked[:4]
+        }
+    elif n == 3:
+        return {
+            "gdino": ranked[0],
+            "gdino_workers": [ranked[0]],
+            "verifier": ranked[1],
+            "sam2": ranked[2],
+            "all_gpus": ranked[:3]
+        }
+    elif n == 2:
+        return {
+            "gdino": ranked[0],
+            "gdino_workers": [ranked[0]],
+            "verifier": ranked[1],
+            "sam2": ranked[0],
+            "all_gpus": ranked[:2]
+        }
+    else:
+        return {
+            "gdino": ranked[0],
+            "gdino_workers": [ranked[0]],
+            "verifier": ranked[0],
+            "sam2": ranked[0],
+            "all_gpus": ranked
+        }
+
+
 def device() -> str:
     """Compute device: 'cpu', 'cuda', or 'cuda:N'.
 

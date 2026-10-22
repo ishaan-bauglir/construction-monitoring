@@ -33,7 +33,7 @@ DEFAULT_DISTRACTORS = [
 class CropVerifier:
     """Scores detection crops against per-class captions with SigLIP2."""
 
-    def __init__(self, model_id: str, device: str = "cpu", batch_size: int = 16):
+    def __init__(self, model_id: str, device: str = "cpu", batch_size: int = 128):
         os.environ.setdefault("HF_HOME", str(ROOT / "models"))
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         import torch
@@ -41,6 +41,9 @@ class CropVerifier:
 
         self.torch = torch
         self.device = device
+        # Use high batch size (128+) on CUDA to process all crops in 1-2 rapid parallel forward passes
+        if str(device).startswith("cuda") and batch_size < 128:
+            batch_size = 128
         self.batch_size = int(batch_size)
         print(f"[models] siglip2 verifier: {model_id}")
         self.processor = self._build_processor(model_id)
