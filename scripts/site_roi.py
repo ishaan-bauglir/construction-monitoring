@@ -29,33 +29,37 @@ try:
 except Exception:
     pass
 
-# Macro prompts for detecting the entire project work zone as a single scene entity
+# Physical structure macro prompts: Detect the actual structural skeleton
 SITE_MACRO_PROMPTS = {
     "metro": [
-        "metro construction site",
-        "elevated metro viaduct project",
-        "metro rail construction project",
-        "metro viaduct",
+        "metro viaduct span",
+        "elevated railway structure",
+        "concrete pier",
+        "bridge girder",
     ],
     "structure": [
-        "construction site",
-        "building construction site",
-        "active structural construction work zone",
+        "concrete building frame",
+        "structural floor slab",
+        "concrete column",
+        "reinforced concrete wall",
     ],
     "building": [
-        "building construction site",
-        "active building construction zone",
-        "construction site",
+        "concrete building frame",
+        "structural floor slab",
+        "concrete column",
+        "reinforced concrete wall",
     ],
     "bridge": [
-        "bridge construction site",
-        "bridge project",
-        "viaduct construction site",
+        "bridge girder",
+        "concrete pier",
+        "bridge deck span",
+        "abutment",
     ],
     "general": [
-        "construction site",
-        "active construction work zone",
-        "civil engineering project site",
+        "concrete building frame",
+        "concrete structure",
+        "reinforced concrete column",
+        "structural framing",
     ],
 }
 
@@ -280,7 +284,7 @@ def detect_construction_site_roi(
         except Exception:
             raw_dets = []
 
-    # Filter to candidate site boxes
+    # Filter to candidate structural boxes (exclude sky containers >75% of frame)
     scale_inv = 1.0 / scale
     candidate_boxes = []
     top_score = 0.0
@@ -290,7 +294,7 @@ def detect_construction_site_roi(
         bx1, by1, bx2, by2 = [v * scale_inv for v in box]
         bw, bh = bx2 - bx1, by2 - by1
         area_frac = (bw * bh) / float(w * h)
-        if 0.05 <= area_frac <= 0.98:
+        if 0.005 <= area_frac <= 0.65:
             candidate_boxes.append(([bx1, by1, bx2, by2], score))
             if score > top_score:
                 top_score = float(score)
@@ -298,9 +302,12 @@ def detect_construction_site_roi(
     if not candidate_boxes:
         for box, score, label in raw_dets:
             bx1, by1, bx2, by2 = [v * scale_inv for v in box]
-            candidate_boxes.append(([bx1, by1, bx2, by2], score))
-            if score > top_score:
-                top_score = float(score)
+            bw, bh = bx2 - bx1, by2 - by1
+            area_frac = (bw * bh) / float(w * h)
+            if area_frac <= 0.90:
+                candidate_boxes.append(([bx1, by1, bx2, by2], score))
+                if score > top_score:
+                    top_score = float(score)
 
     if not candidate_boxes:
         # Fall back to 85% center frame if no distinctive site envelope detected
@@ -317,22 +324,17 @@ def detect_construction_site_roi(
             "seg_scale": scale,
         }
 
-    # Sort candidate boxes by score and pick the dominant site box (or merged top boxes)
+    # Sort candidate boxes by score and pick top structural components to segment
     candidate_boxes.sort(key=lambda b: -b[1])
-    top_box = candidate_boxes[0][0]
-    site_box = [round(v, 1) for v in top_box]
-    site_x1, site_y1, site_x2, site_y2 = site_box
-    box_area = (site_x2 - site_x1) * (site_y2 - site_y1)
-    cov_pct = (box_area / float(w * h)) * 100.0
+    top_cands = candidate_boxes[:8]
+    all_x1 = min(b[0][0] for b in top_cands)
+    all_y1 = min(b[0][1] for b in top_cands)
+    all_x2 = max(b[0][2] for b in top_cands)
+    all_y2 = max(b[0][3] for b in top_cands)
+    site_box = [round(all_x1, 1), round(all_y1, 1), round(all_x2, 1), round(all_y2, 1)]
 
-    poly = [
-        [site_x1, site_y1],
-        [site_x2, site_y1],
-        [site_x2, site_y2],
-        [site_x1, site_y2],
-    ]
-
-    # 4. Generate fine pixel segmentation mask directly on the whole site box using SAM 2
+    # 4. Generate fine pixel segmentation mask directly on the structural components using SAM 2
+    poly = []
     roi_mask = None
     if sam is not None and sam_proc is not None:
         try:
@@ -340,33 +342,30 @@ def detect_construction_site_roi(
                 from pipeline import segment
             except ImportError:
                 from scripts.pipeline import segment
-            from PIL import ImageFilter
-            # Segment the single dominant macro site bounding box with SAM 2
-            sam_boxes = [[site_x1 * scale, site_y1 * scale, site_x2 * scale, site_y2 * scale]]
+            # Segment the physical structural boxes with SAM 2
+            sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in top_cands]
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
-                combined_mask = sam_res[0][0]
-                mask_pimg = Image.fromarray((combined_mask.astype(np.uint8) * 255))
-                opened = mask_pimg.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-                closed = opened.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
-                roi_mask = np.asarray(closed) > 128
-                if not roi_mask.any():
-                    roi_mask = combined_mask
-                pts_small = _extract_contour_polygon(roi_mask, max_points=36)
-                if pts_small and len(pts_small) >= 3:
-                    sam_poly = [[round(px * scale_inv, 1), round(py * scale_inv, 1)] for px, py in pts_small]
-                    # Calculate SAM polygon area
-                    sam_area = 0.0
-                    n_sp = len(sam_poly)
-                    for i in range(n_sp):
-                        j = (i + 1) % n_sp
-                        sam_area += sam_poly[i][0] * sam_poly[j][1] - sam_poly[j][0] * sam_poly[i][1]
-                    sam_cov = (abs(sam_area) * 0.5 / float(w * h)) * 100.0
-                    # Accept SAM contour if it hugs the site properly
-                    if sam_cov >= 0.15 * cov_pct:
-                        poly = sam_poly
+                masks = [r[0] for r in sam_res]
+                combined = np.any(masks, axis=0)
+                roi_mask = combined
+                ys, xs = np.nonzero(combined)
+                if len(xs) >= 20:
+                    step = max(1, len(xs) // 1000)
+                    sample_pts = np.column_stack([xs[::step], ys[::step]])
+                    hull = convex_hull_2d(sample_pts.tolist())
+                    if len(hull) >= 3:
+                        poly = [[round(p[0] * scale_inv, 1), round(p[1] * scale_inv, 1)] for p in hull]
         except Exception:
             roi_mask = None
+
+    if not poly or len(poly) < 3:
+        poly = [
+            [all_x1, all_y1],
+            [all_x2, all_y1],
+            [all_x2, all_y2],
+            [all_x1, all_y2],
+        ]
 
     # Compute actual polygon coverage percentage
     poly_area = 0.0
