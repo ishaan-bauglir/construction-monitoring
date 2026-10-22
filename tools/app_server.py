@@ -44,6 +44,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+try:
+    import logger
+    logger.setup_logger('app_server')
+except Exception as _e:
+    print(f'[logger] warning: {_e}')
+
 PORT = 8000
 MAX_SEARCH_IMAGES = 20  # a search stays interactive even on a big site
 UPLOAD_DIR = ROOT / "uploads"

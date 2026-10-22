@@ -21,6 +21,12 @@ import os
 import re
 import sys
 
+try:
+    import logger
+    logger.setup_logger('pipeline')
+except Exception:
+    pass
+
 # Mitigate CUDA memory fragmentation on crowded multi-process GPUs
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import gc
