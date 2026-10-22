@@ -3043,13 +3043,13 @@ async function loadRoiStep(index) {
   const stem = ROI_MODAL_STATE.stems[index];
   ROI_MODAL_STATE.stem = stem;
 
-  ROI_MODAL_STATE.drawTool = "pencil";
-  $("roiToolPencil")?.classList.add("active");
-  $("roiToolAdjust")?.classList.remove("active");
+  ROI_MODAL_STATE.drawTool = "adjust";
+  $("roiToolAdjust")?.classList.add("active");
+  $("roiToolPencil")?.classList.remove("active");
   const initPill = $("roiInstructionPill");
-  if (initPill) initPill.innerHTML = "<strong>Pencil active:</strong> Click and drag over image to draw boundary.";
+  if (initPill) initPill.innerHTML = "<strong>AI Site Perimeter:</strong> Adjust handles or use pencil to redraw.";
   const initHint = $("roiHintText");
-  if (initHint) initHint.innerHTML = "Simply draw a loop around the site with your mouse or stylus";
+  if (initHint) initHint.innerHTML = "Drag boundary points to hug site or switch to pencil to redraw";
 
   const total = ROI_MODAL_STATE.stems.length;
   const stepBadge = $("roiStepBadge");

@@ -2724,16 +2724,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except Exception:
                     pass
 
-            # Fast Path 2: Instant canvas initialization without blocking on slow models!
-            # The user can draw immediately with zero lag. If no pencil boundary is drawn,
-            # the pipeline auto-detects the boundary in the background batch run.
+            # Fast Path 2: Discover ML site boundary using macro vision models
+            p_meta = PS.load_json(ctx["dir"] / "project.json", {})
+            profile_name = p_meta.get("site_type", "metro")
+            try:
+                cmd = [_python_exe(), str(ROOT / "scripts" / "site_roi.py"),
+                       "--image", str(src_path),
+                       "--profile", profile_name,
+                       "--out", str(roi_file)]
+                res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=15)
+                if res.returncode == 0 and roi_file.is_file():
+                    data = json.loads(roi_file.read_text(encoding="utf-8"))
+                    return self._json({"ok": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+            except Exception as exc:
+                _log(f"[propose-roi] ML detection error: {exc}")
+
+            # Fallback if model fails: default centered focus boundary
             bx1, by1 = round(img_w * 0.05, 1), round(img_h * 0.05, 1)
             bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
             instant_roi = {
                 "box": [bx1, by1, bx2, by2],
-                "polygon": [],
-                "coverage_pct": 0.0,
-                "confidence": 0.0,
+                "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
+                "coverage_pct": 81.0,
+                "confidence": 0.5,
                 "is_manual": False,
                 "is_full_frame": False,
                 "width": img_w,
