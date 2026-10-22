@@ -3237,6 +3237,7 @@ def main() -> int:
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
+    print(f"[startup] Binding server to {host}:{port}...", flush=True)
     with ThreadingServer((host, port), handler) as httpd:
         shown = "localhost" if host in ("0.0.0.0", "::") else host
         url = f"http://{shown}:{port}/ui/"
