@@ -1356,10 +1356,10 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
         if p_meta.get("site_type") in ("metro", "rail", "road", "bridge"):
             flags["no_storey"] = True
             if p_meta.get("site_type") == "metro":
-                flags["pass_mode"] = "per_class"
-                flags["tile"] = 768
-                flags["tile_overlap"] = 0.30
-                # Accelerate H200 GPU throughput with batched tile inference
+                # High-throughput sub-2s inference: 1280px tiles + unified pass
+                flags["pass_mode"] = "single"
+                flags["tile"] = 1280
+                flags["tile_overlap"] = 0.15
                 flags["batch"] = 16
 
         eng = p_meta.get("engine") or {}
