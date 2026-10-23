@@ -4971,6 +4971,7 @@ function renderElementResult(res, det) {
 let GEO_MAP = null;
 let GEO_MAP_MARKERS = [];
 let GEO_MAP_SITE_LAYER = null;
+let GEO_MAP_SAT_LAYER = null;
 let GEO_MAP_FOV_LAYER = null;
 let GEO_MAP_PATH_LAYER = null;
 let GEO_MAP_VISIBLE = false;
@@ -5916,19 +5917,26 @@ function wireGeoMap() {
           body: JSON.stringify({ lat: coords[0], lon: coords[1], zoom: 18 })
         });
         if (r.status === 200 && r.body && r.body.corridors && r.body.corridors.length) {
-          if (!GEO_MAP_SITE_LAYER) {
-            GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
+          if (GEO_MAP_SAT_LAYER) {
+            GEO_MAP_SAT_LAYER.remove();
           }
+          GEO_MAP_SAT_LAYER = L.layerGroup().addTo(GEO_MAP);
+          const satBounds = [];
           r.body.corridors.forEach(c => {
             const poly = L.polygon(c.polygon, {
               color: "#10b981",
-              weight: 3,
+              weight: 4,
+              opacity: 0.95,
               fillColor: "#059669",
-              fillOpacity: 0.35,
-              dashArray: "4, 4"
-            }).addTo(GEO_MAP_SITE_LAYER);
+              fillOpacity: 0.45,
+              dashArray: "5, 5"
+            }).addTo(GEO_MAP_SAT_LAYER);
             poly.bindPopup(`<b>Satellite ML Detection</b><br>${esc(c.label)} (conf: ${Math.round(c.confidence * 100)}%)`);
+            c.polygon.forEach(pt => satBounds.push(pt));
           });
+          if (satBounds.length) {
+            GEO_MAP.flyToBounds(satBounds, { padding: [20, 20], maxZoom: 18, duration: 1.0 });
+          }
           toast(`Successfully spotted ${r.body.corridors.length} metro corridor segment(s) directly on the satellite map!`, "success");
         } else {
           toast((r.body && r.body.error) || "No distinctive metro corridor structure found on satellite tiles.", "warning");

@@ -137,24 +137,26 @@ def detect_corridor_on_satellite_map(
 
     # Load ML models (lazy import inside execution)
     from site_roi import convex_hull_2d
-    try:
-        from pipeline import load_models
-    except ImportError:
-        from scripts.pipeline import load_models
-
     import runtime_env as RT
     dev = device or RT.best_cuda_device()
     import torch
     dev_obj = torch.device(dev if torch.cuda.is_available() and "cuda" in dev else "cpu")
 
-    models = load_models(dev_obj)
-    gd = models.get("gd")
-    gd_proc = models.get("gd_proc")
-    sam = models.get("sam")
-    sam_proc = models.get("sam_proc")
+    os.environ.setdefault("HF_HOME", str(ROOT / "models"))
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+    gd_id = "IDEA-Research/grounding-dino-tiny"
+    gd_proc = AutoProcessor.from_pretrained(gd_id)
+    gd = AutoModelForZeroShotObjectDetection.from_pretrained(gd_id).to(dev_obj).eval()
 
-    if not gd or not gd_proc:
-        return {"ok": False, "error": "Detection models not initialized"}
+    sam, sam_proc = None, None
+    try:
+        from transformers import Sam2Model, Sam2Processor
+        sam_id = "facebook/sam2.1-hiera-tiny"
+        sam_proc = Sam2Processor.from_pretrained(sam_id)
+        sam = Sam2Model.from_pretrained(sam_id).to(dev_obj).eval()
+    except Exception:
+        sam, sam_proc = None, None
 
     # Target prompts for top-down satellite view of metro / infrastructure
     sat_prompts = [
@@ -171,13 +173,24 @@ def detect_corridor_on_satellite_map(
     with torch.no_grad():
         outputs = gd(**inputs)
 
-    results = gd_proc.post_process_grounded_object_detection(
-        outputs,
-        inputs.input_ids,
-        box_threshold=0.22,
-        text_threshold=0.20,
-        target_sizes=[(h, w)]
-    )[0]
+    input_ids_cpu = inputs.input_ids.cpu() if hasattr(inputs, "input_ids") else None
+    try:
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            input_ids=input_ids_cpu,
+            threshold=0.22,
+            text_threshold=0.20,
+            target_sizes=[(h, w)]
+        )
+    except TypeError:
+        results = gd_proc.post_process_grounded_object_detection(
+            outputs,
+            input_ids_cpu,
+            box_threshold=0.22,
+            text_threshold=0.20,
+            target_sizes=[(h, w)]
+        )
+    results = results[0]
 
     boxes = results.get("boxes", torch.tensor([])).cpu().tolist()
     scores = results.get("scores", torch.tensor([])).cpu().tolist()

@@ -517,12 +517,12 @@ def _roi_precompute_worker():
             if roi_file.is_file():
                 continue
             roi_file.parent.mkdir(parents=True, exist_ok=True)
-            cmd = [_python_exe(), str(ROOT / "scripts" / "site_roi.py"),
+            cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
                    "--image", str(src_path),
                    "--profile", profile,
                    "--out", str(roi_file)]
             _log(f"[roi-precompute] Background detecting perimeter for {stem}...")
-            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=25)
+            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
             if res.returncode == 0 and roi_file.is_file():
                 _log(f"[roi-precompute] Successfully precomputed perimeter for {stem}")
             else:
