@@ -2845,6 +2845,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "instant": True
             })
 
+        # Run ML Detection directly on top-down Satellite Map Tiles
+        m_map_detect = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?map/detect-corridor", u.path)
+        if m_map_detect:
+            ctx = _ctx(m_map_detect.group(1))
+            if ctx is None:
+                return self._json({"error": "no such project"}, 404)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            lat = float(body.get("lat") or 0.0)
+            lon = float(body.get("lon") or 0.0)
+            zoom = int(body.get("zoom") or 18)
+            if abs(lat) < 0.0001 and abs(lon) < 0.0001:
+                return self._json({"error": "Valid GPS lat/lon required"}, 400)
+            try:
+                import map_corridor_detector as mcd
+                res = mcd.detect_corridor_on_satellite_map(lat, lon, zoom=zoom)
+                return self._json(res)
+            except Exception as exc:
+                _log(f"[map-corridor] error: {exc}")
+                return self._json({"error": f"satellite detection failed: {exc}"}, 500)
+
         # Capture progress text summary (deterministic + local Ollama LLM support)
         m_summary = re.fullmatch(
 

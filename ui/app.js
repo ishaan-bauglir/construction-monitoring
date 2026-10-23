@@ -5896,6 +5896,52 @@ function wireGeoMap() {
     };
   }
 
+  const satDetectBtn = $("geoDetectSatBtn");
+  if (satDetectBtn) {
+    satDetectBtn.onclick = async () => {
+      const analyzedCaps = (DATA?.captures || []);
+      const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
+      const coords = extractGpsCoords(curCap);
+      if (!coords) {
+        toast("No GPS coordinates available to run satellite detection.", "warning");
+        return;
+      }
+      satDetectBtn.disabled = true;
+      satDetectBtn.textContent = "Scanning Tiles…";
+      toast("Downloading satellite tiles & running ML detector...", "info");
+      try {
+        const r = await api(apiUrl("/map/detect-corridor"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lat: coords[0], lon: coords[1], zoom: 18 })
+        });
+        if (r.status === 200 && r.body && r.body.corridors && r.body.corridors.length) {
+          if (!GEO_MAP_SITE_LAYER) {
+            GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
+          }
+          r.body.corridors.forEach(c => {
+            const poly = L.polygon(c.polygon, {
+              color: "#10b981",
+              weight: 3,
+              fillColor: "#059669",
+              fillOpacity: 0.35,
+              dashArray: "4, 4"
+            }).addTo(GEO_MAP_SITE_LAYER);
+            poly.bindPopup(`<b>Satellite ML Detection</b><br>${esc(c.label)} (conf: ${Math.round(c.confidence * 100)}%)`);
+          });
+          toast(`Successfully spotted ${r.body.corridors.length} metro corridor segment(s) directly on the satellite map!`, "success");
+        } else {
+          toast((r.body && r.body.error) || "No distinctive metro corridor structure found on satellite tiles.", "warning");
+        }
+      } catch (err) {
+        toast(`Satellite detection error: ${err.message}`, "error");
+      } finally {
+        satDetectBtn.disabled = false;
+        satDetectBtn.textContent = "Spot Metro on Map";
+      }
+    };
+  }
+
   if (closeBtn) {
     closeBtn.onclick = () => {
       GEO_USER_CLOSED = true;
