@@ -5226,23 +5226,17 @@ function setGeoMapVisibility(show) {
   }
 }
 
-function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
-  if (!GEO_MAP) return null;
-  const coords = extractGpsCoords(centerGps || curCap);
+// Cache of loaded ROI perimeters across all project captures
+const ALL_CAPTURES_ROI_CACHE = new Map();
+
+function computeCapGeoPolygon(c, roi) {
+  const coords = extractGpsCoords(c);
   if (!coords) return null;
   const [centerLat, centerLon] = coords;
+  const W = Number(c?.width || roi?.width) || 1200;
+  const H = Number(c?.height || roi?.height) || 800;
 
-  if (GEO_MAP_SITE_LAYER) {
-    GEO_MAP_SITE_LAYER.remove();
-    GEO_MAP_SITE_LAYER = null;
-  }
-  GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
-
-  const W = Number(curCap?.width || siteRoi?.width) || 1200;
-  const H = Number(curCap?.height || siteRoi?.height) || 800;
-
-  // Ground dimension in meters (based on drone survey altitude or project clustering radius)
-  const rawAlt = Number(curCap?.metadata?.altitude_m ?? curCap?.altitude_m);
+  const rawAlt = Number(c?.metadata?.altitude_m ?? c?.altitude_m);
   const alt = (!isNaN(rawAlt) && Math.abs(rawAlt) > 5) ? Math.abs(rawAlt) : 45;
   const radiusCfg = (DATA?.geo_clustering?.radius_meters || 80);
   const groundWidthM = Math.max(50, Math.min(220, Math.max(radiusCfg * 1.4, alt * 1.8)));
@@ -5252,17 +5246,16 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
   const cosLat = Math.cos(centerLat * Math.PI / 180.0);
   const metersPerLon = 111320.0 * (Math.abs(cosLat) > 0.0001 ? cosLat : 1.0);
 
-  // Check if coordinates were supplied normalized [0, 1] across the entire boundary
   let isNormalized = false;
-  if (siteRoi?.polygon && Array.isArray(siteRoi.polygon) && siteRoi.polygon.length >= 3) {
-    const rawCoords = siteRoi.polygon.map(pt => [
+  if (roi?.polygon && Array.isArray(roi.polygon) && roi.polygon.length >= 3) {
+    const rawCoords = roi.polygon.map(pt => [
       Array.isArray(pt) ? pt[0] : (pt?.x ?? pt?.[0]),
       Array.isArray(pt) ? pt[1] : (pt?.y ?? pt?.[1])
     ]).filter(pt => pt[0] != null && pt[1] != null && !isNaN(pt[0]) && !isNaN(pt[1]));
     const maxVal = Math.max(...rawCoords.flatMap(p => [Math.abs(p[0]), Math.abs(p[1])]), 0);
     isNormalized = maxVal > 0 && maxVal <= 1.05;
-  } else if (siteRoi?.box && Array.isArray(siteRoi.box) && siteRoi.box.length >= 4) {
-    const maxVal = Math.max(...siteRoi.box.map(v => Math.abs(Number(v) || 0)), 0);
+  } else if (roi?.box && Array.isArray(roi.box) && roi.box.length >= 4) {
+    const maxVal = Math.max(...roi.box.map(v => Math.abs(Number(v) || 0)), 0);
     isNormalized = maxVal > 0 && maxVal <= 1.05;
   }
 
@@ -5289,8 +5282,8 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
   let meterPts = [];
   let hasDetectedRoi = false;
 
-  if (siteRoi && siteRoi.polygon && Array.isArray(siteRoi.polygon) && siteRoi.polygon.length >= 3) {
-    siteRoi.polygon.forEach(pt => {
+  if (roi && roi.polygon && Array.isArray(roi.polygon) && roi.polygon.length >= 3) {
+    roi.polygon.forEach(pt => {
       const x = Array.isArray(pt) ? pt[0] : (pt?.x ?? pt?.[0]);
       const y = Array.isArray(pt) ? pt[1] : (pt?.y ?? pt?.[1]);
       if (x != null && y != null && !isNaN(x) && !isNaN(y)) {
@@ -5300,8 +5293,8 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
       }
     });
     if (geoPoints.length >= 3) hasDetectedRoi = true;
-  } else if (siteRoi && siteRoi.box && Array.isArray(siteRoi.box) && siteRoi.box.length >= 4) {
-    let [bx1, by1, bx2, by2] = siteRoi.box.map(Number);
+  } else if (roi && roi.box && Array.isArray(roi.box) && roi.box.length >= 4) {
+    let [bx1, by1, bx2, by2] = roi.box.map(Number);
     if (!isNaN(bx1) && !isNaN(by1) && !isNaN(bx2) && !isNaN(by2)) {
       if (bx2 <= bx1 && bx2 > 0) bx2 = bx1 + bx2;
       if (by2 <= by1 && by2 > 0) by2 = by1 + by2;
@@ -5317,22 +5310,9 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
       });
       if (geoPoints.length >= 3) hasDetectedRoi = true;
     }
-  } else if (siteRoi && siteRoi.is_full_frame) {
-    [
-      [0, 0],
-      [W, 0],
-      [W, H],
-      [0, H]
-    ].forEach(([x, y]) => {
-      const g = imgToGps(x, y);
-      geoPoints.push([g[0], g[1]]);
-      meterPts.push([g[2], g[3]]);
-    });
-    if (geoPoints.length >= 3) hasDetectedRoi = true;
   }
 
   if (geoPoints.length < 3) {
-    // Generate an engineered polygonal site work zone around coordinates
     const numPts = 8;
     const rM = (groundWidthM / 2) * 0.75;
     for (let i = 0; i < numPts; i++) {
@@ -5348,122 +5328,110 @@ function renderSiteSegmentationOnMap(curCap, siteRoi, centerGps, bounds) {
     }
   }
 
-  if (geoPoints.length < 3) return null;
+  return { geoPoints, meterPts, hasDetectedRoi };
+}
 
-  // Compute ground metrics
-  let areaM2 = 0;
-  for (let i = 0; i < meterPts.length; i++) {
-    const j = (i + 1) % meterPts.length;
-    areaM2 += (meterPts[i][0] * meterPts[j][1]) - (meterPts[j][0] * meterPts[i][1]);
+function renderAllSiteSegmentationsOnMap(validCaps, curCap, bounds) {
+  if (!GEO_MAP) return null;
+
+  if (GEO_MAP_SITE_LAYER) {
+    GEO_MAP_SITE_LAYER.remove();
+    GEO_MAP_SITE_LAYER = null;
   }
-  areaM2 = Math.round(Math.abs(areaM2) / 2);
-  const acres = (areaM2 / 4046.86).toFixed(2);
+  GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
 
-  let perimM = 0;
-  for (let i = 0; i < meterPts.length; i++) {
-    const j = (i + 1) % meterPts.length;
-    const dX = meterPts[j][0] - meterPts[i][0];
-    const dY = meterPts[j][1] - meterPts[i][1];
-    perimM += Math.hypot(dX, dY);
-  }
-  perimM = Math.round(perimM);
+  validCaps.forEach((item, idx) => {
+    const c = item.cap;
+    const isCur = (curCap && curCap.stem === c.stem);
+    const stem = c.stem;
 
-  const coveragePct = siteRoi?.coverage_pct != null ? Math.round(siteRoi.coverage_pct) : (hasDetectedRoi ? 100 : 75);
-  const isManual = !!siteRoi?.is_manual;
-  const projName = DATA?.project || "Construction Job Site";
-  const phase = (typeof getVlmSiteState === "function") ? getVlmSiteState(curCap) : "Active Works";
-  const activeFloor = (typeof getActiveFloorText === "function") ? getActiveFloorText(curCap) : "Active Level";
-  const nObjects = curCap?.n_detections || 0;
+    const roi = c.site_roi || ALL_CAPTURES_ROI_CACHE.get(stem) || null;
+    if (!roi && stem && !ALL_CAPTURES_ROI_CACHE.has(stem)) {
+      // Fetch in background for next render
+      api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`)).then(r => {
+        if (r.status === 200 && r.body) {
+          const payload = r.body.roi || r.body;
+          if (payload && (payload.polygon || payload.box)) {
+            ALL_CAPTURES_ROI_CACHE.set(stem, payload);
+            c.site_roi = payload;
+            if (GEO_MAP_VISIBLE) updateGeoMap();
+          }
+        }
+      }).catch(() => {});
+    }
 
-  const boundaryStatus = hasDetectedRoi
-    ? (isManual ? "Manual Engineered Contour" : "AI Detected Perimeter")
-    : "Estimated Work Zone (Pending Detection)";
+    const geom = computeCapGeoPolygon(c, roi);
+    if (!geom || geom.geoPoints.length < 3) return;
 
-  // Add subtle glow layer behind polygon
-  L.polygon(geoPoints, {
-    color: "#38bdf8",
-    weight: 6,
-    opacity: 0.35,
-    fill: false,
-    interactive: false
-  }).addTo(GEO_MAP_SITE_LAYER);
+    const geoPoints = geom.geoPoints;
+    const hasDetectedRoi = geom.hasDetectedRoi;
 
-  // Main active site segmentation polygon
-  const sitePoly = L.polygon(geoPoints, {
-    color: "#f59e0b", // Construction safety amber
-    weight: 2.8,
-    opacity: 0.95,
-    fillColor: "#0284c7", // Construction cyan/blue work zone fill
-    fillOpacity: 0.28,
-    dashArray: "6, 6",
-    className: "geo-site-roi-polygon"
-  }).addTo(GEO_MAP_SITE_LAYER);
+    // Glowing border for high visibility against satellite tiles
+    L.polygon(geoPoints, {
+      color: isCur ? "#38bdf8" : "#fbbf24",
+      weight: isCur ? 7 : 5,
+      opacity: isCur ? 0.45 : 0.25,
+      fill: false,
+      interactive: false
+    }).addTo(GEO_MAP_SITE_LAYER);
 
-  sitePoly.on("mouseover", function() {
-    this.setStyle({ weight: 4.5, fillOpacity: 0.44, color: "#38bdf8" });
-  });
-  sitePoly.on("mouseout", function() {
-    this.setStyle({ weight: 2.8, fillOpacity: 0.28, color: "#f59e0b" });
-  });
+    // Main vibrant polygon: Electric Cyan / Amber for active capture, bright warm safety amber/orange for other captures
+    const polyColor = isCur ? "#0284c7" : "#ea580c";
+    const fillColor = isCur ? "#38bdf8" : "#f59e0b";
+    const fillOpacity = isCur ? 0.42 : 0.30;
 
-  // Top lat & avg lon for badge positioning
-  let maxLat = -Infinity;
-  let lonSum = 0;
-  geoPoints.forEach(p => {
-    if (p[0] > maxLat) maxLat = p[0];
-    lonSum += p[1];
-    if (bounds) bounds.push(p);
-  });
-  const avgLon = lonSum / geoPoints.length;
+    const sitePoly = L.polygon(geoPoints, {
+      color: polyColor,
+      weight: isCur ? 3.5 : 2.5,
+      opacity: 1.0,
+      fillColor: fillColor,
+      fillOpacity: fillOpacity,
+      dashArray: isCur ? "6, 4" : "4, 4",
+      className: isCur ? "geo-site-roi-polygon geo-site-active" : "geo-site-roi-polygon"
+    }).addTo(GEO_MAP_SITE_LAYER);
 
-  // Interactive Floating Work Zone Badge
-  const badgeTitle = hasDetectedRoi ? "Active Site Work Zone (Verified)" : "Active Site Work Zone (Estimated)";
-  const badgeHtml = `
-    <div class="geo-site-badge-pill" title="Click to view AI Site Footprint details">
-      <span class="geo-badge-pulse"></span>
-      <span>${badgeTitle}</span>
-    </div>
-  `;
-  const badgeIcon = L.divIcon({
-    className: "geo-site-badge-wrapper",
-    html: badgeHtml,
-    iconSize: [220, 26],
-    iconAnchor: [110, 28]
-  });
-  const badgeMarker = L.marker([maxLat, avgLon], { icon: badgeIcon, interactive: true }).addTo(GEO_MAP_SITE_LAYER);
+    sitePoly.on("mouseover", function() {
+      this.setStyle({ weight: 4.5, fillOpacity: 0.55, color: "#38bdf8" });
+    });
+    sitePoly.on("mouseout", function() {
+      this.setStyle({ weight: isCur ? 3.5 : 2.5, fillOpacity: fillOpacity, color: polyColor });
+    });
 
-  badgeMarker.on("mouseover", () => {
-    sitePoly.setStyle({ weight: 4.5, fillOpacity: 0.44, color: "#38bdf8" });
-  });
-  badgeMarker.on("mouseout", () => {
-    sitePoly.setStyle({ weight: 2.8, fillOpacity: 0.28, color: "#f59e0b" });
-  });
-  badgeMarker.on("click", (e) => {
-    if (e && e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
-    sitePoly.openPopup();
-  });
-
-  // Informative popup
-  sitePoly.bindPopup(`
-    <div class="geo-site-popup">
-      <div class="geo-site-popup-head">
-        <span class="geo-badge-site">AI Site Segmentation</span>
-        <h4>${esc(projName)}</h4>
-        <div class="geo-site-sub">Recognized Construction Work Zone Footprint</div>
+    const labelTxt = c.label || c.stem || `Sector ${idx + 1}`;
+    sitePoly.bindPopup(`
+      <div style="font-family:system-ui,sans-serif;padding:4px 6px;">
+        <div style="font-weight:700;color:${polyColor};margin-bottom:3px;">
+          ${isCur ? '⭐ Active Focus Sector: ' : 'Sector Work Zone: '} ${esc(labelTxt)}
+        </div>
+        <div>Perimeter Status: <b>${hasDetectedRoi ? 'Verified Metro Boundary' : 'Estimated Work Zone'}</b></div>
+        <div style="color:#64748b;font-size:11px;margin-top:3px;">Waypoint #${idx + 1} · ${c.n_detections || 0} detections</div>
       </div>
-      <div class="geo-site-popup-grid">
-        <div class="geo-popup-row"><span>Boundary Status:</span> <strong>${boundaryStatus}</strong></div>
-        <div class="geo-popup-row"><span>Footprint Area:</span> <strong>~${areaM2.toLocaleString()} m² (${acres} acres)</strong></div>
-        <div class="geo-popup-row"><span>Perimeter Span:</span> <strong>~${perimM.toLocaleString()} meters</strong></div>
-        <div class="geo-popup-row"><span>Perimeter Boundary:</span> <strong>Active</strong></div>
-        <div class="geo-popup-row"><span>Active Level:</span> <strong>${esc(activeFloor)}</strong></div>
-        <div class="geo-popup-row"><span>Current Phase:</span> <strong>${esc(phase)}</strong></div>
-        <div class="geo-popup-row"><span>Site Objects:</span> <strong style="color:#0284c7;">${nObjects} verified objects</strong></div>
-      </div>
-    </div>
-  `);
+    `);
 
-  return sitePoly;
+    // Add clean floating label badge on every detected metro sector
+    let maxLat = -Infinity;
+    let lonSum = 0;
+    geoPoints.forEach(p => {
+      if (p[0] > maxLat) maxLat = p[0];
+      lonSum += p[1];
+      if (bounds) bounds.push(p);
+    });
+    const avgLon = lonSum / geoPoints.length;
+
+    const badgeHtml = `
+      <div class="geo-site-badge-pill" style="background:${isCur ? 'rgba(2,132,199,0.92)' : 'rgba(15,23,42,0.85)'};border-color:${isCur ? '#38bdf8' : '#f59e0b'};">
+        <span class="geo-badge-pulse" style="background:${isCur ? '#38bdf8' : '#f59e0b'}"></span>
+        <span>${esc(labelTxt)}</span>
+      </div>
+    `;
+    const badgeIcon = L.divIcon({
+      className: "geo-site-badge-wrapper",
+      html: badgeHtml,
+      iconSize: [160, 24],
+      iconAnchor: [80, 26]
+    });
+    L.marker([maxLat, avgLon], { icon: badgeIcon, interactive: false }).addTo(GEO_MAP_SITE_LAYER);
+  });
 }
 
 function updateGeoMap() {
@@ -5687,39 +5655,8 @@ function updateGeoMap() {
     }
   }
 
-  // 3. Render Site Segmentation on Map for active capture if it has GPS
-  if (curCap && curCoords) {
-    const ctx = elemCtx();
-    const elData = ctx?.stem && ELEMS[elemKey(ctx.stem, ctx.query)];
-    let siteRoi = elData?.site_roi || curCap.site_roi || null;
-
-    renderSiteSegmentationOnMap(curCap, siteRoi, curCoords, bounds);
-
-    // If siteRoi was not yet in ELEMS or curCap, fetch it asynchronously and update map
-    if (!siteRoi && curCap.stem) {
-      const activeStem = curCap.stem;
-      api(apiUrl(`/captures/${encodeURIComponent(activeStem)}/roi`)).then(r => {
-        const roiPayload = (r.status === 200 && r.body) ? (r.body.roi || r.body) : null;
-        if (roiPayload && (roiPayload.polygon || roiPayload.box)) {
-          const latestCap = (DATA?.captures || [])[sel];
-          if (latestCap && latestCap.stem === activeStem) {
-            latestCap.site_roi = roiPayload;
-            const ctxNow = elemCtx();
-            if (ctxNow?.stem === activeStem) {
-              const k = elemKey(ctxNow.stem, ctxNow.query);
-              if (ELEMS[k]) ELEMS[k].site_roi = roiPayload;
-            }
-            if (GEO_MAP_VISIBLE) {
-              const latestCoords = extractGpsCoords(latestCap);
-              if (latestCoords) {
-                renderSiteSegmentationOnMap(latestCap, roiPayload, latestCoords, bounds);
-              }
-            }
-          }
-        }
-      }).catch(() => {});
-    }
-  }
+  // 3. Render Site Segmentation Polygons on Map for ALL mapped metro captures simultaneously
+  renderAllSiteSegmentationsOnMap(validCaps, curCap, bounds);
 
   // 4. Render Waypoint Markers along the Corridor
   validCaps.forEach((item, idx) => {
@@ -5901,52 +5838,75 @@ function wireGeoMap() {
   if (satDetectBtn) {
     satDetectBtn.onclick = async () => {
       const analyzedCaps = (DATA?.captures || []);
-      const curCap = analyzedCaps[sel] || (window.PENDING && window.PENDING[0]) || null;
-      const coords = extractGpsCoords(curCap);
-      if (!coords) {
-        toast("No GPS coordinates available to run satellite detection.", "warning");
+      const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
+      const valid = caps.map(c => ({ cap: c, coords: extractGpsCoords(c) })).filter(item => Boolean(item.coords));
+
+      if (!valid.length) {
+        toast("No GPS coordinates available in this project to run satellite detection.", "warning");
         return;
       }
+
       satDetectBtn.disabled = true;
       satDetectBtn.textContent = "Scanning Tiles…";
-      toast("Downloading satellite tiles & running ML detector...", "info");
-      try {
-        const r = await api(apiUrl("/map/detect-corridor"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lat: coords[0], lon: coords[1], zoom: 18 })
-        });
-        if (r.status === 200 && r.body && r.body.corridors && r.body.corridors.length) {
-          if (GEO_MAP_SAT_LAYER) {
-            GEO_MAP_SAT_LAYER.remove();
-          }
-          GEO_MAP_SAT_LAYER = L.layerGroup().addTo(GEO_MAP);
-          const satBounds = [];
-          r.body.corridors.forEach(c => {
-            const poly = L.polygon(c.polygon, {
-              color: "#10b981",
-              weight: 4,
-              opacity: 0.95,
-              fillColor: "#059669",
-              fillOpacity: 0.45,
-              dashArray: "5, 5"
-            }).addTo(GEO_MAP_SAT_LAYER);
-            poly.bindPopup(`<b>Satellite ML Detection</b><br>${esc(c.label)} (conf: ${Math.round(c.confidence * 100)}%)`);
-            c.polygon.forEach(pt => satBounds.push(pt));
-          });
-          if (satBounds.length) {
-            GEO_MAP.flyToBounds(satBounds, { padding: [20, 20], maxZoom: 18, duration: 1.0 });
-          }
-          toast(`Successfully spotted ${r.body.corridors.length} metro corridor segment(s) directly on the satellite map!`, "success");
-        } else {
-          toast((r.body && r.body.error) || "No distinctive metro corridor structure found on satellite tiles.", "warning");
-        }
-      } catch (err) {
-        toast(`Satellite detection error: ${err.message}`, "error");
-      } finally {
-        satDetectBtn.disabled = false;
-        satDetectBtn.textContent = "Spot Metro on Map";
+      toast(`Downloading satellite tiles across ${valid.length} project point(s) & running ML detector...`, "info");
+
+      if (!GEO_MAP_SAT_LAYER) {
+        GEO_MAP_SAT_LAYER = L.layerGroup().addTo(GEO_MAP);
       }
+
+      const allSatBounds = [];
+      let totalCorridors = 0;
+
+      for (let i = 0; i < valid.length; i++) {
+        const item = valid[i];
+        const coords = item.coords;
+        try {
+          const r = await api(apiUrl("/map/detect-corridor"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lat: coords[0], lon: coords[1], zoom: 18 })
+          });
+          if (r.status === 200 && r.body && r.body.corridors && r.body.corridors.length) {
+            r.body.corridors.forEach(c => {
+              totalCorridors++;
+              // High-visibility glowing outer contour
+              L.polygon(c.polygon, {
+                color: "#059669",
+                weight: 7,
+                opacity: 0.5,
+                fill: false,
+                interactive: false
+              }).addTo(GEO_MAP_SAT_LAYER);
+
+              // Vivid Emerald polygon with crisp dashed center
+              const poly = L.polygon(c.polygon, {
+                color: "#10b981",
+                weight: 4,
+                opacity: 1.0,
+                fillColor: "#34d399",
+                fillOpacity: 0.50,
+                dashArray: "6, 4"
+              }).addTo(GEO_MAP_SAT_LAYER);
+
+              poly.bindPopup(`<b>Satellite ML Corridor</b><br>${esc(c.label)} (Sector ${i + 1})<br>Confidence: ${Math.round(c.confidence * 100)}%`);
+              c.polygon.forEach(pt => allSatBounds.push(pt));
+            });
+          }
+        } catch (e) {
+          // Continue scanning remaining points
+        }
+      }
+
+      if (totalCorridors > 0) {
+        if (allSatBounds.length) {
+          GEO_MAP.flyToBounds(allSatBounds, { padding: [30, 30], maxZoom: 18, duration: 1.25 });
+        }
+        toast(`Successfully marked ${totalCorridors} metro corridor structure(s) across all survey points!`, "success");
+      } else {
+        toast("No distinctive metro structures identified on satellite tiles for these locations.", "warning");
+      }
+      satDetectBtn.disabled = false;
+      satDetectBtn.textContent = "Spot Metro on Map";
     };
   }
 
