@@ -262,7 +262,9 @@ class GeoClusterManager:
 
             b["label"] = sec_name
             b["name"] = sec_name
-            b["chainage"] = f"CH {(idx - 1) * 100:04d} - {idx * 100:04d}m"
+            # Do not invent synthetic sequential chainage (CH 0000 - 0100m) across geographically disjoint sites.
+            # Use actual GPS centroid coordinates or location label.
+            b["chainage"] = f"{b['centroid_lat']:.4f}°N, {b['centroid_lon']:.4f}°E"
             for s in b["stems"]:
                 if s in updated_meta:
                     updated_meta[s]["geo_bucket"] = b["label"]

@@ -811,12 +811,6 @@ function renderMetroChainageChart(cap) {
   const chainSec = $("metroChainageSection");
   if (!chainSec) return;
 
-  if (!cap || !DATA?.captures?.length) {
-    chainSec.classList.add("hidden");
-    $("metroSectorDetailSection")?.classList.add("hidden");
-    return;
-  }
-
   const isMetro = (DATA?.site_type === "metro" || cap?.site_type === "metro");
   if (!isMetro) {
     chainSec.classList.add("hidden");
@@ -824,24 +818,116 @@ function renderMetroChainageChart(cap) {
     return;
   }
 
+  // Filter out any ghost sectors with zero progress or no metro elements.
+  // Sectors appear only once actually analyzed with real site progress.
   const allSectors = DATA?.sectors || [];
-  const sectors = allSectors.length ? allSectors : [];
-  if (!sectors.length) {
-    chainSec.classList.add("hidden");
-    $("metroSectorDetailSection")?.classList.add("hidden");
-    return;
-  }
+  const sectors = allSectors.filter(s => {
+    const p = s.overall_progress_pct || 0;
+    const hasMacro = (s.metro_milestones?.macro_milestones || []).some(m => m.status === "completed" || m.status === "in-progress" || (m.pct && m.pct > 0));
+    const hasMetroDets = (s.captures || []).some(c => {
+      const bc = c.by_class || {};
+      return (bc.pier || 0) > 0 || (bc.girder || 0) > 0 || (bc.pile_cap || 0) > 0 || (bc.pier_cap || 0) > 0 || (bc.deck_track || 0) > 0;
+    });
+    return p > 0 || hasMacro || hasMetroDets;
+  });
 
   chainSec.classList.remove("hidden");
-  $("metroSectorDetailSection")?.classList.remove("hidden");
 
   // Hide the lower redundant sequential tracker for metro
   const oldStageSec = $("stageTrackerSection");
   if (oldStageSec) oldStageSec.classList.add("hidden");
 
+  const badgeEl = $("metroActiveStageBadge");
+  const pctEl = $("metroOverallPctBadge");
+  const countBadge = $("metroSectorsCountBadge");
+  const headEl = $("metroChainageHeading");
+  if (headEl) headEl.textContent = "Corridor Progress";
+
+  // If no sectors have been analyzed yet, show an empty corridor field with no bars
+  if (!sectors.length) {
+    $("metroSectorDetailSection")?.classList.add("hidden");
+    ACTIVE_METRO_SECTOR_ID = null;
+
+    if (badgeEl) badgeEl.textContent = "Awaiting Analysis";
+    if (pctEl) pctEl.textContent = "0% Completed";
+    if (countBadge) countBadge.textContent = "0 Sectors";
+
+    const tableWrap = $("metroChainageTableWrap");
+    if (tableWrap) {
+      tableWrap.innerHTML = `
+        <table class="chainage-matrix-table x-axis-bottom">
+          <tbody>
+            <tr>
+              <td class="chainage-milestone-td">
+                <div class="milestone-row-title">
+                  <span class="milestone-idx">4</span>
+                  <span class="milestone-name">Rail & Viaduct Deck</span>
+                </div>
+                <span class="milestone-sub">Track Plinth & Rail Work</span>
+              </td>
+              <td rowspan="4" class="chainage-empty-matrix-td">
+                <div class="chainage-empty-field">
+                  <div class="chainage-empty-pulse-dot"></div>
+                  <div class="chainage-empty-title">Awaiting Element Detection</div>
+                  <div class="chainage-empty-sub">
+                    No sectors have been analyzed yet. Run detection on staged captures to observe corridor sectors emerge with animated progress bars in real time.
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="chainage-milestone-td">
+                <div class="milestone-row-title">
+                  <span class="milestone-idx">3</span>
+                  <span class="milestone-name">Superstructure</span>
+                </div>
+                <span class="milestone-sub">Viaduct Girder Erection</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="chainage-milestone-td">
+                <div class="milestone-row-title">
+                  <span class="milestone-idx">2</span>
+                  <span class="milestone-name">Substructure</span>
+                </div>
+                <span class="milestone-sub">Piles, Piers & Pier Caps</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="chainage-milestone-td">
+                <div class="milestone-row-title">
+                  <span class="milestone-idx">1</span>
+                  <span class="milestone-name">Earthwork & Piling</span>
+                </div>
+                <span class="milestone-sub">Site Prep & Foundations</span>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th class="chainage-corner-th chainage-corner-bottom">
+                <div class="chainage-axis-corner">
+                  <span class="axis-y-label">▲ Y-AXIS: PROGRESS MILESTONE</span>
+                  <span class="axis-x-label">X-AXIS: ACTIVE SITES / SECTORS ▶</span>
+                </div>
+              </th>
+              <th class="chainage-empty-th">
+                <div class="empty-th-label">0 Sectors Analyzed · Awaiting Detection Run</div>
+              </th>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+    }
+    return;
+  }
+
+  // Active sectors exist
+  $("metroSectorDetailSection")?.classList.remove("hidden");
+
   // Determine active sector
   if (!ACTIVE_METRO_SECTOR_ID || !sectors.some(s => s.id === ACTIVE_METRO_SECTOR_ID)) {
-    const capSec = sectors.find(s => (s.stems || []).includes(cap.stem));
+    const capSec = sectors.find(s => (s.stems || []).includes(cap?.stem));
     if (capSec) {
       ACTIVE_METRO_SECTOR_ID = capSec.id;
     } else {
@@ -856,21 +942,38 @@ function renderMetroChainageChart(cap) {
   const overallCorridorPct = mmData.overall_progress_pct ?? 
     Math.round(sectors.reduce((acc, s) => acc + (s.overall_progress_pct || 0), 0) / sectors.length);
 
-  const badgeEl = $("metroActiveStageBadge");
   if (badgeEl) badgeEl.textContent = `Active: ${activeMacroName}`;
-
-  const pctEl = $("metroOverallPctBadge");
   if (pctEl) {
     pctEl.textContent = (overallCorridorPct >= 100) ? "Completed" : (overallCorridorPct > 0 ? "In Progress" : "Upcoming");
   }
+  if (countBadge) countBadge.textContent = `${sectors.length} ${sectors.length === 1 ? 'Sector' : 'Sectors'}`;
 
-  const countBadge = $("metroSectorsCountBadge");
-  if (countBadge) countBadge.textContent = `${sectors.length} Sectors`;
+  // Track sectors diffing for entrance & update animations
+  if (!window.__SECTOR_CACHE) window.__SECTOR_CACHE = {};
+  const newlyAddedSectors = new Set();
+  const updatedSectors = new Set();
 
-  const headEl = $("metroChainageHeading");
-  if (headEl) headEl.textContent = "Corridor Progress";
+  sectors.forEach(sec => {
+    const cached = window.__SECTOR_CACHE[sec.id];
+    if (!cached) {
+      newlyAddedSectors.add(sec.id);
+    } else {
+      const prevPct = cached.overall_progress_pct || 0;
+      const curPct = sec.overall_progress_pct || 0;
+      const prevCaps = cached.n_captures || 0;
+      const curCaps = sec.n_captures || (sec.captures || []).length;
+      if (prevPct !== curPct || prevCaps !== curCaps) {
+        updatedSectors.add(sec.id);
+      }
+    }
+    window.__SECTOR_CACHE[sec.id] = {
+      overall_progress_pct: sec.overall_progress_pct || 0,
+      n_captures: sec.n_captures || (sec.captures || []).length,
+      captures: (sec.captures || []).map(c => c.stem)
+    };
+  });
 
-  // Y-axis Macro Milestones (Top to bottom: 4. Rail down to 1. Earthwork, so Level 1 rests right above bottom X-axis)
+  // Y-axis Macro Milestones (Top to bottom: 4. Rail down to 1. Earthwork)
   const macroRows = [
     { order: 4, id: "rail_deck", name: "4. Rail & Viaduct Deck", subtitle: "Track Plinth & Rail Work" },
     { order: 3, id: "superstructure", name: "3. Superstructure", subtitle: "Viaduct Girder Erection" },
@@ -880,33 +983,37 @@ function renderMetroChainageChart(cap) {
 
   const tableWrap = $("metroChainageTableWrap");
   if (tableWrap) {
-    let thCols = sectors.map(sec => {
+    let thCols = sectors.map((sec, colIdx) => {
       const isAct = (sec.id === ACTIVE_METRO_SECTOR_ID);
+      const isNew = newlyAddedSectors.has(sec.id);
+      const isUpd = updatedSectors.has(sec.id);
       const p = sec.overall_progress_pct || 0;
       const statusPill = (p >= 100) ? "Completed" : (p > 0 ? "In Progress" : "Upcoming");
       const nCaps = sec.n_captures || (sec.captures || []).length;
+      const animClass = isNew ? "sector-col-enter" : (isUpd ? "sector-th-updated" : "");
+      const delayStyle = isNew ? `animation-delay: ${(colIdx * 0.1).toFixed(2)}s;` : "";
       return `
-        <th class="chainage-sector-th ${isAct ? "active-sector" : ""}" data-sector-id="${esc(sec.id)}" title="Click to inspect ${esc(sec.label)} detail">
+        <th class="chainage-sector-th ${isAct ? "active-sector" : ""} ${animClass}" 
+            style="${delayStyle}"
+            data-sector-id="${esc(sec.id)}" title="Click to inspect ${esc(sec.label)} detail">
           <div class="sector-th-wrap">
             <span class="sector-th-title">${esc(sec.label || sec.name || sec.id)}</span>
-            <span class="sector-th-chainage">${esc(sec.chainage || "100m Span")}</span>
-            <span class="sector-th-badge">${statusPill} · ${nCaps} </span>
+            <span class="sector-th-chainage">${esc(sec.chainage || "Site Cluster")}</span>
+            <span class="sector-th-badge">${statusPill} · ${nCaps} ${nCaps === 1 ? 'Survey' : 'Surveys'}</span>
           </div>
         </th>
       `;
     }).join("");
 
-    let tbodyRows = macroRows.map(m => {
-      let tdCells = sectors.map(sec => {
+    let tbodyRows = macroRows.map((m, rowIdx) => {
+      let tdCells = sectors.map((sec, colIdx) => {
+        const isNew = newlyAddedSectors.has(sec.id);
+        const isUpd = updatedSectors.has(sec.id);
         const secMm = sec.metro_milestones?.macro_milestones || [];
         const mm = secMm.find(x => x.id === m.id) || {};
         const st = mm.status || "pending";
         const pct = mm.pct ?? (st === "completed" ? 100 : 0);
 
-        // Styling rules (No percentage numbers):
-        // completed: green (Completed)
-        // in-progress: yellow (● In Progress)
-        // not completed: plain white with grey text and line outline (○ Upcoming)
         let cellClass = "pending";
         let statusText = "○ Upcoming";
         if (st === "completed" || pct >= 100) {
@@ -917,9 +1024,22 @@ function renderMetroChainageChart(cap) {
           statusText = "● In Progress";
         }
 
+        let animClasses = "";
+        let animStyle = "";
+        if (isNew) {
+          animClasses = "cell-bar-grow";
+          const stagger = (colIdx * 0.12) + ((4 - m.order) * 0.08);
+          animStyle = `animation-delay: ${stagger.toFixed(2)}s;`;
+        } else if (isUpd) {
+          animClasses = "cell-bar-updated";
+          animStyle = `animation-delay: ${((4 - m.order) * 0.06).toFixed(2)}s;`;
+        }
+
         return `
-          <td data-sector-id="${esc(sec.id)}" style="cursor:pointer;">
-            <div class="chainage-cell-wrapper ${cellClass}" data-sector-id="${esc(sec.id)}" title="${esc(sec.label)} - ${esc(m.name)}: ${statusText}">
+          <td data-sector-id="${esc(sec.id)}" class="${isNew ? 'sector-col-enter' : ''}" style="cursor:pointer; ${isNew ? `animation-delay: ${(colIdx * 0.1).toFixed(2)}s;` : ''}">
+            <div class="chainage-cell-wrapper ${cellClass} ${animClasses}" 
+                 style="${animStyle}"
+                 data-sector-id="${esc(sec.id)}" title="${esc(sec.label)} - ${esc(m.name)}: ${statusText}">
               <span class="chainage-cell-status">${statusText}</span>
             </div>
           </td>
@@ -951,7 +1071,7 @@ function renderMetroChainageChart(cap) {
             <th class="chainage-corner-th chainage-corner-bottom">
               <div class="chainage-axis-corner">
                 <span class="axis-y-label">▲ Y-AXIS: PROGRESS MILESTONE</span>
-                <span class="axis-x-label">X-AXIS: 100m SECTORS ▶</span>
+                <span class="axis-x-label">X-AXIS: ACTIVE SITES / SECTORS ▶</span>
               </div>
             </th>
             ${thCols}
@@ -1034,6 +1154,7 @@ function renderMetroSectorDetail(secId) {
   // The Green Loading Progress Bar Fill
   const barFill = $("metroGreenBarFill");
   if (barFill) {
+    barFill.style.transition = "width 0.8s cubic-bezier(0.34, 1.25, 0.64, 1)";
     barFill.style.width = `${Math.min(100, Math.max(0, sec.overall_progress_pct || 0))}%`;
   }
 
@@ -1086,7 +1207,7 @@ function renderMetroSectorDetail(secId) {
         const leftPct = (totalTicks === 1) ? 50 : Math.round(8 + (i / (totalTicks - 1)) * 84);
         const isCurrent = (c.stem === curCap?.stem);
         return `
-          <div class="metro-bar-tick ${isCurrent ? "active-tick" : ""}" 
+          <div class="metro-bar-tick tick-enter ${isCurrent ? "active-tick" : ""}" style="animation-delay: ${(i * 0.08).toFixed(2)}s;" 
                style="left: ${leftPct}%;" 
                data-cap-stem="${esc(c.stem)}"
                title="Survey Tick: ${esc(c.date || "Survey")} · ${esc(c.label || c.stem)} — Click to inspect specific date">
@@ -4016,6 +4137,7 @@ function selectProject(p) {
   sel = 0;
   SELECTED_MACRO_ID = null;
   ACTIVE_METRO_SECTOR_ID = null;
+  window.__SECTOR_CACHE = {};
   COMPARE_MODE = false;
   COMPARE_STEM_A = null;
   COMPARE_STEM_B = null;

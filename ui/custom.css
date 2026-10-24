@@ -6126,6 +6126,179 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 /* ==========================================================================
+   PROGRESSIVE SECTOR ANIMATIONS & EMPTY MATRIX STATE
+   ========================================================================== */
+@keyframes sector-col-enter-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  60% {
+    opacity: 0.95;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sector-col-enter {
+  animation: sector-col-enter-anim 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sector-header-pulse {
+  0% {
+    background-color: #ecfdf5;
+    box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0.6);
+  }
+  50% {
+    background-color: #a7f3d0;
+    box-shadow: inset 0 0 0 3px rgba(16, 185, 129, 0.4);
+  }
+  100% {
+    background-color: #ecfdf5;
+    box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.sector-th-updated {
+  animation: sector-header-pulse 1.2s ease-in-out;
+}
+
+@keyframes cell-bar-grow-in {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2) scaleX(0.85);
+    filter: brightness(1.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleY(1.06) scaleX(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+    filter: brightness(1);
+  }
+}
+
+.cell-bar-grow {
+  animation: cell-bar-grow-in 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: bottom center;
+}
+
+@keyframes bar-update-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8);
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+    transform: scale(1.06);
+    filter: brightness(1.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.cell-bar-updated {
+  animation: bar-update-pulse 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.chainage-empty-matrix-td {
+  background: #f8fafc;
+  vertical-align: middle;
+  padding: 30px 20px;
+  border: 1px dashed #cbd5e1 !important;
+  text-align: center;
+}
+
+.chainage-empty-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.chainage-empty-pulse-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7);
+  animation: empty-dot-pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+@keyframes empty-dot-pulse {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7);
+  }
+  70% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 12px rgba(2, 132, 199, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
+  }
+}
+
+.chainage-empty-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.chainage-empty-sub {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.chainage-empty-th {
+  background: #f1f5f9 !important;
+  border-top: 2px solid #cbd5e1 !important;
+  padding: 12px 16px !important;
+  text-align: center;
+}
+
+.empty-th-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+@keyframes tick-pop-in {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.tick-enter {
+  animation: tick-pop-in 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+/* ==========================================================================
    LEVEL 2: INSIDE SECTOR DETAIL (GREEN DOTTED BAR & PHOTO TICKS)
    ========================================================================== */
 .metro-sector-detail-section {

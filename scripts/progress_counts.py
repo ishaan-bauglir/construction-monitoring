@@ -1599,6 +1599,17 @@ def main(project: Path | None = None) -> int:
         b_metro = None
         if proj_site_type == "metro":
             b_metro = evaluate_metro_milestones(b_rows, proj_prof, b_best, unique_counts=uniq_counts)
+            # Only include sectors that have actual analyzed metro progress.
+            # Do NOT generate empty ghost sectors with 0 progress where all milestones are pending.
+            has_metro_progress = bool(
+                b_metro and (
+                    (b_metro.get("overall_progress_pct", 0) > 0) or
+                    any(m.get("status") in ("completed", "in-progress") for m in b_metro.get("macro_milestones", [])) or
+                    any(cnt > 0 for cls_name, cnt in uniq_counts.items() if cls_name in ("pier", "girder", "pile_cap", "pier_cap", "deck_track"))
+                )
+            )
+            if not has_metro_progress:
+                continue
 
         sec_caps = []
         for br in sorted(b_rows, key=lambda x: (x.get("date") or "", x.get("metadata", {}).get("date_taken") or "")):
@@ -1634,14 +1645,33 @@ def main(project: Path | None = None) -> int:
         })
         sector_display_idx += 1
 
-    if not sectors and rows:
+    # Re-normalize sector indices and labels for active analyzed sectors
+    loc_counts = {}
+    for s in sectors:
+        loc = s.get("locality") or "Site"
+        loc_counts[loc] = loc_counts.get(loc, 0) + 1
+
+    loc_seen = {}
+    for idx, s in enumerate(sectors, 1):
+        s["id"] = f"sector_{idx}"
+        s["index"] = idx
+        loc = s.get("locality") or "Site"
+        loc_seen[loc] = loc_seen.get(loc, 0) + 1
+        if loc_counts[loc] > 1:
+            clean_name = f"{loc} Sector - {loc_seen[loc]}"
+        else:
+            clean_name = f"{loc} Sector"
+        s["name"] = clean_name
+        s["label"] = clean_name
+
+    if not sectors and rows and proj_site_type != "metro":
         b_metro = evaluate_metro_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts) if proj_site_type == "metro" else None
         sectors.append({
             "id": "sector_1",
             "index": 1,
-            "name": "Sector 1 (Main Corridor)",
+            "name": "Sector 1 (Site Overview)",
             "label": "Sector 1",
-            "chainage": "CH 0000 - 0100m",
+            "chainage": "",
             "centroid": None,
             "radius_meters": 100,
             "n_captures": len(rows),
