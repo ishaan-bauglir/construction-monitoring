@@ -37,6 +37,16 @@
       <svg width=16 height=16 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2><circle cx=11 cy=11 r=8/><path d=M21 21l-4.35-4.35/></svg>
       <span>Inspector</span>
     </button>
+    <button id=navTutorialBtn class=topbar-tab role=tab aria-selected=false title="Interactive Walkthrough & How to Use">
+      <svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2>
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        <path d="M12 6v6"></path>
+        <path d="M12 14v.01"></path>
+      </svg>
+      <span>How to Use</span>
+      <span class="topbar-tutorial-pill">Tutorial</span>
+    </button>
   </nav>
 
   <div class=topbar-divider></div>
@@ -73,6 +83,10 @@
         <p class=hero-subtitle>Track construction progress from site photos. Select a job site to view its analysis, or create a new workspace.</p>
       </div>
       <div class=hero-right>
+        <button id=homeTutorialBtn class=hero-btn-tutorial title="Open interactive walkthrough & guide">
+          <svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <span>How It Works (Quick Guide)</span>
+        </button>
         <button id=homeNewProjectBtn class=hero-btn-primary>
           <svg width=16 height=16 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=2.5><path d=M12 5v14M5 12h14/></svg>
           <span>New Job Site</span>
@@ -681,6 +695,94 @@
 </div>
 </div> <!-- /inspectorView -->
 
+<!-- ==================== TUTORIAL / HOW TO USE VIEW ==================== -->
+<div id=tutorialView class="tutorial-page-container hidden">
+  <div class=tutorial-content>
+
+    <!-- Top Walkthrough Banner & Interactive HUD -->
+    <div class=tutorial-hud>
+      <div class=tutorial-hud-top>
+        <div class=tutorial-brand>
+          <div class=tutorial-badge-icon>
+            <svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2.2>
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              <path d="M12 6v6"></path>
+              <path d="M12 14v.01"></path>
+            </svg>
+          </div>
+          <div class=tutorial-brand-text>
+            <h2>How This App Works</h2>
+            <p>A quick, easy guide showing how your site photos turn into clear progress updates.</p>
+          </div>
+        </div>
+        <div class=tutorial-hud-actions>
+          <button type=button id=tutOpenLiveBtn class="tutorial-action-btn primary" title="Open omr-metro-2 dataset live in the Inspector">
+            <svg width=15 height=15 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span>Try Live Project</span>
+          </button>
+          <button type=button id=tutResetBtn class="tutorial-action-btn ghost" title="Restart tutorial from step 1">
+            <svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            <span>Start Over</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 10-Step Interactive Stepper Bar -->
+      <div class=tutorial-stepper id=tutStepper></div>
+
+      <!-- Active Step Explanation Card -->
+      <div class=tutorial-card id=tutCard>
+        <div class=tut-card-header>
+          <div class=tut-step-tag id=tutStepTag>STEP 1 OF 10 · WELCOME</div>
+          <h3 class=tut-step-title id=tutStepTitle>How This App Works</h3>
+          <p class=tut-step-desc id=tutStepDesc>You take pictures of your site. The computer spots the concrete parts and shows you what got built!</p>
+        </div>
+        <div class=tut-card-body>
+          <div class="tut-col tut-col-actions">
+            <div class=tut-col-heading>
+              <svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke="#0284c7" stroke-width=2.2><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <span>What You Do</span>
+            </div>
+            <div class=tut-col-content id=tutColWhatToDo></div>
+          </div>
+          <div class="tut-col tut-col-reading">
+            <div class=tut-col-heading>
+              <svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke="#16a34a" stroke-width=2.2><circle cx=12 cy=12 r=10></circle><line x1=12 y1=16 x2=12 y2=12></line><line x1=12 y1=8 x2=12.01 y2=8></line></svg>
+              <span>What You See</span>
+            </div>
+            <div class=tut-col-content id=tutColHowToRead></div>
+          </div>
+        </div>
+        <div class=tut-card-footer>
+          <button type=button id=tutPrevBtn class="tut-nav-btn ghost" disabled>◀ Back</button>
+          <div class=tut-step-indicators id=tutStepDots></div>
+          <button type=button id=tutNextBtn class="tut-nav-btn primary">Next Step ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Demonstration Sandbox Workspace -->
+    <div class=tutorial-sandbox-wrap>
+      <div class=tutorial-sandbox-ribbon>
+        <div class=ribbon-left>
+          
+          <span class=ribbon-title>Practice Mode</span>
+          <span class=ribbon-tag>Sample Project: Metro Line</span>
+        </div>
+        <div class=ribbon-right>
+          <span class=ribbon-hint>Everything here is for practice. Click around freely to see how it works!</span>
+        </div>
+      </div>
+
+      <div class=tutorial-sandbox id=tutSandbox>
+        <!-- Populated and spotlighted dynamically per step by JavaScript -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
 <!-- Projects Portal Modal -->
 <div id=projectsModal class=modal-backdrop hidden>
   <div class=modal-dialog>
@@ -1058,6 +1160,7 @@
 
 <script src="leaflet.js"></script>
 <script>if (typeof L === "undefined") { document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\\/script>'); }</script>
+<script src="tutorial.js"></script>
 <script src=app.js></script>
 </body>
 </html>

@@ -3808,20 +3808,60 @@ function refreshThumb(siteId) {
   decorateHomeThumbs([{ id: siteId }]);
 }
 
+function showHomeView() {
+  const homeBtn = $("navHomeBtn");
+  const inspectorBtn = $("navInspectorBtn");
+  const tutBtn = $("navTutorialBtn");
+  const homeView = $("homeView");
+  const inspectorView = $("inspectorView");
+  const tutView = $("tutorialView");
+
+  if (homeBtn) { homeBtn.classList.add("active"); homeBtn.setAttribute("aria-selected", "true"); }
+  if (inspectorBtn) { inspectorBtn.classList.remove("active"); inspectorBtn.setAttribute("aria-selected", "false"); }
+  if (tutBtn) { tutBtn.classList.remove("active"); tutBtn.setAttribute("aria-selected", "false"); }
+  if (homeView) homeView.classList.remove("hidden");
+  if (inspectorView) inspectorView.classList.add("hidden");
+  if (tutView) tutView.classList.add("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function showInspectorView() {
   const homeBtn = $("navHomeBtn");
   const inspectorBtn = $("navInspectorBtn");
+  const tutBtn = $("navTutorialBtn");
   const homeView = $("homeView");
   const inspectorView = $("inspectorView");
+  const tutView = $("tutorialView");
   if (!inspectorBtn || !homeBtn || !homeView || !inspectorView) return;
   inspectorBtn.classList.add("active");
   inspectorBtn.setAttribute("aria-selected", "true");
   homeBtn.classList.remove("active");
   homeBtn.setAttribute("aria-selected", "false");
+  if (tutBtn) { tutBtn.classList.remove("active"); tutBtn.setAttribute("aria-selected", "false"); }
   inspectorView.classList.remove("hidden");
   homeView.classList.add("hidden");
+  if (tutView) tutView.classList.add("hidden");
   syncGeoMapAvailability();
   triggerMapResize();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showTutorialView() {
+  const homeBtn = $("navHomeBtn");
+  const inspectorBtn = $("navInspectorBtn");
+  const tutBtn = $("navTutorialBtn");
+  const homeView = $("homeView");
+  const inspectorView = $("inspectorView");
+  const tutView = $("tutorialView");
+  if (!tutView) return;
+  if (tutBtn) { tutBtn.classList.add("active"); tutBtn.setAttribute("aria-selected", "true"); }
+  if (homeBtn) { homeBtn.classList.remove("active"); homeBtn.setAttribute("aria-selected", "false"); }
+  if (inspectorBtn) { inspectorBtn.classList.remove("active"); inspectorBtn.setAttribute("aria-selected", "false"); }
+  tutView.classList.remove("hidden");
+  if (homeView) homeView.classList.add("hidden");
+  if (inspectorView) inspectorView.classList.add("hidden");
+  initTutorial();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function wireHomePage() {
@@ -4088,29 +4128,13 @@ function showQueryImage(query, row) {
 function initNav() {
   const homeBtn = $("navHomeBtn");
   const inspectorBtn = $("navInspectorBtn");
-  const homeView = $("homeView");
-  const inspectorView = $("inspectorView");
+  const tutBtn = $("navTutorialBtn");
+  const homeTutBtn = $("homeTutorialBtn");
 
-  function setActive(tab) {
-    if (tab === "home") {
-      homeBtn?.classList.add("active");
-      homeBtn?.setAttribute("aria-selected", "true");
-      inspectorBtn?.classList.remove("active");
-      inspectorBtn?.setAttribute("aria-selected", "false");
-      homeView?.classList.remove("hidden");
-      inspectorView?.classList.add("hidden");
-    } else {
-      inspectorBtn?.classList.add("active");
-      inspectorBtn?.setAttribute("aria-selected", "true");
-      homeBtn?.classList.remove("active");
-      homeBtn?.setAttribute("aria-selected", "false");
-      inspectorView?.classList.remove("hidden");
-      homeView?.classList.add("hidden");
-    }
-  }
-
-  homeBtn?.addEventListener("click", () => setActive("home"));
+  homeBtn?.addEventListener("click", () => showHomeView());
   inspectorBtn?.addEventListener("click", () => showInspectorView());
+  tutBtn?.addEventListener("click", () => showTutorialView());
+  homeTutBtn?.addEventListener("click", () => showTutorialView());
 }
 
 
