@@ -17212,3 +17212,153 @@ OSError: [Errno 98] Address already in use
 2026-10-22 17:11:00.968 |   open    : http://127.0.0.1:8002/ui/
 2026-10-22 17:14:25.021 | 
 2026-10-22 17:14:25.022 | stopped
+
+===========================================================================
+[LOGGER START] Session: app_server | PID: 1987115 | Started: 2026-10-22 17:27:43
+===========================================================================
+2026-10-22 17:27:43.517 | [logger] Logging active -> /data1/aimlDevTeam/Construction_Monitoring/repo/logs/server.log & /data1/aimlDevTeam/Construction_Monitoring/repo/logs/error.log
+2026-10-22 17:27:49.771 | no captures yet -> wrote empty payload to data.json
+2026-10-22 17:27:49.823 | 17:27:49.823 | [time] pg-sync 0.052s
+2026-10-22 17:27:49.823 | 17:27:49.823 | [time] dashboard-rebuild 0.064s
+2026-10-22 17:27:49.825 | [startup] Binding server to 127.0.0.1:8000...
+2026-10-22 17:27:49.826 | [startup] Port 8000 already in use, trying port 8001...
+2026-10-22 17:27:49.826 | [startup] Port 8001 already in use, trying port 8002...
+2026-10-22 17:27:49.827 | 
+2026-10-22 17:27:49.827 | serving /data1/aimlDevTeam/Construction_Monitoring/repo
+2026-10-22 17:27:49.827 |   bound   : 127.0.0.1:8002 (IPv4)
+2026-10-22 17:27:49.927 |   device  : cuda:1
+2026-10-22 17:27:49.932 |   open    : http://127.0.0.1:8002/ui/
+2026-10-22 17:27:51.353 | 17:27:51.353 | [roi-precompute] Background detecting perimeter for CMRL_Image_110_...
+2026-10-22 17:28:03.301 | 17:28:03.301 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_110_
+2026-10-22 17:28:03.302 | 17:28:03.302 | [roi-precompute] Background detecting perimeter for CMRL_Image_111_...
+2026-10-22 17:28:14.908 | 17:28:14.908 | [propose-roi] ML detection error: Command '['/home/aimlsvcadmin/cmvenv/bin/python', '/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/site_roi.py', '--image', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/uploads/CMRL_Image_76_.jpg', '--profile', 'metro', '--out', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/outputs/CMRL_Image_76_.roi.json']' timed out after 15 seconds
+2026-10-22 17:28:15.082 | 17:28:15.082 | [propose-roi] ML detection error: Command '['/home/aimlsvcadmin/cmvenv/bin/python', '/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/site_roi.py', '--image', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/uploads/CMRL_Image_77_.jpg', '--profile', 'metro', '--out', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/outputs/CMRL_Image_77_.roi.json']' timed out after 15 seconds
+2026-10-22 17:28:15.275 | 17:28:15.275 | [propose-roi] ML detection error: Command '['/home/aimlsvcadmin/cmvenv/bin/python', '/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/site_roi.py', '--image', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/uploads/CMRL_Image_114_.jpg', '--profile', 'metro', '--out', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/outputs/CMRL_Image_114_.roi.json']' timed out after 15 seconds
+2026-10-22 17:28:15.423 | 17:28:15.423 | [propose-roi] ML detection error: Command '['/home/aimlsvcadmin/cmvenv/bin/python', '/data1/aimlDevTeam/Construction_Monitoring/repo/scripts/site_roi.py', '--image', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/uploads/CMRL_Image_111_.jpg', '--profile', 'metro', '--out', '/data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-server-120-image-test-2/outputs/CMRL_Image_111_.roi.json']' timed out after 15 seconds
+2026-10-22 17:28:15.624 | 17:28:15.624 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_111_
+2026-10-22 17:28:15.625 | 17:28:15.625 | [roi-precompute] Background detecting perimeter for site-image1...
+2026-10-22 17:28:29.516 | 17:28:29.516 | [roi-precompute] Successfully precomputed perimeter for site-image1
+2026-10-22 17:28:29.517 | 17:28:29.517 | [roi-precompute] Background detecting perimeter for site-image2-1200x562...
+2026-10-22 17:28:39.620 | 17:28:39.620 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:28:39.623 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:28:39.624 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:28:39.624 | [STDERR]     self._do_post()
+2026-10-22 17:28:39.624 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:28:39.624 | [STDERR]     return self._json({
+2026-10-22 17:28:39.624 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:28:39.624 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:28:39.625 | [STDERR]     self.end_headers()
+2026-10-22 17:28:39.625 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:28:39.625 | [STDERR]     super().end_headers()
+2026-10-22 17:28:39.625 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:28:39.625 | [STDERR]     self.flush_headers()
+2026-10-22 17:28:39.625 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:28:39.625 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:28:39.626 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:28:39.626 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:28:39.626 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:28:40.187 | 17:28:40.187 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:28:40.191 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:28:40.192 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:28:40.192 | [STDERR]     self._do_post()
+2026-10-22 17:28:40.192 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:28:40.192 | [STDERR]     return self._json({
+2026-10-22 17:28:40.193 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:28:40.193 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:28:40.193 | [STDERR]     self.end_headers()
+2026-10-22 17:28:40.193 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:28:40.194 | [STDERR]     super().end_headers()
+2026-10-22 17:28:40.194 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:28:40.194 | [STDERR]     self.flush_headers()
+2026-10-22 17:28:40.194 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:28:40.194 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:28:40.195 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:28:40.195 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:28:40.195 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:28:40.196 | 17:28:40.196 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:28:40.198 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:28:40.198 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:28:40.198 | [STDERR]     self._do_post()
+2026-10-22 17:28:40.198 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:28:40.199 | [STDERR]     return self._json({
+2026-10-22 17:28:40.199 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:28:40.199 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:28:40.199 | [STDERR]     self.end_headers()
+2026-10-22 17:28:40.199 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:28:40.199 | [STDERR]     super().end_headers()
+2026-10-22 17:28:40.199 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:28:40.199 | [STDERR]     self.flush_headers()
+2026-10-22 17:28:40.199 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:28:40.200 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:28:40.200 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:28:40.200 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:28:40.200 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:28:43.552 | 17:28:43.552 | [roi-precompute] Successfully precomputed perimeter for site-image2-1200x562
+2026-10-22 17:28:43.554 | 17:28:43.554 | [roi-precompute] Background detecting perimeter for site-image2-2000x900...
+2026-10-22 17:28:57.475 | 17:28:57.473 | [roi-precompute] Successfully precomputed perimeter for site-image2-2000x900
+2026-10-22 17:28:57.483 | 17:28:57.483 | [roi-precompute] Background detecting perimeter for CMRL_Image_128_...
+2026-10-22 17:29:10.413 | 17:29:10.413 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_128_
+2026-10-22 17:29:10.414 | 17:29:10.414 | [roi-precompute] Background detecting perimeter for CMRL_Image_132_...
+2026-10-22 17:29:25.351 | 17:29:25.351 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_132_
+2026-10-22 17:29:25.353 | 17:29:25.353 | [roi-precompute] Background detecting perimeter for CMRL_Image_137_...
+2026-10-22 17:29:37.057 | 17:29:37.057 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_137_
+2026-10-22 17:29:37.059 | 17:29:37.059 | [roi-precompute] Background detecting perimeter for CMRL_Image_141_...
+2026-10-22 17:29:39.816 | 17:29:39.816 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:29:39.820 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:29:39.821 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:29:39.821 | [STDERR]     self._do_post()
+2026-10-22 17:29:39.821 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:29:39.822 | [STDERR]     return self._json({
+2026-10-22 17:29:39.822 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:29:39.822 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:29:39.822 | [STDERR]     self.end_headers()
+2026-10-22 17:29:39.822 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:29:39.829 | [STDERR]     super().end_headers()
+2026-10-22 17:29:39.829 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:29:39.829 | [STDERR]     self.flush_headers()
+2026-10-22 17:29:39.830 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:29:39.830 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:29:39.830 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:29:39.830 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:29:39.831 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:29:41.540 | 17:29:41.540 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:29:41.551 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:29:41.555 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:29:41.557 | [STDERR]     self._do_post()
+2026-10-22 17:29:41.561 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:29:41.563 | [STDERR]     return self._json({
+2026-10-22 17:29:41.563 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:29:41.563 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:29:41.564 | [STDERR]     self.end_headers()
+2026-10-22 17:29:41.564 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:29:41.564 | [STDERR]     super().end_headers()
+2026-10-22 17:29:41.567 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:29:41.569 | [STDERR]     self.flush_headers()
+2026-10-22 17:29:41.571 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:29:41.572 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:29:41.574 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:29:41.574 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:29:41.575 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:29:41.920 | 17:29:41.920 | [propose-roi] ML detection error: [Errno 32] Broken pipe
+2026-10-22 17:29:41.922 | [STDERR] Traceback (most recent call last):
+2026-10-22 17:29:41.922 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2312, in do_POST
+2026-10-22 17:29:41.923 | [STDERR]     self._do_post()
+2026-10-22 17:29:41.923 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 2838, in _do_post
+2026-10-22 17:29:41.923 | [STDERR]     return self._json({
+2026-10-22 17:29:41.923 | [STDERR]            ^^^^^^^^^^^^
+2026-10-22 17:29:41.923 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1607, in _json
+2026-10-22 17:29:41.923 | [STDERR]     self.end_headers()
+2026-10-22 17:29:41.923 | [STDERR]   File "/data1/aimlDevTeam/Construction_Monitoring/repo/tools/app_server.py", line 1632, in end_headers
+2026-10-22 17:29:41.923 | [STDERR]     super().end_headers()
+2026-10-22 17:29:41.924 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 538, in end_headers
+2026-10-22 17:29:41.924 | [STDERR]     self.flush_headers()
+2026-10-22 17:29:41.924 | [STDERR]   File "/usr/lib64/python3.11/http/server.py", line 542, in flush_headers
+2026-10-22 17:29:41.924 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-10-22 17:29:41.924 | [STDERR]   File "/usr/lib64/python3.11/socketserver.py", line 834, in write
+2026-10-22 17:29:41.924 | [STDERR]     self._sock.sendall(b)
+2026-10-22 17:29:41.924 | [STDERR] BrokenPipeError: [Errno 32] Broken pipe
+2026-10-22 17:29:48.466 | 17:29:48.465 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_141_
+2026-10-22 17:29:48.466 | 17:29:48.466 | [roi-precompute] Background detecting perimeter for CMRL_Image_30_...
+2026-10-22 17:30:00.685 | 17:30:00.684 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_30_
+2026-10-27 15:08:55.713 | 
+2026-10-27 15:08:55.714 | stopped
