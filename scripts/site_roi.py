@@ -37,7 +37,6 @@ SITE_MACRO_PROMPTS = {
         "viaduct pier cap beam",
         "precast concrete viaduct girder",
         "blue metal construction site barricades",
-        "excavation pit trench with sheet piles",
         "concrete construction pier footing",
     ],
     "structure": [
@@ -96,9 +95,9 @@ SITE_VERIFY_TAXONOMY = {
                 "a photo of blue tin construction site barricade sheets",
                 "construction perimeter safety fence barricades",
             ],
-            "trench": [
-                "an active construction excavation pit or trench",
-                "construction site foundation work",
+            "footing": [
+                "concrete construction pier footing base",
+                "pile cap concrete foundation",
             ],
         },
         "distractors": [
@@ -365,7 +364,7 @@ def detect_construction_site_roi(
         bx1, by1, bx2, by2 = [v * scale_inv for v in box]
         bw, bh = bx2 - bx1, by2 - by1
         area_frac = (bw * bh) / float(w * h)
-        if 0.0008 <= area_frac <= 0.85 and (bw / w) < 0.95 and (bh / h) < 0.95:
+        if 0.0008 <= area_frac <= 0.35 and (bw / w) < 0.50 and (bh / h) < 0.85:
             raw_cands.append({"box": [bx1, by1, bx2, by2], "score": float(score), "label": label})
 
     # 4. Robust SigLIP2 Verification against Distractors (Buses, Cars, Roadside Shops, Asphalt)
@@ -427,7 +426,7 @@ def detect_construction_site_roi(
     cxs = [(b["box"][0] + b["box"][2]) * 0.5 for b in verified_cands]
     med_x = float(np.median(cxs))
     mad_x = float(np.median([abs(x - med_x) for x in cxs]))
-    max_dev = max(w * 0.20, mad_x * 3.0)
+    max_dev = max(w * 0.16, mad_x * 2.5)
     
     corridor_cands = [b for b in verified_cands if abs((b["box"][0] + b["box"][2]) * 0.5 - med_x) <= max_dev]
     if not corridor_cands:
@@ -462,7 +461,7 @@ def detect_construction_site_roi(
                 import torch
                 import torch.nn.functional as F
                 t_mask = torch.from_numpy(combined.astype(np.float32)).unsqueeze(0).unsqueeze(0)
-                dilated_t = F.max_pool2d(t_mask, kernel_size=25, stride=1, padding=12)
+                dilated_t = F.max_pool2d(t_mask, kernel_size=(75, 21), stride=1, padding=(37, 10))
                 dilated = (dilated_t.squeeze().numpy() > 0.5)
                 
                 # Extract external contour polygon directly from the dilated mask
@@ -709,6 +708,13 @@ def main() -> int:
     try:
         import runtime_env as RT
         dev = args.device or RT.device()
+        if str(dev).startswith("cuda"):
+            try:
+                import torch
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
+            except Exception:
+                pass
         os.environ.setdefault("HF_HOME", str(ROOT / "models"))
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor

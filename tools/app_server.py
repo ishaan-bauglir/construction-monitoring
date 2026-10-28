@@ -501,10 +501,10 @@ def _save_captures_meta(ctx, meta: dict) -> None:
 # -----------------------------------------------------------------------------
 _ROI_PRECOMPUTE_QUEUE = []
 _ROI_PRECOMPUTE_LOCK = threading.Lock()
-_ROI_PRECOMPUTE_THREAD = None
+_ROI_PRECOMPUTE_THREADS = []
 
 
-def _roi_precompute_worker():
+def _roi_precompute_worker(worker_dev: str = None):
     while True:
         job = None
         with _ROI_PRECOMPUTE_LOCK:
@@ -528,12 +528,14 @@ def _roi_precompute_worker():
                 except Exception:
                     pass
             roi_file.parent.mkdir(parents=True, exist_ok=True)
+            dev = worker_dev or RT.device()
             cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
                    "--image", str(src_path),
                    "--profile", profile,
+                   "--device", dev,
                    "--out", str(roi_file)]
-            _log(f"[roi-precompute] Background detecting perimeter for {stem}...")
-            print(f"[roi-precompute] detecting boundary of {stem}...", flush=True)
+            _log(f"[roi-precompute] Background detecting perimeter for {stem} on {dev}...")
+            print(f"[roi-precompute] detecting boundary of {stem} on {dev}...", flush=True)
             proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
             with _ACTIVE_ROI_LOCK:
                 _ACTIVE_ROI_PROCS[f"pre_{stem}"] = proc
@@ -543,7 +545,7 @@ def _roi_precompute_worker():
                 with _ACTIVE_ROI_LOCK:
                     _ACTIVE_ROI_PROCS.pop(f"pre_{stem}", None)
             if proc.returncode == 0 and roi_file.is_file():
-                _log(f"[roi-precompute] Successfully precomputed perimeter for {stem}")
+                _log(f"[roi-precompute] Successfully precomputed perimeter for {stem} on {dev}")
             else:
                 _log(f"[roi-precompute] Precompute finished for {stem} (rc={proc.returncode})")
         except subprocess.TimeoutExpired:
@@ -554,11 +556,17 @@ def _roi_precompute_worker():
 
 
 def _ensure_roi_precompute_worker():
-    global _ROI_PRECOMPUTE_THREAD
+    global _ROI_PRECOMPUTE_THREADS
     with _ROI_PRECOMPUTE_LOCK:
-        if _ROI_PRECOMPUTE_THREAD is None or not _ROI_PRECOMPUTE_THREAD.is_alive():
-            _ROI_PRECOMPUTE_THREAD = threading.Thread(target=_roi_precompute_worker, daemon=True)
-            _ROI_PRECOMPUTE_THREAD.start()
+        ranked = RT.cuda_devices_ranked()
+        target_threads = min(4, max(1, len(ranked))) if ranked else 1
+        _ROI_PRECOMPUTE_THREADS = [t for t in _ROI_PRECOMPUTE_THREADS if t.is_alive()]
+        while len(_ROI_PRECOMPUTE_THREADS) < target_threads:
+            idx = len(_ROI_PRECOMPUTE_THREADS)
+            dev = ranked[idx % len(ranked)] if ranked else RT.device()
+            t = threading.Thread(target=_roi_precompute_worker, args=(dev,), daemon=True)
+            t.start()
+            _ROI_PRECOMPUTE_THREADS.append(t)
 
 
 def queue_roi_precompute(ctx, stem: str, src_path: str | Path = None):
@@ -1895,8 +1903,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json({"error": phrase}, 404)
             inst = _load_instances(ctx, m_el.group(2), qdir=qdir)
             if not inst:
-                msg = "no analysis for this capture yet" if qdir is None \
-                    else f"no search results for {phrase!r} on this photo yet"
+                msg = ("no analysis for this capture yet" if qdir is None else f"no search results for {phrase!r} on this photo yet")
                 return self._json({"error": msg}, 404)
             dets = inst.get("detections") or []
             notes = _load_notes(ctx, qdir=qdir)
@@ -2846,9 +2853,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             p_meta = PS.load_json(ctx["dir"] / "project.json", {})
             profile_name = p_meta.get("site_type", "metro")
             try:
+                dev = RT.device()
                 cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
                        "--image", str(src_path),
                        "--profile", profile_name,
+                       "--device", dev,
                        "--out", str(roi_file)]
                 _log(f"[propose-roi] Detecting boundary of {stem}...")
                 print(f"[propose-roi] detecting boundary of {stem}...", flush=True)
