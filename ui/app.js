@@ -5930,19 +5930,47 @@ async function loadRoiStep(index) {
 
       if (badge) badge.classList.add("hidden");
 
-      if (r.status !== 200 || !r.body || !r.body.roi) {
+      if (r.status !== 200 || !r.body || !r.body.ok || !r.body.roi) {
 
-        throw new Error((r.body && r.body.error) || "Could not load site ROI proposal");
+        const errMsg = (r.body && r.body.error) || "No distinctive site boundary detected for this capture";
+
+        const fallbackUrl = (r.body && r.body.image_url) || ((ACTIVE_PROJECT_ID)
+
+          ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
+
+          : `/uploads/${stem}.jpg`);
+
+        res = {
+
+          ok: false,
+
+          error: errMsg,
+
+          image_url: fallbackUrl,
+
+          width: (r.body && r.body.width) || 1200,
+
+          height: (r.body && r.body.height) || 800,
+
+          roi: null
+
+        };
+
+        toast(errMsg, "error");
+
+      } else {
+
+        res = r.body;
 
       }
-
-      res = r.body;
 
       ROI_PROPOSAL_CACHE.set(stem, res);
 
     } catch (err) {
 
       if (badge) badge.classList.add("hidden");
+
+      toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
 
       const fallbackUrl = (ACTIVE_PROJECT_ID)
 
@@ -5952,23 +5980,17 @@ async function loadRoiStep(index) {
 
       res = {
 
-        ok: true,
+        ok: false,
+
+        error: err.message,
 
         image_url: fallbackUrl,
 
-        width: 1000,
+        width: 1200,
 
-        height: 1000,
+        height: 800,
 
-        roi: {
-
-          box: [0, 0, 1000, 1000],
-
-          polygon: [[0, 0], [1000, 0], [1000, 1000], [0, 1000]],
-
-          is_full_frame: true
-
-        }
+        roi: null
 
       };
 
@@ -6022,11 +6044,15 @@ async function loadRoiStep(index) {
 
     const H = ROI_MODAL_STATE.imgHeight;
 
-    const isStaleFallback = res.roi && (
+    const isStaleFallback = !res.roi || (
 
       (Array.isArray(res.roi.polygon) && res.roi.polygon.length === 4 && res.roi.coverage_pct === 81.0) ||
 
-      (res.roi.coverage_pct === 81.0)
+      (res.roi.coverage_pct === 81.0) ||
+
+      (res.roi.is_full_frame) ||
+
+      (res.roi.coverage_pct >= 99.0 && Array.isArray(res.roi.polygon) && res.roi.polygon.length === 4)
 
     );
 
@@ -9809,6 +9835,16 @@ let GEO_MAP_VISIBLE = false;
 
 let GEO_USER_CLOSED = false;
 
+function isValidLatLng(lat, lon) {
+  const nLat = Number(lat);
+  const nLon = Number(lon);
+  return typeof nLat === "number" && typeof nLon === "number" &&
+    Number.isFinite(nLat) && Number.isFinite(nLon) &&
+    !isNaN(nLat) && !isNaN(nLon) &&
+    Math.abs(nLat) <= 90 && Math.abs(nLon) <= 180 &&
+    (nLat !== 0 || nLon !== 0);
+}
+
 function extractGpsCoords(target) {
 
   if (!target) return null;
@@ -10269,7 +10305,7 @@ function computeCapGeoPolygon(c, roi) {
 
   const coords = extractGpsCoords(c);
 
-  if (!coords) return null;
+  if (!coords || !isValidLatLng(coords[0], coords[1])) return null;
 
   const [centerLat, centerLon] = coords;
 
@@ -10339,11 +10375,17 @@ function computeCapGeoPolygon(c, roi) {
 
     const dy = -v * groundHeightM;
 
+    const ptLat = centerLat + (dy / metersPerLat);
+
+    const ptLon = centerLon + (dx / metersPerLon);
+
+    if (!isValidLatLng(ptLat, ptLon)) return null;
+
     return [
 
-      centerLat + (dy / metersPerLat),
+      ptLat,
 
-      centerLon + (dx / metersPerLon),
+      ptLon,
 
       dx,
 
@@ -10371,9 +10413,13 @@ function computeCapGeoPolygon(c, roi) {
 
         const g = imgToGps(x, y);
 
-        geoPoints.push([g[0], g[1]]);
+        if (g) {
 
-        meterPts.push([g[2], g[3]]);
+          geoPoints.push([g[0], g[1]]);
+
+          meterPts.push([g[2], g[3]]);
+
+        }
 
       }
 
@@ -10589,17 +10635,29 @@ function renderAllSiteSegmentationsOnMap(validCaps, curCap, bounds) {
 
     let lonSum = 0;
 
+    let validCount = 0;
+
     geoPoints.forEach(p => {
 
-      if (p[0] > maxLat) maxLat = p[0];
+      if (Array.isArray(p) && p.length >= 2 && isValidLatLng(p[0], p[1])) {
 
-      lonSum += p[1];
+        if (p[0] > maxLat) maxLat = p[0];
 
-      if (bounds) bounds.push(p);
+        lonSum += p[1];
+
+        validCount++;
+
+        if (bounds) bounds.push([p[0], p[1]]);
+
+      }
 
     });
 
-    const avgLon = lonSum / geoPoints.length;
+    if (validCount === 0 || !Number.isFinite(maxLat)) return;
+
+    const avgLon = lonSum / validCount;
+
+    if (!isValidLatLng(maxLat, avgLon)) return;
 
     const badgeHtml = `
 
@@ -11223,17 +11281,19 @@ function updateGeoMap() {
 
   // Smooth cinematic auto-zoom to fit corridor bounds with easing
 
-  if (bounds.length > 1) {
+  const cleanBounds = (bounds || []).filter(p => Array.isArray(p) && p.length >= 2 && isValidLatLng(p[0], p[1]));
 
-    GEO_MAP.flyToBounds(bounds, { padding: [38, 38], maxZoom: 16, duration: 1.25, easeLinearity: 0.25 });
+  if (cleanBounds.length > 1) {
 
-  } else if (curCoords) {
+    GEO_MAP.flyToBounds(cleanBounds, { padding: [38, 38], maxZoom: 16, duration: 1.25, easeLinearity: 0.25 });
+
+  } else if (curCoords && isValidLatLng(curCoords[0], curCoords[1])) {
 
     GEO_MAP.flyTo(curCoords, 16, { duration: 1.1, easeLinearity: 0.25 });
 
-  } else if (bounds.length === 1) {
+  } else if (cleanBounds.length === 1) {
 
-    GEO_MAP.flyTo(bounds[0], 16, { duration: 1.1, easeLinearity: 0.25 });
+    GEO_MAP.flyTo(cleanBounds[0], 16, { duration: 1.1, easeLinearity: 0.25 });
 
   }
 

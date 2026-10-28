@@ -572,39 +572,31 @@ def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | N
 
         # 1. Earthwork & Piling Foundation
         m_earth_act = bool(c_earth > 0 or c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0 or c_deck > 0)
-        m_piling_act = bool(c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0 or c_deck > 0)
-        # Earthwork is finished once foundation pile caps are completely cast and piers start rising, or if viaduct structures already stand
-        m_earth_done = bool((c_pc >= 2 and (c_pier >= 1 or c_pcap >= 1 or c_girder >= 1)) or c_pier >= 2 or c_girder >= 1 or c_deck >= 1)
+        m_piling_act = bool(c_rig > 0 or c_pc > 0 or (c_pier > 0 and c_pc > 0))
+        # Earthwork is finished once foundation pile caps are cast and columns rise
+        m_earth_done = bool((c_pc >= 2 and (c_pier >= 1 or c_girder >= 1)) or c_pier >= 2)
 
         # 2. Substructure (Piles, Pier Columns, and Pier Caps/Crossheads)
-        m_first_pc = bool(c_pc >= 1 or c_pier >= 1 or c_girder >= 1 or c_deck >= 1)
-        m_first_pier = bool(c_pier >= 1 or c_girder >= 1 or c_deck >= 1)
-        m_first_pcap = bool(c_pcap >= 1 or c_girder >= 1 or c_deck >= 1)
-        
-        # Substructure completion:
-        # Physical construction rule: Viaduct girders or deck slabs cannot exist without completed piers beneath them.
-        # If girders or deck slabs are placed, or if piers and crossheads are established, substructure is complete.
-        has_substructure_evidence = bool(c_deck >= 1 or c_girder >= 2)
-        m_all_pc_done = bool(has_substructure_evidence or c_pc >= 2 or c_pier >= 2)
-        m_all_piers_done = bool(has_substructure_evidence or (c_pier >= 2 and c_pcap >= 1) or c_pier >= 4)
-        m_all_pcaps_done = bool(has_substructure_evidence or (c_pcap >= max(1, int(c_pier * 0.40)) and c_pier >= 2))
-        m_substruct_done = bool(has_substructure_evidence or (m_all_piers_done and m_all_pcaps_done))
+        m_first_pc = bool(c_pc >= 1)
+        m_all_pc_done = bool(c_pc >= 2 and (c_pier >= 1 or c_pcap >= 1))
+        m_first_pier = bool(c_pier >= 1)
+        m_all_piers_done = bool(c_pier >= 2 and (c_pcap >= 1 or c_girder >= 1))
+        m_first_pcap = bool(c_pcap >= 1)
+        # All pier caps done requires piers to be capped across the alignment
+        m_all_pcaps_done = bool(c_pcap >= max(2, int(c_pier * 0.70)) if c_pier >= 2 else c_pcap >= 1)
+        # Substructure completion requires established piers with cured caps
+        m_substruct_done = bool(c_pier >= 2 and m_all_pcaps_done and (m_all_piers_done or c_girder >= 2))
 
         # 3. Superstructure (Viaduct Girder Spans Erection)
-        has_substructure_base = bool(m_substruct_done or c_pcap >= 1 or c_pier >= 2)
-        m_first_girder = bool(c_girder >= 1 or c_deck >= 1)
-        m_girder_ongoing = bool(c_girder >= 2 or c_deck >= 1)
-        
-        # Superstructure completion:
-        # Deck slabs are cast directly ON TOP OF placed girders. Deck slab presence confirms girder spans are complete.
-        # Alternatively, multiple girders are established bridging across standing piers.
-        m_all_girders_done = bool(c_deck >= 2 or (c_girder >= 4 and has_substructure_base) or (c_girder >= 2 and (c_deck >= 1 or (c_pcap >= 1 and c_girder >= max(2, int(c_pcap * 0.5))))))
+        m_first_girder = bool(c_girder >= 1)
+        m_girder_ongoing = bool(c_girder >= 2)
+        # Superstructure completion requires substructure base and girders bridging the capped piers
+        m_all_girders_done = bool(m_substruct_done and c_girder >= max(4, int(c_pcap * 0.75)))
 
         # 4. Rail & Deck (Track Plinth, Deck Slab)
-        has_superstructure_base = bool(m_all_girders_done or c_deck >= 1 or c_girder >= 2)
         m_first_deck = bool(c_deck >= 1)
-        # All rail/deck finished: continuous viaduct deck track slabs cast across corridor spans
-        m_all_rail_done = bool(c_deck >= 4 and (c_girder >= 2 or c_pier >= 2))
+        # Rail & Deck completion requires superstructure spans to be closed and deck/rail continuously cast
+        m_all_rail_done = bool(m_all_girders_done and c_deck >= max(4, int(c_girder * 0.80)))
 
         micro_states = {
             "earthwork_activity": {
