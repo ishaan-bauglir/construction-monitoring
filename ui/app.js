@@ -676,9 +676,9 @@ function renderAll() {
 
     if (dt) { const tb = dt.querySelector("tbody"); if (tb) tb.innerHTML = ""; }
 
-    $("chartCounts").innerHTML = "";
+    if ($("chartCounts")) $("chartCounts").innerHTML = "";
 
-    $("chartPct").innerHTML = "";
+    if ($("chartPct")) $("chartPct").innerHTML = "";
 
     document.querySelectorAll(".slegend").forEach(el => el.remove());
 
@@ -744,7 +744,7 @@ function renderAll() {
 
   }
 
-  document.querySelector(".charts")?.classList.toggle("hidden", isMetro);
+  document.querySelector(".charts")?.remove();
 
   document.querySelector(".table-wrap")?.classList.toggle("hidden", isMetro);
 
@@ -754,7 +754,7 @@ function renderAll() {
 
   drawViewer(); drawLegend(cap); drawTable(cap);
 
-  drawCountsChart(); drawPctChart(); drawTimeline();
+  drawTimeline();
 
   syncGeoMapAvailability();
 
@@ -4094,6 +4094,16 @@ function drawViewer() {
 
     img.src = src || fallbackSrc;
 
+    img.onload = () => {
+
+      const notice = v.querySelector(".viewer-empty-backdrop");
+
+      if (notice) notice.remove();
+
+      updateElemLayerBounds();
+
+    };
+
     if (fallbackSrc) {
 
       img.onerror = () => {
@@ -4102,15 +4112,21 @@ function drawViewer() {
 
           img.src = fallbackSrc;
 
+        } else {
+
+          updateElemLayerBounds();
+
         }
 
       };
 
+    } else {
+
+      img.onerror = () => updateElemLayerBounds();
+
     }
 
     if (op !== undefined) img.style.opacity = op;
-
-    img.onload = () => updateElemLayerBounds();
 
     v.appendChild(img);
 
@@ -4145,6 +4161,8 @@ function drawViewer() {
   if (cap.width && cap.height) v.style.aspectRatio = `${cap.width} / ${cap.height}`;
 
   drawElemLayer();
+
+  setTimeout(updateElemLayerBounds, 50);
 
 }
 
@@ -4554,7 +4572,7 @@ function lineChart(svgId, series, fmt) {
 
 function wireCharts() {
 
-  if (typeof ResizeObserver === "undefined") return;
+  if (typeof ResizeObserver === "undefined" || (!$("chartCounts") && !$("chartPct"))) return;
 
   let t = null;
 
@@ -4581,6 +4599,8 @@ function wireCharts() {
 }
 
 function drawCountsChart() {
+
+  if (!$("chartCounts")) return;
 
   const isStageMode = (DATA?.tracking_mode === "stage");
 
@@ -4631,6 +4651,8 @@ function drawCountsChart() {
 }
 
 function drawPctChart() {
+
+  if (!$("chartPct")) return;
 
   const series = (DATA.tracking_mode === "stage" ? DATA.groups : SHOW.filter(g => DATA.groups.includes(g))).map(g => ({
 

@@ -2361,6 +2361,7 @@ def serve(args: argparse.Namespace) -> int:
                 job["files"], job["out_dir"], job["cfg"], models, job_args)
             with stage("storey", images=len(ok_files)):
                 run_storey(ok_files, job["out_dir"], job_args)
+            drain_pending_renders()
         except Exception as exc:  # noqa: BLE001
             _tb.print_exc()
             WALL["s"] = time.perf_counter() - WALL["t0"]

@@ -755,6 +755,7 @@ def pending_list(ctx) -> list:
 
 def _capture_source(ctx, stem: str):
     """Absolute path of the source photo for `stem`, or None."""
+    # 1. Staged / pending items in current context
     for item in pending_list(ctx):
         if item["stem"] != stem:
             continue
@@ -762,12 +763,82 @@ def _capture_source(ctx, stem: str):
         cand = Path(base) / f"{stem}{item['ext']}"
         if cand.is_file():
             return cand
-    for ext in IMG_EXTS:
-        for folder in (ctx.get("uploads"), ctx.get("builtins"), ROOT / "sample_images", ROOT / "uploads"):
-            if folder:
-                cand = Path(folder) / f"{stem}{ext}"
-                if cand.is_file():
-                    return cand
+
+    # 2. Direct folder checks in current project & roots
+    candidate_folders = [
+        ctx.get("uploads"),
+        ctx.get("builtins"),
+        ROOT / "sample_images",
+        ROOT / "uploads",
+    ]
+    stems_to_try = [stem]
+    if stem.endswith("_"):
+        stems_to_try.append(stem.rstrip("_"))
+    else:
+        stems_to_try.append(f"{stem}_")
+
+    for s in stems_to_try:
+        for ext in IMG_EXTS:
+            for folder in candidate_folders:
+                if folder:
+                    cand = Path(folder) / f"{s}{ext}"
+                    if cand.is_file():
+                        return cand
+
+    # 3. Check data.json recorded original path or image filename
+    try:
+        data_file = ctx.get("data")
+        if data_file and Path(data_file).is_file():
+            with open(data_file, "r", encoding="utf-8") as df:
+                d = json.load(df)
+            for c in d.get("captures", []):
+                if c.get("stem") == stem:
+                    img_ref = c.get("image")
+                    if img_ref:
+                        p_img = Path(img_ref)
+                        if p_img.is_file():
+                            return p_img
+                        for folder in candidate_folders:
+                            if folder:
+                                cand = Path(folder) / p_img.name
+                                if cand.is_file():
+                                    return cand
+    except Exception:
+        pass
+
+    # 4. Check instance sidecar for recorded image reference
+    try:
+        inst_file = ctx["outputs"] / f"{stem}_instances.json"
+        if inst_file.is_file():
+            with open(inst_file, "r", encoding="utf-8") as fh:
+                inst_data = json.load(fh)
+            img_ref = inst_data.get("image")
+            if img_ref:
+                p_img = Path(img_ref)
+                if p_img.is_file():
+                    return p_img
+                for folder in candidate_folders:
+                    if folder:
+                        cand = Path(folder) / p_img.name
+                        if cand.is_file():
+                            return cand
+    except Exception:
+        pass
+
+    # 5. Cross-project search: check if photo exists in ANY project uploads directory
+    try:
+        projects_dir = ROOT / "projects"
+        if projects_dir.is_dir():
+            for s in stems_to_try:
+                for ext in IMG_EXTS:
+                    for proj_p in projects_dir.iterdir():
+                        if proj_p.is_dir() and proj_p.name != ctx.get("id"):
+                            cand = proj_p / "uploads" / f"{s}{ext}"
+                            if cand.is_file():
+                                return cand
+    except Exception:
+        pass
+
     return None
 
 
@@ -2295,14 +2366,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not png_file.is_file():
                 inst_file = ctx["outputs"] / f"{stem}_instances.json"
                 src_path = _capture_source(ctx, stem)
-                if inst_file.is_file() and src_path and src_path.is_file():
+                if inst_file.is_file():
                     try:
-                        from PIL import Image, ImageOps
+                        from PIL import Image, ImageOps, ImageDraw
                         import render as R
-                        base_img = Image.open(src_path)
-                        base_img = ImageOps.exif_transpose(base_img).convert("RGB")
-                        w, h = base_img.size
-                        inst = _load_instances(ctx, stem)
+                        inst = _load_instances(ctx, stem) or {}
+                        if src_path and src_path.is_file():
+                            base_img = Image.open(src_path)
+                            base_img = ImageOps.exif_transpose(base_img).convert("RGB")
+                            w, h = base_img.size
+                        else:
+                            w = int(inst.get("width") or 1920)
+                            h = int(inst.get("height") or 1080)
+                            base_img = Image.new("RGB", (w, h), (30, 36, 44))
+                            draw_grid = ImageDraw.Draw(base_img)
+                            step = max(50, min(w, h) // 20)
+                            for gx in range(0, w, step):
+                                draw_grid.line([(gx, 0), (gx, h)], fill=(42, 50, 62), width=1)
+                            for gy in range(0, h, step):
+                                draw_grid.line([(0, gy), (w, gy)], fill=(42, 50, 62), width=1)
                         render_dets = []
                         for d in (inst.get("detections") or []):
                             rd = dict(d)
@@ -2319,7 +2401,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         if kind == "masks":
                             out_img = R.render_mask_index((w, h), render_dets, color_map)
                         elif kind == "boxes":
-                            from PIL import ImageDraw
                             canvas = base_img.convert("RGBA")
                             draw = ImageDraw.Draw(canvas)
                             font = R.load_font(16)
@@ -2346,6 +2427,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         return self._send_bytes(data, ctype)
                     except Exception:
                         pass
+
+        # Robust static serving for project uploads: gracefully resolve missing files via _capture_source
+        m_upload = re.match(r"^/projects/([a-z0-9][a-z0-9-]{0,63})/uploads/([A-Za-z0-9._-]+(\.[A-Za-z0-9]+)?)$", u.path)
+        if m_upload:
+            ctx = _ctx(m_upload.group(1))
+            fname = m_upload.group(2)
+            stem = Path(fname).stem
+            cand = ctx["uploads"] / fname
+            if cand.is_file():
+                try:
+                    ctype = "image/jpeg" if cand.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                    return self._send_bytes(cand.read_bytes(), ctype)
+                except Exception:
+                    pass
+            src_path = _capture_source(ctx, stem)
+            if src_path and src_path.is_file():
+                try:
+                    data = src_path.read_bytes()
+                    # Opportunistically copy or link to project uploads folder for fast subsequent static access
+                    try:
+                        ctx["uploads"].mkdir(parents=True, exist_ok=True)
+                        dest = ctx["uploads"] / f"{stem}{src_path.suffix.lower()}"
+                        if not dest.is_file():
+                            dest.write_bytes(data)
+                    except Exception:
+                        pass
+                    ctype = "image/jpeg" if src_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                    return self._send_bytes(data, ctype)
+                except Exception:
+                    pass
 
         return super().do_GET()
 
