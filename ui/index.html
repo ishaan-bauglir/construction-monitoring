@@ -203,6 +203,10 @@
         <div id=jobBar class="job hidden">
           <div class=bar><i id=jobFill style=width:0%></i></div>
           <div id=jobText class=s></div>
+          <div id=jobRoiActions class="job-roi-actions" style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+            <button type="button" id="jobViewRoiBtn" class="go-sm" hidden style="background:#0284c7;font-size:12px;padding:4px 10px;cursor:pointer;">👁️ View Boundaries (0 ready)</button>
+            <button type="button" id="jobAbortBtn" class="ghost-sm" hidden style="font-size:12px;padding:4px 10px;color:#ef4444;border-color:#fca5a5;cursor:pointer;">Abort Detection</button>
+          </div>
           <div id=jobLog class=log></div>
 </div>
         <!-- The live probe and the final breakdown sit OUTSIDE #jobBar on purpose.
@@ -825,6 +829,7 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" id="roiAbortBtn" class="ghost-sm" hidden style="font-size:12px;padding:3px 8px;color:#ef4444;border-color:#fca5a5;cursor:pointer;" title="Stop remaining background boundary detections">Abort Remaining</button>
         <div id="roiNavControls" class="roi-nav-controls hidden">
           <button type="button" id="roiPrevBtn" class="ghost-sm" title="Previous photo in batch" disabled>◀ Prev</button>
           <button type="button" id="roiNextBtn" class="ghost-sm" title="Next photo in batch">Next ▶</button>

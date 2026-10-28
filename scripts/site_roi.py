@@ -26,41 +26,109 @@ if str(ROOT) not in sys.path:
 try:
     import torch
     torch.set_grad_enabled(False)
+    torch.set_num_threads(min(os.cpu_count() or 8, 12))
 except Exception:
     pass
 
-# Physical structure macro prompts: Detect the actual structural skeleton
+# Physical structure macro prompts: Comprehensive prompts covering all physical site elements
 SITE_MACRO_PROMPTS = {
     "metro": [
-        "metro viaduct span",
-        "elevated railway structure",
-        "concrete pier",
-        "bridge girder",
+        "concrete metro pier column",
+        "viaduct pier cap beam",
+        "precast concrete viaduct girder",
+        "blue metal construction site barricades",
+        "excavation pit trench with sheet piles",
+        "concrete construction pier footing",
     ],
     "structure": [
         "concrete building frame",
         "structural floor slab",
-        "concrete column",
-        "reinforced concrete wall",
+        "reinforced concrete column",
+        "concrete shear wall",
+        "construction crane",
+        "scaffolding staging",
+        "construction site perimeter fence",
     ],
     "building": [
         "concrete building frame",
         "structural floor slab",
-        "concrete column",
-        "reinforced concrete wall",
+        "reinforced concrete column",
+        "concrete shear wall",
+        "construction crane",
+        "scaffolding staging",
+        "construction site perimeter fence",
     ],
     "bridge": [
-        "bridge girder",
-        "concrete pier",
-        "bridge deck span",
-        "abutment",
+        "bridge pier column",
+        "pier cap crosshead",
+        "bridge girder beam span",
+        "bridge deck plinth",
+        "construction barricade",
+        "crane staging",
     ],
     "general": [
         "concrete building frame",
-        "concrete structure",
-        "reinforced concrete column",
-        "structural framing",
+        "concrete column",
+        "structural girder beam",
+        "construction barricade",
+        "construction staging crane",
+        "active work zone",
     ],
+}
+
+SITE_VERIFY_TAXONOMY = {
+    "metro": {
+        "positives": {
+            "pier": [
+                "a photo of a concrete pier pillar shaft",
+                "a vertical cylindrical concrete bridge column",
+                "concrete metro viaduct pier column",
+            ],
+            "pier_cap": [
+                "a photo of a concrete hammerhead pier cap",
+                "a viaduct pier cap crosshead beam",
+            ],
+            "girder": [
+                "a photo of a horizontal concrete viaduct girder span",
+                "precast concrete segmental bridge girder",
+            ],
+            "barricade": [
+                "a photo of blue tin construction site barricade sheets",
+                "construction perimeter safety fence barricades",
+            ],
+            "trench": [
+                "an active construction excavation pit or trench",
+                "construction site foundation work",
+            ],
+        },
+        "distractors": [
+            "a shopping mall building facade, storefront, or commercial plaza",
+            "a large billboard advertisement sign or poster on a building",
+            "a photo of a city public transit bus on the road",
+            "a photo of a passenger car, taxi, auto-rickshaw, or motorcycle in traffic",
+            "an open paved asphalt road with traffic lanes and moving vehicles",
+            "residential buildings, houses, and rooftop terraces",
+            "green tree canopies and foliage",
+            "the open blue sky",
+        ],
+    },
+    "building": {
+        "positives": {
+            "column": ["a photo of a concrete column", "reinforced concrete pillar"],
+            "wall": ["a photo of a concrete wall", "brick masonry wall under construction"],
+            "slab": ["a photo of a structural concrete floor slab or ceiling"],
+            "scaffolding": ["a photo of construction scaffolding staging"],
+            "crane": ["a photo of a tower crane or mobile construction crane"],
+            "barricade": ["a photo of construction site fencing or barricades"],
+        },
+        "distractors": [
+            "a photo of a finished commercial building or storefront outside site",
+            "a photo of a parked civilian car or street traffic",
+            "a photo of an open paved street road",
+            "a photo of green trees or foliage",
+            "a photo of the open blue sky",
+        ],
+    },
 }
 
 
@@ -69,6 +137,12 @@ def get_macro_prompt(profile: str = "general") -> str:
     p_key = str(profile or "general").lower()
     prompts = SITE_MACRO_PROMPTS.get(p_key, SITE_MACRO_PROMPTS["general"])
     return " . ".join(prompts)
+
+
+def get_verify_taxonomy(profile: str = "general") -> Dict[str, Any]:
+    """Return positive and distractor verification captions for the given profile."""
+    p_key = str(profile or "general").lower()
+    return SITE_VERIFY_TAXONOMY.get(p_key, SITE_VERIFY_TAXONOMY["metro"])
 
 
 def point_in_polygon(x: float, y: float, poly: List[List[float]]) -> bool:
@@ -200,11 +274,12 @@ def detect_construction_site_roi(
     sam_proc,
     image: Image.Image,
     profile: str = "general",
+    verifier=None,
     manual_box: Optional[List[float]] = None,
     manual_polygon: Optional[List[List[float]]] = None,
-    box_threshold: float = 0.14,
-    text_threshold: float = 0.12,
-    max_side: int = 1024,
+    box_threshold: float = 0.12,
+    text_threshold: float = 0.10,
+    max_side: int = 768,
 ) -> Dict[str, Any]:
     """Discover or validate the physical construction site boundary and mask.
 
@@ -284,110 +359,152 @@ def detect_construction_site_roi(
         except Exception:
             raw_dets = []
 
-    # Filter to candidate structural boxes (exclude sky containers >75% of frame)
     scale_inv = 1.0 / scale
-    candidate_boxes = []
-    top_score = 0.0
-
+    raw_cands = []
     for box, score, label in raw_dets:
-        # Scale back to original coordinates
         bx1, by1, bx2, by2 = [v * scale_inv for v in box]
         bw, bh = bx2 - bx1, by2 - by1
         area_frac = (bw * bh) / float(w * h)
-        if 0.005 <= area_frac <= 0.65:
-            candidate_boxes.append(([bx1, by1, bx2, by2], score))
-            if score > top_score:
-                top_score = float(score)
+        if 0.0008 <= area_frac <= 0.85 and (bw / w) < 0.95 and (bh / h) < 0.95:
+            raw_cands.append({"box": [bx1, by1, bx2, by2], "score": float(score), "label": label})
 
-    if not candidate_boxes:
-        for box, score, label in raw_dets:
-            bx1, by1, bx2, by2 = [v * scale_inv for v in box]
-            bw, bh = bx2 - bx1, by2 - by1
-            area_frac = (bw * bh) / float(w * h)
-            if area_frac <= 0.90:
-                candidate_boxes.append(([bx1, by1, bx2, by2], score))
-                if score > top_score:
-                    top_score = float(score)
+    # 4. Robust SigLIP2 Verification against Distractors (Buses, Cars, Roadside Shops, Asphalt)
+    verified_cands = []
+    if verifier is not None and raw_cands:
+        try:
+            tax = get_verify_taxonomy(profile)
+            pos_dict = tax.get("positives", {})
+            distractors = tax.get("distractors", [])
+            
+            labels = []
+            owner = []
+            for k, caps in pos_dict.items():
+                for c in caps:
+                    labels.append(c)
+                    owner.append(k)
+            for d in distractors:
+                labels.append(d)
+                owner.append("DISTRACTOR")
+                
+            crops = [image.crop(c["box"]) for c in raw_cands]
+            probs = verifier.score_crops(crops, labels)
+            
+            for i, c in enumerate(raw_cands):
+                scs = probs[i]
+                pos_sc = max(scs[j] for j, o in enumerate(owner) if o != "DISTRACTOR")
+                neg_sc = max(scs[j] for j, o in enumerate(owner) if o == "DISTRACTOR")
+                best_idx = int(scs.argmax())
+                best_own = owner[best_idx]
+                
+                # Strict zero-tolerance: Drop if distractor or positive signal is weak
+                if best_own == "DISTRACTOR":
+                    continue
+                if pos_sc < 0.35 or pos_sc < (neg_sc + 0.10):
+                    continue
+                c["best_own"] = best_own
+                c["pos_sc"] = float(pos_sc)
+                c["neg_sc"] = float(neg_sc)
+                verified_cands.append(c)
+        except Exception as exc:
+            print(f"[site_roi] SigLIP2 verification fallback: {exc}", file=sys.stderr)
+            verified_cands = raw_cands
+    else:
+        verified_cands = raw_cands
 
-    if not candidate_boxes:
-        # Fall back to 85% center frame if no distinctive site envelope detected
-        pad_w, pad_h = w * 0.05, h * 0.05
-        def_box = [round(pad_w, 1), round(pad_h, 1), round(w - pad_w, 1), round(h - pad_h, 1)]
+    if not verified_cands:
         return {
-            "box": def_box,
-            "polygon": [[def_box[0], def_box[1]], [def_box[2], def_box[1]], [def_box[2], def_box[3]], [def_box[0], def_box[3]]],
-            "coverage_pct": 81.0,
-            "confidence": 0.5,
+            "box": [0.0, 0.0, float(w), float(h)],
+            "polygon": [],
+            "coverage_pct": 0.0,
+            "confidence": 0.0,
             "is_manual": False,
             "is_full_frame": False,
             "mask": None,
             "seg_scale": scale,
         }
 
-    # Sort candidate boxes by score and pick top structural components to segment
-    candidate_boxes.sort(key=lambda b: -b[1])
-    top_cands = candidate_boxes[:8]
-    all_x1 = min(b[0][0] for b in top_cands)
-    all_y1 = min(b[0][1] for b in top_cands)
-    all_x2 = max(b[0][2] for b in top_cands)
-    all_y2 = max(b[0][3] for b in top_cands)
-    site_box = [round(all_x1, 1), round(all_y1, 1), round(all_x2, 1), round(all_y2, 1)]
+    # Spatial corridor consensus: Drop isolated horizontal outliers (shopping malls, side streets)
+    cxs = [(b["box"][0] + b["box"][2]) * 0.5 for b in verified_cands]
+    med_x = float(np.median(cxs))
+    mad_x = float(np.median([abs(x - med_x) for x in cxs]))
+    max_dev = max(w * 0.20, mad_x * 3.0)
+    
+    corridor_cands = [b for b in verified_cands if abs((b["box"][0] + b["box"][2]) * 0.5 - med_x) <= max_dev]
+    if not corridor_cands:
+        corridor_cands = verified_cands
 
-    # 4. Generate fine pixel segmentation mask directly on the structural components using SAM 2
+    corridor_cands.sort(key=lambda b: -b.get("pos_sc", b["score"]))
+    top_cands = corridor_cands[:12]
+    all_x1 = float(min(b["box"][0] for b in top_cands))
+    all_y1 = float(min(b["box"][1] for b in top_cands))
+    all_x2 = float(max(b["box"][2] for b in top_cands))
+    all_y2 = float(max(b["box"][3] for b in top_cands))
+    site_box = [round(all_x1, 1), round(all_y1, 1), round(all_x2, 1), round(all_y2, 1)]
+    top_score = float(max(b.get("pos_sc", b["score"]) for b in top_cands))
+
+    # 5. Generate pixel segmentation mask covering the construction components using SAM 2
     poly = []
     roi_mask = None
-    if sam is not None and sam_proc is not None:
+    if sam is not None and sam_proc is not None and top_cands:
         try:
             try:
                 from pipeline import segment
             except ImportError:
                 from scripts.pipeline import segment
-            # Segment the physical structural boxes with SAM 2
-            sam_boxes = [[b[0][0] * scale, b[0][1] * scale, b[0][2] * scale, b[0][3] * scale] for b in top_cands]
+            sam_boxes = [[b["box"][0] * scale, b["box"][1] * scale, b["box"][2] * scale, b["box"][3] * scale] for b in top_cands]
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
                 masks = [r[0] for r in sam_res]
                 combined = np.any(masks, axis=0)
                 roi_mask = combined
-                ys, xs = np.nonzero(combined)
-                if len(xs) >= 20:
-                    step = max(1, len(xs) // 1000)
-                    sample_pts = np.column_stack([xs[::step], ys[::step]])
-                    hull = convex_hull_2d(sample_pts.tolist())
-                    if len(hull) >= 3:
-                        poly = [[round(p[0] * scale_inv, 1), round(p[1] * scale_inv, 1)] for p in hull]
+                
+                # Morphological dilation via PyTorch max_pool2d to join contiguous work components
+                import torch
+                import torch.nn.functional as F
+                t_mask = torch.from_numpy(combined.astype(np.float32)).unsqueeze(0).unsqueeze(0)
+                dilated_t = F.max_pool2d(t_mask, kernel_size=25, stride=1, padding=12)
+                dilated = (dilated_t.squeeze().numpy() > 0.5)
+                
+                # Extract external contour polygon directly from the dilated mask
+                raw_poly = _extract_contour_polygon(dilated, max_points=32)
+                if raw_poly and len(raw_poly) >= 3:
+                    poly = [[round(float(p[0] * scale_inv), 1), round(float(p[1] * scale_inv), 1)] for p in raw_poly]
         except Exception:
             roi_mask = None
 
     if not poly or len(poly) < 3:
-        poly = [
-            [all_x1, all_y1],
-            [all_x2, all_y1],
-            [all_x2, all_y2],
-            [all_x1, all_y2],
-        ]
+        # Build envelope from verified corridor candidate boxes only (convex hull)
+        box_pts = []
+        for b in top_cands:
+            bx1, by1, bx2, by2 = b["box"]
+            box_pts.extend([[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]])
+        if box_pts:
+            poly = convex_hull_2d(box_pts)
+            if len(poly) > 32:
+                simp = _rdp_simplify(np.array(poly), max(w, h) * 0.008)
+                poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
 
     # Compute actual polygon coverage percentage
-    poly_area = 0.0
-    n_p = len(poly)
-    for i in range(n_p):
-        j = (i + 1) % n_p
-        poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
-    poly_cov = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
-    if poly_cov > 0.5:
-        cov_pct = poly_cov
+    cov_pct = 0.0
+    if poly and len(poly) >= 3:
+        poly_area = 0.0
+        n_p = len(poly)
+        for i in range(n_p):
+            j = (i + 1) % n_p
+            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
+        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
 
     is_full = cov_pct > 95.0
 
     return {
-        "box": site_box,
-        "polygon": poly,
-        "coverage_pct": round(cov_pct, 1),
-        "confidence": round(top_score, 3),
+        "box": [float(v) for v in site_box],
+        "polygon": [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in poly],
+        "coverage_pct": round(float(cov_pct), 1),
+        "confidence": round(float(top_score), 3),
         "is_manual": False,
-        "is_full_frame": is_full,
+        "is_full_frame": bool(is_full),
         "mask": roi_mask,
-        "seg_scale": scale,
+        "seg_scale": float(scale),
     }
 
 
@@ -606,22 +723,22 @@ def main() -> int:
             sam = Sam2Model.from_pretrained(sam_id).to(dev).eval()
         except Exception:
             sam, sam_proc = None, None
-        roi_data = detect_construction_site_roi(gd, gd_proc, sam, sam_proc, img, profile=args.profile)
+        verifier = None
+        try:
+            from verify import CropVerifier
+            v_id = "google/siglip2-base-patch16-224"
+            verifier = CropVerifier(v_id, device=dev, batch_size=32)
+        except Exception:
+            verifier = None
+        roi_data = detect_construction_site_roi(
+            gd, gd_proc, sam, sam_proc, img, profile=args.profile, verifier=verifier
+        )
     except Exception:
         roi_data = None
 
-    if not roi_data or (roi_data.get("is_full_frame") and len(roi_data.get("polygon", [])) <= 4):
-        # Default proposed box: 80% focus frame of the image
-        bx1, by1 = round(w * 0.05, 1), round(h * 0.05, 1)
-        bx2, by2 = round(w * 0.95, 1), round(h * 0.95, 1)
-        roi_data = {
-            "box": [bx1, by1, bx2, by2],
-            "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
-            "coverage_pct": 81.0,
-            "confidence": 0.8,
-            "is_manual": False,
-            "is_full_frame": False,
-        }
+    if not roi_data or not roi_data.get("polygon"):
+        print(f"No distinctive construction site boundary detected for {args.image}", file=sys.stderr)
+        return 1
 
     roi_data.pop("mask", None)
     roi_data["width"] = w

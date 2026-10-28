@@ -243,6 +243,8 @@ _JOB = {
     "gpu": None,          # latest [[gpusample]]: {t, util, mem_mb}
 }
 _PROC = {"p": None}
+_ACTIVE_ROI_LOCK = threading.Lock()
+_ACTIVE_ROI_PROCS: dict[str, subprocess.Popen] = {}
 
 #: Long-lived pipeline worker that keeps the models loaded.
 #:
@@ -515,18 +517,38 @@ def _roi_precompute_worker():
             ctx, stem, src_path, profile = job
             roi_file = ctx["outputs"] / f"{stem}.roi.json"
             if roi_file.is_file():
-                continue
+                try:
+                    data = json.loads(roi_file.read_text(encoding="utf-8"))
+                    poly = data.get("polygon") or []
+                    cov = data.get("coverage_pct")
+                    if cov == 81.0 and len(poly) == 4:
+                        roi_file.unlink(missing_ok=True)
+                    elif len(poly) >= 3:
+                        continue
+                except Exception:
+                    pass
             roi_file.parent.mkdir(parents=True, exist_ok=True)
             cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
                    "--image", str(src_path),
                    "--profile", profile,
                    "--out", str(roi_file)]
             _log(f"[roi-precompute] Background detecting perimeter for {stem}...")
-            res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
-            if res.returncode == 0 and roi_file.is_file():
+            print(f"[roi-precompute] detecting boundary of {stem}...", flush=True)
+            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+            with _ACTIVE_ROI_LOCK:
+                _ACTIVE_ROI_PROCS[f"pre_{stem}"] = proc
+            try:
+                stdout, stderr = proc.communicate(timeout=None)
+            finally:
+                with _ACTIVE_ROI_LOCK:
+                    _ACTIVE_ROI_PROCS.pop(f"pre_{stem}", None)
+            if proc.returncode == 0 and roi_file.is_file():
                 _log(f"[roi-precompute] Successfully precomputed perimeter for {stem}")
             else:
-                _log(f"[roi-precompute] Precompute finished for {stem} (rc={res.returncode})")
+                _log(f"[roi-precompute] Precompute finished for {stem} (rc={proc.returncode})")
+        except subprocess.TimeoutExpired:
+            _log(f"[roi-precompute] taking too long for {job[1] if job else 'unknown'}")
+            print(f"[roi-precompute] taking too long for {job[1] if job else 'unknown'}", flush=True)
         except Exception as exc:
             _log(f"[roi-precompute] Error for {job[1] if job else 'unknown'}: {exc}")
 
@@ -547,7 +569,16 @@ def queue_roi_precompute(ctx, stem: str, src_path: str | Path = None):
         return
     roi_file = ctx["outputs"] / f"{stem}.roi.json"
     if roi_file.is_file():
-        return
+        try:
+            data = json.loads(roi_file.read_text(encoding="utf-8"))
+            poly = data.get("polygon") or []
+            cov = data.get("coverage_pct")
+            if cov == 81.0 and len(poly) == 4:
+                roi_file.unlink(missing_ok=True)
+            elif len(poly) >= 3:
+                return
+        except Exception:
+            pass
     p_meta = PS.load_json(ctx["dir"] / "project.json", {})
     profile = p_meta.get("site_type", "metro")
     with _ROI_PRECOMPUTE_LOCK:
@@ -2802,7 +2833,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if roi_file.is_file():
                 try:
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
-                    return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                    poly = data.get("polygon") or []
+                    cov = data.get("coverage_pct")
+                    if cov == 81.0 and len(poly) == 4:
+                        roi_file.unlink(missing_ok=True)
+                    elif len(poly) >= 3:
+                        return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
                 except Exception:
                     pass
 
@@ -2810,40 +2846,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             p_meta = PS.load_json(ctx["dir"] / "project.json", {})
             profile_name = p_meta.get("site_type", "metro")
             try:
-                cmd = [_python_exe(), str(ROOT / "scripts" / "site_roi.py"),
+                cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
                        "--image", str(src_path),
                        "--profile", profile_name,
                        "--out", str(roi_file)]
-                res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=15)
-                if res.returncode == 0 and roi_file.is_file():
+                _log(f"[propose-roi] Detecting boundary of {stem}...")
+                print(f"[propose-roi] detecting boundary of {stem}...", flush=True)
+                proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+                with _ACTIVE_ROI_LOCK:
+                    _ACTIVE_ROI_PROCS[f"prop_{stem}"] = proc
+                try:
+                    stdout, stderr = proc.communicate(timeout=None)
+                finally:
+                    with _ACTIVE_ROI_LOCK:
+                        _ACTIVE_ROI_PROCS.pop(f"prop_{stem}", None)
+                if proc.returncode == 0 and roi_file.is_file():
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
                     return self._json({"ok": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                else:
+                    err_msg = (stderr or stdout or f"Process returned exit code {proc.returncode}").strip()
+                    _log(f"[propose-roi] site_roi error for {stem}: {err_msg}")
+                    return self._json({"ok": False, "error": err_msg}, 500)
             except Exception as exc:
                 _log(f"[propose-roi] ML detection error: {exc}")
-
-            # Fallback if model fails: default centered focus boundary
-            bx1, by1 = round(img_w * 0.05, 1), round(img_h * 0.05, 1)
-            bx2, by2 = round(img_w * 0.95, 1), round(img_h * 0.95, 1)
-            instant_roi = {
-                "box": [bx1, by1, bx2, by2],
-                "polygon": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
-                "coverage_pct": 81.0,
-                "confidence": 0.5,
-                "is_manual": False,
-                "is_full_frame": False,
-                "width": img_w,
-                "height": img_h,
-            }
-
-            return self._json({
-                "ok": True,
-                "roi": instant_roi,
-                "image_url": img_rel,
-                "width": img_w,
-                "height": img_h,
-                "stem": stem,
-                "instant": True
-            })
+                print(f"[propose-roi] ML detection error: {exc}", flush=True)
+                return self._json({"ok": False, "error": str(exc)}, 500)
 
         # Run ML Detection directly on top-down Satellite Map Tiles
         m_map_detect = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?map/detect-corridor", u.path)
@@ -3202,6 +3229,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             pass_tile=0, pass_tiles=0,
                             probe=[], device="", timing=None,
                             trace=[], gpu=None)
+            with _ROI_PRECOMPUTE_LOCK:
+                _ROI_PRECOMPUTE_QUEUE.clear()
+            with _ACTIVE_ROI_LOCK:
+                for rp in list(_ACTIVE_ROI_PROCS.values()):
+                    try:
+                        rp.kill()
+                    except Exception:
+                        pass
+                _ACTIVE_ROI_PROCS.clear()
             # Full pipeline stdout -> this terminal + <outputs>/_pipeline.log,
             # so the evidence survives the process that printed it.
             _tee_open(ctx["outputs"] / "_pipeline.log")
@@ -3223,8 +3259,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             pass
                     _JOB.update(state="cancelled", finished=time.time(),
                                 current=None, stage="")
-                    return self._json({"job": "cancelled"})
-            return self._json({"job": "not-running"})
+            with _ROI_PRECOMPUTE_LOCK:
+                _ROI_PRECOMPUTE_QUEUE.clear()
+            with _ACTIVE_ROI_LOCK:
+                for rp in list(_ACTIVE_ROI_PROCS.values()):
+                    try:
+                        rp.kill()
+                    except Exception:
+                        pass
+                _ACTIVE_ROI_PROCS.clear()
+            return self._json({"job": "cancelled"})
 
         return self._json({"error": f"unknown route {u.path}"}, 404)
 
