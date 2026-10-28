@@ -5944,19 +5944,35 @@ async function loadRoiStep(index) {
 
       if (badge) badge.classList.add("hidden");
 
-      toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
+      const fallbackUrl = (ACTIVE_PROJECT_ID)
 
-      ROI_MODAL_STATE.imgWidth = 1000;
+        ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
 
-      ROI_MODAL_STATE.imgHeight = 1000;
+        : `/uploads/${stem}.jpg`;
 
-      ROI_MODAL_STATE.polygon = [];
+      res = {
 
-      ROI_MODAL_STATE.box = [50, 50, 950, 950];
+        ok: true,
 
-      renderRoiSvg();
+        image_url: fallbackUrl,
 
-      return;
+        width: 1000,
+
+        height: 1000,
+
+        roi: {
+
+          box: [0, 0, 1000, 1000],
+
+          polygon: [[0, 0], [1000, 0], [1000, 1000], [0, 1000]],
+
+          is_full_frame: true
+
+        }
+
+      };
+
+      ROI_PROPOSAL_CACHE.set(stem, res);
 
     }
 

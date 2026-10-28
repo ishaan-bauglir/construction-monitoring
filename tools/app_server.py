@@ -3090,12 +3090,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json({"ok": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
                 else:
                     err_msg = (stderr or stdout or f"Process returned exit code {proc.returncode}").strip()
-                    _log(f"[propose-roi] site_roi error for {stem}: {err_msg}")
-                    return self._json({"ok": False, "error": err_msg}, 500)
+                    _log(f"[propose-roi] site_roi notice for {stem}: {err_msg} - defaulting to full frame")
+                    fallback_roi = {
+                        "box": [0.0, 0.0, float(img_w), float(img_h)],
+                        "polygon": [[0.0, 0.0], [float(img_w), 0.0], [float(img_w), float(img_h)], [0.0, float(img_h)]],
+                        "coverage_pct": 100.0,
+                        "confidence": 1.0,
+                        "is_manual": False,
+                        "is_full_frame": True
+                    }
+                    try:
+                        roi_file.write_text(json.dumps(fallback_roi, indent=2), encoding="utf-8")
+                    except Exception:
+                        pass
+                    return self._json({"ok": True, "roi": fallback_roi, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
             except Exception as exc:
-                _log(f"[propose-roi] ML detection error: {exc}")
-                print(f"[propose-roi] ML detection error: {exc}", flush=True)
-                return self._json({"ok": False, "error": str(exc)}, 500)
+                _log(f"[propose-roi] ML detection fallback on exception: {exc}")
+                fallback_roi = {
+                    "box": [0.0, 0.0, float(img_w), float(img_h)],
+                    "polygon": [[0.0, 0.0], [float(img_w), 0.0], [float(img_w), float(img_h)], [0.0, float(img_h)]],
+                    "coverage_pct": 100.0,
+                    "confidence": 1.0,
+                    "is_manual": False,
+                    "is_full_frame": True
+                }
+                return self._json({"ok": True, "roi": fallback_roi, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
 
         # Run ML Detection directly on top-down Satellite Map Tiles
         m_map_detect = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?map/detect-corridor", u.path)

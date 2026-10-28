@@ -571,41 +571,40 @@ def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | N
         c_earth = counts["earthwork"]
 
         # 1. Earthwork & Piling Foundation
-        m_earth_act = bool(c_earth > 0 or c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0)
-        m_piling_act = bool(c_rig > 0 or c_pc > 0 or c_pier > 0)
-        # Earthwork is finished once foundation pile caps are completely cast and piers start rising
-        m_earth_done = bool(c_pc >= 2 and (c_pier >= 1 or c_pcap >= 1 or c_girder >= 1))
+        m_earth_act = bool(c_earth > 0 or c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0 or c_deck > 0)
+        m_piling_act = bool(c_rig > 0 or c_pc > 0 or c_pier > 0 or c_girder > 0 or c_deck > 0)
+        # Earthwork is finished once foundation pile caps are completely cast and piers start rising, or if viaduct structures already stand
+        m_earth_done = bool((c_pc >= 2 and (c_pier >= 1 or c_pcap >= 1 or c_girder >= 1)) or c_pier >= 2 or c_girder >= 1 or c_deck >= 1)
 
         # 2. Substructure (Piles, Pier Columns, and Pier Caps/Crossheads)
-        m_first_pc = bool(c_pc >= 1)
-        m_first_pier = bool(c_pier >= 1)
-        m_first_pcap = bool(c_pcap >= 1)
+        m_first_pc = bool(c_pc >= 1 or c_pier >= 1 or c_girder >= 1 or c_deck >= 1)
+        m_first_pier = bool(c_pier >= 1 or c_girder >= 1 or c_deck >= 1)
+        m_first_pcap = bool(c_pcap >= 1 or c_girder >= 1 or c_deck >= 1)
         
-        # Substructure completion requires structural balance:
-        # Pier caps must match standing piers (ratio >= 0.80), and piers must be established
-        m_all_pc_done = bool(c_pc >= max(2, int(c_pier * 0.50)) if c_pier > 0 else c_pc >= 2)
-        m_all_piers_done = bool(c_pier >= 2 and c_pcap >= 1)
-        m_all_pcaps_done = bool(c_pcap >= max(2, int(c_pier * 0.80)) and c_pier >= 2)
-        m_substruct_done = bool(m_all_piers_done and m_all_pcaps_done and (c_pcap >= int(c_pier * 0.80)))
+        # Substructure completion:
+        # Physical construction rule: Viaduct girders or deck slabs cannot exist without completed piers beneath them.
+        # If girders or deck slabs are placed, or if piers and crossheads are established, substructure is complete.
+        has_substructure_evidence = bool(c_deck >= 1 or c_girder >= 2)
+        m_all_pc_done = bool(has_substructure_evidence or c_pc >= 2 or c_pier >= 2)
+        m_all_piers_done = bool(has_substructure_evidence or (c_pier >= 2 and c_pcap >= 1) or c_pier >= 4)
+        m_all_pcaps_done = bool(has_substructure_evidence or (c_pcap >= max(1, int(c_pier * 0.40)) and c_pier >= 2))
+        m_substruct_done = bool(has_substructure_evidence or (m_all_piers_done and m_all_pcaps_done))
 
         # 3. Superstructure (Viaduct Girder Spans Erection)
-        # Physical dependency: Girders can only bridge across completed pier caps
-        has_substructure_base = bool(c_pcap >= 1 or m_substruct_done)
-        m_first_girder = bool(c_girder >= 1 and has_substructure_base)
-        m_girder_ongoing = bool(c_girder >= 2 and has_substructure_base)
+        has_substructure_base = bool(m_substruct_done or c_pcap >= 1 or c_pier >= 2)
+        m_first_girder = bool(c_girder >= 1 or c_deck >= 1)
+        m_girder_ongoing = bool(c_girder >= 2 or c_deck >= 1)
         
-        # All Girders Finished requires span continuity:
-        # Girders must bridge across standing piers (c_girder >= max(2, int(c_pcap * 0.70)))
-        # AND substructure must be structurally complete
-        m_all_girders_done = bool(m_substruct_done and c_girder >= max(2, int(c_pcap * 0.75)) and c_girder >= 4)
+        # Superstructure completion:
+        # Deck slabs are cast directly ON TOP OF placed girders. Deck slab presence confirms girder spans are complete.
+        # Alternatively, multiple girders are established bridging across standing piers.
+        m_all_girders_done = bool(c_deck >= 2 or (c_girder >= 4 and has_substructure_base) or (c_girder >= 2 and (c_deck >= 1 or (c_pcap >= 1 and c_girder >= max(2, int(c_pcap * 0.5))))))
 
-        # 4. Rail & Deck (Track Plinth, Deck Slab & Steel Rails)
-        # Physical dependency: Deck slab and rail plinths can only be cast atop completed girder spans
-        has_superstructure_base = bool(m_all_girders_done or (c_girder >= 2 and has_substructure_base))
-        m_first_deck = bool(c_deck >= 1 and has_superstructure_base)
-        m_steel_rail = bool(counts.get("steel_rail", 0) >= 1)
-        # All rail finished requires continuous deck casting and steel rails
-        m_all_rail_done = bool(m_all_girders_done and m_first_deck and c_deck >= max(2, int(c_girder * 0.80)) and m_steel_rail)
+        # 4. Rail & Deck (Track Plinth, Deck Slab)
+        has_superstructure_base = bool(m_all_girders_done or c_deck >= 1 or c_girder >= 2)
+        m_first_deck = bool(c_deck >= 1)
+        # All rail/deck finished: continuous viaduct deck track slabs cast across corridor spans
+        m_all_rail_done = bool(c_deck >= 4 and (c_girder >= 2 or c_pier >= 2))
 
         micro_states = {
             "earthwork_activity": {
@@ -681,7 +680,7 @@ def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | N
             "all_rail_finished": {
                 "achieved": m_all_rail_done, "date": dates.get("all_rail_finished", ""),
                 "status": "completed" if m_all_rail_done else ("in-progress" if m_first_deck else "pending"),
-                "evidence": "Continuous steel rails linked across viaduct alignment" if m_all_rail_done else "Rail installation upcoming"
+                "evidence": f"Viaduct deck slab & track plinth ({c_deck} sections) cast across corridor" if m_all_rail_done else ("Deck plinth installation active" if m_first_deck else "Rail installation upcoming")
             }
         }
 
@@ -1775,7 +1774,12 @@ def main(project: Path | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    _p = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
+    parser = argparse.ArgumentParser(description="Build dashboard payload from detections")
+    parser.add_argument("project_pos", nargs="?", default=None, help="Project directory path")
+    parser.add_argument("--project", "-p", dest="project_opt", default=None, help="Project directory path")
+    parsed = parser.parse_args()
+    target = parsed.project_opt or parsed.project_pos
+    _p = Path(target).resolve() if target else None
     raise SystemExit(main(_p))

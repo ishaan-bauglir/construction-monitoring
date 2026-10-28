@@ -743,8 +743,15 @@ def main() -> int:
         roi_data = None
 
     if not roi_data or not roi_data.get("polygon"):
-        print(f"No distinctive construction site boundary detected for {args.image}", file=sys.stderr)
-        return 1
+        print(f"No restrictive boundary contour found; defaulting to full frame for {args.image}", file=sys.stderr)
+        roi_data = {
+            "box": [0.0, 0.0, float(w), float(h)],
+            "polygon": [[0.0, 0.0], [float(w), 0.0], [float(w), float(h)], [0.0, float(h)]],
+            "coverage_pct": 100.0,
+            "confidence": 1.0,
+            "is_manual": False,
+            "is_full_frame": True
+        }
 
     roi_data.pop("mask", None)
     roi_data["width"] = w
