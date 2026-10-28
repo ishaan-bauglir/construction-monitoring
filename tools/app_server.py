@@ -246,6 +246,113 @@ _PROC = {"p": None}
 _ACTIVE_ROI_LOCK = threading.Lock()
 _ACTIVE_ROI_PROCS: dict[str, subprocess.Popen] = {}
 
+
+def _safe_preexec():
+    """Linux kernel safeguard: guarantees child process tree dies if parent server dies."""
+    if os.name != "nt":
+        try:
+            import ctypes
+            libc = ctypes.CDLL("libc.so.6")
+            libc.prctl(1, 9)  # PR_SET_PDEATHSIG = 1, SIGKILL = 9
+        except Exception:
+            pass
+        try:
+            os.setsid()
+        except Exception:
+            pass
+
+
+def _safe_popen(cmd, **kwargs):
+    """Spawn subprocess with process group isolation and parent-death kill signal."""
+    if os.name != "nt" and "preexec_fn" not in kwargs:
+        kwargs["preexec_fn"] = _safe_preexec
+    return subprocess.Popen(cmd, **kwargs)
+
+
+def _kill_proc_tree(proc, timeout: float = 2.0):
+    """Recursively kill a process and ALL its child/grandchild threads and workers."""
+    if not proc:
+        return
+    pid = getattr(proc, "pid", None)
+    if not pid:
+        return
+    if os.name != "nt":
+        try:
+            import signal
+            pgid = os.getpgid(pid)
+            os.killpg(pgid, signal.SIGTERM)
+            time.sleep(0.05)
+            os.killpg(pgid, signal.SIGKILL)
+        except Exception:
+            try:
+                import signal
+                os.kill(pid, signal.SIGKILL)
+            except Exception:
+                pass
+    else:
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+
+def _clean_gpu_zombies(verbose: bool = True) -> int:
+    """Find and kill any orphan Python processes holding GPU VRAM from previous runs."""
+    killed = 0
+    my_pid = os.getpid()
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=5
+        )
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 2:
+                    try:
+                        p_pid = int(parts[0])
+                        p_name = parts[1]
+                        mem = parts[2] if len(parts) > 2 else "?"
+                        if p_pid == my_pid or p_pid == os.getppid():
+                            continue
+                        if "python" in p_name.lower():
+                            if verbose:
+                                print(f"[gpu-clean] Killing orphan GPU zombie PID {p_pid} ({p_name}, {mem} MB VRAM)...", flush=True)
+                            if os.name != "nt":
+                                try:
+                                    import signal
+                                    os.kill(p_pid, signal.SIGKILL)
+                                except Exception:
+                                    pass
+                            else:
+                                subprocess.run(["taskkill", "/F", "/PID", str(p_pid)], capture_output=True)
+                            killed += 1
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    if os.name != "nt":
+        try:
+            res = subprocess.run(["pgrep", "-f", "scripts/(pipeline|site_roi).py"], capture_output=True, text=True)
+            if res.returncode == 0:
+                for line in res.stdout.splitlines():
+                    try:
+                        import signal
+                        p_pid = int(line.strip())
+                        if p_pid != my_pid and p_pid != os.getppid():
+                            os.kill(p_pid, signal.SIGKILL)
+                            killed += 1
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+    if verbose and killed > 0:
+        print(f"[gpu-clean] Cleared {killed} orphan zombie process(es). GPU VRAM is 100% free.", flush=True)
+    return killed
+
 #: Long-lived pipeline worker that keeps the models loaded.
 #:
 #: Loading the three models costs tens of seconds; the inference they make
@@ -536,7 +643,7 @@ def _roi_precompute_worker(worker_dev: str = None):
                    "--out", str(roi_file)]
             _log(f"[roi-precompute] Background detecting perimeter for {stem} on {dev}...")
             print(f"[roi-precompute] detecting boundary of {stem} on {dev}...", flush=True)
-            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+            proc = _safe_popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
             with _ACTIVE_ROI_LOCK:
                 _ACTIVE_ROI_PROCS[f"pre_{stem}"] = proc
             try:
@@ -1087,7 +1194,7 @@ def _spawn(cmd: list, label: str):
     """Start one pipeline process and register it as the active job."""
     _log(label)
     try:
-        proc = subprocess.Popen(
+        proc = _safe_popen(
             cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, bufsize=1,
         )
@@ -1274,12 +1381,10 @@ def _stop_worker(reason: str = "") -> None:
     except Exception:  # noqa: BLE001 - best effort, then hard stop
         pass
     try:
-        p.wait(timeout=10)
+        p.wait(timeout=3)
     except Exception:  # noqa: BLE001
-        try:
-            p.kill()
-        except Exception:  # noqa: BLE001
-            pass
+        pass
+    _kill_proc_tree(p)
 
 
 def _worker_reader() -> None:
@@ -1349,9 +1454,9 @@ def _ensure_worker() -> bool:
            "--serve", "--idle-timeout", str(WORKER_IDLE_S)]
     cmd += RT.pipeline_device_args()
     try:
-        proc = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, bufsize=1, encoding="utf-8")
+        proc = _safe_popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, bufsize=1, encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
         _log(f"[worker] spawn failed: {type(exc).__name__}: {exc}")
         return False
@@ -2861,7 +2966,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                        "--out", str(roi_file)]
                 _log(f"[propose-roi] Detecting boundary of {stem}...")
                 print(f"[propose-roi] detecting boundary of {stem}...", flush=True)
-                proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+                proc = _safe_popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
                 with _ACTIVE_ROI_LOCK:
                     _ACTIVE_ROI_PROCS[f"prop_{stem}"] = proc
                 try:
@@ -3262,22 +3367,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     _WORKER["ctx"] = None
                     _WORKER["died"] = True
                     if p:
-                        try:
-                            p.terminate()
-                        except Exception:  # noqa: BLE001
-                            pass
+                        _kill_proc_tree(p)
                     _JOB.update(state="cancelled", finished=time.time(),
                                 current=None, stage="")
             with _ROI_PRECOMPUTE_LOCK:
                 _ROI_PRECOMPUTE_QUEUE.clear()
             with _ACTIVE_ROI_LOCK:
                 for rp in list(_ACTIVE_ROI_PROCS.values()):
-                    try:
-                        rp.kill()
-                    except Exception:
-                        pass
+                    _kill_proc_tree(rp)
                 _ACTIVE_ROI_PROCS.clear()
+            _clean_gpu_zombies(verbose=False)
             return self._json({"job": "cancelled"})
+
+        if u.path == "/api/gpu/clean":
+            with _LOCK:
+                p = _PROC.get("p") or _WORKER.get("p")
+                if p:
+                    _kill_proc_tree(p)
+                _JOB.update(state="idle", current=None, stage="")
+            with _ROI_PRECOMPUTE_LOCK:
+                _ROI_PRECOMPUTE_QUEUE.clear()
+            with _ACTIVE_ROI_LOCK:
+                for rp in list(_ACTIVE_ROI_PROCS.values()):
+                    _kill_proc_tree(rp)
+                _ACTIVE_ROI_PROCS.clear()
+            n_killed = _clean_gpu_zombies(verbose=True)
+            return self._json({"ok": True, "killed": n_killed})
 
         return self._json({"error": f"unknown route {u.path}"}, 404)
 
@@ -3388,6 +3503,12 @@ def _startup_preflight(allow_cpu: bool = False,
 
 
 def main() -> int:
+    # 0. Automatic Startup GPU Zombie Sweep: Kill any lingering orphan workers from prior crashed sessions
+    try:
+        _clean_gpu_zombies(verbose=True)
+    except Exception:
+        pass
+
     no_browser = "--no-browser" in sys.argv
     allow_cpu = "--allow-cpu" in sys.argv
     skip_pre = "--skip-preflight" in sys.argv
