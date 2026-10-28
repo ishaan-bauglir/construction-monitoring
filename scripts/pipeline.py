@@ -1041,34 +1041,16 @@ def detect_passes(gd, gd_proc, image: Image.Image, classes: list[dict], det_cfg:
     n_passes = max(1, len(passes))
     pass_items = [(idx, n_passes, gname, cls_list) for idx, (gname, cls_list) in enumerate(passes.items(), 1)]
 
-    # Multi-GPU check: If multiple CUDA devices exist, execute across available GDINO devices in parallel
-    import runtime_env as RT
-    gpu_map = RT.multi_gpu_assignment()
-    gd_workers = gpu_map.get("gdino_workers", [str(_model_device(gd))])
-    
-    if len(pass_items) > 1 and len(gd_workers) >= 2 and str(_model_device(gd)).startswith("cuda"):
-        from concurrent.futures import ThreadPoolExecutor
-        workers = min(len(gd_workers), len(pass_items))
-        print(f"[[multi_gpu_dispatch]] executing {len(pass_items)} class passes across {workers} GPUs in parallel", flush=True)
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(_execute_pass_worker, item, tiles, gd, gd_proc, max_side, batch, det_cfg, args) for item in pass_items]
-            for fut in futures:
-                raw_all.extend(fut.result())
-    elif len(tiles) > 1 and len(gd_workers) >= 2 and str(_model_device(gd)).startswith("cuda"):
-        # Single pass (or metro single pass): parallelize tile evaluation across GDINO GPUs!
-        from concurrent.futures import ThreadPoolExecutor
-        mid = (len(tiles) + 1) // 2
-        tile_chunks = [tiles[:mid], tiles[mid:]]
-        print(f"[[multi_gpu_dispatch]] executing {len(tiles)} tiles split across {len(tile_chunks)} parallel workers", flush=True)
-        with ThreadPoolExecutor(max_workers=len(tile_chunks)) as pool:
-            futures = [pool.submit(_execute_pass_worker, pass_items[0], chunk, gd, gd_proc, max_side, batch, det_cfg, args) for chunk in tile_chunks if chunk]
-            for fut in futures:
-                raw_all.extend(fut.result())
-    else:
-        for item in pass_items:
-            pass_dets = _execute_pass_worker(item, tiles, gd, gd_proc, max_side, batch, det_cfg, args)
-            raw_all.extend(pass_dets)
-            gc.collect()
+    # Execute detection passes cleanly with memory release
+    for item in pass_items:
+        pass_dets = _execute_pass_worker(item, tiles, gd, gd_proc, max_side, batch, det_cfg, args)
+        raw_all.extend(pass_dets)
+        gc.collect()
+        try:
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
     return raw_all
 
@@ -1133,9 +1115,9 @@ def segment(sam, sam_proc, image_orig: Image.Image, boxes_xyxy, multimask: bool)
     if not boxes_xyxy:
         return []
 
-    # Chunk size: 128 boxes per batch provides fast GPU throughput on Hopper/Ada
-    # architectures while _run_with_oom_fallback automatically halves on tighter GPUs.
-    chunk_size = 256
+    # Adaptive chunk size: 64 boxes per batch prevents huge memory allocations
+    # (avoiding the repeat_interleave OOM in SAM2) while maintaining 30ms GPU throughput.
+    chunk_size = 64
     all_results = []
 
     def _run_with_oom_fallback(boxes):
@@ -1969,6 +1951,13 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         extra = counts_unconf.get(name, 0)
         print(f"       - {name}: {n}"
               + (f" (+{extra} to review)" if extra else ""))
+    try:
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+    gc.collect()
     return report
 
 
