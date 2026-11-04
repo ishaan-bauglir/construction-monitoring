@@ -40,7 +40,7 @@ for _s in (sys.stdout, sys.stderr):
 #: Everything the launcher understands; the rest is forwarded to the server.
 OWN_FLAGS = {
     "--skip-preflight", "--preflight-only", "--allow-cpu",
-    "--no-color", "--color", "--ssl", "--https", "--cert", "--key",
+    "--no-color", "--color", "--ssl", "--https", "--no-ssl", "--http", "--plain-http", "--cert", "--key",
 }
 
 
@@ -107,8 +107,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--quiet-preflight", action="store_true",
                     help="probe quietly; only warnings/errors are shown")
     ap.add_argument("--no-color", action="store_true", help="disable colour")
+    ap.add_argument("--no-ssl", "--http", action="store_true", dest="no_ssl",
+                    help="disable HTTPS and run plain HTTP (default is HTTPS enabled)")
     ap.add_argument("--ssl", "--https", action="store_true", dest="ssl",
-                    help="enable HTTPS / SSL (with auto-generated self-signed cert or custom cert)")
+                    help="explicitly enable HTTPS / SSL (active by default)")
     ap.add_argument("--cert", help="path to custom SSL certificate (.pem / .crt)")
     ap.add_argument("--key", help="path to custom SSL private key (.pem / .key)")
     args = ap.parse_args(argv)
@@ -137,7 +139,9 @@ def main(argv: list[str] | None = None) -> int:
         server_args.append("--allow-cpu")
     if args.quiet_preflight:
         server_args.append("--quiet-preflight")
-    if args.ssl:
+    if args.no_ssl:
+        server_args.append("--no-ssl")
+    elif args.ssl:
         server_args.append("--ssl")
     if args.cert:
         server_args.extend(["--cert", args.cert])

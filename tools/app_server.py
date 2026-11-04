@@ -21,7 +21,7 @@ The server never imports torch/Pillow itself; everything model-related runs
 in child processes, so a blocked/broken engine shows up as a red banner
 instead of a dead server.
 
-Open http://localhost:8000/ui/
+Open https://localhost:8000/ui/
 """
 
 from __future__ import annotations
@@ -3796,12 +3796,16 @@ def _cli_options() -> dict:
     skip_pre = "--skip-preflight" in sys.argv
     quiet_pre = "--quiet-preflight" in sys.argv
 
-    use_ssl = (
-        "--ssl" in sys.argv
-        or "--https" in sys.argv
-        or os.environ.get("SSL", "").strip().lower() in ("1", "true", "yes", "on")
-        or os.environ.get("HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+    # Default is SSL/HTTPS enabled automatically; disable only if explicitly requested
+    disable_ssl = (
+        "--no-ssl" in sys.argv
+        or "--http" in sys.argv
+        or "--plain-http" in sys.argv
+        or os.environ.get("NO_SSL", "").strip().lower() in ("1", "true", "yes", "on")
+        or os.environ.get("SSL", "").strip().lower() in ("0", "false", "no", "off")
+        or os.environ.get("HTTPS", "").strip().lower() in ("0", "false", "no", "off")
     )
+    use_ssl = not disable_ssl
     cert_path = os.environ.get("SSL_CERT")
     key_path = os.environ.get("SSL_KEY")
 
@@ -3823,6 +3827,10 @@ def _cli_options() -> dict:
             use_ssl = True
         elif a in ("--key", "--ssl-key") and i + 1 < len(argv):
             key_path = argv[i + 1]
+            use_ssl = True
+        elif a in ("--no-ssl", "--http", "--plain-http"):
+            use_ssl = False
+        elif a in ("--ssl", "--https"):
             use_ssl = True
 
     return {

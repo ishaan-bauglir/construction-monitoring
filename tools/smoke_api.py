@@ -114,11 +114,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-search", action="store_true", help="skip the slow model leg")
     ap.add_argument("--port", type=int, default=8137)
-    ap.add_argument("--ssl", "--https", action="store_true", dest="ssl", help="run smoke tests over HTTPS")
+    ap.add_argument("--no-ssl", "--http", action="store_true", dest="no_ssl", help="run smoke tests over plain HTTP")
+    ap.add_argument("--ssl", "--https", action="store_true", dest="ssl", help="explicitly test HTTPS (default)")
     args = ap.parse_args()
 
     port = args.port
-    scheme = "https" if args.ssl else "http"
+    use_ssl = not args.no_ssl
+    scheme = "https" if use_ssl else "http"
     base = f"{scheme}://127.0.0.1:{port}"
     srv_err = ROOT / "tools" / "_smoke_server_err.log"
     srv_cmd = [
@@ -128,8 +130,8 @@ def main() -> int:
         # surface, so opt out of the GPU gate and keep the output quiet.
         "--allow-cpu", "--quiet-preflight",
     ]
-    if args.ssl:
-        srv_cmd.append("--ssl")
+    if args.no_ssl:
+        srv_cmd.append("--no-ssl")
     srv = subprocess.Popen(
         srv_cmd,
         cwd=str(ROOT), stdout=subprocess.DEVNULL,
