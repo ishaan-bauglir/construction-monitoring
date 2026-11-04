@@ -3787,6 +3787,30 @@ def _create_ssl_context(cert_file: Path, key_file: Path) -> ssl.SSLContext:
     return ctx
 
 
+def _get_lan_ips() -> list[str]:
+    """Discover LAN / internal company network IP addresses of this host."""
+    ips = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.2)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127.") and ip not in ("0.0.0.0",):
+            ips.append(ip)
+    except Exception:
+        pass
+    try:
+        hname = socket.gethostname()
+        for info in socket.getaddrinfo(hname, None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and ip not in ips and not ip.startswith("127.") and ip not in ("0.0.0.0",):
+                ips.append(ip)
+    except Exception:
+        pass
+    return ips
+
+
 def _cli_options() -> dict:
     """Parse CLI arguments and environment variables for server startup."""
     # Default to 0.0.0.0 so the app is accessible on localhost and over network/server IPs
@@ -3989,7 +4013,9 @@ def main() -> int:
             print(f"  cert    : {cert_file}")
             print(f"  security: TLS 1.2+ active (HTTP requests on this port auto-redirect to HTTPS)")
         print(f"  device  : {RT.device()}")
-        print(f"  open    : {url}")
+        print(f"  local   : {url}")
+        for lip in _get_lan_ips():
+            print(f"  network : {scheme}://{lip}:{port}/ui/")
         if not no_browser:
             try:
                 webbrowser.open(url)
