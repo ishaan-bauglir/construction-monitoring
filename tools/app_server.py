@@ -38,6 +38,7 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import urllib.request
 import webbrowser
 from pathlib import Path
 
@@ -1844,6 +1845,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         # has repeatedly caused "broken" features after deploys.
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Access-Control-Allow-Origin", "*")
         super().end_headers()
 
     def _body(self, limit_mb=200):
@@ -1897,6 +1899,60 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif snap["state"] == "done":
                 snap["pct"], snap["eta_s"] = 100.0, None
             return self._json(snap)
+        # Satellite and Street Map tile proxy & cache (enables offline/firewalled tile rendering and logging)
+        m_tile = re.fullmatch(r"/api/map/tile/(\d+)/(\d+)/(\d+)", u.path)
+        if m_tile:
+            z, x, y = int(m_tile.group(1)), int(m_tile.group(2)), int(m_tile.group(3))
+            qs = urllib.parse.parse_qs(u.query or "")
+            src_type = (qs.get("src") or ["satellite"])[0].lower()
+
+            cache_dir = ROOT / "cache" / "map_tiles" / src_type / str(z) / str(x)
+            cache_file = cache_dir / f"{y}.jpg"
+            if cache_file.is_file():
+                try:
+                    data = cache_file.read_bytes()
+                    return self._send_bytes(data, "image/jpeg", 200)
+                except Exception:
+                    pass
+
+            if src_type in ("satellite", "esri"):
+                candidate_urls = [
+                    f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                    f"https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+                    f"https://mt0.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                ]
+            elif src_type in ("google", "hybrid"):
+                candidate_urls = [
+                    f"https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+                    f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                ]
+            else:
+                candidate_urls = [
+                    f"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    f"https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+                ]
+
+            for t_url in candidate_urls:
+                try:
+                    req = urllib.request.Request(
+                        t_url,
+                        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+                    )
+                    with urllib.request.urlopen(req, timeout=4) as resp:
+                        if resp.status == 200:
+                            data = resp.read()
+                            if len(data) > 100:
+                                cache_dir.mkdir(parents=True, exist_ok=True)
+                                cache_file.write_bytes(data)
+                                _log(f"[map-tile] Cached {src_type} tile z={z} x={x} y={y} from {urllib.parse.urlsplit(t_url).netloc} ({len(data)} bytes)")
+                                return self._send_bytes(data, "image/jpeg", 200)
+                except Exception:
+                    continue
+
+            _log(f"[map-tile] Warning: Unable to fetch {src_type} tile z={z} x={x} y={y} from upstream")
+            blank_tile = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00`\x00`\x00\x00\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n\x0c\x14\r\x0c\x0b\x0b\x0c\x19\x12\x13\x0f\x14\x1d\x1a\x1f\x1e\x1d\x1a\x1c\x1c $.' \",#\x1c\x1c(7),01444\x1f'9=82<.342\xff\xc0\x00\x0b\x08\x00\x01\x00\x01\x01\x01\x11\x00\xff\xc4\x00\x1f\x00\x00\x01\x05\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\xff\xda\x00\x08\x01\x01\x00\x00?\x00\xbf\x00\xff\xd9"
+            return self._send_bytes(blank_tile, "image/jpeg", 200)
+
         if u.path == "/api/logs":
             if not SERVER_LOG_FILE.is_file():
                 return self._send_bytes(b"No logs recorded yet.\n", 200, "text/plain; charset=utf-8")

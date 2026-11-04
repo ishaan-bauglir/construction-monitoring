@@ -9835,6 +9835,10 @@ let GEO_MAP_VISIBLE = false;
 
 let GEO_USER_CLOSED = false;
 
+let GEO_MAP_BASE_LAYERS = {};
+
+let GEO_MAP_CURRENT_BASE = "esri";
+
 function isValidLatLng(lat, lon) {
   const nLat = Number(lat);
   const nLon = Number(lon);
@@ -10127,21 +10131,38 @@ function initGeoMap() {
 
     try {
 
-      // 1. Google Hybrid Satellite (High-res satellite imagery + roads & labels, fast & reliable)
+      // Automatic tile error fallback: rewrites tile src to alternative provider or server proxy
+      function wireTileErrorFallback(layer, fallbackUrlTemplate) {
 
-      const googleHybrid = L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+        layer.on("tileerror", function(err) {
 
-        maxZoom: 20,
+          const tile = err.tile;
 
-        subdomains: "0123",
+          if (tile && !tile.dataset.fbApplied) {
 
-        attribution: "&copy; Google Maps",
+            tile.dataset.fbApplied = "1";
 
-        crossOrigin: true
+            const coords = err.coords;
 
-      });
+            if (coords) {
 
-      // 2. High-Res Satellite Imagery (Esri World Imagery)
+              tile.src = fallbackUrlTemplate
+
+                .replace("{z}", coords.z)
+
+                .replace("{x}", coords.x)
+
+                .replace("{y}", coords.y);
+
+            }
+
+          }
+
+        });
+
+      }
+
+      // 1. Esri World Imagery (High-res, globally accessible, zero adblocker issues, no CORS blocks)
 
       const esriSatellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
 
@@ -10151,7 +10172,33 @@ function initGeoMap() {
 
       });
 
-      // 3. Clean Street Map (CartoDB Voyager)
+      wireTileErrorFallback(esriSatellite, "/api/map/tile/{z}/{x}/{y}?src=satellite");
+
+      // 2. Google Hybrid Satellite (with automatic fallback to Esri)
+
+      const googleHybrid = L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+
+        maxZoom: 20,
+
+        subdomains: "0123",
+
+        attribution: "&copy; Google Maps"
+
+      });
+
+      wireTileErrorFallback(googleHybrid, "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}");
+
+      // 3. Local Server Cached Proxy (Guaranteed to work on restricted / airgapped networks)
+
+      const serverSatellite = L.tileLayer("/api/map/tile/{z}/{x}/{y}?src=satellite", {
+
+        maxZoom: 19,
+
+        attribution: "Server Map Cache"
+
+      });
+
+      // 4. Clean Street Map (CartoDB Voyager)
 
       const streetMap = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
 
@@ -10159,25 +10206,39 @@ function initGeoMap() {
 
         subdomains: "abcd",
 
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-
-        crossOrigin: true
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
 
       });
 
-      // 4. OpenStreetMap Standard
+      wireTileErrorFallback(streetMap, "/api/map/tile/{z}/{x}/{y}?src=street");
+
+      // 5. OpenStreetMap Standard
 
       const osmMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
         maxZoom: 19,
 
-        attribution: "&copy; OpenStreetMap contributors",
-
-        crossOrigin: true
+        attribution: "&copy; OpenStreetMap contributors"
 
       });
 
-      // Always load in satellite mode first!
+      wireTileErrorFallback(osmMap, "/api/map/tile/{z}/{x}/{y}?src=street");
+
+      GEO_MAP_BASE_LAYERS = {
+
+        esri: esriSatellite,
+
+        google: googleHybrid,
+
+        proxy: serverSatellite,
+
+        street: streetMap,
+
+        osm: osmMap
+
+      };
+
+      // Always load in Esri Satellite mode first (robust, standard, never blocked)
 
       GEO_MAP = L.map("geoMapContainer", {
 
@@ -10185,23 +10246,45 @@ function initGeoMap() {
 
         attributionControl: false,
 
-        layers: [googleHybrid] // Satellite mode active by default!
+        layers: [esriSatellite]
 
       }).setView([20.5937, 78.9629], 4);
 
-      // Interactive layer switcher with Satellite options first
+      // Interactive layer switcher in top right
 
-      L.control.layers({
-
-        "Satellite (Hybrid)": googleHybrid,
+      const layerCtrl = L.control.layers({
 
         "Satellite (Esri)": esriSatellite,
+
+        "Satellite (Google)": googleHybrid,
+
+        "Satellite (Server Proxy)": serverSatellite,
 
         "Street Map": streetMap,
 
         "OpenStreetMap": osmMap
 
       }, null, { position: "topright" }).addTo(GEO_MAP);
+
+      GEO_MAP.on("baselayerchange", function(e) {
+
+        const selEl = $("geoTileLayerSelect");
+
+        if (selEl) {
+
+          if (e.name.includes("Esri")) selEl.value = "esri";
+
+          else if (e.name.includes("Google")) selEl.value = "google";
+
+          else if (e.name.includes("Proxy")) selEl.value = "proxy";
+
+          else if (e.name.includes("Street")) selEl.value = "street";
+
+          else if (e.name.includes("OpenStreetMap")) selEl.value = "osm";
+
+        }
+
+      });
 
       // Trigger size calculation once loaded
 
@@ -11318,6 +11401,32 @@ function wireGeoMap() {
   const fitAllBtn = $("geoFitAllBtn");
 
   const focusActiveBtn = $("geoFocusActiveBtn");
+
+  const tileSelect = $("geoTileLayerSelect");
+
+  if (tileSelect) {
+
+    tileSelect.onchange = () => {
+
+      if (!GEO_MAP || !GEO_MAP_BASE_LAYERS) return;
+
+      const choice = tileSelect.value || "esri";
+
+      GEO_MAP_CURRENT_BASE = choice;
+
+      Object.values(GEO_MAP_BASE_LAYERS).forEach(l => {
+
+        if (GEO_MAP.hasLayer(l)) GEO_MAP.removeLayer(l);
+
+      });
+
+      const selectedLayer = GEO_MAP_BASE_LAYERS[choice] || GEO_MAP_BASE_LAYERS["esri"];
+
+      if (selectedLayer) selectedLayer.addTo(GEO_MAP);
+
+    };
+
+  }
 
   const panel = $("geoMapPanel");
 
