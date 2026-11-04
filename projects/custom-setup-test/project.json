@@ -1,0 +1,223 @@
+{
+  "id": "custom-setup-test",
+  "name": "custom setup test",
+  "description": "",
+  "site_type": "custom",
+  "site_type_name": "Custom",
+  "tracking_mode": "stage",
+  "geo_clustering": {
+    "enabled": true,
+    "radius_meters": 100,
+    "naming_prefix": "Sector"
+  },
+  "taxonomy": [
+    {
+      "name": "initial_assembly",
+      "group": "initial_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff3b30",
+      "prompts": [
+        "structural base frame"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of structural base frame",
+        "a photo of initial assembly"
+      ]
+    },
+    {
+      "name": "intermediate_assembly",
+      "group": "intermediate_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff9500",
+      "prompts": [
+        "components",
+        "engine"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of components",
+        "a photo of intermediate assembly"
+      ]
+    },
+    {
+      "name": "enclosure",
+      "group": "enclosure",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ffcc00",
+      "prompts": [
+        "body panels",
+        "shell"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of body panels",
+        "a photo of enclosure"
+      ]
+    },
+    {
+      "name": "final_inspection",
+      "group": "final_inspection",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#34c759",
+      "prompts": [
+        "completed assembly",
+        "wheels"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of completed assembly",
+        "a photo of final inspection"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "id": "initial_assembly",
+      "name": "Initial Assembly",
+      "classes": [
+        "initial_assembly"
+      ],
+      "required_for_complete": [
+        "initial_assembly"
+      ]
+    },
+    {
+      "stage": 2,
+      "id": "intermediate_assembly",
+      "name": "Intermediate Assembly",
+      "classes": [
+        "intermediate_assembly"
+      ],
+      "required_for_complete": [
+        "intermediate_assembly"
+      ]
+    },
+    {
+      "stage": 3,
+      "id": "enclosure",
+      "name": "Enclosure",
+      "classes": [
+        "enclosure"
+      ],
+      "required_for_complete": [
+        "enclosure"
+      ]
+    },
+    {
+      "stage": 4,
+      "id": "final_inspection",
+      "name": "Final Inspection",
+      "classes": [
+        "final_inspection"
+      ],
+      "required_for_complete": [
+        "final_inspection"
+      ]
+    }
+  ],
+  "macro_milestones": [
+    {
+      "order": 1,
+      "id": "initial_assembly",
+      "name": "Initial Assembly",
+      "subtitle": "Initial Assembly Assembly & Construction",
+      "closing_label": "Initial Assembly Completed",
+      "weight": 25.0,
+      "micro_milestones": [
+        {
+          "id": "initial_assembly_start",
+          "name": "Initial Assembly Active",
+          "type": "inception"
+        },
+        {
+          "id": "initial_assembly_done",
+          "name": "Initial Assembly Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "intermediate_assembly",
+      "name": "Intermediate Assembly",
+      "subtitle": "Intermediate Assembly Assembly & Construction",
+      "closing_label": "Intermediate Assembly Completed",
+      "weight": 25.0,
+      "micro_milestones": [
+        {
+          "id": "intermediate_assembly_start",
+          "name": "Intermediate Assembly Active",
+          "type": "inception"
+        },
+        {
+          "id": "intermediate_assembly_done",
+          "name": "Intermediate Assembly Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "enclosure",
+      "name": "Enclosure",
+      "subtitle": "Enclosure Assembly & Construction",
+      "closing_label": "Enclosure Completed",
+      "weight": 25.0,
+      "micro_milestones": [
+        {
+          "id": "enclosure_start",
+          "name": "Enclosure Active",
+          "type": "inception"
+        },
+        {
+          "id": "enclosure_done",
+          "name": "Enclosure Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "id": "final_inspection",
+      "name": "Final Inspection",
+      "subtitle": "Final Inspection Assembly & Construction",
+      "closing_label": "Final Inspection Completed",
+      "weight": 25.0,
+      "micro_milestones": [
+        {
+          "id": "final_inspection_start",
+          "name": "Final Inspection Active",
+          "type": "inception"
+        },
+        {
+          "id": "final_inspection_done",
+          "name": "Final Inspection Finished",
+          "type": "macro_gate"
+        }
+      ]
+    }
+  ],
+  "created": "2026-11-04 15:57",
+  "engine": {
+    "mode": "thorough"
+  },
+  "opened": "2026-11-04 15:57:08"
+}

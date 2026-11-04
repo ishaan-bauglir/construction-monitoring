@@ -1,0 +1,790 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/custom-setup-test-2/uploads/car_image_3.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "custom",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "initial_assembly": {
+      "group": "initial_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "intermediate_assembly": {
+      "group": "intermediate_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "enclosure": {
+      "group": "enclosure",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "final_inspection": {
+      "group": "final_inspection",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 0.53,
+    "verify": 0.13,
+    "verify_crops": 22,
+    "segmentation": 0.55,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "initial_assembly",
+      "score": 0.1456,
+      "iou": 0.95,
+      "box_xywh": [
+        16.3,
+        35.3,
+        91.9,
+        218.7
+      ],
+      "area_px": 20148,
+      "centroid": [
+        61.5,
+        144.0
+      ],
+      "prompt": "structural base frame",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.38,
+        "area_frac": 0.04721
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "initial_assembly",
+      "score": 0.2112,
+      "iou": 0.95,
+      "box_xywh": [
+        21.5,
+        67.7,
+        104.6,
+        92.5
+      ],
+      "area_px": 9568,
+      "centroid": [
+        73.5,
+        113.5
+      ],
+      "prompt": "structural base frame",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.131,
+        "area_frac": 0.02274
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1291,
+      "iou": 0.95,
+      "box_xywh": [
+        631.3,
+        89.9,
+        71.8,
+        77.6
+      ],
+      "area_px": 5544,
+      "centroid": [
+        666.5,
+        128.0
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.081,
+        "area_frac": 0.01309
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.2227,
+      "iou": 0.95,
+      "box_xywh": [
+        189.4,
+        94.1,
+        131.7,
+        164.2
+      ],
+      "area_px": 21648,
+      "centroid": [
+        254.5,
+        175.5
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.247,
+        "area_frac": 0.05082
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "initial_assembly",
+      "score": 0.1804,
+      "iou": 0.95,
+      "box_xywh": [
+        15.4,
+        109.9,
+        63.1,
+        139.7
+      ],
+      "area_px": 8960,
+      "centroid": [
+        46.5,
+        179.5
+      ],
+      "prompt": "structural base frame panels assembly",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.214,
+        "area_frac": 0.02072
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "initial_assembly",
+      "score": 0.1541,
+      "iou": 0.95,
+      "box_xywh": [
+        710.5,
+        113.1,
+        66.0,
+        110.4
+      ],
+      "area_px": 7326,
+      "centroid": [
+        743.5,
+        168.0
+      ],
+      "prompt": "structural base frame",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.672,
+        "area_frac": 0.01712
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "initial_assembly",
+      "score": 0.1371,
+      "iou": 0.95,
+      "box_xywh": [
+        413.3,
+        119.4,
+        30.6,
+        93.1
+      ],
+      "area_px": 2914,
+      "centroid": [
+        428.0,
+        165.5
+      ],
+      "prompt": "structural base frame",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.045,
+        "area_frac": 0.00669
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "intermediate_assembly",
+      "score": 0.1733,
+      "iou": 0.95,
+      "box_xywh": [
+        28.1,
+        183.6,
+        43.3,
+        38.9
+      ],
+      "area_px": 1634,
+      "centroid": [
+        49.0,
+        202.5
+      ],
+      "prompt": "components",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.115,
+        "area_frac": 0.00395
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "intermediate_assembly",
+      "score": 0.1232,
+      "iou": 0.95,
+      "box_xywh": [
+        517.6,
+        203.0,
+        215.5,
+        156.0
+      ],
+      "area_px": 33540,
+      "centroid": [
+        625.0,
+        280.5
+      ],
+      "prompt": "engine",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.382,
+        "area_frac": 0.07899
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0019,
+        "class_score": 0.0019
+      },
+      "mask_file": null
+    },
+    {
+      "class": "intermediate_assembly",
+      "score": 0.1587,
+      "iou": 0.95,
+      "box_xywh": [
+        335.0,
+        212.6,
+        134.8,
+        198.5
+      ],
+      "area_px": 26730,
+      "centroid": [
+        402.0,
+        311.5
+      ],
+      "prompt": "components",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.472,
+        "area_frac": 0.06289
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1269,
+      "iou": 0.95,
+      "box_xywh": [
+        538.5,
+        214.9,
+        134.1,
+        64.9
+      ],
+      "area_px": 8710,
+      "centroid": [
+        605.5,
+        247.0
+      ],
+      "prompt": "panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.066,
+        "area_frac": 0.02046
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "intermediate_assembly",
+      "score": 0.1935,
+      "iou": 0.95,
+      "box_xywh": [
+        353.5,
+        215.4,
+        113.3,
+        96.3
+      ],
+      "area_px": 10961,
+      "centroid": [
+        410.0,
+        263.0
+      ],
+      "prompt": "components",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.176,
+        "area_frac": 0.02565
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "initial_assembly",
+      "score": 0.1407,
+      "iou": 0.95,
+      "box_xywh": [
+        49.8,
+        232.8,
+        34.7,
+        37.7
+      ],
+      "area_px": 1330,
+      "centroid": [
+        67.0,
+        251.5
+      ],
+      "prompt": "structural base frame panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.086,
+        "area_frac": 0.00308
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1411,
+      "iou": 0.95,
+      "box_xywh": [
+        724.3,
+        233.7,
+        53.6,
+        75.9
+      ],
+      "area_px": 4104,
+      "centroid": [
+        750.5,
+        271.5
+      ],
+      "prompt": "panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.416,
+        "area_frac": 0.00955
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1259,
+      "iou": 0.95,
+      "box_xywh": [
+        216.4,
+        247.6,
+        115.8,
+        144.0
+      ],
+      "area_px": 16704,
+      "centroid": [
+        273.5,
+        319.5
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.243,
+        "area_frac": 0.03917
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "final_inspection",
+      "score": 0.2569,
+      "iou": 0.95,
+      "box_xywh": [
+        103.5,
+        252.0,
+        562.2,
+        146.3
+      ],
+      "area_px": 82198,
+      "centroid": [
+        384.0,
+        324.5
+      ],
+      "prompt": "wheels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.842,
+        "area_frac": 0.19327
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0103,
+        "class_score": 0.0103
+      },
+      "mask_file": null
+    },
+    {
+      "class": "final_inspection",
+      "score": 0.3433,
+      "iou": 0.95,
+      "box_xywh": [
+        107.2,
+        258.2,
+        102.6,
+        101.1
+      ],
+      "area_px": 10403,
+      "centroid": [
+        158.0,
+        308.0
+      ],
+      "prompt": "wheels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.015,
+        "area_frac": 0.02439
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0624,
+        "class_score": 0.0624
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1373,
+      "iou": 0.95,
+      "box_xywh": [
+        22.5,
+        258.8,
+        64.5,
+        89.3
+      ],
+      "area_px": 5696,
+      "centroid": [
+        54.5,
+        303.0
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.386,
+        "area_frac": 0.01354
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "final_inspection",
+      "score": 0.3683,
+      "iou": 0.95,
+      "box_xywh": [
+        542.6,
+        284.4,
+        120.9,
+        110.6
+      ],
+      "area_px": 13431,
+      "centroid": [
+        603.0,
+        339.0
+      ],
+      "prompt": "wheels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.093,
+        "area_frac": 0.03141
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0442,
+        "class_score": 0.0442
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1466,
+      "iou": 0.95,
+      "box_xywh": [
+        664.1,
+        306.6,
+        113.1,
+        105.0
+      ],
+      "area_px": 11865,
+      "centroid": [
+        720.0,
+        359.0
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.077,
+        "area_frac": 0.02792
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1252,
+      "iou": 0.95,
+      "box_xywh": [
+        17.6,
+        345.0,
+        291.2,
+        68.6
+      ],
+      "area_px": 20079,
+      "centroid": [
+        163.0,
+        379.0
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.247,
+        "area_frac": 0.04691
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    },
+    {
+      "class": "enclosure",
+      "score": 0.1621,
+      "iou": 0.95,
+      "box_xywh": [
+        664.3,
+        354.0,
+        81.9,
+        54.6
+      ],
+      "area_px": 4510,
+      "centroid": [
+        704.5,
+        381.0
+      ],
+      "prompt": "body panels",
+      "tier": "unconfirmed",
+      "flags": [
+        "verify_weak"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.499,
+        "area_frac": 0.01052
+      },
+      "verify": {
+        "top": "a photo of structural base frame",
+        "top_owner": "initial_assembly",
+        "top_score": 0.0667,
+        "class_score": 0.0667
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "initial_assembly": 6,
+    "enclosure": 9,
+    "intermediate_assembly": 4,
+    "final_inspection": 3
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 22,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

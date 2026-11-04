@@ -1,0 +1,127 @@
+{
+  "_comment": "Three structural elements: column / wall (concrete + masonry merged) / slab (floors + roofs merged). Prompt variants must be validated with tools/probe_prompts.py (--chunk 1 avoids cross-phrase score cannibalization). Groups are one per class so --groups still works; pass_mode 'single' runs one GDINO pass for all 3 classes. Thresholds are deliberately low (probe evidence: column phrase ceiling ~0.25 on site photos); geometry filters + containment dedupe + optional SigLIP2 verification control false positives.",
+  "default_profile": "custom",
+  "detection": {
+    "model_id": "IDEA-Research/grounding-dino-tiny",
+    "box_threshold": 0.15,
+    "text_threshold": 0.1,
+    "max_side": 1024,
+    "iou_dedupe": 0.45,
+    "containment_dedupe": 0.7,
+    "cross_class_iou": 0.45,
+    "max_per_class": 200,
+    "tiering": true,
+    "pass_mode": "per_class",
+    "tile": {
+      "enabled": false,
+      "size": 1024,
+      "overlap": 0.25
+    }
+  },
+  "segmentation": {
+    "model_id": "facebook/sam2.1-hiera-tiny",
+    "max_side": 1024,
+    "multimask_output": true,
+    "mask_alpha": 0.45,
+    "min_mask_area_frac": 5e-05
+  },
+  "verification": {
+    "enabled": false,
+    "model_id": "google/siglip2-base-patch16-224",
+    "batch_size": 16,
+    "min_class_score": 0.08,
+    "min_confirmed_score": 0.2,
+    "rival_margin": 0.15,
+    "action": "flag"
+  },
+  "output": {
+    "save_masks": true,
+    "save_json": true,
+    "draw_legend": true
+  },
+  "profiles": {
+    "custom": [
+      "initial_assembly",
+      "intermediate_assembly",
+      "enclosure",
+      "final_inspection"
+    ]
+  },
+  "classes": [
+    {
+      "name": "initial_assembly",
+      "group": "initial_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff3b30",
+      "prompts": [
+        "structural base frame"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of structural base frame",
+        "a photo of initial assembly"
+      ]
+    },
+    {
+      "name": "intermediate_assembly",
+      "group": "intermediate_assembly",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff9500",
+      "prompts": [
+        "components",
+        "engine"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of components",
+        "a photo of intermediate assembly"
+      ]
+    },
+    {
+      "name": "enclosure",
+      "group": "enclosure",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ffcc00",
+      "prompts": [
+        "body panels",
+        "shell"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of body panels",
+        "a photo of enclosure"
+      ]
+    },
+    {
+      "name": "final_inspection",
+      "group": "final_inspection",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#34c759",
+      "prompts": [
+        "completed assembly",
+        "wheels"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of completed assembly",
+        "a photo of final inspection"
+      ]
+    }
+  ]
+}
