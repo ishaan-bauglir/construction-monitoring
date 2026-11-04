@@ -555,73 +555,93 @@ async function refreshData() {
 }
 
 function renderRail() {
-
-  const list = $("captureList");
-
-  list.innerHTML = "";
+  const stagedList = $("stagedList");
+  const completedList = $("captureList");
 
   const staged = PENDING.filter(p => !p.analyzed);
+  const completed = (DATA?.captures || []);
 
-  $("pendCount").textContent = staged.length ? `· ${staged.length} staged` : "";
+  const pendCount = $("pendCount");
+  if (pendCount) {
+    pendCount.textContent = staged.length ? `· ${staged.length} staged` : "0";
+  }
 
-  staged.forEach(p => list.appendChild(pendRow(p)));
+  const completedCount = $("completedCount");
+  if (completedCount) {
+    completedCount.textContent = completed.length ? `· ${completed.length} analyzed` : "0";
+  }
 
-  (DATA?.captures || []).forEach((c, i) => {
+  // 1. Render Staged Captures in its own contained scroll box
+  if (stagedList) {
+    stagedList.innerHTML = "";
+    if (staged.length === 0) {
+      stagedList.classList.add("is-empty");
+      stagedList.innerHTML = '<div class="scroll-box-empty">0 photos staged</div>';
+    } else {
+      stagedList.classList.remove("is-empty");
+      staged.forEach(p => stagedList.appendChild(pendRow(p)));
+    }
+  }
 
-    const cum = c.cumulative;
+  // 2. Render Completed Captures in its own contained scroll box
+  if (completedList) {
+    completedList.innerHTML = "";
+    // If stagedList wasn't present (fallback), prepend staged here
+    if (!stagedList && staged.length) {
+      staged.forEach(p => completedList.appendChild(pendRow(p)));
+    }
+    if (completed.length === 0) {
+      completedList.innerHTML = '<div class="scroll-box-empty">No analyzed captures yet</div>';
+    } else {
+      completed.forEach((c, i) => {
+        const net = c.progress_vs_previous?.net_delta_total;
+        const additions = c.progress_vs_previous?.additions_total ?? 0;
+        const netTxt = net === null || net === undefined
+          ? "baseline"
+          : `${net >= 0 ? "+" : ""}${net} visible vs prev`;
+        const addTxt = additions ? ` · ${additions} added` : "";
+        const d = document.createElement("div");
+        d.className = "cap" + (i === sel ? " active" : "");
+        d.innerHTML = `<div class="body"><div class="t">${esc(c.label)}</div>
+          <div class="s">${esc(c.date)} · ${c.n_detections} visible${addTxt}</div>
+          <span class="b">${netTxt}</span></div>`;
+        d.onclick = () => {
+          sel = i;
+          renderRail();
+          renderAll();
+        };
+        completedList.appendChild(d);
+        if (i === sel) {
+          setTimeout(() => d.scrollIntoView({ block: "nearest", behavior: "smooth" }), 20);
+        }
+      });
+    }
+  }
 
-    const net = c.progress_vs_previous?.net_delta_total;
-
-    const additions = c.progress_vs_previous?.additions_total ?? 0;
-
-    const netTxt = net === null || net === undefined
-
-      ? "baseline"
-
-      : `${net >= 0 ? "+" : ""}${net} visible vs prev`;
-
-    const addTxt = additions ? ` · ${additions} added` : "";
-
-    const d = document.createElement("div");
-
-    d.className = "cap" + (i === sel ? " active" : "");
-
-    d.innerHTML = `<div class="body"><div class="t">${esc(c.label)}</div>
-
-      <div class="s">${esc(c.date)} · ${c.n_detections} visible${addTxt}</div>
-
-      <span class="b">${netTxt}</span></div>`;
-
-    d.onclick = () => { sel = i; renderRail(); renderAll(); };
-
-    list.appendChild(d);
-
-  });
-
+  // 3. Visual Layers Toggle
   const lb = $("layerBox");
+  if (lb) {
+    lb.innerHTML = "";
+    ["original", "annotated", "boxes", "masks", "elements"].forEach(k => {
+      const lab = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = layer[k];
+      cb.onchange = () => { layer[k] = cb.checked; drawViewer(); };
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(" " + k[0].toUpperCase() + k.slice(1)));
+      lb.appendChild(lab);
+    });
+  }
 
-  lb.innerHTML = "";
-
-  ["original", "annotated", "boxes", "masks", "elements"].forEach(k => {
-
-    const lab = document.createElement("label");
-
-    const cb = document.createElement("input");
-
-    cb.type = "checkbox"; cb.checked = layer[k];
-
-    cb.onchange = () => { layer[k] = cb.checked; drawViewer(); };
-
-    lab.appendChild(cb);
-
-    lab.appendChild(document.createTextNode(" " + k[0].toUpperCase() + k.slice(1)));
-
-    lb.appendChild(lab);
-
-  });
-
-  $("alpha").oninput = e => { $("alphaVal").textContent = (e.target.value / 100).toFixed(2); drawViewer(); };
-
+  const alpha = $("alpha");
+  if (alpha) {
+    alpha.oninput = e => {
+      const val = $("alphaVal");
+      if (val) val.textContent = (e.target.value / 100).toFixed(2);
+      drawViewer();
+    };
+  }
 }
 
 function renderAll() {

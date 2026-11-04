@@ -244,18 +244,26 @@
       <div id=nlResults class=nl-results></div>
     </div>
 
-    <div class=rail-section>
+    <div id="stagedSection" class="rail-section rail-staged-section">
       <div class=section-title>
-        <span>Timeline Pictures</span>
+        <span>Staged Captures</span>
         <span id=pendCount class=cnt></span>
       </div>
-      <div id=captureList class=capture-list></div>
+      <div id="stagedList" class="capture-list capture-scroll-box staged-scroll-box" aria-label="Staged Captures"></div>
     </div>
 
-    <div class=rail-section>
-      <div class=section-title>Visual Layers</div>
-      <div id=layerBox class=layers></div>
-      <div class=slider-row>
+    <div id="completedSection" class="rail-section rail-completed-section">
+      <div class=section-title>
+        <span>Completed Captures</span>
+        <span id="completedCount" class=cnt></span>
+      </div>
+      <div id="captureList" class="capture-list capture-scroll-box completed-scroll-box" aria-label="Completed Captures"></div>
+    </div>
+
+    <div class="rail-section visual-layers-section">
+      <div class=section-title><span>Visual Layers</span></div>
+      <div id=layerBox class="layers compact-layers"></div>
+      <div class="slider-row compact-slider-row">
         <div class=slider-label>
           <span>Mask Opacity</span>
           <span id=alphaVal class=val-badge>0.45</span>
