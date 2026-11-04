@@ -31,7 +31,10 @@ import http.server
 import json
 import os
 import re
+import shutil
+import socket
 import socketserver
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -1806,6 +1809,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):  # quiet; job log carries the signal
         pass
 
+    def handle_one_request(self):
+        # If the server has SSL enabled but the connection was unencrypted plain HTTP,
+        # redirect the client cleanly to HTTPS instead of throwing an SSL protocol error.
+        if getattr(self.server, "ssl_context", None) is not None and not isinstance(self.connection, ssl.SSLSocket):
+            self.raw_requestline = self.rfile.readline(65537)
+            if not self.raw_requestline:
+                self.close_connection = True
+                return
+            if not self.parse_request():
+                return
+            host = self.headers.get("Host") or f"{self.server.server_address[0]}:{self.server.server_address[1]}"
+            redirect_url = f"https://{host}{self.path}"
+            self.send_response(307)
+            self.send_header("Location", redirect_url)
+            self.send_header("Connection", "close")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            self.close_connection = True
+            return
+        super().handle_one_request()
+
     def _fail(self, exc):
         """Any unhandled route error becomes JSON, never an HTML traceback."""
         import traceback
@@ -1846,6 +1870,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Access-Control-Allow-Origin", "*")
+        if isinstance(self.connection, ssl.SSLSocket):
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         super().end_headers()
 
     def _body(self, limit_mb=200):
@@ -3569,8 +3595,11 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
+    def __init__(self, server_address, RequestHandlerClass, ssl_context=None, bind_and_activate=True):
+        self.ssl_context = ssl_context
+        super().__init__(server_address, RequestHandlerClass, bind_and_activate=bind_and_activate)
+
     def server_bind(self):
-        import socket
         try:
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             if hasattr(socket, 'SO_REUSEPORT'):
@@ -3584,7 +3613,6 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
         while http://127.0.0.1:8000 was refused. Anything that resolved
         "localhost" to IPv4 saw a dead server.
         """
-        import socket
         if self.address_family == socket.AF_INET6:
             try:
                 self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
@@ -3592,23 +3620,228 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
                 pass
         super().server_bind()
 
+    def finish_request(self, request, client_address):
+        if self.ssl_context is not None:
+            try:
+                # Peek at the first incoming byte to distinguish TLS ClientHello from plain HTTP
+                request.settimeout(5.0)
+                first_byte = request.recv(1, socket.MSG_PEEK)
+                request.settimeout(None)
+                if first_byte == b"\x16":
+                    # TLS ClientHello (0x16 == 22) -> wrap into SSLSocket
+                    request = self.ssl_context.wrap_socket(request, server_side=True)
+                elif not first_byte:
+                    try:
+                        request.close()
+                    except Exception:
+                        pass
+                    return
+                # If first byte is ASCII (e.g. 'G', 'P', 'H'), leave socket unwrapped;
+                # Handler.handle_one_request will cleanly redirect it to HTTPS!
+            except Exception:
+                try:
+                    request.close()
+                except Exception:
+                    pass
+                return
+        super().finish_request(request, client_address)
 
-def _cli_host_port() -> tuple:
-    """--host / --port overrides, or a bare positional port. Default localhost:8000."""
-    host, port = "127.0.0.1", PORT
+
+def _generate_self_signed_cert(cert_path: Path, key_path: Path, host: str = "127.0.0.1") -> bool:
+    """Generate a self-signed certificate and private key using OpenSSL or Python cryptography."""
+    cert_path.parent.mkdir(parents=True, exist_ok=True)
+    cn = host if host not in ("0.0.0.0", "::") else "localhost"
+
+    # 1. Search for OpenSSL CLI in PATH and common installation paths
+    openssl_bin = shutil.which("openssl")
+    if not openssl_bin:
+        for candidate in [
+            r"C:\msys64\clangarm64\bin\openssl.exe",
+            r"C:\msys64\usr\bin\openssl.exe",
+            r"C:\Program Files\Git\usr\bin\openssl.exe",
+            r"C:\Program Files\Git\mingw64\bin\openssl.exe",
+            r"/usr/bin/openssl",
+            r"/usr/local/bin/openssl",
+        ]:
+            if Path(candidate).is_file():
+                openssl_bin = candidate
+                break
+
+    if openssl_bin:
+        san_entries = ["DNS:localhost", "IP:127.0.0.1"]
+        if cn not in ("localhost", "127.0.0.1"):
+            if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", cn):
+                san_entries.append(f"IP:{cn}")
+            else:
+                san_entries.append(f"DNS:{cn}")
+        san_str = ",".join(san_entries)
+
+        # Try with subjectAltName extension
+        cmd = [
+            str(openssl_bin), "req", "-x509", "-newkey", "rsa:2048",
+            "-nodes",
+            "-keyout", str(key_path),
+            "-out", str(cert_path),
+            "-days", "3650",
+            "-subj", f"/CN={cn}",
+            "-addext", f"subjectAltName={san_str}",
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0 and cert_path.is_file() and key_path.is_file():
+            return True
+
+        # Fallback without -addext (for older OpenSSL)
+        cmd_fallback = [
+            str(openssl_bin), "req", "-x509", "-newkey", "rsa:2048",
+            "-nodes",
+            "-keyout", str(key_path),
+            "-out", str(cert_path),
+            "-days", "3650",
+            "-subj", f"/CN={cn}",
+        ]
+        res_fb = subprocess.run(cmd_fallback, capture_output=True, text=True)
+        if res_fb.returncode == 0 and cert_path.is_file() and key_path.is_file():
+            return True
+
+    # 2. Try Python cryptography package if available in the environment
+    try:
+        import datetime
+        import ipaddress
+        from cryptography import x509
+        from cryptography.x509.oid import NameOID
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+        sans = [x509.DNSName("localhost"), x509.IPAddress(ipaddress.IPv4Address("127.0.0.1"))]
+        if cn not in ("localhost", "127.0.0.1"):
+            try:
+                sans.append(x509.IPAddress(ipaddress.ip_address(cn)))
+            except ValueError:
+                sans.append(x509.DNSName(cn))
+
+        now = datetime.datetime.now(datetime.timezone.utc)
+        cert = (
+            x509.CertificateBuilder()
+            .subject_name(subject)
+            .issuer_name(issuer)
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now)
+            .not_valid_after(now + datetime.timedelta(days=3650))
+            .add_extension(x509.SubjectAlternativeName(sans), critical=False)
+            .sign(key, hashes.SHA256())
+        )
+        key_path.write_bytes(key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.TraditionalOpenSSL,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
+        cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+        return True
+    except Exception:
+        pass
+
+    return cert_path.is_file() and key_path.is_file()
+
+
+def _ensure_ssl_certs(cert_arg: str | None = None, key_arg: str | None = None, host: str = "127.0.0.1") -> tuple[Path, Path]:
+    """Resolve or auto-generate SSL cert and key files."""
+    if cert_arg and key_arg:
+        cp = Path(cert_arg).resolve()
+        kp = Path(key_arg).resolve()
+        if not cp.is_file():
+            raise FileNotFoundError(f"SSL certificate file not found: {cp}")
+        if not kp.is_file():
+            raise FileNotFoundError(f"SSL key file not found: {kp}")
+        return cp, kp
+
+    if (cert_arg and not key_arg) or (key_arg and not cert_arg):
+        raise ValueError("Both --cert and --key must be provided together, or omit both for auto-generation.")
+
+    cert_dir = ROOT / "certs"
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    cp = cert_dir / "cert.pem"
+    kp = cert_dir / "key.pem"
+
+    if cp.is_file() and kp.is_file() and cp.stat().st_size > 0 and kp.stat().st_size > 0:
+        return cp, kp
+
+    _log(f"[ssl] Auto-generating self-signed certificate into {cert_dir}...")
+    ok = _generate_self_signed_cert(cp, kp, host=host)
+    if not ok or not cp.is_file() or not kp.is_file():
+        raise RuntimeError(
+            f"Failed to generate self-signed SSL certificate in {cert_dir}. "
+            "Please ensure OpenSSL is installed or pass --cert <path> --key <path>."
+        )
+    _log(f"[ssl] Self-signed certificate generated successfully:\n  cert: {cp}\n  key : {kp}")
+    return cp, kp
+
+
+def _create_ssl_context(cert_file: Path, key_file: Path) -> ssl.SSLContext:
+    """Create a hardened TLS server context."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(certfile=str(cert_file), keyfile=str(key_file))
+    return ctx
+
+
+def _cli_options() -> dict:
+    """Parse CLI arguments and environment variables for server startup."""
+    host = "127.0.0.1"
+    port = PORT
+    no_browser = "--no-browser" in sys.argv
+    allow_cpu = "--allow-cpu" in sys.argv
+    skip_pre = "--skip-preflight" in sys.argv
+    quiet_pre = "--quiet-preflight" in sys.argv
+
+    use_ssl = (
+        "--ssl" in sys.argv
+        or "--https" in sys.argv
+        or os.environ.get("SSL", "").strip().lower() in ("1", "true", "yes", "on")
+        or os.environ.get("HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+    )
+    cert_path = os.environ.get("SSL_CERT")
+    key_path = os.environ.get("SSL_KEY")
+
     argv = sys.argv[1:]
     if argv and re.fullmatch(r"\d{1,5}", argv[0]):
         port = int(argv[0])
         argv = argv[1:]
+
     for i, a in enumerate(argv):
         if a == "--host" and i + 1 < len(argv):
             host = argv[i + 1]
-        elif a == "--port" and i + 1 < len(argv):
+        elif a in ("--port", "--ssl-port") and i + 1 < len(argv):
             try:
                 port = int(argv[i + 1])
             except ValueError:
                 pass
-    return host, port
+        elif a in ("--cert", "--ssl-cert") and i + 1 < len(argv):
+            cert_path = argv[i + 1]
+            use_ssl = True
+        elif a in ("--key", "--ssl-key") and i + 1 < len(argv):
+            key_path = argv[i + 1]
+            use_ssl = True
+
+    return {
+        "host": host,
+        "port": port,
+        "no_browser": no_browser,
+        "allow_cpu": allow_cpu,
+        "skip_preflight": skip_pre,
+        "quiet_preflight": quiet_pre,
+        "ssl": use_ssl,
+        "cert_path": cert_path,
+        "key_path": key_path,
+    }
+
+
+def _cli_host_port() -> tuple:
+    """--host / --port overrides, or a bare positional port. Default localhost:8000."""
+    opts = _cli_options()
+    return opts["host"], opts["port"]
 
 def _startup_preflight(allow_cpu: bool = False,
                        quiet: bool = False) -> tuple[bool, str]:
@@ -3677,11 +3910,27 @@ def main() -> int:
     except Exception:
         pass
 
-    no_browser = "--no-browser" in sys.argv
-    allow_cpu = "--allow-cpu" in sys.argv
-    skip_pre = "--skip-preflight" in sys.argv
-    quiet_pre = "--quiet-preflight" in sys.argv
-    host, port = _cli_host_port()
+    opts = _cli_options()
+    host, port = opts["host"], opts["port"]
+    no_browser = opts["no_browser"]
+    allow_cpu = opts["allow_cpu"]
+    skip_pre = opts["skip_preflight"]
+    quiet_pre = opts["quiet_preflight"]
+    use_ssl = opts["ssl"]
+    cert_path = opts["cert_path"]
+    key_path = opts["key_path"]
+
+    ssl_ctx = None
+    cert_file = None
+    key_file = None
+    if use_ssl:
+        try:
+            cert_file, key_file = _ensure_ssl_certs(cert_path, key_path, host=host)
+            ssl_ctx = _create_ssl_context(cert_file, key_file)
+            _log(f"[ssl] TLS server context initialized with cert: {cert_file}")
+        except Exception as exc:
+            print(f"\n[ssl] Error initializing SSL/HTTPS: {exc}\n", file=sys.stderr)
+            return 1
 
     if not skip_pre:
         ok, _mode = _startup_preflight(allow_cpu=allow_cpu,
@@ -3700,13 +3949,13 @@ def main() -> int:
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     handler = functools.partial(Handler, directory=str(ROOT))
-    print(f"[startup] Binding server to {host}:{port}...", flush=True)
-    import socket
+    scheme = "https" if ssl_ctx else "http"
+    print(f"[startup] Binding {scheme.upper()} server to {host}:{port}...", flush=True)
     actual_port = port
     httpd = None
     for p_candidate in [port] + list(range(port + 1, port + 20)):
         try:
-            httpd = ThreadingServer((host, p_candidate), handler)
+            httpd = ThreadingServer((host, p_candidate), handler, ssl_context=ssl_ctx)
             actual_port = p_candidate
             break
         except OSError as e:
@@ -3718,9 +3967,12 @@ def main() -> int:
     port = actual_port
     with httpd:
         shown = "localhost" if host in ("0.0.0.0", "::") else host
-        url = f"http://{shown}:{port}/ui/"
+        url = f"{scheme}://{shown}:{port}/ui/"
         print(f"\nserving {ROOT}")
-        print(f"  bound   : {host}:{port} (IPv4)")
+        print(f"  bound   : {host}:{port} (IPv4, {scheme.upper()})")
+        if ssl_ctx:
+            print(f"  cert    : {cert_file}")
+            print(f"  security: TLS 1.2+ active (HTTP requests on this port auto-redirect to HTTPS)")
         print(f"  device  : {RT.device()}")
         print(f"  open    : {url}")
         if not no_browser:

@@ -47,8 +47,12 @@ def request(base: str, method: str, path: str, body=None, timeout: int = 300):
         else:
             data = str(body).encode("utf-8")
     req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
+    ctx = None
+    if base.startswith("https://"):
+        import ssl
+        ctx = ssl._create_unverified_context()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
             return resp.status, resp.read(), dict(resp.headers)
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(), dict(exc.headers or {})
@@ -110,17 +114,24 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-search", action="store_true", help="skip the slow model leg")
     ap.add_argument("--port", type=int, default=8137)
+    ap.add_argument("--ssl", "--https", action="store_true", dest="ssl", help="run smoke tests over HTTPS")
     args = ap.parse_args()
 
     port = args.port
-    base = f"http://127.0.0.1:{port}"
+    scheme = "https" if args.ssl else "http"
+    base = f"{scheme}://127.0.0.1:{port}"
     srv_err = ROOT / "tools" / "_smoke_server_err.log"
+    srv_cmd = [
+        str(PY), str(ROOT / "tools" / "app_server.py"), "--port", str(port),
+        "--no-browser",
+        # The server probes hardware on startup; these checks test the HTTP
+        # surface, so opt out of the GPU gate and keep the output quiet.
+        "--allow-cpu", "--quiet-preflight",
+    ]
+    if args.ssl:
+        srv_cmd.append("--ssl")
     srv = subprocess.Popen(
-        [str(PY), str(ROOT / "tools" / "app_server.py"), "--port", str(port),
-         "--no-browser",
-         # The server probes hardware on startup; these checks test the HTTP
-         # surface, so opt out of the GPU gate and keep the output quiet.
-         "--allow-cpu", "--quiet-preflight"],
+        srv_cmd,
         cwd=str(ROOT), stdout=subprocess.DEVNULL,
         stderr=open(srv_err, "w", encoding="utf-8"))
     try:
