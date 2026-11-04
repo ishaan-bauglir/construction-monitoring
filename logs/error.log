@@ -35545,3 +35545,165 @@ KeyboardInterrupt
 2026-10-28 14:42:26.594 | [STDERR] No distinctive construction site boundary detected for /data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-test-on-server-1/uploads/CMRL_Image_29_-2.jpg
 2026-10-28 14:42:27.530 | [STDERR] No distinctive construction site boundary detected for /data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-test-on-server-1/uploads/CMRL_Image_28_-2.jpg
 2026-10-28 14:42:27.917 | [STDERR] No distinctive construction site boundary detected for /data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-test-on-server-1/uploads/CMRL_Image_30_-2.jpg
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+[CRITICAL UNCAUGHT EXCEPTION] 2026-11-04 10:46:29.646
+Traceback (most recent call last):
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 763, in <module>
+    main()
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 739, in main
+    roi_data = detect_construction_site_roi(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 389, in detect_construction_site_roi
+    probs = verifier.score_crops(crops, labels)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\verify.py", line 133, in score_crops
+    logits = self.model(**inputs).logits_per_image  # (N, L)
+             ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\generic.py", line 939, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 781, in forward
+    vision_outputs: BaseModelOutputWithPooling = self.vision_model(
+                                                 ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\generic.py", line 1068, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\output_capturing.py", line 286, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 606, in forward
+    encoder_outputs: BaseModelOutput = self.encoder(
+                                       ^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 457, in forward
+    hidden_states = encoder_layer(
+                    ^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\modeling_layers.py", line 109, in __call__
+    return super().__call__(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 353, in forward
+    hidden_states = self.mlp(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 321, in forward
+    hidden_states = self.fc2(hidden_states)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+2026-11-04 10:46:29.649 | [STDERR] Traceback (most recent call last):
+2026-11-04 10:46:29.649 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 763, in <module>
+2026-11-04 10:46:29.651 | [STDERR]     main()
+2026-11-04 10:46:29.651 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 739, in main
+2026-11-04 10:46:29.653 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-04 10:46:29.653 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.655 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 389, in detect_construction_site_roi
+2026-11-04 10:46:29.655 | [STDERR]     probs = verifier.score_crops(crops, labels)
+2026-11-04 10:46:29.656 | [STDERR]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.656 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\verify.py", line 133, in score_crops
+2026-11-04 10:46:29.656 | [STDERR]     logits = self.model(**inputs).logits_per_image  # (N, L)
+2026-11-04 10:46:29.656 | [STDERR]              ^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.656 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:29.656 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:29.661 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.662 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:29.662 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:29.662 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.662 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\generic.py", line 939, in wrapper
+2026-11-04 10:46:29.662 | [STDERR]     output = func(self, *args, **kwargs)
+2026-11-04 10:46:29.662 | [STDERR]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.662 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 781, in forward
+2026-11-04 10:46:29.662 | [STDERR]     vision_outputs: BaseModelOutputWithPooling = self.vision_model(
+2026-11-04 10:46:29.668 | [STDERR]                                                  ^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.668 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:29.670 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:29.670 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.672 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:29.672 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:29.672 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.672 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\generic.py", line 1068, in wrapper
+2026-11-04 10:46:29.674 | [STDERR]     output = func(self, *args, **kwargs)
+2026-11-04 10:46:29.674 | [STDERR]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.676 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\utils\output_capturing.py", line 286, in wrapper
+2026-11-04 10:46:29.676 | [STDERR]     outputs = func(self, *args, **kwargs)
+2026-11-04 10:46:29.676 | [STDERR]               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.676 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 606, in forward
+2026-11-04 10:46:29.679 | [STDERR]     encoder_outputs: BaseModelOutput = self.encoder(
+2026-11-04 10:46:29.679 | [STDERR]                                        ^^^^^^^^^^^^^
+2026-11-04 10:46:29.679 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:29.681 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:29.681 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.681 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:29.683 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:29.683 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.683 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 457, in forward
+2026-11-04 10:46:29.683 | [STDERR]     hidden_states = encoder_layer(
+2026-11-04 10:46:29.685 | [STDERR]                     ^^^^^^^^^^^^^^
+2026-11-04 10:46:29.685 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\modeling_layers.py", line 109, in __call__
+2026-11-04 10:46:29.687 | [STDERR]     return super().__call__(*args, **kwargs)
+2026-11-04 10:46:29.687 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.687 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:29.690 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:29.690 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.690 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:29.690 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:29.693 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.987 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 353, in forward
+2026-11-04 10:46:29.994 | [STDERR]     hidden_states = self.mlp(hidden_states)
+2026-11-04 10:46:29.994 | [STDERR]                     ^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.994 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:29.994 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:29.994 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:29.994 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:30.001 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:30.001 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:30.001 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\transformers\models\siglip\modeling_siglip.py", line 321, in forward
+2026-11-04 10:46:30.003 | [STDERR]     hidden_states = self.fc2(hidden_states)
+2026-11-04 10:46:30.003 | [STDERR]                     ^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:30.005 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1778, in _wrapped_call_impl
+2026-11-04 10:46:30.006 | [STDERR]     return self._call_impl(*args, **kwargs)
+2026-11-04 10:46:30.006 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:30.008 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1789, in _call_impl
+2026-11-04 10:46:30.008 | [STDERR]     return forward_call(*args, **kwargs)
+2026-11-04 10:46:30.010 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:30.010 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\.venv\Lib\site-packages\torch\nn\modules\linear.py", line 134, in forward
+2026-11-04 10:46:30.012 | [STDERR]     return F.linear(input, self.weight, self.bias)
+2026-11-04 10:46:30.012 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-04 10:46:30.012 | [STDERR] KeyboardInterrupt
