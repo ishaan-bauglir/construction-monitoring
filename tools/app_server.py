@@ -3789,9 +3789,16 @@ def _create_ssl_context(cert_file: Path, key_file: Path) -> ssl.SSLContext:
 
 def _cli_options() -> dict:
     """Parse CLI arguments and environment variables for server startup."""
-    host = "127.0.0.1"
+    # Default to 0.0.0.0 so the app is accessible on localhost and over network/server IPs
+    host = os.environ.get("HOST", "0.0.0.0")
     port = PORT
-    no_browser = "--no-browser" in sys.argv
+    # Auto-disable browser launch on headless environments (e.g. Linux servers without DISPLAY)
+    is_headless = (
+        sys.platform != "win32"
+        and not os.environ.get("DISPLAY")
+        and not os.environ.get("WAYLAND_DISPLAY")
+    )
+    no_browser = "--no-browser" in sys.argv or is_headless
     allow_cpu = "--allow-cpu" in sys.argv
     skip_pre = "--skip-preflight" in sys.argv
     quiet_pre = "--quiet-preflight" in sys.argv
