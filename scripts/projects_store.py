@@ -68,25 +68,41 @@ def project_dir(pid: str) -> Path:
     return PROJECTS_DIR / pid
 
 
-def create_project(name: str, description: str = "", site_type: str = "building", geo_clustering: dict = None) -> dict:
+def create_project(name: str, description: str = "", site_type: str = "building", geo_clustering: dict = None,
+                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None) -> dict:
     pid = unique_slug(name)
     d = project_dir(pid)
     (d / "uploads").mkdir(parents=True, exist_ok=True)
     (d / "outputs").mkdir(parents=True, exist_ok=True)
     
     import site_profiles as SP
-    autofill = SP.autofill_config(site_type)
+    if stages_input and isinstance(stages_input, list) and len(stages_input) > 0:
+        autofill = SP.build_config_from_user_stages(stages_input, site_name=name)
+        if site_type:
+            autofill["site_type"] = site_type
+    else:
+        autofill = SP.autofill_config(site_type)
+
     if geo_clustering and isinstance(geo_clustering, dict):
         autofill["geo_clustering"].update(geo_clustering)
+    if stages and isinstance(stages, list):
+        autofill["stages"] = stages
+    if macro_milestones and isinstance(macro_milestones, list):
+        autofill["macro_milestones"] = macro_milestones
+    if taxonomy and isinstance(taxonomy, list):
+        autofill["taxonomy"] = taxonomy
 
     meta = {
         "id": pid,
         "name": str(name).strip() or "Untitled project",
         "description": description,
         "site_type": autofill["site_type"],
-        "site_type_name": autofill["site_type_name"],
+        "site_type_name": autofill.get("site_type_name") or autofill["site_type"].title(),
+        "tracking_mode": autofill.get("tracking_mode", "stage" if autofill["site_type"] != "building" else "floor"),
         "geo_clustering": autofill["geo_clustering"],
-        "taxonomy": autofill["taxonomy"],
+        "taxonomy": autofill.get("taxonomy", []),
+        "stages": autofill.get("stages", []),
+        "macro_milestones": autofill.get("macro_milestones", []),
         "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "engine": {"mode": "thorough"},
     }
@@ -96,7 +112,8 @@ def create_project(name: str, description: str = "", site_type: str = "building"
     save_json(PROJECTS_DIR / "index.json", _refresh_index())
     return meta
 
-def update_project(pid: str, name: str = None, description: str = None, site_type: str = None, geo_clustering: dict = None) -> dict | None:
+def update_project(pid: str, name: str = None, description: str = None, site_type: str = None, geo_clustering: dict = None,
+                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None) -> dict | None:
     try:
         d = project_dir(pid)
     except ValueError:
@@ -109,19 +126,39 @@ def update_project(pid: str, name: str = None, description: str = None, site_typ
         meta["name"] = str(name).strip() or meta.get("name", "Untitled project")
     if description is not None:
         meta["description"] = str(description).strip()
-    if site_type:
-        import site_profiles as SP
+    
+    import site_profiles as SP
+    if stages_input and isinstance(stages_input, list) and len(stages_input) > 0:
+        custom_cfg = SP.build_config_from_user_stages(stages_input, site_name=meta.get("name", "Custom Site"))
+        meta["stages"] = custom_cfg["stages"]
+        meta["macro_milestones"] = custom_cfg["macro_milestones"]
+        meta["taxonomy"] = custom_cfg["taxonomy"]
+        meta["tracking_mode"] = "stage"
+        if site_type:
+            meta["site_type"] = site_type
+    elif site_type:
         autofill = SP.autofill_config(site_type)
         meta["site_type"] = autofill["site_type"]
         meta["site_type_name"] = autofill["site_type_name"]
+        meta["tracking_mode"] = autofill.get("tracking_mode", "stage")
         if geo_clustering and isinstance(geo_clustering, dict):
             autofill["geo_clustering"].update(geo_clustering)
         meta["geo_clustering"] = autofill["geo_clustering"]
         meta["taxonomy"] = autofill["taxonomy"]
-    elif geo_clustering and isinstance(geo_clustering, dict):
+        meta["stages"] = autofill.get("stages", [])
+        meta["macro_milestones"] = autofill.get("macro_milestones", [])
+    
+    if geo_clustering and isinstance(geo_clustering, dict):
         gc = meta.get("geo_clustering", {})
         gc.update(geo_clustering)
         meta["geo_clustering"] = gc
+
+    if stages and isinstance(stages, list):
+        meta["stages"] = stages
+    if macro_milestones and isinstance(macro_milestones, list):
+        meta["macro_milestones"] = macro_milestones
+    if taxonomy and isinstance(taxonomy, list):
+        meta["taxonomy"] = taxonomy
 
     save_json(p_file, meta)
     save_json(PROJECTS_DIR / "index.json", _refresh_index())

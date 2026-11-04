@@ -352,15 +352,305 @@ SITE_PROFILES = {
                 "verify": ["a photo of excavated ground", "a photo of earthwork site"]
             }
         ]
+    },
+    "airport": {
+        "id": "airport",
+        "name": "Airport Runway & Airfield",
+        "description": "Airfield earthworks, runway subgrade, asphalt/concrete tarmac, runway markings, and lighting systems.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "subgrade", "name": "Earthwork & Subgrade", "classes": ["airfield_subgrade"], "required_for_complete": ["airfield_subgrade"]},
+            {"stage": 2, "id": "pavement", "name": "Runway Pavement & Tarmac", "classes": ["runway_pavement"], "required_for_complete": ["runway_pavement"]},
+            {"stage": 3, "id": "markings", "name": "Threshold & Runway Markings", "classes": ["runway_markings"], "required_for_complete": ["runway_markings"]},
+            {"stage": 4, "id": "lighting", "name": "Airfield Lighting & NAVAIDs", "classes": ["airfield_lighting"], "required_for_complete": ["airfield_lighting"]},
+        ],
+        "macro_milestones": [
+            {
+                "order": 1, "id": "subgrade", "name": "Earthwork & Subgrade",
+                "subtitle": "Airfield Clearing & Compacted Subgrade", "closing_label": "Subgrade Prepped", "weight": 25,
+                "micro_milestones": [
+                    {"id": "airfield_clearing", "name": "Groundwork & Clearing Active", "type": "inception"},
+                    {"id": "subgrade_finished", "name": "Compacted Airfield Subgrade Finished", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 2, "id": "pavement", "name": "Runway Pavement",
+                "subtitle": "Concrete / Asphalt Tarmac Course", "closing_label": "Runway Paved", "weight": 35,
+                "micro_milestones": [
+                    {"id": "paving_started", "name": "Runway Paving Commenced", "type": "inception"},
+                    {"id": "paving_completed", "name": "Continuous Runway Tarmac Finished", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 3, "id": "markings", "name": "Threshold & Markings",
+                "subtitle": "Centerline, Threshold & Touchdown Markings", "closing_label": "Markings Painted", "weight": 20,
+                "micro_milestones": [
+                    {"id": "markings_started", "name": "Runway Striping Commenced", "type": "inception"},
+                    {"id": "markings_finished", "name": "Airfield Markings & Threshold Painted", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 4, "id": "lighting", "name": "Airfield Lighting",
+                "subtitle": "Runway Edge Lights & Navigation Aids", "closing_label": "Airfield Operational", "weight": 20,
+                "micro_milestones": [
+                    {"id": "lighting_mounted", "name": "Edge Lighting Installed", "type": "inception"},
+                    {"id": "airfield_ready", "name": "Airfield Commissioned", "type": "macro_gate"}
+                ]
+            }
+        ],
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 150,
+            "naming_prefix": "Runway Ch."
+        },
+        "taxonomy": [
+            {
+                "name": "airfield_subgrade", "group": "subgrade", "ifc": "IfcEarthworkCut", "metric": "area",
+                "color": "#AC8E68",
+                "prompts": ["runway earthwork subgrade", "compacted airport airfield soil", "excavated runway ground", "airfield dirt leveling"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.95,
+                "verify": ["a photo of compacted runway subgrade", "a photo of airport earthwork excavation"]
+            },
+            {
+                "name": "runway_pavement", "group": "pavement", "ifc": "IfcCourse", "metric": "area",
+                "color": "#8E8E93",
+                "prompts": ["concrete runway pavement", "asphalt airfield taxiway", "airport tarmac surface", "paved runway strip"],
+                "box_threshold": 0.13, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.95,
+                "verify": ["a photo of airport runway pavement", "a photo of paved airport tarmac"]
+            },
+            {
+                "name": "runway_markings", "group": "markings", "ifc": "IfcAnnotation", "metric": "count",
+                "color": "#FFCC00",
+                "prompts": ["runway centerline markings", "yellow taxiway guide lines", "runway threshold markings", "airfield pavement stripes"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.0005, "max_area_frac": 0.40,
+                "verify": ["a photo of runway centerline markings", "a photo of airport runway threshold stripes"]
+            },
+            {
+                "name": "airfield_lighting", "group": "lighting", "ifc": "IfcLightFixture", "metric": "count",
+                "color": "#34C759",
+                "prompts": ["runway edge lights", "taxiway edge lighting", "airfield navigation light mast", "pavement embedded runway light"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.0002, "max_area_frac": 0.25,
+                "verify": ["a photo of runway edge lights", "a photo of airport airfield lighting"]
+            }
+        ]
+    },
+    "car": {
+        "id": "car",
+        "name": "Automotive Assembly Line",
+        "description": "Discrete manufacturing assembly: chassis frame, engine & powertrain, body panels & doors, wheels & final inspection.",
+        "tracking_mode": "stage",
+        "stages": [
+            {"stage": 1, "id": "chassis", "name": "Frame & Chassis", "classes": ["chassis_frame"], "required_for_complete": ["chassis_frame"]},
+            {"stage": 2, "id": "powertrain", "name": "Engine & Powertrain", "classes": ["engine_motor"], "required_for_complete": ["engine_motor"]},
+            {"stage": 3, "id": "body", "name": "Body Panels & Doors", "classes": ["body_panel"], "required_for_complete": ["body_panel"]},
+            {"stage": 4, "id": "wheels", "name": "Wheels & Final Assembly", "classes": ["wheel_tire"], "required_for_complete": ["wheel_tire"]},
+        ],
+        "macro_milestones": [
+            {
+                "order": 1, "id": "chassis", "name": "Chassis & Frame",
+                "subtitle": "Bare Vehicle Frame & Structural Subframe", "closing_label": "Chassis Positioned", "weight": 25,
+                "micro_milestones": [
+                    {"id": "chassis_placed", "name": "Chassis Frame Mounted", "type": "inception"},
+                    {"id": "chassis_completed", "name": "Structural Subframe Prepped", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 2, "id": "powertrain", "name": "Engine & Powertrain",
+                "subtitle": "Engine Block, Transmission & Drivetrain", "closing_label": "Powertrain Installed", "weight": 25,
+                "micro_milestones": [
+                    {"id": "engine_docked", "name": "Engine & Motor Placed", "type": "inception"},
+                    {"id": "drivetrain_mounted", "name": "Powertrain Fully Secured", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 3, "id": "body", "name": "Body Panels & Doors",
+                "subtitle": "Doors, Hood, Trunk & Enclosure", "closing_label": "Body Assembly Complete", "weight": 25,
+                "micro_milestones": [
+                    {"id": "doors_fitted", "name": "Doors & Body Panels Fitted", "type": "inception"},
+                    {"id": "body_enclosed", "name": "Cabin & Body Shell Sealed", "type": "finish_gate"}
+                ]
+            },
+            {
+                "order": 4, "id": "wheels", "name": "Wheels & Final Assembly",
+                "subtitle": "Wheels, Tires & Final Inspection", "closing_label": "Final Assembly Finished", "weight": 25,
+                "micro_milestones": [
+                    {"id": "wheels_mounted", "name": "Wheels & Tires Mounted", "type": "inception"},
+                    {"id": "assembly_complete", "name": "Final Assembly Ready", "type": "macro_gate"}
+                ]
+            }
+        ],
+        "geo_clustering": {
+            "enabled": False,
+            "radius_meters": 100,
+            "naming_prefix": "Assembly Bay"
+        },
+        "taxonomy": [
+            {
+                "name": "chassis_frame", "group": "chassis", "ifc": "IfcMember", "metric": "count",
+                "color": "#FF3B30",
+                "prompts": ["car chassis frame", "bare vehicle chassis", "car body frame on assembly line", "automotive structural frame", "bare chassis skeleton"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.005, "max_area_frac": 0.90,
+                "verify": ["a photo of a car chassis frame", "a photo of a bare car body frame"]
+            },
+            {
+                "name": "engine_motor", "group": "powertrain", "ifc": "IfcEnergyConversionDevice", "metric": "count",
+                "color": "#FF9500",
+                "prompts": ["car engine", "vehicle engine block", "engine bay motor", "car transmission", "powertrain motor"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.002, "max_area_frac": 0.60,
+                "verify": ["a photo of a car engine", "a photo of an automotive motor block"]
+            },
+            {
+                "name": "body_panel", "group": "body", "ifc": "IfcCovering", "metric": "count",
+                "color": "#34C759",
+                "prompts": ["car door panel", "vehicle hood", "car trunk lid", "painted car body shell", "car quarter panel", "car fender"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.002, "max_area_frac": 0.85,
+                "verify": ["a photo of car doors and body panels", "a photo of a car body shell"]
+            },
+            {
+                "name": "wheel_tire", "group": "wheels", "ifc": "IfcDiscreteAccessory", "metric": "count",
+                "color": "#0A84FF",
+                "prompts": ["car wheel and tire", "vehicle wheel rim", "automotive tire on wheel hub", "car wheel"],
+                "box_threshold": 0.12, "text_threshold": 0.10,
+                "min_area_frac": 0.001, "max_area_frac": 0.40,
+                "verify": ["a photo of a car wheel and tire", "a photo of an automotive wheel rim"]
+            }
+        ]
+    },
+    "custom": {
+        "id": "custom",
+        "name": "Custom Configurable Site",
+        "description": "User-defined custom milestones and stage visual indicators.",
+        "tracking_mode": "stage",
+        "stages": [],
+        "macro_milestones": [],
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Sector"
+        },
+        "taxonomy": []
     }
 }
 
 
-def get_profile(site_type: str) -> dict:
-    """Return the profile dictionary for a given site type, defaulting to building."""
+def build_config_from_user_stages(stages_list: list[dict], site_name: str = "Custom Site") -> dict:
+    """Build complete taxonomy, stages, and macro milestones from user-defined stage inputs.
+    
+    Each item in stages_list can have:
+      name: Stage label (e.g. 'Chassis & Frame')
+      prompts: List of natural language detection prompts or comma-separated string
+      color: Hex color string (optional)
+      weight: Milestone weight percentage (optional)
+    """
+    import re
+    PALETTE = ["#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#0A84FF", "#BF5AF2", "#AC8E68", "#64D2FF"]
+    tax_list = []
+    stages_def = []
+    macro_defs = []
+    
+    n_stages = max(1, len(stages_list))
+    default_weight = round(100.0 / n_stages, 1)
+
+    for idx, stg in enumerate(stages_list, 1):
+        s_name = str(stg.get("name") or f"Stage {idx}").strip()
+        slug = re.sub(r"[^a-z0-9]+", "_", s_name.lower()).strip("_") or f"stage_{idx}"
+        
+        # Parse prompts
+        raw_prompts = stg.get("prompts") or []
+        if isinstance(raw_prompts, str):
+            prompts = [p.strip() for p in re.split(r"[,;]+", raw_prompts) if p.strip()]
+        else:
+            prompts = [str(p).strip() for p in raw_prompts if str(p).strip()]
+        if not prompts:
+            prompts = [s_name.lower()]
+
+        color = stg.get("color") or PALETTE[(idx - 1) % len(PALETTE)]
+        weight = float(stg.get("weight") or default_weight)
+
+        tax_item = {
+            "name": slug,
+            "group": slug,
+            "ifc": "IfcBuildingElement",
+            "metric": "count",
+            "color": color,
+            "prompts": prompts,
+            "box_threshold": 0.12,
+            "text_threshold": 0.10,
+            "min_area_frac": 0.0005,
+            "max_area_frac": 0.90,
+            "verify": [f"a photo of {prompts[0]}", f"a photo of {s_name.lower()}"]
+        }
+        tax_list.append(tax_item)
+
+        stages_def.append({
+            "stage": idx,
+            "id": slug,
+            "name": s_name,
+            "classes": [slug],
+            "required_for_complete": [slug]
+        })
+
+        macro_defs.append({
+            "order": idx,
+            "id": slug,
+            "name": s_name,
+            "subtitle": f"{s_name} Assembly & Construction",
+            "closing_label": f"{s_name} Completed",
+            "weight": weight,
+            "micro_milestones": [
+                {"id": f"{slug}_start", "name": f"{s_name} Active", "type": "inception"},
+                {"id": f"{slug}_done", "name": f"{s_name} Finished", "type": "finish_gate" if idx < n_stages else "macro_gate"}
+            ]
+        })
+
+    return {
+        "id": "custom",
+        "name": site_name,
+        "tracking_mode": "stage",
+        "stages": stages_def,
+        "macro_milestones": macro_defs,
+        "taxonomy": tax_list,
+        "geo_clustering": {
+            "enabled": True,
+            "radius_meters": 100,
+            "naming_prefix": "Sector"
+        }
+    }
+
+
+def get_profile(site_type: str, project_meta: dict | None = None) -> dict:
+    """Return profile dictionary, respecting custom stages/milestones in project_meta if present."""
+    if project_meta and isinstance(project_meta, dict):
+        # If project has custom stages or macro_milestones defined, construct an active dynamic profile
+        if project_meta.get("stages") or project_meta.get("macro_milestones") or project_meta.get("taxonomy"):
+            base = dict(SITE_PROFILES.get("custom", {}))
+            base["id"] = project_meta.get("site_type") or "custom"
+            base["name"] = project_meta.get("site_type_name") or project_meta.get("name") or "Custom Project"
+            base["tracking_mode"] = project_meta.get("tracking_mode") or "stage"
+            if project_meta.get("stages"):
+                base["stages"] = list(project_meta["stages"])
+            if project_meta.get("macro_milestones"):
+                base["macro_milestones"] = list(project_meta["macro_milestones"])
+            if project_meta.get("taxonomy"):
+                base["taxonomy"] = list(project_meta["taxonomy"])
+            if project_meta.get("geo_clustering"):
+                base["geo_clustering"] = dict(project_meta["geo_clustering"])
+            return base
+
     key = str(site_type or "").strip().lower()
-    if key == "metro_rail":
+    if key in ("metro_rail", "metro_viaduct"):
         key = "metro"
+    elif key in ("car_assembly", "car_manufacturing", "automobile", "vehicle"):
+        key = "car"
+    elif key in ("airport_runway", "airfield", "runway"):
+        key = "airport"
     return SITE_PROFILES.get(key, SITE_PROFILES["building"])
 
 

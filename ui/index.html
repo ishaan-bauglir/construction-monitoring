@@ -113,10 +113,13 @@
                 <select id=homeProjType class=site-type-select>
                   <option value="building">Building Construction</option>
                   <option value="metro">Metro Viaduct & Station</option>
+                  <option value="car">Automotive Assembly Line (Car)</option>
+                  <option value="airport">Airport Runway & Airfield</option>
                   <option value="rail">Railway Line & Trackbed</option>
                   <option value="road">Road & Highway</option>
                   <option value="bridge">Bridge & Flyover</option>
                   <option value="general">General Site / Infrastructure</option>
+                  <option value="custom">Custom Milestone Setup</option>
                 </select>
                 <button type=button id=homeAutofillBtn class=autofill-btn title="Autofill standard parameters & EXIF geo-clustering radius for selected site type">Autofill</button>
               </div>
@@ -135,6 +138,19 @@
                   <label for=homeGeoRadius class=geo-radius-label>Radius (m):</label>
                   <input id=homeGeoRadius type=number value=100 min=10 max=5000 class=geo-radius-input>
                 </div>
+              </div>
+            </div>
+            <!-- Dynamic Sequential Milestone Builder -->
+            <div class="form-row form-row-full" id="homeStageConfigWrapper">
+              <div class="stage-builder-header">
+                <div>
+                  <span class="stage-builder-title">Milestone Stages & Detection Prompts</span>
+                  <span class="stage-builder-sub">Sequential stages; Stage N finishes when Stage N+1 appears.</span>
+                </div>
+                <button type="button" id="homeAddStageBtn" class="ghost-xs">+ Add Stage</button>
+              </div>
+              <div id="homeStagesList" class="home-stages-list">
+                <!-- Injected dynamically based on selected site type -->
               </div>
             </div>
           </div>
@@ -431,6 +447,9 @@
                 <button type="button" id="metroCompareDatesBtn" class="metro-compare-btn" title="Compare survey dates in this sector">
                   <span id="metroCompareBtnText">Compare Dates</span>
                 </button>
+                <button type="button" id="metroSectorMilestoneBtn" class="metro-compare-btn" title="View or adjust milestone stages for this site">
+                  <span>⚙ Milestones</span>
+                </button>
                 <div class="metro-sector-metric">
                   <span class="sector-metric-lbl">Status</span>
                   <span id="metroSectorPctBadge" class="sector-metric-val">In Progress</span>
@@ -617,8 +636,12 @@
                     <path d="M16 19l3 3"></path>
                   </svg>
                 </div>
-                <div class="metro-title-text">
+                <div class="metro-title-text" style="display:flex;align-items:center;gap:14px;">
                   <h2 id="metroChainageHeading" class="metro-chainage-title">Corridor Progress</h2>
+                  <button type="button" id="openMilestoneConfigBtn" class="milestone-config-pill-btn" title="Configure milestones, stages, and AI detection prompts">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Configure Milestones</span>
+                  </button>
                 </div>
               </div>
               <div class="metro-header-stats" style="display:none;">
@@ -1154,6 +1177,55 @@
 
   <!-- Document/Print Multi-page Container (Used in Document & Print mode) -->
   <div id="deckDocContainer" class="deck-doc-container hidden"></div>
+</div>
+
+<!-- Milestone & Stage Configuration Modal -->
+<div id="milestoneConfigModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-dialog milestone-modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <div>
+          <h3>Site Milestones & Detection Setup</h3>
+          <p class="modal-sub">Sequential stages for progress tracking. Models detect visual indicators using prompt-based vision.</p>
+        </div>
+      </div>
+      <button id="closeMilestoneModal" class="close-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body milestone-modal-body">
+      <div class="milestone-preset-bar">
+        <label for="modalPresetSelect" class="preset-label">Load Template:</label>
+        <select id="modalPresetSelect" class="site-type-select preset-select">
+          <option value="">-- Choose Template Preset --</option>
+          <option value="car">Automotive Assembly Line (Car)</option>
+          <option value="airport">Airport Runway & Airfield</option>
+          <option value="metro">Metro Viaduct & Station</option>
+          <option value="rail">Railway Line & Trackbed</option>
+          <option value="road">Road & Highway</option>
+          <option value="bridge">Bridge & Flyover</option>
+        </select>
+        <button type="button" id="modalApplyPresetBtn" class="ghost-sm">Load Preset</button>
+      </div>
+
+      <div class="milestone-stages-container">
+        <div class="milestone-stages-header">
+          <span>Sequential Milestone Stages (Earliest to Latest)</span>
+          <span class="milestone-tip">Stage N finishes when Stage N+1 elements appear</span>
+        </div>
+        <div id="modalStagesList" class="modal-stages-list">
+          <!-- Rendered dynamically -->
+        </div>
+        <button type="button" id="modalAddStageBtn" class="ghost-sm add-stage-btn">+ Add Milestone Stage</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="modalCancelMilestones" class="ghost-sm">Cancel</button>
+      <button type="button" id="modalSaveMilestones" class="hero-btn-primary">Save & Recalculate Progress</button>
+    </div>
+  </div>
 </div>
 
 <div id=jsErrorBanner class="error-banner hidden" role=alert></div>

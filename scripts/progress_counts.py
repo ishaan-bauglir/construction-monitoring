@@ -798,6 +798,247 @@ def evaluate_metro_milestones(rows: list, profile: dict, best_observed: dict | N
     return final_state
 
 
+def evaluate_stage_milestones(rows: list, profile: dict, best_observed: dict | None = None, unique_counts: dict | None = None) -> dict:
+    """Evaluate sequential finish-centric milestones dynamically for ANY domain or custom profile.
+    
+    Supports car assembly, airport runway, highway, bridge, and user-defined sites.
+    Tracks progression through sequential physical stages:
+      - Stage inception: element first seen
+      - Stage progress: multiple elements detected
+      - Finish gate: subsequent stage element appears (physical precedence)
+    """
+    if not rows and not unique_counts and not best_observed:
+        return {
+            "site_type": profile.get("id", "custom"),
+            "site_type_name": profile.get("name", "Custom Site"),
+            "active_macro_id": "",
+            "active_macro_name": "",
+            "overall_progress_pct": 0,
+            "macro_milestones": []
+        }
+
+    stages_def = list(profile.get("stages") or [])
+    macro_defs = list(profile.get("macro_milestones") or [])
+    taxonomy = list(profile.get("taxonomy") or [])
+
+    # If macro_milestones is empty, construct it from stages_def or taxonomy
+    if not macro_defs:
+        if stages_def:
+            n_stg = len(stages_def)
+            d_weight = round(100.0 / max(1, n_stg), 1)
+            for idx, s in enumerate(stages_def, 1):
+                s_id = s.get("id") or f"stage_{idx}"
+                s_name = s.get("name") or f"Stage {idx}"
+                macro_defs.append({
+                    "order": idx,
+                    "id": s_id,
+                    "name": s_name,
+                    "subtitle": f"{s_name} Phase",
+                    "closing_label": f"{s_name} Completed",
+                    "weight": d_weight,
+                    "micro_milestones": [
+                        {"id": f"{s_id}_start", "name": f"{s_name} Active", "type": "inception"},
+                        {"id": f"{s_id}_done", "name": f"{s_name} Finished", "type": "finish_gate" if idx < n_stg else "macro_gate"}
+                    ]
+                })
+        elif taxonomy:
+            n_tax = len(taxonomy)
+            d_weight = round(100.0 / max(1, n_tax), 1)
+            for idx, t in enumerate(taxonomy, 1):
+                t_name = t.get("name") or f"item_{idx}"
+                label = t_name.replace("_", " ").title()
+                macro_defs.append({
+                    "order": idx,
+                    "id": t_name,
+                    "name": label,
+                    "subtitle": f"{label} Phase",
+                    "closing_label": f"{label} Completed",
+                    "weight": d_weight,
+                    "micro_milestones": [
+                        {"id": f"{t_name}_start", "name": f"{label} Active", "type": "inception"},
+                        {"id": f"{t_name}_done", "name": f"{label} Finished", "type": "finish_gate" if idx < n_tax else "macro_gate"}
+                    ]
+                })
+
+    if not macro_defs:
+        return {
+            "site_type": profile.get("id", "custom"),
+            "site_type_name": profile.get("name", "Custom Site"),
+            "active_macro_id": "",
+            "active_macro_name": "",
+            "overall_progress_pct": 0,
+            "macro_milestones": []
+        }
+
+    # Aggregate counts across all captures / dedup
+    counts: dict[str, int] = {}
+    if unique_counts:
+        for k, v in unique_counts.items():
+            counts[k] = int(v or 0)
+    if best_observed:
+        for k, v in best_observed.items():
+            counts[k] = max(counts.get(k, 0), int(v or 0))
+    for r in rows:
+        for k, v in (r.get("by_class") or {}).items():
+            counts[k] = max(counts.get(k, 0), int(v or 0))
+
+    # Dates when milestones or classes were first observed
+    first_seen_date: dict[str, str] = {}
+    for r in sorted(rows, key=lambda x: (x.get("date") or "", x.get("metadata", {}).get("date_taken") or "")):
+        d_str = r.get("date") or r.get("metadata", {}).get("date_taken") or ""
+        for k, v in (r.get("by_class") or {}).items():
+            if int(v or 0) > 0 and k not in first_seen_date:
+                first_seen_date[k] = d_str
+
+    # Map each macro milestone to its constituent classes
+    macro_classes_map: dict[str, list[str]] = {}
+    for m in macro_defs:
+        m_id = m.get("id", "")
+        m_classes = []
+        for s in stages_def:
+            if s.get("id") == m_id or str(s.get("stage")) == str(m.get("order")):
+                m_classes.extend(s.get("classes", []))
+        if not m_classes:
+            for t in taxonomy:
+                if t.get("group") == m_id or t.get("name") == m_id:
+                    m_classes.append(t.get("name"))
+        if not m_classes:
+            m_classes = [m_id]
+        macro_classes_map[m_id] = list(set(m_classes))
+
+    sorted_macros = sorted(macro_defs, key=lambda x: x.get("order", 0))
+    n_macros = len(sorted_macros)
+
+    macro_counts = []
+    for m in sorted_macros:
+        cls_list = macro_classes_map.get(m["id"], [m["id"]])
+        c_val = sum(counts.get(c, 0) for c in cls_list)
+        macro_counts.append(c_val)
+
+    macro_result = []
+    overall_pct = 0.0
+
+    for i, m in enumerate(sorted_macros):
+        m_id = m["id"]
+        m_name = m["name"]
+        m_order = m.get("order", i + 1)
+        m_weight = float(m.get("weight", round(100.0 / n_macros, 1)))
+        m_micros_def = m.get("micro_milestones", [])
+        
+        c_curr = macro_counts[i]
+        c_subsequent = sum(macro_counts[j] for j in range(i + 1, n_macros))
+
+        has_inception = (c_curr >= 1)
+        has_progress = (c_curr >= 2)
+        is_last = (i == n_macros - 1)
+        if is_last:
+            has_finish_gate = (c_curr >= 1)
+        else:
+            has_finish_gate = (c_subsequent >= 1)
+
+        if has_finish_gate:
+            m_status = "completed"
+            m_pct = 100
+        elif has_inception:
+            m_status = "in-progress"
+            m_pct = 75 if has_progress else 45
+        else:
+            m_status = "pending"
+            m_pct = 0
+
+        overall_pct += (m_weight * (m_pct / 100.0))
+
+        resolved_micros = []
+        for mi in m_micros_def:
+            mi_id = mi["id"]
+            mi_type = mi.get("type", "inception")
+            if mi_type == "inception":
+                achieved = has_inception or has_finish_gate
+                status = "completed" if achieved else "pending"
+                ev = f"{c_curr} {m_name} element(s) verified on site" if achieved else f"Pending {m_name} detection"
+            elif mi_type == "progress":
+                achieved = has_progress or has_finish_gate
+                status = "completed" if achieved else ("in-progress" if has_inception else "pending")
+                ev = f"{c_curr} {m_name} elements actively advancing" if achieved else f"Pending {m_name} progress"
+            else:
+                achieved = has_finish_gate
+                status = "completed" if achieved else ("in-progress" if has_inception else "pending")
+                ev = f"{m_name} completed; subsequent stage active" if achieved else (f"{m_name} active ({c_curr} detected)" if has_inception else f"Upcoming {m_name}")
+
+            resolved_micros.append({
+                "id": mi_id,
+                "name": mi["name"],
+                "type": mi_type,
+                "status": status,
+                "achieved": achieved,
+                "date": first_seen_date.get(m_id, ""),
+                "evidence": ev
+            })
+
+        macro_result.append({
+            "order": m_order,
+            "id": m_id,
+            "name": m_name,
+            "subtitle": m.get("subtitle", f"{m_name} Phase"),
+            "closing_label": m.get("closing_label", f"{m_name} Finished"),
+            "status": m_status,
+            "complete": (m_status == "completed"),
+            "pct": m_pct,
+            "micro_milestones": resolved_micros
+        })
+
+    active_macro_id = sorted_macros[0]["id"]
+    active_macro_name = sorted_macros[0]["name"]
+    for mr in macro_result:
+        if mr["status"] == "in-progress":
+            active_macro_id = mr["id"]
+            active_macro_name = mr["name"]
+            break
+    else:
+        for mr in macro_result:
+            if mr["status"] == "pending":
+                active_macro_id = mr["id"]
+                active_macro_name = mr["name"]
+                break
+        else:
+            if macro_result:
+                active_macro_id = macro_result[-1]["id"]
+                active_macro_name = macro_result[-1]["name"]
+
+    res = {
+        "site_type": profile.get("id", "custom"),
+        "site_type_name": profile.get("name", "Custom Site"),
+        "active_macro_id": active_macro_id,
+        "active_macro_name": active_macro_name,
+        "overall_progress_pct": min(100, int(round(overall_pct))),
+        "macro_milestones": macro_result,
+        "observed_counts": dict(counts)
+    }
+
+    for r in rows:
+        r["metro_milestones"] = res
+        r["milestones"] = res
+
+    return res
+
+
+def evaluate_project_milestones(rows: list, profile: dict, best_observed: dict | None = None, unique_counts: dict | None = None) -> dict:
+    """Unified dispatcher: evaluates domain-specific viaduct rules for metro with standard classes,
+    or dynamic stage gates for any other domain (car, airport, rail, road, bridge, custom)."""
+    p_id = str(profile.get("id") or "").lower()
+    if p_id == "metro":
+        check_counts = dict(unique_counts or {})
+        if best_observed:
+            check_counts.update(best_observed)
+        for r in rows:
+            for k, v in (r.get("by_class") or {}).items():
+                if int(v or 0) > 0:
+                    check_counts[k] = v
+        if any(c in check_counts for c in ("pier", "pile_cap", "pier_cap", "girder", "deck_track")):
+            return evaluate_metro_milestones(rows, profile, best_observed, unique_counts)
+    return evaluate_stage_milestones(rows, profile, best_observed, unique_counts)
+
+
 def _floor_supported(floor: dict) -> bool:
     """True when a band is a credible construction/work floor.
 
@@ -1337,7 +1578,7 @@ def main(project: Path | None = None) -> int:
 
         # Site profile & tracking mode (floor for building, stage for metro/infrastructure)
         cap_site_type = str(m.get("site_type") or rep.get("site_type") or meta.get("site_type") or "building").strip().lower()
-        cap_prof = SP.get_profile(cap_site_type) if SP is not None else {"id": "building", "tracking_mode": "floor"}
+        cap_prof = SP.get_profile(cap_site_type, project_meta=meta) if SP is not None else {"id": "building", "tracking_mode": "floor"}
         cap_track_mode = cap_prof.get("tracking_mode", "floor")
 
         stg_breakdown = {}
@@ -1435,8 +1676,9 @@ def main(project: Path | None = None) -> int:
 
     # Tracking mode check (floor for buildings, stage for metro/linear infrastructure)
     proj_site_type = str(meta.get("site_type") or (rows[0].get("site_type") if rows else "building")).strip().lower()
-    proj_prof = SP.get_profile(proj_site_type) if SP is not None else {"id": "building", "tracking_mode": "floor"}
+    proj_prof = SP.get_profile(proj_site_type, project_meta=meta) if SP is not None else {"id": "building", "tracking_mode": "floor"}
     tracking_mode = proj_prof.get("tracking_mode", "floor")
+    has_stage_tracking = (tracking_mode == "stage") or bool(proj_prof.get("macro_milestones")) or bool(proj_prof.get("stages"))
 
     if tracking_mode == "stage" and proj_prof.get("stages"):
         cumulative_stages(rows, proj_prof)
@@ -1522,8 +1764,8 @@ def main(project: Path | None = None) -> int:
     has_plan = any(v is not None for r in rows for v in r["pct_plan"].values())
 
     metro_milestones = None
-    if proj_site_type == "metro":
-        metro_milestones = evaluate_metro_milestones(rows, proj_prof, best)
+    if has_stage_tracking:
+        metro_milestones = evaluate_project_milestones(rows, proj_prof, best)
 
     # Project-wide and sector-wide camera metadata spatial deduplication
     import geo_clustering as GC
@@ -1547,9 +1789,8 @@ def main(project: Path | None = None) -> int:
             print(f"[dedup] Site dedup notice: {e}")
 
     site_uniq_counts = site_dedup.get("unique_by_class", {}) if site_dedup else {}
-    metro_milestones = None
-    if proj_site_type == "metro":
-        metro_milestones = evaluate_metro_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts)
+    if has_stage_tracking:
+        metro_milestones = evaluate_project_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts)
 
     sector_display_idx = 1
     for b in sec_buckets:
@@ -1560,7 +1801,7 @@ def main(project: Path | None = None) -> int:
         b_best = {g: max((group_value(r, g) for r in b_rows), default=0) for g in groups}
 
         # Multi-camera spatial deduplication using camera metadata (GPS, heading, altitude, pitch, timestamp)
-        # Prevents double-counting of piers, pier caps, girders across multiple drone shots
+        # Prevents double-counting of physical elements across multiple camera shots
         sec_dedup = None
         if hasattr(GC, "CameraSpatialDeduplicator"):
             try:
@@ -1588,18 +1829,17 @@ def main(project: Path | None = None) -> int:
             b_best = dedup_best
 
         b_metro = None
-        if proj_site_type == "metro":
-            b_metro = evaluate_metro_milestones(b_rows, proj_prof, b_best, unique_counts=uniq_counts)
-            # Only include sectors that have actual analyzed metro progress.
-            # Do NOT generate empty ghost sectors with 0 progress where all milestones are pending.
-            has_metro_progress = bool(
+        if has_stage_tracking:
+            b_metro = evaluate_project_milestones(b_rows, proj_prof, b_best, unique_counts=uniq_counts)
+            # Only include sectors that have actual analyzed progress
+            has_progress = bool(
                 b_metro and (
                     (b_metro.get("overall_progress_pct", 0) > 0) or
                     any(m.get("status") in ("completed", "in-progress") for m in b_metro.get("macro_milestones", [])) or
-                    any(cnt > 0 for cls_name, cnt in uniq_counts.items() if cls_name in ("pier", "girder", "pile_cap", "pier_cap", "deck_track"))
+                    any(cnt > 0 for cls_name, cnt in uniq_counts.items())
                 )
             )
-            if not has_metro_progress:
+            if not has_progress and len(sec_buckets) > 1:
                 continue
 
         sec_caps = []
@@ -1630,6 +1870,7 @@ def main(project: Path | None = None) -> int:
             "captures": sec_caps,
             "overall_progress_pct": b_metro.get("overall_progress_pct", 0) if b_metro else 0,
             "metro_milestones": b_metro,
+            "milestones": b_metro,
             "unique_physical_counts": uniq_counts,
             "n_unique_elements": sec_dedup.get("total_unique", 0) if sec_dedup else sum(c["n_detections"] for c in sec_caps),
             "duplicates_prevented": sec_dedup.get("duplicates_prevented", 0) if sec_dedup else 0
@@ -1655,8 +1896,8 @@ def main(project: Path | None = None) -> int:
         s["name"] = clean_name
         s["label"] = clean_name
 
-    if not sectors and rows and proj_site_type != "metro":
-        b_metro = evaluate_metro_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts) if proj_site_type == "metro" else None
+    if not sectors and rows:
+        b_metro = evaluate_project_milestones(rows, proj_prof, best, unique_counts=site_uniq_counts) if has_stage_tracking else None
         sectors.append({
             "id": "sector_1",
             "index": 1,
@@ -1670,6 +1911,7 @@ def main(project: Path | None = None) -> int:
             "captures": [{"stem": r["stem"], "label": r.get("label", r["stem"]), "date": r.get("date", ""), "n_detections": r.get("n_detections", 0), "by_class": r.get("by_class", {}), "image": r.get("image") or ""} for r in rows],
             "overall_progress_pct": b_metro.get("overall_progress_pct", 0) if b_metro else 0,
             "metro_milestones": b_metro,
+            "milestones": b_metro,
             "unique_physical_counts": site_uniq_counts,
             "n_unique_elements": site_dedup.get("total_unique", 0) if site_dedup else sum(r.get("n_detections", 0) for r in rows),
             "duplicates_prevented": site_dedup.get("duplicates_prevented", 0) if site_dedup else 0
@@ -1679,9 +1921,12 @@ def main(project: Path | None = None) -> int:
         "project": proj_name,
         "project_id": project.name if project is not None else "",
         "site_type": proj_site_type,
+        "site_type_name": proj_prof.get("name") or proj_site_type.title(),
         "tracking_mode": tracking_mode,
         "stages": proj_prof.get("stages", []),
+        "macro_milestones": (metro_milestones or {}).get("macro_milestones", proj_prof.get("macro_milestones", [])),
         "metro_milestones": metro_milestones,
+        "milestones": metro_milestones,
         "sectors": sectors,
         "geo_sectors": sectors,
         "geo_buckets": sectors,

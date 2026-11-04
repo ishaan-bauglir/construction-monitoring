@@ -1538,15 +1538,47 @@ function renderMetroMilestoneHero(cap) {
 
 }
 
+function getProjectMacroRows(capOrData) {
+  const mm = capOrData?.metro_milestones || capOrData?.milestones || DATA?.metro_milestones || DATA?.milestones || {};
+  if (mm.macro_milestones && mm.macro_milestones.length > 0) {
+    return [...mm.macro_milestones].sort((a, b) => (b.order || 0) - (a.order || 0));
+  }
+  if (DATA?.macro_milestones && DATA.macro_milestones.length > 0) {
+    return [...DATA.macro_milestones].sort((a, b) => (b.order || 0) - (a.order || 0));
+  }
+  if (DATA?.stages && DATA.stages.length > 0) {
+    return [...DATA.stages].map((s, idx) => ({
+      order: s.stage || idx + 1,
+      id: s.id || `stage_${idx + 1}`,
+      name: s.name || `Stage ${idx + 1}`,
+      subtitle: `${s.name || 'Stage'} Phase`
+    })).sort((a, b) => (b.order || 0) - (a.order || 0));
+  }
+  return [
+    { order: 4, id: "rail_deck", name: "4. Final Phase", subtitle: "Commissioning" },
+    { order: 3, id: "superstructure", name: "3. Superstructure", subtitle: "Enclosure & Body" },
+    { order: 2, id: "substructure", name: "2. Substructure", subtitle: "Core Components" },
+    { order: 1, id: "earthwork", name: "1. Inception", subtitle: "Base Structure" }
+  ];
+}
+
+function getProjectTimelineNodes(capOrData) {
+  const rows = getProjectMacroRows(capOrData);
+  return [...rows].sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
 function renderMetroChainageChart(cap) {
 
   const chainSec = $("metroChainageSection");
 
   if (!chainSec) return;
 
-  const isMetro = (DATA?.site_type === "metro" || cap?.site_type === "metro");
+  const hasMilestones = (DATA?.site_type === "metro" || cap?.site_type === "metro" ||
+                         DATA?.tracking_mode === "stage" || (DATA?.stages && DATA.stages.length > 0) ||
+                         (DATA?.macro_milestones && DATA.macro_milestones.length > 0) ||
+                         cap?.metro_milestones != null || DATA?.metro_milestones != null);
 
-  if (!isMetro) {
+  if (!hasMilestones) {
 
     chainSec.classList.add("hidden");
 
@@ -1556,7 +1588,7 @@ function renderMetroChainageChart(cap) {
 
   }
 
-  // Filter out any ghost sectors with zero progress or no metro elements.
+  // Filter out any ghost sectors with zero progress or no elements.
 
   // Sectors appear only once actually analyzed with real site progress.
 
@@ -1572,11 +1604,11 @@ function renderMetroChainageChart(cap) {
 
       const bc = c.by_class || {};
 
-      return (bc.pier || 0) > 0 || (bc.girder || 0) > 0 || (bc.pile_cap || 0) > 0 || (bc.pier_cap || 0) > 0 || (bc.deck_track || 0) > 0;
+      return Object.values(bc).some(v => (v || 0) > 0);
 
     });
 
-    return p > 0 || hasMacro || hasMetroDets;
+    return p > 0 || hasMacro || hasMetroDets || (s.n_captures || 0) > 0;
 
   });
 
@@ -1778,11 +1810,19 @@ function renderMetroChainageChart(cap) {
 
   const mmData = cap?.metro_milestones || DATA?.metro_milestones || {};
 
-  const activeMacroName = mmData.active_macro_name || "Viaduct Alignment";
+  const activeMacroName = mmData.active_macro_name || "Active Milestone";
 
   const overallCorridorPct = mmData.overall_progress_pct ?? 
 
     Math.round(sectors.reduce((acc, s) => acc + (s.overall_progress_pct || 0), 0) / sectors.length);
+
+  const headingEl = $("metroChainageHeading");
+
+  if (headingEl) {
+
+    headingEl.textContent = `${DATA?.site_type_name || DATA?.project || 'Project'} Progress`;
+
+  }
 
   if (badgeEl) badgeEl.textContent = `Active: ${activeMacroName}`;
 
@@ -1840,19 +1880,9 @@ function renderMetroChainageChart(cap) {
 
   });
 
-  // Y-axis Macro Milestones (Top to bottom: 4. Rail down to 1. Earthwork)
+  // Y-axis Macro Milestones (Top to bottom: highest stage down to stage 1)
 
-  const macroRows = [
-
-    { order: 4, id: "rail_deck", name: "4. Rail & Viaduct Deck", subtitle: "Track Plinth & Rail Work" },
-
-    { order: 3, id: "superstructure", name: "3. Superstructure", subtitle: "Viaduct Girder Erection" },
-
-    { order: 2, id: "substructure", name: "2. Substructure", subtitle: "Piles, Piers & Pier Caps" },
-
-    { order: 1, id: "earthwork", name: "1. Earthwork & Piling", subtitle: "Site Prep & Foundations" }
-
-  ];
+  const macroRows = getProjectMacroRows(cap);
 
   const tableWrap = $("metroChainageTableWrap");
 
@@ -2326,19 +2356,9 @@ function renderMetroSectorDetail(secId) {
 
     const secMm = sec.metro_milestones?.macro_milestones || [];
 
-    const macroRows = [
+    const macroRows = getProjectTimelineNodes(sec);
 
-      { order: 1, id: "earthwork", name: "Earthwork" },
-
-      { order: 2, id: "substructure", name: "Substructure" },
-
-      { order: 3, id: "superstructure", name: "Superstructure" },
-
-      { order: 4, id: "rail_deck", name: "Viaduct Deck" }
-
-    ];
-
-    const nMilestones = macroRows.length;
+    const nMilestones = Math.max(1, macroRows.length);
 
     barMilestonesEl.innerHTML = macroRows.map((m, i) => {
 
@@ -7537,6 +7557,96 @@ function showTutorialView() {
 
 }
 
+const STAGE_PALETTE = ["#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#0A84FF", "#BF5AF2", "#AC8E68", "#64D2FF"];
+
+function renderStageEditor(container, stages) {
+  if (!container) return;
+  container.innerHTML = "";
+  (stages || []).forEach((stg, idx) => {
+    const row = document.createElement("div");
+    row.className = "stage-item-row";
+    const color = stg.color || STAGE_PALETTE[idx % STAGE_PALETTE.length];
+    const prompts = Array.isArray(stg.prompts) ? stg.prompts.join(", ") : (stg.prompts || "");
+    row.innerHTML = `
+      <div class="stage-item-badge">${idx + 1}</div>
+      <input type="text" class="stage-name-input" placeholder="Stage Name" value="${esc(stg.name || '')}">
+      <input type="text" class="stage-prompts-input" placeholder="Visual prompts (e.g. chassis frame, bare vehicle chassis)" value="${esc(prompts)}">
+      <input type="color" class="stage-color-input" value="${esc(color)}" title="Milestone box color">
+      <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+    `;
+    row.querySelector(".stage-del-btn").onclick = () => {
+      row.remove();
+      updateStageBadges(container);
+    };
+    container.appendChild(row);
+  });
+}
+
+function updateStageBadges(container) {
+  if (!container) return;
+  container.querySelectorAll(".stage-item-row").forEach((row, i) => {
+    const badge = row.querySelector(".stage-item-badge");
+    if (badge) badge.textContent = i + 1;
+  });
+}
+
+function getStagesFromEditor(container) {
+  if (!container) return [];
+  const rows = container.querySelectorAll(".stage-item-row");
+  const result = [];
+  rows.forEach((row, i) => {
+    const name = (row.querySelector(".stage-name-input")?.value || "").trim();
+    const prompts = (row.querySelector(".stage-prompts-input")?.value || "").trim();
+    const color = row.querySelector(".stage-color-input")?.value || STAGE_PALETTE[i % STAGE_PALETTE.length];
+    if (name) {
+      result.push({
+        name,
+        prompts: prompts ? prompts.split(",").map(p => p.trim()).filter(Boolean) : [name.toLowerCase()],
+        color
+      });
+    }
+  });
+  return result;
+}
+
+async function loadStagesForSiteType(siteType) {
+  try {
+    const r = await api("/api/site-profiles?site_type=" + encodeURIComponent(siteType));
+    if (r.status === 200 && r.body) {
+      const b = r.body;
+      const taxMap = {};
+      (b.taxonomy || []).forEach(t => { taxMap[t.name] = t; taxMap[t.group] = t; });
+      if (b.stages && b.stages.length > 0) {
+        return b.stages.map((s, idx) => {
+          const cls = (s.classes || [])[0] || s.id;
+          const t = taxMap[cls] || {};
+          const p = t.prompts || [s.name.toLowerCase()];
+          return {
+            name: s.name,
+            prompts: p,
+            color: t.color || STAGE_PALETTE[idx % STAGE_PALETTE.length]
+          };
+        });
+      }
+      if (b.taxonomy && b.taxonomy.length > 0) {
+        return b.taxonomy.map((t, idx) => ({
+          name: t.name.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+          prompts: t.prompts || [t.name],
+          color: t.color || STAGE_PALETTE[idx % STAGE_PALETTE.length]
+        }));
+      }
+    }
+  } catch (err) {
+    console.error("Failed to load stages for profile", err);
+  }
+  return [
+    { name: "Initial Assembly", prompts: ["structural base frame"], color: STAGE_PALETTE[0] },
+    { name: "Intermediate Assembly", prompts: ["components, engine"], color: STAGE_PALETTE[1] },
+    { name: "Enclosure", prompts: ["body panels, shell"], color: STAGE_PALETTE[2] },
+    { name: "Final Inspection", prompts: ["completed assembly, wheels"], color: STAGE_PALETTE[3] }
+  ];
+}
+
 function wireHomePage() {
 
   const newBtn = $("homeNewProjectBtn");
@@ -7613,6 +7723,70 @@ function wireHomePage() {
 
   const geoEnable = $("homeGeoEnable");
 
+  const homeStagesList = $("homeStagesList");
+
+  const homeAddStageBtn = $("homeAddStageBtn");
+
+  const updateHomeStages = async () => {
+
+    const st = typeSelect ? typeSelect.value : "building";
+
+    const stages = await loadStagesForSiteType(st);
+
+    renderStageEditor(homeStagesList, stages);
+
+  };
+
+  if (typeSelect) {
+
+    typeSelect.onchange = updateHomeStages;
+
+    // Load initial stages for default selected type
+
+    updateHomeStages();
+
+  }
+
+  if (homeAddStageBtn && homeStagesList) {
+
+    homeAddStageBtn.onclick = () => {
+
+      const count = homeStagesList.querySelectorAll(".stage-item-row").length;
+
+      const newRow = document.createElement("div");
+
+      newRow.className = "stage-item-row";
+
+      const color = STAGE_PALETTE[count % STAGE_PALETTE.length];
+
+      newRow.innerHTML = `
+
+        <div class="stage-item-badge">${count + 1}</div>
+
+        <input type="text" class="stage-name-input" placeholder="Stage Name" value="Stage ${count + 1}">
+
+        <input type="text" class="stage-prompts-input" placeholder="Visual prompts (e.g. chassis frame, engine)" value="">
+
+        <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
+
+        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+
+      `;
+
+      newRow.querySelector(".stage-del-btn").onclick = () => {
+
+        newRow.remove();
+
+        updateStageBadges(homeStagesList);
+
+      };
+
+      homeStagesList.appendChild(newRow);
+
+    };
+
+  }
+
   if (autofillBtn && typeSelect) {
 
     autofillBtn.onclick = async () => {
@@ -7631,7 +7805,9 @@ function wireHomePage() {
 
           if (geoEnable) geoEnable.checked = gc.enabled !== false;
 
-          toast(`Autofilled parameters for ${r.body.site_type_name || st}`);
+          await updateHomeStages();
+
+          toast(`Autofilled parameters & stages for ${r.body.site_type_name || st}`);
 
         }
 
@@ -7664,6 +7840,8 @@ function wireHomePage() {
         radius_meters: radiusInput ? parseFloat(radiusInput.value) || 100 : 100
 
       };
+
+      const stages_input = getStagesFromEditor(homeStagesList);
 
       if (!name) return;
 
@@ -7711,7 +7889,7 @@ function wireHomePage() {
 
         headers: { "Content-Type": "application/json" },
 
-        body: JSON.stringify({ name, description: desc, site_type, geo_clustering })
+        body: JSON.stringify({ name, description: desc, site_type, geo_clustering, stages_input })
 
       });
 
@@ -7732,6 +7910,234 @@ function wireHomePage() {
         placeholder.remove();
 
         toast("Could not create job site: " + ((r.body && r.body.error) || r.status), "error");
+
+      }
+
+    };
+
+  }
+
+}
+
+function wireMilestoneConfigModal() {
+
+  const modal = $("milestoneConfigModal");
+
+  const openBtn = $("openMilestoneConfigBtn");
+
+  const secBtn = $("metroSectorMilestoneBtn");
+
+  const closeBtn = $("closeMilestoneModal");
+
+  const cancelBtn = $("modalCancelMilestones");
+
+  const saveBtn = $("modalSaveMilestones");
+
+  const presetSelect = $("modalPresetSelect");
+
+  const applyPresetBtn = $("modalApplyPresetBtn");
+
+  const addStageBtn = $("modalAddStageBtn");
+
+  const stagesList = $("modalStagesList");
+
+  if (!modal) return;
+
+  const openModal = async () => {
+
+    modal.classList.remove("hidden");
+
+    let currentStages = [];
+
+    if (DATA?.stages && DATA.stages.length > 0) {
+
+      const taxMap = {};
+
+      (DATA.taxonomy || []).forEach(t => { taxMap[t.name] = t; taxMap[t.group] = t; });
+
+      currentStages = DATA.stages.map((s, idx) => {
+
+        const cls = (s.classes || [])[0] || s.id;
+
+        const t = taxMap[cls] || {};
+
+        return {
+
+          name: s.name,
+
+          prompts: t.prompts || [s.name.toLowerCase()],
+
+          color: t.color || STAGE_PALETTE[idx % STAGE_PALETTE.length]
+
+        };
+
+      });
+
+    } else if (DATA?.macro_milestones && DATA.macro_milestones.length > 0) {
+
+      currentStages = DATA.macro_milestones.map((m, idx) => ({
+
+        name: m.name,
+
+        prompts: [m.name.toLowerCase()],
+
+        color: STAGE_PALETTE[idx % STAGE_PALETTE.length]
+
+      }));
+
+    } else {
+
+      currentStages = await loadStagesForSiteType(DATA?.site_type || "metro");
+
+    }
+
+    renderStageEditor(stagesList, currentStages);
+
+  };
+
+  const closeModal = () => {
+
+    modal.classList.add("hidden");
+
+  };
+
+  if (openBtn) openBtn.onclick = openModal;
+
+  if (secBtn) secBtn.onclick = openModal;
+
+  if (closeBtn) closeBtn.onclick = closeModal;
+
+  if (cancelBtn) cancelBtn.onclick = closeModal;
+
+  if (applyPresetBtn && presetSelect) {
+
+    applyPresetBtn.onclick = async () => {
+
+      const p = presetSelect.value;
+
+      if (!p) return;
+
+      const stages = await loadStagesForSiteType(p);
+
+      renderStageEditor(stagesList, stages);
+
+      toast(`Loaded ${p} milestone template`);
+
+    };
+
+  }
+
+  if (addStageBtn && stagesList) {
+
+    addStageBtn.onclick = () => {
+
+      const count = stagesList.querySelectorAll(".stage-item-row").length;
+
+      const newRow = document.createElement("div");
+
+      newRow.className = "stage-item-row";
+
+      const color = STAGE_PALETTE[count % STAGE_PALETTE.length];
+
+      newRow.innerHTML = `
+
+        <div class="stage-item-badge">${count + 1}</div>
+
+        <input type="text" class="stage-name-input" placeholder="Stage Name" value="Stage ${count + 1}">
+
+        <input type="text" class="stage-prompts-input" placeholder="Visual prompts (e.g. chassis frame, engine)" value="">
+
+        <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
+
+        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+
+      `;
+
+      newRow.querySelector(".stage-del-btn").onclick = () => {
+
+        newRow.remove();
+
+        updateStageBadges(stagesList);
+
+      };
+
+      stagesList.appendChild(newRow);
+
+    };
+
+  }
+
+  if (saveBtn) {
+
+    saveBtn.onclick = async () => {
+
+      const stages_input = getStagesFromEditor(stagesList);
+
+      if (!stages_input || stages_input.length === 0) {
+
+        toast("Please define at least one milestone stage", "warning");
+
+        return;
+
+      }
+
+      const projId = CURRENT_PROJECT?.id || DATA?.project_id || DATA?.project;
+
+      if (!projId) {
+
+        toast("No active workspace selected", "error");
+
+        return;
+
+      }
+
+      saveBtn.disabled = true;
+
+      saveBtn.textContent = "Updating Milestones...";
+
+      try {
+
+        const r = await api(`/api/projects/${encodeURIComponent(projId)}/config`, {
+
+          method: "POST",
+
+          headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({ stages_input, site_type: presetSelect?.value || DATA?.site_type || "custom" })
+
+        });
+
+        if (r.status === 200) {
+
+          toast("Milestones updated and progress recalculated!");
+
+          closeModal();
+
+          if (CURRENT_PROJECT) {
+
+            await selectProject(CURRENT_PROJECT);
+
+          } else {
+
+            location.reload();
+
+          }
+
+        } else {
+
+          toast("Failed to update milestones: " + ((r.body && r.body.error) || r.status), "error");
+
+        }
+
+      } catch (err) {
+
+        toast("Error saving milestones: " + err.message, "error");
+
+      } finally {
+
+        saveBtn.disabled = false;
+
+        saveBtn.textContent = "Save & Recalculate Progress";
 
       }
 
@@ -13691,6 +14097,8 @@ async function boot() {
   wireProjectsPortal();
 
   wireHomePage();
+
+  wireMilestoneConfigModal();
 
   wireCharts();
 

@@ -1651,14 +1651,12 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
             proj_classes_path.write_text(json.dumps(custom_cfg, indent=2), encoding="utf-8")
             flags["classes"] = str(proj_classes_path)
 
-        if p_meta.get("site_type") in ("metro", "rail", "road", "bridge"):
+        if p_meta.get("site_type") in ("metro", "rail", "road", "bridge", "car", "airport", "custom") or p_meta.get("tracking_mode") == "stage":
             flags["no_storey"] = True
-            if p_meta.get("site_type") == "metro":
-                # High-throughput sub-2s inference: 1280px tiles + unified pass
-                flags["pass_mode"] = "single"
-                flags["tile"] = 1280
-                flags["tile_overlap"] = 0.15
-                flags["batch"] = 16
+            flags["pass_mode"] = "single"
+            flags["tile"] = 1280
+            flags["tile_overlap"] = 0.15
+            flags["batch"] = 16
 
         eng = p_meta.get("engine") or {}
         if eng.get("pass_mode"):
@@ -2591,8 +2589,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             desc = (body.get("description") or "").strip()
             site_type = body.get("site_type")
             geo_clustering = body.get("geo_clustering") if isinstance(body.get("geo_clustering"), dict) else None
-            res = PS.update_project(pid, name if name else None, desc if desc else None, site_type=site_type, geo_clustering=geo_clustering)
+            stages = body.get("stages") if isinstance(body.get("stages"), list) else None
+            macro_milestones = body.get("macro_milestones") if isinstance(body.get("macro_milestones"), list) else None
+            taxonomy = body.get("taxonomy") if isinstance(body.get("taxonomy"), list) else None
+            stages_input = body.get("stages_input") if isinstance(body.get("stages_input"), list) else None
+            res = PS.update_project(pid, name if name else None, desc if desc else None, site_type=site_type, geo_clustering=geo_clustering,
+                                    stages=stages, macro_milestones=macro_milestones, taxonomy=taxonomy, stages_input=stages_input)
             if res:
+                ctx = _ctx(pid)
+                if ctx:
+                    _refresh_data(ctx)
                 return self._json(res)
             return self._json({"error": "project not found"}, 404)
         return self._json({"error": "not found"}, 404)
@@ -2661,8 +2667,33 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             desc = (body.get("description") or "").strip()[:300]
             site_type = str(body.get("site_type") or "building").strip()
             geo_clustering = body.get("geo_clustering") if isinstance(body.get("geo_clustering"), dict) else None
-            meta = PS.create_project(name, desc, site_type=site_type, geo_clustering=geo_clustering)
+            stages = body.get("stages") if isinstance(body.get("stages"), list) else None
+            macro_milestones = body.get("macro_milestones") if isinstance(body.get("macro_milestones"), list) else None
+            taxonomy = body.get("taxonomy") if isinstance(body.get("taxonomy"), list) else None
+            stages_input = body.get("stages_input") if isinstance(body.get("stages_input"), list) else None
+            meta = PS.create_project(name, desc, site_type=site_type, geo_clustering=geo_clustering,
+                                     stages=stages, macro_milestones=macro_milestones, taxonomy=taxonomy, stages_input=stages_input)
             return self._json(meta)
+        m_cfg = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(?:config|milestones)", u.path)
+        if m_cfg:
+            pid = m_cfg.group(1)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            stages_input = body.get("stages_input") if isinstance(body.get("stages_input"), list) else None
+            stages = body.get("stages") if isinstance(body.get("stages"), list) else None
+            macro_milestones = body.get("macro_milestones") if isinstance(body.get("macro_milestones"), list) else None
+            taxonomy = body.get("taxonomy") if isinstance(body.get("taxonomy"), list) else None
+            site_type = body.get("site_type")
+            res = PS.update_project(pid, site_type=site_type, stages=stages, macro_milestones=macro_milestones, taxonomy=taxonomy, stages_input=stages_input)
+            if res:
+                ctx = _ctx(pid)
+                if ctx:
+                    _refresh_data(ctx)
+                return self._json(res)
+            return self._json({"error": "project not found"}, 404)
         m_touch = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/touch", u.path)
         if m_touch:
             meta = PS.touch_project(m_touch.group(1))
