@@ -1554,12 +1554,7 @@ function getProjectMacroRows(capOrData) {
       subtitle: `${s.name || 'Stage'} Phase`
     })).sort((a, b) => (b.order || 0) - (a.order || 0));
   }
-  return [
-    { order: 4, id: "rail_deck", name: "4. Final Phase", subtitle: "Commissioning" },
-    { order: 3, id: "superstructure", name: "3. Superstructure", subtitle: "Enclosure & Body" },
-    { order: 2, id: "substructure", name: "2. Substructure", subtitle: "Core Components" },
-    { order: 1, id: "earthwork", name: "1. Inception", subtitle: "Base Structure" }
-  ];
+  return [];
 }
 
 function getProjectTimelineNodes(capOrData) {
@@ -7640,10 +7635,9 @@ async function loadStagesForSiteType(siteType) {
     console.error("Failed to load stages for profile", err);
   }
   return [
-    { name: "Initial Assembly", prompts: ["structural base frame"], color: STAGE_PALETTE[0] },
-    { name: "Intermediate Assembly", prompts: ["components, engine"], color: STAGE_PALETTE[1] },
-    { name: "Enclosure", prompts: ["body panels, shell"], color: STAGE_PALETTE[2] },
-    { name: "Final Inspection", prompts: ["completed assembly, wheels"], color: STAGE_PALETTE[3] }
+    { name: "Stage 1", prompts: [""], color: STAGE_PALETTE[0] },
+    { name: "Stage 2", prompts: [""], color: STAGE_PALETTE[1] },
+    { name: "Stage 3", prompts: [""], color: STAGE_PALETTE[2] }
   ];
 }
 
@@ -7988,13 +7982,9 @@ function wireNewProjectTypeModal() {
     // Default 3 sample stages
 
     renderStageEditor(stagesList, [
-
-      { name: "Stage 1: Base / Inception", prompts: ["structural base frame"], color: STAGE_PALETTE[0] },
-
-      { name: "Stage 2: Core Assembly", prompts: ["core assembly, motor, components"], color: STAGE_PALETTE[1] },
-
-      { name: "Stage 3: Final Completion", prompts: ["finished elements, enclosure"], color: STAGE_PALETTE[2] }
-
+      { name: "Stage 1", prompts: [""], color: STAGE_PALETTE[0] },
+      { name: "Stage 2", prompts: [""], color: STAGE_PALETTE[1] },
+      { name: "Stage 3", prompts: [""], color: STAGE_PALETTE[2] }
     ]);
 
   };

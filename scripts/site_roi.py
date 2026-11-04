@@ -33,6 +33,8 @@ except Exception:
 # Physical structure macro prompts: Comprehensive prompts covering all physical site elements
 SITE_MACRO_PROMPTS = {
     "metro": [
+        "metro viaduct corridor",
+        "metro viaduct",
         "concrete metro pier column",
         "viaduct pier cap beam",
         "precast concrete viaduct girder",
@@ -40,6 +42,7 @@ SITE_MACRO_PROMPTS = {
         "concrete construction pier footing",
     ],
     "structure": [
+        "building under construction",
         "concrete building frame",
         "structural floor slab",
         "reinforced concrete column",
@@ -49,6 +52,7 @@ SITE_MACRO_PROMPTS = {
         "construction site perimeter fence",
     ],
     "building": [
+        "building under construction",
         "concrete building frame",
         "structural floor slab",
         "reinforced concrete column",
@@ -65,7 +69,41 @@ SITE_MACRO_PROMPTS = {
         "construction barricade",
         "crane staging",
     ],
+    "road": [
+        "road highway construction corridor",
+        "asphalt pavement wearing course",
+        "compacted road subgrade",
+        "road embankment fill",
+        "concrete road curb barrier",
+    ],
+    "rail": [
+        "railway trackbed corridor",
+        "crushed rock track ballast bed",
+        "compacted railway subgrade",
+        "parallel steel rails and sleepers",
+        "catenary electrification mast",
+    ],
+    "airport": [
+        "airport runway pavement tarmac",
+        "airfield runway strip",
+        "compacted runway subgrade",
+        "runway threshold markings",
+        "airport taxiway paving",
+        "airfield edge lighting fixtures",
+    ],
+    "car": [
+        "car chassis frame",
+        "bare vehicle chassis",
+        "car body on assembly line",
+        "car engine bay",
+        "vehicle body panels and doors",
+        "car wheel and tire",
+        "automotive assembly fixture",
+        "vehicle production workstation",
+        "car under assembly",
+    ],
     "general": [
+        "active construction site",
         "concrete building frame",
         "concrete column",
         "structural girder beam",
@@ -128,20 +166,209 @@ SITE_VERIFY_TAXONOMY = {
             "a photo of the open blue sky",
         ],
     },
+    "road": {
+        "positives": {
+            "subgrade": [
+                "a photo of compacted road subgrade soil",
+                "a photo of dirt roadbed earthwork",
+            ],
+            "pavement": [
+                "a photo of paved asphalt road pavement",
+                "a photo of highway asphalt wearing course",
+            ],
+            "barrier": [
+                "a photo of a concrete road curb",
+                "a photo of a highway crash guardrail barrier",
+            ],
+        },
+        "distractors": [
+            "a shopping mall building facade, storefront, or commercial plaza",
+            "a large billboard advertisement sign or poster on a building",
+            "residential buildings, houses, and rooftop terraces",
+            "green tree canopies and wild foliage outside roadway",
+            "the open blue sky",
+        ],
+    },
+    "rail": {
+        "positives": {
+            "ballast": [
+                "a photo of crushed rock railway track ballast",
+                "a photo of stone ballast bed",
+            ],
+            "track": [
+                "a photo of parallel steel rail tracks and sleepers",
+                "a photo of concrete railway ties and steel rails",
+            ],
+            "catenary": [
+                "a photo of an overhead catenary mast pole",
+            ],
+        },
+        "distractors": [
+            "a shopping mall building facade, storefront, or commercial plaza",
+            "a photo of passenger cars or buses on city streets",
+            "residential buildings, houses, and rooftop terraces",
+            "green tree canopies and wild foliage",
+            "the open blue sky",
+        ],
+    },
+    "airport": {
+        "positives": {
+            "runway": [
+                "a photo of airport runway pavement tarmac",
+                "a photo of concrete airfield runway strip or taxiway",
+            ],
+            "earthwork": [
+                "a photo of airport runway earthwork excavation",
+                "compacted airfield subgrade soil",
+            ],
+            "markings": [
+                "a photo of runway threshold markings and painted centerline stripes",
+            ],
+            "lighting": [
+                "a photo of runway edge lighting fixtures",
+            ],
+        },
+        "distractors": [
+            "a photo of city streets with dense passenger vehicle traffic",
+            "a shopping mall building facade, storefront, or commercial plaza",
+            "residential buildings, houses, and rooftop terraces",
+            "dense tree canopies and agricultural fields outside airfield",
+            "office furniture, desks, and computers",
+        ],
+    },
+    "car": {
+        "positives": {
+            "chassis": [
+                "a photo of a car chassis frame",
+                "a bare automotive chassis on assembly line",
+                "vehicle body frame on assembly fixture",
+            ],
+            "powertrain": [
+                "a photo of a car engine or motor block",
+                "automotive engine bay motor and transmission",
+            ],
+            "body": [
+                "a photo of car doors and painted body panels",
+                "vehicle hood and car body shell",
+            ],
+            "wheels": [
+                "a photo of car wheels and tires mounted on hub",
+                "automotive wheel rim",
+            ],
+            "workstation": [
+                "a photo of a car assembly bay or vehicle factory floor",
+                "automotive manufacturing workstation",
+            ],
+        },
+        "distractors": [
+            "a photo of an outdoor landscape with green trees and open sky",
+            "a photo of a shopping mall, storefront, or commercial building plaza",
+            "a photo of office desks, monitors, and indoor office furniture",
+            "a photo of food, plates, cafeteria, or dining tables",
+            "a printed paper document, text page, or computer screen",
+        ],
+    },
 }
 
 
-def get_macro_prompt(profile: str = "general") -> str:
-    """Return consolidated text prompt for macro construction site identification."""
-    p_key = str(profile or "general").lower()
+def get_macro_prompt(profile: str = "general", project_meta: Optional[Dict[str, Any]] = None) -> str:
+    """Return consolidated text prompt for macro site/work-zone identification."""
+    p_key = str(profile or "general").strip().lower()
+    if p_key in ("metro_rail", "metro_viaduct"):
+        p_key = "metro"
+    elif p_key in ("car_assembly", "car_manufacturing", "automobile", "vehicle"):
+        p_key = "car"
+    elif p_key in ("airport_runway", "airfield", "runway"):
+        p_key = "airport"
+
+    # Extract prompts from project_meta or custom profile taxonomy if present
+    tax_prompts: List[str] = []
+    if project_meta and isinstance(project_meta, dict):
+        tax = project_meta.get("taxonomy") or []
+        for item in tax:
+            pr = item.get("prompts") or []
+            if isinstance(pr, list):
+                tax_prompts.extend([p for p in pr if p and len(p) > 2])
+            elif isinstance(pr, str) and len(pr) > 2:
+                tax_prompts.append(pr)
+
+    if not tax_prompts and p_key not in SITE_MACRO_PROMPTS:
+        try:
+            import site_profiles as SP
+            if p_key in SP.get_all_profiles() or (project_meta and project_meta.get("taxonomy")):
+                prof_obj = SP.get_profile(p_key, project_meta=project_meta)
+                if prof_obj and prof_obj.get("taxonomy"):
+                    for item in prof_obj["taxonomy"]:
+                        pr = item.get("prompts") or []
+                        if isinstance(pr, list):
+                            tax_prompts.extend([p for p in pr if p and len(p) > 2])
+                        elif isinstance(pr, str) and len(pr) > 2:
+                            tax_prompts.append(pr)
+        except Exception:
+            pass
+
+    if tax_prompts:
+        seen = set()
+        unique = []
+        for tp in tax_prompts:
+            clean = tp.strip()
+            if clean.lower() not in seen:
+                seen.add(clean.lower())
+                unique.append(clean)
+        unique.append("active work zone")
+        return " . ".join(unique[:10])
+
     prompts = SITE_MACRO_PROMPTS.get(p_key, SITE_MACRO_PROMPTS["general"])
     return " . ".join(prompts)
 
 
-def get_verify_taxonomy(profile: str = "general") -> Dict[str, Any]:
+def get_verify_taxonomy(profile: str = "general", project_meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Return positive and distractor verification captions for the given profile."""
-    p_key = str(profile or "general").lower()
-    return SITE_VERIFY_TAXONOMY.get(p_key, SITE_VERIFY_TAXONOMY["metro"])
+    p_key = str(profile or "general").strip().lower()
+    if p_key in ("metro_rail", "metro_viaduct"):
+        p_key = "metro"
+    elif p_key in ("car_assembly", "car_manufacturing", "automobile", "vehicle"):
+        p_key = "car"
+    elif p_key in ("airport_runway", "airfield", "runway"):
+        p_key = "airport"
+
+    if p_key in SITE_VERIFY_TAXONOMY and not (project_meta and project_meta.get("taxonomy") and p_key == "custom"):
+        return SITE_VERIFY_TAXONOMY[p_key]
+
+    # Dynamically construct verification taxonomy for custom profiles
+    pos: Dict[str, List[str]] = {}
+    tax = []
+    if project_meta and isinstance(project_meta, dict):
+        tax = project_meta.get("taxonomy") or []
+
+    if not tax:
+        try:
+            import site_profiles as SP
+            prof_obj = SP.get_profile(p_key, project_meta=project_meta)
+            if prof_obj and prof_obj.get("taxonomy"):
+                tax = prof_obj["taxonomy"]
+        except Exception:
+            pass
+
+    for taxon in tax:
+        t_name = taxon.get("name", "element")
+        v_caps = taxon.get("verify")
+        if not v_caps or not isinstance(v_caps, list):
+            prompts = taxon.get("prompts") or [t_name]
+            v_caps = [f"a photo of a {p}" for p in prompts[:2]]
+        pos[t_name] = v_caps
+
+    if not pos:
+        pos = {"work_zone": ["a photo of the active work area", "a photo of project components"]}
+
+    distractors = [
+        "a photo of an irrelevant office interior with desks and computers",
+        "a photo of food, plates, or cafeteria dining tables",
+        "a photo of open blue sky or empty landscape outside the site",
+        "a photo of commercial storefronts or unrelated residential buildings",
+        "a printed text document or paper drawing",
+    ]
+    return {"positives": pos, "distractors": distractors}
 
 
 def point_in_polygon(x: float, y: float, poly: List[List[float]]) -> bool:
@@ -279,6 +506,7 @@ def detect_construction_site_roi(
     box_threshold: float = 0.12,
     text_threshold: float = 0.10,
     max_side: int = 768,
+    project_meta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Discover or validate the physical construction site boundary and mask.
 
@@ -345,18 +573,29 @@ def detect_construction_site_roi(
     else:
         small_img = image
 
-    # 3. Macro Grounding DINO detection
+    # 3. Macro Grounding DINO detection (or full frame fallback if no detector provided)
+    if gd is None or gd_proc is None:
+        return {
+            "box": [0.0, 0.0, float(w), float(h)],
+            "polygon": [[0.0, 0.0], [float(w), 0.0], [float(w), float(h)], [0.0, float(h)]],
+            "coverage_pct": 100.0,
+            "confidence": 0.0,
+            "is_manual": False,
+            "is_full_frame": True,
+            "mask": None,
+            "seg_scale": scale,
+        }
+
     raw_dets = []
-    if gd is not None and gd_proc is not None:
+    try:
+        macro_text = get_macro_prompt(profile, project_meta)
         try:
-            macro_text = get_macro_prompt(profile)
-            try:
-                from pipeline import detect
-            except ImportError:
-                from scripts.pipeline import detect
-            raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
-        except Exception:
-            raw_dets = []
+            from pipeline import detect
+        except ImportError:
+            from scripts.pipeline import detect
+        raw_dets = detect(gd, gd_proc, small_img, macro_text, box_threshold, text_threshold)
+    except Exception:
+        raw_dets = []
 
     scale_inv = 1.0 / scale
     raw_cands = []
@@ -512,6 +751,7 @@ def mask_image_by_polygon(
     polygon: List[List[float]],
     blur_outside: bool = True,
     feather_radius: int = 15,
+    fill_color: Optional[Tuple[int, int, int]] = None,
 ) -> Image.Image:
     """Softly mask/suppress image pixels outside the given polygon curve.
     
@@ -528,6 +768,10 @@ def mask_image_by_polygon(
     draw = ImageDraw.Draw(mask)
     pts = [(float(p[0]), float(p[1])) for p in polygon]
     draw.polygon(pts, fill=255)
+
+    if fill_color is not None:
+        bg = Image.new(image.mode, (w, h), fill_color)
+        return Image.composite(image, bg, mask)
 
     # 2. Feather the mask boundary smoothly (smooth sigmoid-like curve transition)
     from PIL import ImageFilter, ImageEnhance
@@ -616,7 +860,10 @@ def filter_detections_by_site_roi(
 
         # Criteria: Box must have overlap with site and be located within boundary
         center_in_box = (sx1 <= cx <= sx2) and (sy1 <= cy <= sy2)
-        in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask or poly_vertex_inside) and (inside_poly or poly_vertex_inside or overlap_frac >= 0.50)
+        if len(poly) >= 3:
+            in_site = (overlap_frac >= min_overlap) and (inside_poly or poly_vertex_inside)
+        else:
+            in_site = (overlap_frac >= min_overlap) and (center_in_box or inside_mask)
 
         d["in_roi"] = in_site
         d["roi_overlap"] = round(overlap_frac, 2)

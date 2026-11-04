@@ -476,7 +476,7 @@ SITE_PROFILES = {
             },
             {
                 "order": 3, "id": "body", "name": "Body Panels & Doors",
-                "subtitle": "Doors, Hood, Trunk & Enclosure", "closing_label": "Body Assembly Complete", "weight": 25,
+                "subtitle": "Doors, Hood & Trunk Panels", "closing_label": "Body Assembly Complete", "weight": 25,
                 "micro_milestones": [
                     {"id": "doors_fitted", "name": "Doors & Body Panels Fitted", "type": "inception"},
                     {"id": "body_enclosed", "name": "Cabin & Body Shell Sealed", "type": "finish_gate"}
@@ -484,7 +484,7 @@ SITE_PROFILES = {
             },
             {
                 "order": 4, "id": "wheels", "name": "Wheels & Final Assembly",
-                "subtitle": "Wheels, Tires & Final Inspection", "closing_label": "Final Assembly Finished", "weight": 25,
+                "subtitle": "Wheels & Tires Installation", "closing_label": "Final Assembly Finished", "weight": 25,
                 "micro_milestones": [
                     {"id": "wheels_mounted", "name": "Wheels & Tires Mounted", "type": "inception"},
                     {"id": "assembly_complete", "name": "Final Assembly Ready", "type": "macro_gate"}

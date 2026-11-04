@@ -2014,24 +2014,28 @@ def resolve_profile(cfg: dict, profile_arg: str | None):
     """Return (profile_name, active classes). 'all' or unknown name -> every class."""
     profiles = cfg.get("profiles", {}) or {}
     name = profile_arg or cfg.get("default_profile", "all")
+    classes = cfg.get("classes") or []
 
-    # If the requested profile matches a registered domain site profile (e.g. 'metro', 'metro_viaduct'):
+    # If project/classes config provides its own taxonomy, the project definition is AUTHORITATIVE.
+    # Never override or discard user-configured project milestones and classes!
+    if classes:
+        allowed = profiles.get(name)
+        if allowed:
+            allowed_set = set(allowed)
+            return name, [c for c in classes if c.get("name") in allowed_set]
+        return name, list(classes)
+
+    # Only fall back to registered domain site profile if cfg has no classes defined
     try:
         import site_profiles as SP
         norm_key = "metro" if name in ("metro", "metro_viaduct") else name
-        if norm_key in SP.SITE_PROFILES:
-            prof = SP.get_profile(norm_key)
-            if prof and "taxonomy" in prof:
-                return name, list(prof["taxonomy"])
+        prof = SP.get_profile(norm_key)
+        if prof and "taxonomy" in prof:
+            return name, list(prof["taxonomy"])
     except Exception:
         pass
 
-    classes = cfg["classes"]
-    allowed = profiles.get(name)
-    if not allowed:
-        return name, list(classes)
-    allowed_set = set(allowed)
-    return name, [c for c in classes if c["name"] in allowed_set]
+    return name, list(classes)
 
 
 def prepare_job(args: argparse.Namespace) -> dict:
