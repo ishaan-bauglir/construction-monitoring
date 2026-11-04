@@ -7647,6 +7647,53 @@ async function loadStagesForSiteType(siteType) {
   ];
 }
 
+async function populateSiteTypeDropdowns(selectedId = null) {
+  try {
+    const r = await api("/api/site-profiles");
+    if (r.status === 200 && r.body && r.body.profiles) {
+      const profiles = r.body.profiles;
+      const homeSelect = $("homeProjType");
+      const baseSelect = $("newTypeBasePreset");
+      const modalSelect = $("modalPresetSelect");
+
+      const buildOptions = (includeBlank = false, blankText = "-- Choose Template --") => {
+        let html = includeBlank ? `<option value="">${blankText}</option>` : "";
+        const standardKeys = ["building", "metro", "car", "airport", "rail", "road", "bridge", "general"];
+        const customKeys = Object.keys(profiles).filter(k => !standardKeys.includes(k) && k !== "custom");
+
+        standardKeys.forEach(k => {
+          const p = profiles[k];
+          if (p) html += `<option value="${p.id}">${esc(p.name)}</option>`;
+        });
+
+        if (customKeys.length > 0) {
+          html += `<optgroup label="Custom Saved Project Types">`;
+          customKeys.forEach(k => {
+            const p = profiles[k];
+            html += `<option value="${p.id}">⭐ ${esc(p.name)}</option>`;
+          });
+          html += `</optgroup>`;
+        }
+        return html;
+      };
+
+      if (homeSelect) {
+        const curVal = selectedId || homeSelect.value || "building";
+        homeSelect.innerHTML = buildOptions(false);
+        homeSelect.value = curVal;
+      }
+      if (baseSelect) {
+        baseSelect.innerHTML = buildOptions(true, "-- Blank Custom Template --");
+      }
+      if (modalSelect) {
+        modalSelect.innerHTML = buildOptions(true, "-- Choose Template Preset --");
+      }
+    }
+  } catch (err) {
+    console.error("Failed to load site profiles", err);
+  }
+}
+
 function wireHomePage() {
 
   const newBtn = $("homeNewProjectBtn");
@@ -7661,11 +7708,13 @@ function wireHomePage() {
 
     newBtn.onclick = () => {
 
-      panel.hidden = !panel.hidden;   // attribute, not class — CSS [hidden] is !important
+      panel.hidden = !panel.hidden;
 
       if (!panel.hidden) {
 
         $("homeProjName")?.focus();
+
+        populateSiteTypeDropdowns();
 
       }
 
@@ -7678,12 +7727,6 @@ function wireHomePage() {
     cancelBtn.onclick = () => { panel.hidden = true; };
 
   }
-
-  // Modal "Create new site" -> Home view, panel open, cursor in the name field.
-
-  // The create form only exists on Home, so switching views is mandatory;
-
-  // reusing the nav tab keeps ONE definition of what "go Home" means.
 
   const modalLink = $("modalNewSiteLink");
 
@@ -7707,6 +7750,8 @@ function wireHomePage() {
 
         if (nameField) nameField.focus();
 
+        populateSiteTypeDropdowns();
+
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -7714,8 +7759,6 @@ function wireHomePage() {
     };
 
   }
-
-  const autofillBtn = $("homeAutofillBtn");
 
   const typeSelect = $("homeProjType");
 
@@ -7726,6 +7769,10 @@ function wireHomePage() {
   const homeStagesList = $("homeStagesList");
 
   const homeAddStageBtn = $("homeAddStageBtn");
+
+  const toggleCustomMilestonesBtn = $("homeToggleCustomMilestonesBtn");
+
+  const stageConfigWrapper = $("homeStageConfigWrapper");
 
   const updateHomeStages = async () => {
 
@@ -7741,9 +7788,26 @@ function wireHomePage() {
 
     typeSelect.onchange = updateHomeStages;
 
-    // Load initial stages for default selected type
+  }
 
-    updateHomeStages();
+  // Load site type dropdowns and initial stages
+  populateSiteTypeDropdowns();
+
+  if (toggleCustomMilestonesBtn && stageConfigWrapper) {
+
+    toggleCustomMilestonesBtn.onclick = async () => {
+
+      const isHidden = stageConfigWrapper.classList.toggle("hidden");
+
+      toggleCustomMilestonesBtn.classList.toggle("open", !isHidden);
+
+      if (!isHidden) {
+
+        await updateHomeStages();
+
+      }
+
+    };
 
   }
 
@@ -7787,40 +7851,6 @@ function wireHomePage() {
 
   }
 
-  if (autofillBtn && typeSelect) {
-
-    autofillBtn.onclick = async () => {
-
-      const st = typeSelect.value || "building";
-
-      try {
-
-        const r = await api("/api/site-profiles?site_type=" + encodeURIComponent(st));
-
-        if (r.status === 200 && r.body && r.body.geo_clustering) {
-
-          const gc = r.body.geo_clustering;
-
-          if (radiusInput) radiusInput.value = gc.radius_meters || 100;
-
-          if (geoEnable) geoEnable.checked = gc.enabled !== false;
-
-          await updateHomeStages();
-
-          toast(`Autofilled parameters & stages for ${r.body.site_type_name || st}`);
-
-        }
-
-      } catch (err) {
-
-        toast("Autofill error: " + err.message, "error");
-
-      }
-
-    };
-
-  }
-
   if (form) {
 
     form.onsubmit = async e => {
@@ -7841,7 +7871,9 @@ function wireHomePage() {
 
       };
 
-      const stages_input = getStagesFromEditor(homeStagesList);
+      const isCustomized = stageConfigWrapper && !stageConfigWrapper.classList.contains("hidden");
+
+      const stages_input = isCustomized ? getStagesFromEditor(homeStagesList) : null;
 
       if (!name) return;
 
@@ -7910,6 +7942,212 @@ function wireHomePage() {
         placeholder.remove();
 
         toast("Could not create job site: " + ((r.body && r.body.error) || r.status), "error");
+
+      }
+
+    };
+
+  }
+
+}
+
+function wireNewProjectTypeModal() {
+
+  const modal = $("newProjectTypeModal");
+
+  const openBtn = $("homeCreateNewTypeBtn");
+
+  const closeBtn = $("closeNewTypeModal");
+
+  const cancelBtn = $("cancelNewTypeBtn");
+
+  const saveBtn = $("saveNewTypeBtn");
+
+  const nameInput = $("newTypeName");
+
+  const descInput = $("newTypeDesc");
+
+  const baseSelect = $("newTypeBasePreset");
+
+  const applyBaseBtn = $("newTypeApplyBaseBtn");
+
+  const addStageBtn = $("newTypeAddStageBtn");
+
+  const stagesList = $("newTypeStagesList");
+
+  if (!modal) return;
+
+  const openModal = async () => {
+
+    modal.classList.remove("hidden");
+
+    if (nameInput) { nameInput.value = ""; nameInput.focus(); }
+
+    if (descInput) descInput.value = "";
+
+    // Default 3 sample stages
+
+    renderStageEditor(stagesList, [
+
+      { name: "Stage 1: Base / Inception", prompts: ["structural base frame"], color: STAGE_PALETTE[0] },
+
+      { name: "Stage 2: Core Assembly", prompts: ["core assembly, motor, components"], color: STAGE_PALETTE[1] },
+
+      { name: "Stage 3: Final Completion", prompts: ["finished elements, enclosure"], color: STAGE_PALETTE[2] }
+
+    ]);
+
+  };
+
+  const closeModal = () => {
+
+    modal.classList.add("hidden");
+
+  };
+
+  if (openBtn) openBtn.onclick = openModal;
+
+  if (closeBtn) closeBtn.onclick = closeModal;
+
+  if (cancelBtn) cancelBtn.onclick = closeModal;
+
+  if (applyBaseBtn && baseSelect) {
+
+    applyBaseBtn.onclick = async () => {
+
+      const baseId = baseSelect.value;
+
+      if (!baseId) return;
+
+      const stages = await loadStagesForSiteType(baseId);
+
+      renderStageEditor(stagesList, stages);
+
+      toast(`Loaded ${baseId} base template`);
+
+    };
+
+  }
+
+  if (addStageBtn && stagesList) {
+
+    addStageBtn.onclick = () => {
+
+      const count = stagesList.querySelectorAll(".stage-item-row").length;
+
+      const newRow = document.createElement("div");
+
+      newRow.className = "stage-item-row";
+
+      const color = STAGE_PALETTE[count % STAGE_PALETTE.length];
+
+      newRow.innerHTML = `
+
+        <div class="stage-item-badge">${count + 1}</div>
+
+        <input type="text" class="stage-name-input" placeholder="Stage Name" value="Stage ${count + 1}">
+
+        <input type="text" class="stage-prompts-input" placeholder="Visual prompts (e.g. chassis frame, engine)" value="">
+
+        <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
+
+        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+
+      `;
+
+      newRow.querySelector(".stage-del-btn").onclick = () => {
+
+        newRow.remove();
+
+        updateStageBadges(stagesList);
+
+      };
+
+      stagesList.appendChild(newRow);
+
+    };
+
+  }
+
+  if (saveBtn) {
+
+    saveBtn.onclick = async () => {
+
+      const name = (nameInput?.value || "").trim();
+
+      const description = (descInput?.value || "").trim();
+
+      if (!name) {
+
+        toast("Please enter a name for the new project type", "warning");
+
+        nameInput?.focus();
+
+        return;
+
+      }
+
+      const stages_input = getStagesFromEditor(stagesList);
+
+      if (!stages_input || stages_input.length === 0) {
+
+        toast("Please add at least one milestone stage", "warning");
+
+        return;
+
+      }
+
+      saveBtn.disabled = true;
+
+      saveBtn.textContent = "Saving Project Type...";
+
+      try {
+
+        const r = await api("/api/site-profiles", {
+
+          method: "POST",
+
+          headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({ name, description, stages_input })
+
+        });
+
+        if (r.status === 200 && r.body && r.body.id) {
+
+          const newProfile = r.body;
+
+          toast(`Project type "${newProfile.name}" saved!`);
+
+          closeModal();
+
+          // Re-populate dropdown and select the newly saved project type
+
+          await populateSiteTypeDropdowns(newProfile.id);
+
+          const homeStagesList = $("homeStagesList");
+
+          if (homeStagesList) {
+
+            renderStageEditor(homeStagesList, stages_input);
+
+          }
+
+        } else {
+
+          toast("Could not save project type: " + ((r.body && r.body.error) || r.status), "error");
+
+        }
+
+      } catch (err) {
+
+        toast("Error saving project type: " + err.message, "error");
+
+      } finally {
+
+        saveBtn.disabled = false;
+
+        saveBtn.textContent = "Save Project Type";
 
       }
 
@@ -14097,6 +14335,8 @@ async function boot() {
   wireProjectsPortal();
 
   wireHomePage();
+
+  wireNewProjectTypeModal();
 
   wireMilestoneConfigModal();
 

@@ -7,6 +7,14 @@ infrastructure domain (Building, Metro, Rail, Road, Bridge, General).
 
 from __future__ import annotations
 
+import json
+import time
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = ROOT_DIR / "config"
+CUSTOM_PROFILES_FILE = CONFIG_DIR / "custom_profiles.json"
+
 SITE_PROFILES = {
     "building": {
         "id": "building",
@@ -625,10 +633,69 @@ def build_config_from_user_stages(stages_list: list[dict], site_name: str = "Cus
     }
 
 
+def load_custom_profiles() -> dict:
+    """Load user-defined project profiles saved to config/custom_profiles.json."""
+    if not CUSTOM_PROFILES_FILE.is_file():
+        return {}
+    try:
+        with open(CUSTOM_PROFILES_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_custom_profile(profile_data: dict) -> dict:
+    """Save a user-defined project type with custom milestones and detection prompts."""
+    import re
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    custom = load_custom_profiles()
+
+    name = str(profile_data.get("name") or "Custom Project Type").strip()
+    p_id = str(profile_data.get("id") or "").strip().lower()
+    if not p_id or p_id == "custom":
+        p_id = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or f"custom_{int(time.time())}"
+
+    stages_input = profile_data.get("stages_input")
+    if stages_input and isinstance(stages_input, list) and len(stages_input) > 0:
+        built = build_config_from_user_stages(stages_input, site_name=name)
+        built["id"] = p_id
+        built["name"] = name
+        built["description"] = profile_data.get("description") or f"Custom profile for {name}"
+        if profile_data.get("geo_clustering"):
+            built["geo_clustering"] = profile_data["geo_clustering"]
+        custom_entry = built
+    else:
+        custom_entry = {
+            "id": p_id,
+            "name": name,
+            "description": profile_data.get("description") or f"Custom profile for {name}",
+            "tracking_mode": profile_data.get("tracking_mode", "stage"),
+            "geo_clustering": profile_data.get("geo_clustering") or {"enabled": True, "radius_meters": 100, "naming_prefix": "Sector"},
+            "stages": profile_data.get("stages") or [],
+            "macro_milestones": profile_data.get("macro_milestones") or [],
+            "taxonomy": profile_data.get("taxonomy") or [],
+        }
+
+    custom[p_id] = custom_entry
+    with open(CUSTOM_PROFILES_FILE, "w", encoding="utf-8") as f:
+        json.dump(custom, f, indent=2, ensure_ascii=False)
+
+    SITE_PROFILES[p_id] = custom_entry
+    return custom_entry
+
+
+def get_all_profiles() -> dict:
+    """Return dictionary of all registered built-in and user-saved custom profiles."""
+    profiles = dict(SITE_PROFILES)
+    custom = load_custom_profiles()
+    profiles.update(custom)
+    return profiles
+
+
 def get_profile(site_type: str, project_meta: dict | None = None) -> dict:
     """Return profile dictionary, respecting custom stages/milestones in project_meta if present."""
     if project_meta and isinstance(project_meta, dict):
-        # If project has custom stages or macro_milestones defined, construct an active dynamic profile
         if project_meta.get("stages") or project_meta.get("macro_milestones") or project_meta.get("taxonomy"):
             base = dict(SITE_PROFILES.get("custom", {}))
             base["id"] = project_meta.get("site_type") or "custom"
@@ -644,6 +711,7 @@ def get_profile(site_type: str, project_meta: dict | None = None) -> dict:
                 base["geo_clustering"] = dict(project_meta["geo_clustering"])
             return base
 
+    all_prof = get_all_profiles()
     key = str(site_type or "").strip().lower()
     if key in ("metro_rail", "metro_viaduct"):
         key = "metro"
@@ -651,7 +719,10 @@ def get_profile(site_type: str, project_meta: dict | None = None) -> dict:
         key = "car"
     elif key in ("airport_runway", "airfield", "runway"):
         key = "airport"
-    return SITE_PROFILES.get(key, SITE_PROFILES["building"])
+
+    if key in all_prof:
+        return all_prof[key]
+    return all_prof.get("building", SITE_PROFILES["building"])
 
 
 def autofill_config(site_type: str) -> dict:

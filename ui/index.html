@@ -119,9 +119,8 @@
                   <option value="road">Road & Highway</option>
                   <option value="bridge">Bridge & Flyover</option>
                   <option value="general">General Site / Infrastructure</option>
-                  <option value="custom">Custom Milestone Setup</option>
                 </select>
-                <button type=button id=homeAutofillBtn class=autofill-btn title="Autofill standard parameters & EXIF geo-clustering radius for selected site type">Autofill</button>
+                <button type=button id=homeCreateNewTypeBtn class="create-type-btn" title="Create a reusable custom project type with your own milestones and prompts">+ Create Project Type</button>
               </div>
             </div>
             <div class=form-row>
@@ -140,8 +139,15 @@
                 </div>
               </div>
             </div>
-            <!-- Dynamic Sequential Milestone Builder -->
-            <div class="form-row form-row-full" id="homeStageConfigWrapper">
+            <!-- Optional Expandable Milestone Customizer for this specific workspace -->
+            <div class="form-row form-row-full" style="margin-top:-2px;">
+              <button type="button" id="homeToggleCustomMilestonesBtn" class="milestone-toggle-link" title="Click to view or edit milestone detection prompts for this workspace">
+                <span>⚙ Customize milestones for this workspace</span>
+                <span id="homeMilestoneToggleArrow">▾</span>
+              </button>
+            </div>
+            <!-- Hidden by default: only opens when toggle button is clicked -->
+            <div class="form-row form-row-full hidden" id="homeStageConfigWrapper">
               <div class="stage-builder-header">
                 <div>
                   <span class="stage-builder-title">Milestone Stages & Detection Prompts</span>
@@ -1224,6 +1230,65 @@
     <div class="modal-footer">
       <button type="button" id="modalCancelMilestones" class="ghost-sm">Cancel</button>
       <button type="button" id="modalSaveMilestones" class="hero-btn-primary">Save & Recalculate Progress</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create New Project Type Modal -->
+<div id="newProjectTypeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-dialog milestone-modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <div>
+          <h3>Create New Project Type</h3>
+          <p class="modal-sub">Define and save a custom domain project type with sequential milestones and prompt-based detection.</p>
+        </div>
+      </div>
+      <button id="closeNewTypeModal" class="close-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body milestone-modal-body">
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="form-row">
+          <label for="newTypeName">Project Type Name *</label>
+          <input id="newTypeName" type="text" placeholder="e.g. Solar Farm, Aircraft Assembly, Mining Infrastructure" required autocomplete="off" spellcheck="false">
+        </div>
+        <div class="form-row">
+          <label for="newTypeDesc">Domain / Scope Description</label>
+          <input id="newTypeDesc" type="text" placeholder="e.g. Racking, panels, inverters, cabling & grid tie" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="milestone-preset-bar">
+        <label for="newTypeBasePreset" class="preset-label">Start with template (optional):</label>
+        <select id="newTypeBasePreset" class="site-type-select preset-select">
+          <option value="">-- Choose Base Template --</option>
+          <option value="car">Automotive Assembly Line (Car)</option>
+          <option value="airport">Airport Runway & Airfield</option>
+          <option value="metro">Metro Viaduct & Station</option>
+          <option value="rail">Railway Line & Trackbed</option>
+          <option value="road">Road & Highway</option>
+          <option value="bridge">Bridge & Flyover</option>
+        </select>
+        <button type="button" id="newTypeApplyBaseBtn" class="ghost-sm">Load Base</button>
+      </div>
+
+      <div class="milestone-stages-container">
+        <div class="milestone-stages-header">
+          <span>Sequential Milestone Stages & Prompts</span>
+          <span class="milestone-tip">Stage N finishes when Stage N+1 elements appear</span>
+        </div>
+        <div id="newTypeStagesList" class="modal-stages-list">
+          <!-- Injected dynamically -->
+        </div>
+        <button type="button" id="newTypeAddStageBtn" class="ghost-sm add-stage-btn">+ Add Milestone Stage</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="cancelNewTypeBtn" class="ghost-sm">Cancel</button>
+      <button type="button" id="saveNewTypeBtn" class="hero-btn-primary">Save Project Type</button>
     </div>
   </div>
 </div>

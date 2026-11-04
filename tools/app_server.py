@@ -1895,7 +1895,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             st = (qs.get("site_type") or [""])[0]
             if st:
                 return self._json(SP.autofill_config(st))
-            return self._json({"profiles": SP.SITE_PROFILES})
+            return self._json({"profiles": SP.get_all_profiles()})
         if u.path == "/api/health":
             return self._json(health(refresh="refresh" in (u.query or "")))
         if u.path == "/api/job":
@@ -2657,6 +2657,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _do_post(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path in ("/api/site-profiles", "/api/site-profile"):
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (ValueError, AttributeError):
+                body = {}
+            if not body.get("name"):
+                return self._json({"error": "name is required for project type"}, 400)
+            import site_profiles as SP
+            saved = SP.save_custom_profile(body)
+            return self._json(saved)
         if u.path == "/api/project":
             raw = self._body(limit_mb=1) or b"{}"
             try:
