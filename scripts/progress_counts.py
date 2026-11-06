@@ -379,11 +379,6 @@ def stage_breakdown(dets: list, profile: dict) -> dict:
         complete = any(class_counts.get(rc, 0) > 0 for rc in req_classes) if req_classes else (n_elements > 0)
         has_elements = n_elements > 0
 
-        if has_elements:
-            has_any_detection = True
-            if s_num > max_active_stage_num:
-                max_active_stage_num = s_num
-
         stage_rows.append({
             "stage": s_num,
             "id": s_id,
@@ -396,27 +391,46 @@ def stage_breakdown(dets: list, profile: dict) -> dict:
             "status": "pending"  # updated below
         })
 
-    active_stage_num = max_active_stage_num if has_any_detection else (stages_def[0]["stage"] if stages_def else 1)
+    # Sequential milestone progression: stages must proceed in order.
+    # A stage cannot be completed if earlier prerequisite stages are incomplete.
+    active_stage_num = stages_def[0]["stage"] if stages_def else 1
     active_stage_name = ""
-
-    # Status transition: stages below active are completed, active is in-progress, above are pending
     completed_count = 0
-    for row in stage_rows:
+
+    for s_idx, row in enumerate(stage_rows):
         s_num = row["stage"]
-        if s_num < active_stage_num:
+        # If all prior stages were completed and this stage is complete, advance
+        if row["complete"] and completed_count == s_idx:
             row["status"] = "completed"
-            row["complete"] = True
             completed_count += 1
-        elif s_num == active_stage_num:
-            active_stage_name = row["name"]
-            if row["complete"] and s_num == len(stage_rows):
-                row["status"] = "completed"
-                completed_count += 1
+            if s_idx + 1 < len(stage_rows):
+                active_stage_num = stage_rows[s_idx + 1]["stage"]
+                active_stage_name = stage_rows[s_idx + 1]["name"]
             else:
-                row["status"] = "in-progress"
+                active_stage_num = s_num
+                active_stage_name = row["name"]
+        elif row["has_elements"]:
+            # Stage has elements in progress
+            row["status"] = "in-progress"
+            active_stage_num = s_num
+            active_stage_name = row["name"]
+            break
         else:
+            # Stage has no elements; it is pending
             row["status"] = "pending"
             row["complete"] = False
+            active_stage_num = s_num
+            active_stage_name = row["name"]
+            break
+
+    # Mark remaining stages after active as pending
+    for row in stage_rows:
+        if row["stage"] > active_stage_num:
+            row["status"] = "pending"
+            row["complete"] = False
+        elif row["stage"] < active_stage_num:
+            row["status"] = "completed"
+            row["complete"] = True
 
     return {
         "stages": stage_rows,

@@ -1,1 +1,170 @@
-{}
+{
+  "car_assembly": {
+    "id": "car_assembly",
+    "name": "car assembly",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "chassis",
+        "name": "chassis",
+        "classes": [
+          "chassis"
+        ],
+        "required_for_complete": [
+          "chassis"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "engine",
+        "name": "engine",
+        "classes": [
+          "engine"
+        ],
+        "required_for_complete": [
+          "engine"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "finishing",
+        "name": "finishing",
+        "classes": [
+          "finishing"
+        ],
+        "required_for_complete": [
+          "finishing"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "chassis",
+        "name": "chassis",
+        "subtitle": "chassis Assembly & Construction",
+        "closing_label": "chassis Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "chassis_start",
+            "name": "chassis Active",
+            "type": "inception"
+          },
+          {
+            "id": "chassis_done",
+            "name": "chassis Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "engine",
+        "name": "engine",
+        "subtitle": "engine Assembly & Construction",
+        "closing_label": "engine Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "engine_start",
+            "name": "engine Active",
+            "type": "inception"
+          },
+          {
+            "id": "engine_done",
+            "name": "engine Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "finishing",
+        "name": "finishing",
+        "subtitle": "finishing Assembly & Construction",
+        "closing_label": "finishing Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "finishing_start",
+            "name": "finishing Active",
+            "type": "inception"
+          },
+          {
+            "id": "finishing_done",
+            "name": "finishing Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "chassis",
+        "group": "chassis",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "car chassis",
+          "metal car body",
+          "car metal frame"
+        ],
+        "box_threshold": 0.28,
+        "text_threshold": 0.25,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car chassis",
+          "a photo of chassis"
+        ]
+      },
+      {
+        "name": "engine",
+        "group": "engine",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#00ff40",
+        "prompts": [
+          "car engine",
+          "motor engine"
+        ],
+        "box_threshold": 0.28,
+        "text_threshold": 0.25,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car engine",
+          "a photo of engine"
+        ]
+      },
+      {
+        "name": "finishing",
+        "group": "finishing",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ffcc00",
+        "prompts": [
+          "car",
+          "road car"
+        ],
+        "box_threshold": 0.28,
+        "text_threshold": 0.25,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car",
+          "a photo of finishing"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for car assembly"
+  }
+}

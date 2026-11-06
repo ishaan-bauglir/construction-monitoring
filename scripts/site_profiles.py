@@ -589,8 +589,8 @@ def build_config_from_user_stages(stages_list: list[dict], site_name: str = "Cus
             "metric": "count",
             "color": color,
             "prompts": prompts,
-            "box_threshold": 0.12,
-            "text_threshold": 0.10,
+            "box_threshold": 0.28,
+            "text_threshold": 0.25,
             "min_area_frac": 0.0005,
             "max_area_frac": 0.90,
             "verify": [f"a photo of {prompts[0]}", f"a photo of {s_name.lower()}"]
@@ -713,10 +713,17 @@ def get_profile(site_type: str, project_meta: dict | None = None) -> dict:
 
     all_prof = get_all_profiles()
     key = str(site_type or "").strip().lower()
+    raw_key = str(site_type or "").strip()
+
+    # User-defined custom profiles ALWAYS take absolute precedence!
+    if raw_key in all_prof:
+        return all_prof[raw_key]
+    if key in all_prof:
+        return all_prof[key]
+
+    # Only fall back to standard built-in template aliases if not found in custom profiles
     if key in ("metro_rail", "metro_viaduct"):
         key = "metro"
-    elif key in ("car_assembly", "car_manufacturing", "automobile", "vehicle"):
-        key = "car"
     elif key in ("airport_runway", "airfield", "runway"):
         key = "airport"
 

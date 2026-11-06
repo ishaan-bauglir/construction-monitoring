@@ -25,8 +25,10 @@ DEFAULT_DISTRACTORS = [
     "a paved asphalt road",
     "green vegetation and trees",
     "a pile of loose gravel or rubble",
-    "a passenger vehicle or car",
     "a person walking",
+    "overhead factory ceiling, lighting fixtures, metal rafters and pipes",
+    "concrete factory floor, support stands, yellow jacks and empty space",
+    "cables, hoses and power cords",
 ]
 
 
@@ -161,6 +163,10 @@ class CropVerifier:
                 labels.append(cap)
                 owner.append(cls)
         for d in DEFAULT_DISTRACTORS:
+            # Skip distractor if it conflicts with any active class name
+            d_lower = d.lower()
+            if any(cls_name.lower() in d_lower for cls_name in class_captions.keys()):
+                continue
             labels.append(d)
             owner.append(None)
 
@@ -183,32 +189,22 @@ class CropVerifier:
             own_indices = [k for k, o in enumerate(owner) if o == cls]
             own_score = float(scores[own_indices].max()) if own_indices else 0.0
 
-            # High-confidence semantic reclassification (prevent girder vs pier/pile misclassification)
-            b = dets[di].get("box_xyxy") or [0, 0, 10, 10]
-            bw = b[2] - b[0]
-            bh = b[3] - b[1]
             top_cls = owner[best]
             top_sc = float(scores[best])
 
-            if top_cls and top_cls != cls and (top_sc > own_score + 0.10):
-                # If detected as pier, but verifier strongly says girder and crop is horizontal:
-                if cls in ("pier", "bridge_pier") and top_cls in ("girder", "bridge_girder") and bw > bh:
-                    cls = top_cls
-                    dets[di]["class"] = top_cls
-                    dets[di].setdefault("flags", []).append("verifier_reclassified_pier_to_girder")
-                    own_score = top_sc
-                # If detected as girder, but verifier strongly says pier and crop is vertical:
-                elif cls in ("girder", "bridge_girder") and top_cls in ("pier", "bridge_pier") and bh > bw:
-                    cls = top_cls
-                    dets[di]["class"] = top_cls
-                    dets[di].setdefault("flags", []).append("verifier_reclassified_girder_to_pier")
-                    own_score = top_sc
-                # If detected as pile_cap, but verifier says pier_cap or girder:
-                elif cls == "pile_cap" and top_cls in ("pier_cap", "girder", "bridge_girder"):
-                    cls = top_cls
-                    dets[di]["class"] = top_cls
-                    dets[di].setdefault("flags", []).append(f"verifier_reclassified_pile_cap_to_{top_cls}")
-                    own_score = top_sc
+            # Universal high-confidence semantic reclassification across all classes:
+            if top_cls is not None and top_cls != cls and (top_sc > own_score + 0.05):
+                prev_cls = cls
+                cls = top_cls
+                dets[di]["class"] = top_cls
+                dets[di].setdefault("flags", []).append(f"verifier_reclassified_{prev_cls}_to_{top_cls}")
+                own_score = top_sc
+
+            # If the winning prediction is a DISTRACTOR (top_cls is None), drop it:
+            if top_cls is None and top_sc > own_score:
+                dets[di]["_drop"] = True
+                dets[di].setdefault("flags", []).append("distractor")
+                dropped += 1
 
             dets[di]["verify"] = {
                 "top": labels[best],

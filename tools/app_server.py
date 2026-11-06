@@ -1653,7 +1653,7 @@ def _run_pipeline(ctx, stems: list, mode: str, files: dict) -> None:
 
         if p_meta.get("site_type") in ("metro", "rail", "road", "bridge", "car", "airport", "custom") or p_meta.get("tracking_mode") == "stage":
             flags["no_storey"] = True
-            flags["pass_mode"] = "single"
+            flags["pass_mode"] = "per_class"
             flags["tile"] = 1280
             flags["tile_overlap"] = 0.15
             flags["batch"] = 16

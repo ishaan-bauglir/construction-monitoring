@@ -1734,9 +1734,9 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
 
     tiering = bool(det_cfg.get("_tiering", False))
     v_cfg = cfg.get("verification", {}) or {}
-    min_class = float(v_cfg.get("min_class_score", 0.08))
-    min_confirmed = float(v_cfg.get("min_confirmed_score", 0.20))
-    rival_margin = float(v_cfg.get("rival_margin", 0.15))
+    min_class = float(v_cfg.get("min_class_score", 0.15))
+    min_confirmed = float(v_cfg.get("min_confirmed_score", 0.28))
+    rival_margin = float(v_cfg.get("rival_margin", 0.03))
 
     # Verification is timed separately. It used to sit inside the segmentation
     # window, so a slow SigLIP2 pass over hundreds of crops was indistinguishable
@@ -1747,10 +1747,6 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
         _v0 = time.perf_counter()
         from verify import build_class_captions  # local module (scripts/)
 
-        # SigLIP2 is now a TIER signal, not a delete switch (the old
-        # action:"drop" gate ate genuine but visually ambiguous crops).
-        # Only crops that passed the cheap gates get verified; boxes already
-        # flagged (low_score / geometry / ...) stay unconfirmed for free.
         to_verify = [d for d in dets if not d.get("flags")]
         demoted_n = 0
         if to_verify:
@@ -1758,27 +1754,29 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                       dev=str(_model_device(verifier))):
                 verifier.verify(
                     img, to_verify, build_class_captions(classes),
-                    min_class_score=min_class, action="flag",
+                    min_class_score=min_class, action="drop",
                 )
         with step("verify.tiers", file=path.name, crops=len(to_verify)):
             for d in to_verify:
+                if d.get("_drop"):
+                    demoted_n += 1
+                    continue
                 v = d.get("verify") or {}
                 own = float(v.get("class_score") or 0.0)
                 top_score = float(v.get("top_score") or 0.0)
                 top_owner = v.get("top_owner")
-                rival_beats = (top_owner is not None and top_owner != d["class"]
-                               and top_score >= own + rival_margin)
-                if own < min_class:
-                    if rival_beats and not tiering:
-                        d["_drop"] = True  # legacy strict behaviour (--fast+verify)
-                    else:
-                        demoted_n += 1
-                        d.setdefault("flags", []).append("verify_weak")
-                elif own < min_confirmed:
+                # Strict Gate: if distractor won, or rival beats it, or low score -> DROP
+                if top_owner is None:
+                    d["_drop"] = True
                     demoted_n += 1
-                    d.setdefault("flags", []).append("verify_soft")
+                elif top_owner != d["class"] and top_score > own + rival_margin:
+                    d["_drop"] = True
+                    demoted_n += 1
+                elif own < min_confirmed:
+                    d["_drop"] = True
+                    demoted_n += 1
         if demoted_n:
-            print(f"     verify: {demoted_n} crop(s) demoted to unconfirmed")
+            print(f"     verify: {demoted_n} unverified/distractor crop(s) rejected")
         dets = [d for d in dets if not d.get("_drop")]
         verify_s = time.perf_counter() - _v0
         n_crops = len(to_verify)
