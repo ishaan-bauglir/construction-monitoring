@@ -589,8 +589,8 @@ def build_config_from_user_stages(stages_list: list[dict], site_name: str = "Cus
             "metric": "count",
             "color": color,
             "prompts": prompts,
-            "box_threshold": 0.28,
-            "text_threshold": 0.25,
+            "box_threshold": 0.16,
+            "text_threshold": 0.12,
             "min_area_frac": 0.0005,
             "max_area_frac": 0.90,
             "verify": [f"a photo of {prompts[0]}", f"a photo of {s_name.lower()}"]

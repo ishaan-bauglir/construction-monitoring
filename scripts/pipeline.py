@@ -1762,21 +1762,18 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
                     demoted_n += 1
                     continue
                 v = d.get("verify") or {}
-                own = float(v.get("class_score") or 0.0)
-                top_score = float(v.get("top_score") or 0.0)
                 top_owner = v.get("top_owner")
-                # Strict Gate: if distractor won, or rival beats it, or low score -> DROP
+                # If top winner is a distractor (NOT in user's classes), remove it:
                 if top_owner is None:
                     d["_drop"] = True
                     demoted_n += 1
-                elif top_owner != d["class"] and top_score > own + rival_margin:
-                    d["_drop"] = True
-                    demoted_n += 1
-                elif own < min_confirmed:
-                    d["_drop"] = True
-                    demoted_n += 1
+                else:
+                    # Belongs to user's classes: proceed as confirmed under its verified label
+                    d["tier"] = "confirmed"
+                    if "flags" in d:
+                        d["flags"] = [f for f in d["flags"] if f not in ("low_score", "verify_weak", "verify_soft")]
         if demoted_n:
-            print(f"     verify: {demoted_n} unverified/distractor crop(s) rejected")
+            print(f"     verify: {demoted_n} distractor crop(s) rejected")
         dets = [d for d in dets if not d.get("_drop")]
         verify_s = time.perf_counter() - _v0
         n_crops = len(to_verify)
@@ -1834,7 +1831,8 @@ def process_image(path: Path, out_dir: Path, cfg: dict, models, args) -> dict:
     # final tier stamp: flags from ANY gate (score, geometry, dedupe,
     # verifier, mask) -> unconfirmed; clean boxes -> confirmed
     for d in dets:
-        d["tier"] = "unconfirmed" if d.get("flags") else "confirmed"
+        if d.get("tier") != "confirmed":
+            d["tier"] = "unconfirmed" if d.get("flags") else "confirmed"
     n_conf = sum(1 for d in dets if d["tier"] == "confirmed")
     print(f"     tiers: {n_conf} confirmed, {len(dets) - n_conf} unconfirmed")
     t3 = time.perf_counter()

@@ -192,18 +192,20 @@ class CropVerifier:
             top_cls = owner[best]
             top_sc = float(scores[best])
 
-            # Universal high-confidence semantic reclassification across all classes:
-            if top_cls is not None and top_cls != cls and (top_sc > own_score + 0.05):
+            # Universal high-confidence semantic reclassification across all user classes:
+            if top_cls is not None and top_cls != cls and (top_sc > own_score + 0.03):
                 prev_cls = cls
                 cls = top_cls
                 dets[di]["class"] = top_cls
-                dets[di].setdefault("flags", []).append(f"verifier_reclassified_{prev_cls}_to_{top_cls}")
+                dets[di]["reclassified_from"] = prev_cls
+                # Successfully verified and reclassified to user class: clean any flags
+                if "flags" in dets[di]:
+                    dets[di]["flags"] = [f for f in dets[di]["flags"] if f not in ("low_score", "verify_weak", "verify_soft")]
                 own_score = top_sc
 
-            # If the winning prediction is a DISTRACTOR (top_cls is None), drop it:
+            # If the winning prediction is a DISTRACTOR (top_cls is None, not in user classes), drop it:
             if top_cls is None and top_sc > own_score:
                 dets[di]["_drop"] = True
-                dets[di].setdefault("flags", []).append("distractor")
                 dropped += 1
 
             dets[di]["verify"] = {
