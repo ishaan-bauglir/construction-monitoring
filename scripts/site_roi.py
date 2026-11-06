@@ -914,7 +914,7 @@ def render_site_roi_overlay(
 
     # Draw small label badge at top-left of site
     bx1, by1 = (site_roi.get("box") or [10, 10])[:2]
-    badge_text = f"ACTIVE CONSTRUCTION ZONE ({site_roi.get('coverage_pct', 0)} frame)"
+    badge_text = f"ACTIVE WORKSPACE ({site_roi.get('coverage_pct', 0)}% frame)"
     draw.rectangle([bx1, max(0, by1 - 22), bx1 + 280, max(22, by1)], fill=(20, 20, 20, 220))
     draw.text((bx1 + 8, max(2, by1 - 18)), badge_text, fill=border_color + (255,))
 

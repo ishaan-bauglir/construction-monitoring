@@ -193,11 +193,15 @@ class CropVerifier:
             top_sc = float(scores[best])
 
             # Universal high-confidence semantic reclassification across all user classes:
-            if top_cls is not None and top_cls != cls and (top_sc > own_score + 0.03):
+            if top_cls is not None and top_cls != cls and (top_sc > own_score + 0.10):
                 prev_cls = cls
                 cls = top_cls
                 dets[di]["class"] = top_cls
                 dets[di]["reclassified_from"] = prev_cls
+                # Update visual prompt to the verified user class prompt
+                winning_caption = labels[best]
+                if winning_caption.startswith("a photo of "):
+                    dets[di]["prompt"] = winning_caption[len("a photo of "):]
                 # Successfully verified and reclassified to user class: clean any flags
                 if "flags" in dets[di]:
                     dets[di]["flags"] = [f for f in dets[di]["flags"] if f not in ("low_score", "verify_weak", "verify_soft")]

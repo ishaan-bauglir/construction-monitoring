@@ -116,15 +116,16 @@ def draw_boxes(draw: ImageDraw.ImageDraw, detections: list[dict], font,
                color_map: dict, line_width: int = 3) -> None:
     for det in detections:
         x1, y1, x2, y2 = (int(round(v)) for v in det["box_xyxy"])
-        color = color_map[det["class"]]
+        color = color_map.get(det["class"], color_map.get(det.get("prompt"), (255, 255, 255)))
         unconfirmed = det.get("tier") == "unconfirmed"
+        display_label = str(det.get("prompt") or det["class"]).split(".")[0].strip()
         if unconfirmed:
             # review tier: dashed outline, no solid claim
             _dashed_rectangle(draw, [x1, y1, x2, y2], color + (200,), width=2)
-            label = f"? {det['class']} {det['score']:.2f}"
+            label = f"? {display_label} {det['score']:.2f}"
         else:
             draw.rectangle([x1, y1, x2, y2], outline=color + (255,), width=line_width)
-            label = f"{det['class']} {det['score']:.2f}"
+            label = f"{display_label} {det['score']:.2f}"
         chip_y = y1 - 22 if y1 - 22 >= 0 else y2 + 2
         draw_label_chip(draw, (x1, chip_y), label, color, font)
 
