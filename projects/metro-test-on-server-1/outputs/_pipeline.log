@@ -1318,3 +1318,100 @@
 1793178722.641 |   +  27.746    0.949  site.roi                   file=CMRL_Image_4_-2.jpg
 1793178722.642 | [job] finished, dashboard rebuilt
 1793178722.643 |   +  28.103    7.713  render.annotated           file=CMRL_Image_2_-2.jpg dets=21
+1793962196.287 | [roi-precompute] Precompute finished for CMRL_Image_61_ (rc=1)
+1793962196.302 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\metro-test-on-server-1\outputs
+1793962196.305 | [time] first-marker 0.02s after submit
+1793962196.306 | profile: structure (3 classes)
+1793962196.306 | [[tstep]] t=+0.007 dt=0.004 step=job.prepare id=962196285
+1793962196.306 | [[stage]] file=CMRL_Image_20_-2.jpg step=loading
+1793962196.468 | [[tstep]] t=+0.171 dt=0.162 step=image.decode file=CMRL_Image_20_-2.jpg
+1793962196.470 |      site roi: loaded confirmed perimeter (36.1% frame coverage)
+1793962197.188 | [[stage]] file=CMRL_Image_20_-2.jpg step=detecting
+1793962197.205 | [[pass]] class=column index=1/3 tiles=1 on cpu
+1793962197.205 | [[pass]] class=column index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1793962201.293 | [roi-precompute] Background detecting perimeter for CMRL_Image_61_ on cpu...
+1793962215.260 | [[pass_done]] class=column found=32 on cpu elapsed_s=18.1
+1793962215.663 | [[pass]] class=wall index=2/3 tiles=1 on cpu
+1793962215.664 | [[pass]] class=wall index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1793962233.753 | [[pass_done]] class=wall found=12 on cpu elapsed_s=18.1
+1793962233.965 | [[pass]] class=slab index=3/3 tiles=1 on cpu
+1793962233.967 | [[pass]] class=slab index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1793962248.792 | [[pass_done]] class=slab found=22 on cpu elapsed_s=14.8
+1793962248.910 |      gates: 34 discarded, 7 kept as unconfirmed (26 confirmed)
+1793962248.910 | [[tstep]] t=+52.612 dt=0.004 step=collect file=CMRL_Image_20_-2.jpg raw=66
+1793962248.912 | [[tstep]] t=+52.614 dt=0.001 step=site.gate file=CMRL_Image_20_-2.jpg
+1793962260.358 | [roi-precompute] Successfully precomputed perimeter for CMRL_Image_61_ on cpu
+1793962260.360 | [roi-precompute] Background detecting perimeter for CMRL_Image_62_ on cpu...
+1793962267.795 | [[tstep]] t=+71.496 dt=18.881 step=verify.forward file=CMRL_Image_20_-2.jpg crops=26 dev=cpu
+1793962267.796 | [[tstep]] t=+71.497 dt=0.000 step=verify.tiers file=CMRL_Image_20_-2.jpg crops=26
+1793962267.796 |      verify: 2 distractor crop(s) rejected
+1793962267.828 | [[tstep]] t=+71.531 dt=0.032 step=seg.resize file=CMRL_Image_20_-2.jpg n_boxes=31
+1793962267.830 | [[stage]] file=CMRL_Image_20_-2.jpg step=segmenting
+1793962267.831 | [[tstep]] t=+71.532 dt=0.000 step=sam.pre n_boxes=31
+1793962275.058 | [[tstep]] t=+78.762 dt=7.229 step=sam.forward dev=cpu
+1793962275.160 | [[tstep]] t=+78.863 dt=0.100 step=seg.masks file=CMRL_Image_20_-2.jpg in_dets=31
+1793962275.162 |      tiers: 23 confirmed, 5 unconfirmed
+1793962275.164 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793962275.166 | [[tstep]] t=+78.869 dt=0.003 step=render.json file=CMRL_Image_20_-2.jpg dets=28
+1793962275.168 | [ok] CMRL_Image_20_-2.jpg  (4032x3024)
+1793962275.168 |      detect 52.44s | segment 7.37s | render 0.0s | 28 element(s)
+1793962275.170 |        - column: 23 (+2 to review)
+1793962275.314 | [[done]] file=CMRL_Image_20_-2.jpg elapsed=79.01
+1793962277.494 | [time] pg-sync 2.032s
+1793962277.496 | [time] dashboard-rebuild 2.179s
+1793962277.497 | [[tstep]] t=+80.972 dt=2.107 step=render.annotated file=CMRL_Image_20_-2.jpg dets=28
+1793962279.050 | [[tstep]] t=+82.751 dt=1.778 step=render.boxes file=CMRL_Image_20_-2.jpg dets=28
+1793962279.357 | [[tstep]] t=+83.060 dt=0.308 step=render.masks file=CMRL_Image_20_-2.jpg dets=28
+1793962279.382 | [[stage]] step=storey
+1793962305.442 | [[tstep]] t=+109.145 dt=26.060 step=storey.subprocess n=1
+1793962305.446 | {"stem": "CMRL_Image_20_-2", "status": "ok", "storey_index": null, "storey_symbol": "top", "storey_label": "Top floor", "provider": "ollama"}
+1793962305.447 | {"ok": true, "summary": {"ok": 1, "cached": 0, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\metro-test-on-server-1\\outputs"}
+1793962305.448 | [[tstep]] t=+109.148 dt=0.003 step=storey.rc rc=0 n=1
+1793962305.448 | [[job_done]] id=962196285 failures=0 elements=28
+1793962305.448 | === TIMING ===
+1793962305.451 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793962305.448 | [time] warm-job 109.2s (stdin submit -> job_done)
+1793962305.451 |       52.44s  detect         file=CMRL_Image_20_-2.jpg raw=66
+1793962305.453 |       26.07s  storey         images=1
+1793962305.453 | [time] job-wall 109.2s (server-side, submit to settle)
+1793962305.453 |       18.88s  verify         file=CMRL_Image_20_-2.jpg crops=26
+1793962305.453 |        7.37s  segment        file=CMRL_Image_20_-2.jpg dets=28
+1793962305.458 |        0.16s  decode         file=CMRL_Image_20_-2.jpg
+1793962305.459 |        0.01s  collect        file=CMRL_Image_20_-2.jpg dets=33
+1793962305.465 |        0.00s  render         file=CMRL_Image_20_-2.jpg dets=28
+1793962305.467 |      104.93s  TOTAL
+1793962305.469 | === TRACE (per step) ===
+1793962305.471 |        t(s)    dt(s)  step
+1793962305.475 |   +   0.007    0.004  job.prepare                id=962196285
+1793962305.477 |   +   0.171    0.162  image.decode               file=CMRL_Image_20_-2.jpg
+1793962305.479 |   +  52.612    0.004  collect                    file=CMRL_Image_20_-2.jpg raw=66
+1793962305.482 |   +  52.614    0.001  site.gate                  file=CMRL_Image_20_-2.jpg
+1793962305.483 |   +  71.496   18.881  verify.forward             file=CMRL_Image_20_-2.jpg crops=26 dev=cpu
+1793962305.486 |   +  71.497    0.000  verify.tiers               file=CMRL_Image_20_-2.jpg crops=26
+1793962305.489 |   +  71.531    0.032  seg.resize                 file=CMRL_Image_20_-2.jpg n_boxes=31
+1793962305.490 |   +  71.532    0.000  sam.pre                    n_boxes=31
+1793962305.495 |   +  78.762    7.229  sam.forward                dev=cpu
+1793962305.498 |   +  78.863    0.100  seg.masks                  file=CMRL_Image_20_-2.jpg in_dets=31
+1793962305.502 |   +  78.869    0.003  render.json                file=CMRL_Image_20_-2.jpg dets=28
+1793962305.503 |   +  80.972    2.107  render.annotated           file=CMRL_Image_20_-2.jpg dets=28
+1793962305.507 |   +  82.751    1.778  render.boxes               file=CMRL_Image_20_-2.jpg dets=28
+1793962305.510 |   +  83.060    0.308  render.masks               file=CMRL_Image_20_-2.jpg dets=28
+1793962305.511 |   + 109.145   26.060  storey.subprocess          n=1
+1793962305.514 |   + 109.148    0.003  storey.rc                  rc=0 n=1
+1793962305.515 | === ACCOUNT (where the wall clock went) ===
+1793962305.518 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793962305.521 |       52.44s  detect
+1793962305.524 |       26.07s  storey
+1793962305.528 |       18.88s  verify
+1793962305.532 |        7.37s  segment
+1793962305.534 |        0.16s  decode
+1793962305.537 |        0.01s  collect
+1793962305.540 |        0.00s  render
+1793962305.545 |      104.93s  accounted stages
+1793962305.547 |      109.15s  job wall
+1793962305.552 |        4.22s  UNACCOUNTED (4%)  queue/spawn/IPC/IO/untimed work
+1793962305.556 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1793962305.564 |   job: 962196285
+1793962307.660 | [time] pg-sync 2.058s
+1793962307.662 | [time] dashboard-rebuild 2.204s
+1793962307.663 | [job] finished, dashboard rebuilt

@@ -69,7 +69,8 @@ def project_dir(pid: str) -> Path:
 
 
 def create_project(name: str, description: str = "", site_type: str = "building", geo_clustering: dict = None,
-                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None) -> dict:
+                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None,
+                   automation: dict = None) -> dict:
     pid = unique_slug(name)
     d = project_dir(pid)
     (d / "uploads").mkdir(parents=True, exist_ok=True)
@@ -105,6 +106,7 @@ def create_project(name: str, description: str = "", site_type: str = "building"
         "macro_milestones": autofill.get("macro_milestones", []),
         "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "engine": {"mode": "thorough"},
+        "automation": automation if isinstance(automation, dict) else {"enabled": False},
     }
     save_json(d / "project.json", meta)
     save_json(d / "captures.json", {})
@@ -113,7 +115,8 @@ def create_project(name: str, description: str = "", site_type: str = "building"
     return meta
 
 def update_project(pid: str, name: str = None, description: str = None, site_type: str = None, geo_clustering: dict = None,
-                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None) -> dict | None:
+                   stages: list = None, macro_milestones: list = None, taxonomy: list = None, stages_input: list = None,
+                   automation: dict = None) -> dict | None:
     try:
         d = project_dir(pid)
     except ValueError:
@@ -159,6 +162,11 @@ def update_project(pid: str, name: str = None, description: str = None, site_typ
         meta["macro_milestones"] = macro_milestones
     if taxonomy and isinstance(taxonomy, list):
         meta["taxonomy"] = taxonomy
+
+    if automation is not None and isinstance(automation, dict):
+        cur_auto = meta.get("automation") or {}
+        cur_auto.update(automation)
+        meta["automation"] = cur_auto
 
     save_json(p_file, meta)
     save_json(PROJECTS_DIR / "index.json", _refresh_index())
@@ -229,6 +237,7 @@ def _refresh_index() -> list:
             "analyzed": n_analyzed,
             "last_modified": datetime.fromtimestamp(last).strftime("%Y-%m-%d %H:%M") if last else "",
             "thumb": thumb,
+            "automation": meta.get("automation") or {"enabled": False},
         })
     return out
 

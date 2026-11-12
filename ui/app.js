@@ -470,6 +470,8 @@ function pollJob() {
 
         loadPending();
 
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+
         if (!isSearch) refreshThumb(ACTIVE_PROJECT_ID || "root"); // backdrop: newly analyzed photo
 
       } else if (j.state === "error" || j.state === "failed") {
@@ -494,11 +496,15 @@ function pollJob() {
 
           loadPending();
 
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+
         } else {
 
           refreshData();
 
           loadPending();
+
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
 
         }
 
@@ -525,6 +531,8 @@ async function refreshData() {
     DATA = r.status === 404 ? { captures: [], groups: [], group_meta: {}, mode: "relative" } : r.body;
 
     if (!Array.isArray(DATA.captures)) DATA.captures = [];
+
+    if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA.project_meta);
 
     const index = DATA.captures.findIndex(c => c.stem === previous);
 
@@ -7164,6 +7172,10 @@ function makeProjectCard(p, isActive, goInspector) {
 
   const editable = isRoot ? "" : ' contenteditable="true" spellcheck="false"';
 
+  const autoBadge = (p.automation && p.automation.enabled)
+    ? `<span class="auto-card-badge" title="Auto-Sync: ${p.automation.source === 'google_drive' ? 'Google Drive' : 'DJI Drone'}"><span class="auto-card-badge-dot"></span>${p.automation.source === 'google_drive' ? 'Google Drive' : 'DJI Drone'}</span>`
+    : "";
+
   card.innerHTML = `
 
     <div>
@@ -7187,6 +7199,8 @@ function makeProjectCard(p, isActive, goInspector) {
         <div class="project-card-footer">
 
       <span>${p.analyzed ?? 0} captures analyzed</span>
+
+      ${autoBadge}
 
       ${isActive ? '<span class="active-pill">Current</span>' : ""}
 
@@ -7845,6 +7859,110 @@ function wireHomePage() {
 
   }
 
+  const autoEnable = $("homeAutoEnable");
+  const autoDetails = $("homeAutoDetails");
+  if (autoEnable && autoDetails) {
+    autoEnable.onchange = () => {
+      autoDetails.classList.toggle("hidden", !autoEnable.checked);
+    };
+  }
+
+  document.querySelectorAll('input[name="homeAutoSource"]').forEach(r => {
+    r.onchange = () => {
+      const isGdrive = r.value === "google_drive";
+      $("homeGdriveSettings")?.classList.toggle("hidden", !isGdrive);
+      $("homeDjiSettings")?.classList.toggle("hidden", isGdrive);
+    };
+  });
+
+  document.querySelectorAll('input[name="homeDjiMode"]').forEach(r => {
+    r.onchange = () => {
+      const isLocal = r.value === "local_dcim";
+      $("homeDjiLocalBox")?.classList.toggle("hidden", !isLocal);
+      $("homeDjiFtpBox")?.classList.toggle("hidden", isLocal);
+    };
+  });
+
+  const btnDetect = $("btnDetectDji");
+  if (btnDetect) {
+    btnDetect.onclick = async () => {
+      btnDetect.disabled = true;
+      btnDetect.textContent = "Scanning drives...";
+      try {
+        const r = await api("/api/automation/detect-drone");
+        const drives = (r.body && r.body.drives) || [];
+        if (drives.length > 0) {
+          const best = drives[0];
+          const input = $("homeDjiPath");
+          if (input) input.value = best.path;
+          toast(`Found DJI storage: ${best.path} (${best.image_count} photos)`, "success");
+        } else {
+          toast("No connected DJI Drone or SD card found. Ensure it is plugged in and mounted.", "info");
+        }
+      } catch (e) {
+        toast("Drive detection failed: " + e.message, "error");
+      } finally {
+        btnDetect.disabled = false;
+        btnDetect.textContent = "Auto-Detect Connected DJI Drone";
+      }
+    };
+  }
+
+  const btnTest = $("btnTestAutoConnection");
+  const testResultEl = $("homeAutoTestResult");
+  if (btnTest) {
+    btnTest.onclick = async () => {
+      btnTest.disabled = true;
+      btnTest.textContent = "Testing...";
+      if (testResultEl) {
+        testResultEl.className = "auto-test-result";
+        testResultEl.textContent = "Connecting to source...";
+        testResultEl.classList.remove("hidden");
+      }
+      const source = document.querySelector('input[name="homeAutoSource"]:checked')?.value || "google_drive";
+      const payload = { source };
+      if (source === "google_drive") {
+        payload.google_drive = {
+          folder_id: ($("homeGdriveFolder")?.value || "").trim(),
+          api_key: ($("homeGdriveKey")?.value || "").trim(),
+        };
+      } else {
+        const mode = document.querySelector('input[name="homeDjiMode"]:checked')?.value || "local_dcim";
+        payload.dji_drone = {
+          mode,
+          path: ($("homeDjiPath")?.value || "").trim(),
+          host: ($("homeDjiHost")?.value || "").trim(),
+          port: parseInt($("homeDjiPort")?.value || "21", 10),
+          username: ($("homeDjiUser")?.value || "").trim(),
+          password: ($("homeDjiPass")?.value || "").trim(),
+          remote_path: ($("homeDjiFtpPath")?.value || "").trim(),
+        };
+      }
+      try {
+        const r = await api("/api/automation/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (r.status === 200 && r.body && r.body.ok) {
+          testResultEl.className = "auto-test-result success";
+          testResultEl.textContent = r.body.message || ("Connection successful! " + (r.body.image_count || 0) + " photos found.");
+          toast("Connection verified successfully!", "success");
+        } else {
+          testResultEl.className = "auto-test-result error";
+          testResultEl.textContent = "Connection failed: " + ((r.body && r.body.error) || "Check credentials and access permissions.");
+          toast("Connection failed", "error");
+        }
+      } catch (e) {
+        testResultEl.className = "auto-test-result error";
+        testResultEl.textContent = "Network error testing connection: " + e.message;
+      } finally {
+        btnTest.disabled = false;
+        btnTest.textContent = "Test Connection";
+      }
+    };
+  }
+
   if (form) {
 
     form.onsubmit = async e => {
@@ -7868,6 +7986,32 @@ function wireHomePage() {
       const isCustomized = stageConfigWrapper && !stageConfigWrapper.classList.contains("hidden");
 
       const stages_input = isCustomized ? getStagesFromEditor(homeStagesList) : null;
+
+      const autoEnabled = $("homeAutoEnable")?.checked || false;
+      const autoSource = document.querySelector('input[name="homeAutoSource"]:checked')?.value || "google_drive";
+      let automation = { enabled: autoEnabled };
+      if (autoEnabled) {
+        automation.source = autoSource;
+        automation.poll_interval_seconds = parseInt($("homeAutoInterval")?.value || "60", 10);
+        automation.auto_analyze = $("homeAutoAnalyze")?.checked || false;
+        if (autoSource === "google_drive") {
+          automation.google_drive = {
+            folder_id: ($("homeGdriveFolder")?.value || "").trim(),
+            api_key: ($("homeGdriveKey")?.value || "").trim(),
+          };
+        } else {
+          const djiMode = document.querySelector('input[name="homeDjiMode"]:checked')?.value || "local_dcim";
+          automation.dji_drone = {
+            mode: djiMode,
+            path: ($("homeDjiPath")?.value || "").trim(),
+            host: ($("homeDjiHost")?.value || "").trim(),
+            port: parseInt($("homeDjiPort")?.value || "21", 10),
+            username: ($("homeDjiUser")?.value || "").trim(),
+            password: ($("homeDjiPass")?.value || "").trim(),
+            remote_path: ($("homeDjiFtpPath")?.value || "").trim(),
+          };
+        }
+      }
 
       if (!name) return;
 
@@ -7915,7 +8059,7 @@ function wireHomePage() {
 
         headers: { "Content-Type": "application/json" },
 
-        body: JSON.stringify({ name, description: desc, site_type, geo_clustering, stages_input })
+        body: JSON.stringify({ name, description: desc, site_type, geo_clustering, stages_input, automation })
 
       });
 
@@ -8756,6 +8900,8 @@ function selectProject(p) {
   refreshData();
 
   loadPending();
+
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
 
 }
 
@@ -14308,6 +14454,289 @@ function wirePresentationMaker() {
 
 }
 
+function updateAutomationWidget(projectMeta) {
+  const widget = $("automationWidget");
+  const setupPill = $("automationSetupPill");
+  if (!widget || !setupPill) return;
+
+  if (!ACTIVE_PROJECT_ID) {
+    widget.classList.add("hidden");
+    setupPill.classList.add("hidden");
+    return;
+  }
+
+  const auto = projectMeta?.automation || {};
+  if (auto.enabled) {
+    setupPill.classList.add("hidden");
+    widget.classList.remove("hidden");
+    const badge = $("autoWidgetBadge");
+    const statusText = $("autoWidgetStatusText");
+    const lastSync = $("autoWidgetLastSync");
+    const target = $("autoWidgetTarget");
+
+    const isGdrive = auto.source === "google_drive";
+    if (badge) {
+      badge.textContent = isGdrive ? "Google Drive" : "DJI Drone";
+      badge.style.background = isGdrive ? "#e0f2fe" : "#fef3c7";
+      badge.style.color = isGdrive ? "#0369a1" : "#92400e";
+    }
+    if (statusText) statusText.textContent = "Active";
+    if (lastSync) lastSync.textContent = auto.last_sync ? `Last sync: ${auto.last_sync.split(" ")[1] || auto.last_sync}` : "Last sync: Pending";
+    if (target) {
+      if (isGdrive) {
+        const fid = auto.google_drive?.folder_id || "";
+        target.textContent = "Folder: " + (fid.length > 24 ? fid.slice(0, 20) + "..." : (fid || "Active"));
+      } else {
+        const mode = auto.dji_drone?.mode || "local_dcim";
+        target.textContent = mode === "local_dcim" ? (auto.dji_drone?.path || "Mounted DCIM") : `FTP: ${auto.dji_drone?.host || "Drone"}`;
+      }
+    }
+  } else {
+    widget.classList.add("hidden");
+    setupPill.classList.remove("hidden");
+  }
+}
+
+function wireAutomation() {
+  const btnSync = $("btnAutoSyncNow");
+  if (btnSync) {
+    btnSync.onclick = async () => {
+      if (!ACTIVE_PROJECT_ID) return;
+      btnSync.disabled = true;
+      const label = $("btnAutoSyncLabel");
+      if (label) label.textContent = "Syncing...";
+      try {
+        const r = await api(`/api/projects/${ACTIVE_PROJECT_ID}/sync`, { method: "POST" });
+        if (r.status === 200 && r.body && r.body.ok) {
+          const added = r.body.added_count || 0;
+          if (added > 0) {
+            toast(`Pulled & ingested ${added} new photo(s)!`, "success");
+            await loadPending();
+            await refreshData();
+            refreshThumb(ACTIVE_PROJECT_ID);
+          } else {
+            toast("Sync complete: No new photos found at source.", "info");
+          }
+          if (r.body.last_sync) {
+            const lastSync = $("autoWidgetLastSync");
+            if (lastSync) lastSync.textContent = `Last sync: ${r.body.last_sync.split(" ")[1] || r.body.last_sync}`;
+          }
+        } else {
+          toast(`Sync failed: ${(r.body && r.body.error) || r.status}`, "error");
+        }
+      } catch (e) {
+        toast(`Sync error: ${e.message}`, "error");
+      } finally {
+        btnSync.disabled = false;
+        if (label) label.textContent = "Sync Now";
+      }
+    };
+  }
+
+  // Automation Modal handling
+  const modal = $("automationModal");
+  const openModal = async () => {
+    if (!ACTIVE_PROJECT_ID || !modal) return;
+    modal.classList.remove("hidden");
+    try {
+      const r = await api(`/api/projects/${ACTIVE_PROJECT_ID}/automation`);
+      const auto = (r.body && r.body.automation) || {};
+      const enableCb = $("modalAutoEnable");
+      if (enableCb) {
+        enableCb.checked = Boolean(auto.enabled);
+        $("modalAutoSettingsBody")?.classList.toggle("hidden", !enableCb.checked);
+      }
+      const source = auto.source || "google_drive";
+      const rad = document.querySelector(`input[name="modalAutoSource"][value="${source}"]`);
+      if (rad) rad.checked = true;
+      $("modalGdriveBox")?.classList.toggle("hidden", source !== "google_drive");
+      $("modalDjiBox")?.classList.toggle("hidden", source === "google_drive");
+
+      if (auto.google_drive) {
+        if ($("modalGdriveFolder")) $("modalGdriveFolder").value = auto.google_drive.folder_id || "";
+        if ($("modalGdriveKey")) $("modalGdriveKey").value = auto.google_drive.api_key || "";
+      }
+      if (auto.dji_drone) {
+        const mode = auto.dji_drone.mode || "local_dcim";
+        const djiRad = document.querySelector(`input[name="modalDjiMode"][value="${mode}"]`);
+        if (djiRad) djiRad.checked = true;
+        $("modalDjiLocalBox")?.classList.toggle("hidden", mode !== "local_dcim");
+        $("modalDjiFtpBox")?.classList.toggle("hidden", mode === "local_dcim");
+        if ($("modalDjiPath")) $("modalDjiPath").value = auto.dji_drone.path || "";
+        if ($("modalDjiHost")) $("modalDjiHost").value = auto.dji_drone.host || "";
+        if ($("modalDjiPort")) $("modalDjiPort").value = auto.dji_drone.port || 21;
+        if ($("modalDjiUser")) $("modalDjiUser").value = auto.dji_drone.username || "";
+        if ($("modalDjiPass")) $("modalDjiPass").value = auto.dji_drone.password || "";
+        if ($("modalDjiFtpPath")) $("modalDjiFtpPath").value = auto.dji_drone.remote_path || "/DCIM/100MEDIA";
+      }
+      if ($("modalAutoInterval")) $("modalAutoInterval").value = auto.poll_interval_seconds || 60;
+      if ($("modalAutoAnalyze")) $("modalAutoAnalyze").checked = Boolean(auto.auto_analyze);
+    } catch (e) {
+      console.warn("Could not load automation config:", e);
+    }
+  };
+
+  const closeModal = () => {
+    if (modal) modal.classList.add("hidden");
+    const res = $("modalTestResult");
+    if (res) { res.textContent = ""; res.className = "auto-test-msg"; }
+  };
+
+  $("btnAutoConfigModal")?.addEventListener("click", openModal);
+  $("btnQuickSetupAuto")?.addEventListener("click", openModal);
+  $("closeAutoModal")?.addEventListener("click", closeModal);
+  $("closeAutoModalBtn")?.addEventListener("click", closeModal);
+
+  $("modalAutoEnable")?.addEventListener("change", (e) => {
+    $("modalAutoSettingsBody")?.classList.toggle("hidden", !e.target.checked);
+  });
+
+  document.querySelectorAll('input[name="modalAutoSource"]').forEach(r => {
+    r.addEventListener("change", () => {
+      const isGdrive = r.value === "google_drive";
+      $("modalGdriveBox")?.classList.toggle("hidden", !isGdrive);
+      $("modalDjiBox")?.classList.toggle("hidden", isGdrive);
+    });
+  });
+
+  document.querySelectorAll('input[name="modalDjiMode"]').forEach(r => {
+    r.addEventListener("change", () => {
+      const isLocal = r.value === "local_dcim";
+      $("modalDjiLocalBox")?.classList.toggle("hidden", !isLocal);
+      $("modalDjiFtpBox")?.classList.toggle("hidden", isLocal);
+    });
+  });
+
+  $("btnModalDetectDji")?.addEventListener("click", async () => {
+    const btn = $("btnModalDetectDji");
+    btn.disabled = true;
+    try {
+      const r = await api("/api/automation/detect-drone");
+      const drives = (r.body && r.body.drives) || [];
+      if (drives.length > 0) {
+        const input = $("modalDjiPath");
+        if (input) input.value = drives[0].path;
+        toast(`Auto-detected DJI drive: ${drives[0].path}`, "success");
+      } else {
+        toast("No DJI storage currently mounted. Insert SD card or connect drone via USB.", "info");
+      }
+    } catch (e) {
+      toast("Detection error: " + e.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("btnModalTestConn")?.addEventListener("click", async () => {
+    const btn = $("btnModalTestConn");
+    const msg = $("modalTestResult");
+    btn.disabled = true;
+    if (msg) { msg.className = "auto-test-msg"; msg.textContent = "Testing..."; }
+    const source = document.querySelector('input[name="modalAutoSource"]:checked')?.value || "google_drive";
+    const payload = { source };
+    if (source === "google_drive") {
+      payload.google_drive = {
+        folder_id: ($("modalGdriveFolder")?.value || "").trim(),
+        api_key: ($("modalGdriveKey")?.value || "").trim(),
+      };
+    } else {
+      const mode = document.querySelector('input[name="modalDjiMode"]:checked')?.value || "local_dcim";
+      payload.dji_drone = {
+        mode,
+        path: ($("modalDjiPath")?.value || "").trim(),
+        host: ($("modalDjiHost")?.value || "").trim(),
+        port: parseInt($("modalDjiPort")?.value || "21", 10),
+        username: ($("modalDjiUser")?.value || "").trim(),
+        password: ($("modalDjiPass")?.value || "").trim(),
+        remote_path: ($("modalDjiFtpPath")?.value || "").trim(),
+      };
+    }
+    try {
+      const r = await api("/api/automation/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (r.status === 200 && r.body && r.body.ok) {
+        if (msg) {
+          msg.className = "auto-test-msg success";
+          msg.textContent = "Connected. " + (r.body.image_count || 0) + " photos found.";
+        }
+        toast("Connection verified successfully!", "success");
+      } else {
+        if (msg) {
+          msg.className = "auto-test-msg error";
+          msg.textContent = (r.body && r.body.error) || "Connection failed.";
+        }
+        toast("Connection failed", "error");
+      }
+    } catch (e) {
+      if (msg) { msg.className = "auto-test-msg error"; msg.textContent = "Network error: " + e.message; }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("modalSaveAutoBtn")?.addEventListener("click", async () => {
+    if (!ACTIVE_PROJECT_ID) return;
+    const btn = $("modalSaveAutoBtn");
+    btn.disabled = true;
+    const enabled = $("modalAutoEnable")?.checked || false;
+    const source = document.querySelector('input[name="modalAutoSource"]:checked')?.value || "google_drive";
+    const cfg = {
+      enabled,
+      source,
+      poll_interval_seconds: parseInt($("modalAutoInterval")?.value || "60", 10),
+      auto_analyze: $("modalAutoAnalyze")?.checked || false,
+    };
+    if (source === "google_drive") {
+      cfg.google_drive = {
+        folder_id: ($("modalGdriveFolder")?.value || "").trim(),
+        api_key: ($("modalGdriveKey")?.value || "").trim(),
+      };
+    } else {
+      const mode = document.querySelector('input[name="modalDjiMode"]:checked')?.value || "local_dcim";
+      cfg.dji_drone = {
+        mode,
+        path: ($("modalDjiPath")?.value || "").trim(),
+        host: ($("modalDjiHost")?.value || "").trim(),
+        port: parseInt($("modalDjiPort")?.value || "21", 10),
+        username: ($("modalDjiUser")?.value || "").trim(),
+        password: ($("modalDjiPass")?.value || "").trim(),
+        remote_path: ($("modalDjiFtpPath")?.value || "").trim(),
+      };
+    }
+    try {
+      const r = await api(`/api/projects/${ACTIVE_PROJECT_ID}/automation`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg),
+      });
+      if (r.status === 200) {
+        toast("Automation settings saved successfully!", "success");
+        closeModal();
+        if (DATA) {
+          DATA.project_meta = DATA.project_meta || {};
+          DATA.project_meta.automation = cfg;
+        }
+        updateAutomationWidget(DATA?.project_meta);
+        loadProjects();
+      } else {
+        toast("Failed saving automation settings: " + ((r.body && r.body.error) || r.status), "error");
+      }
+    } catch (e) {
+      toast("Save failed: " + e.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("modalAutoSyncNowBtn")?.addEventListener("click", async () => {
+    closeModal();
+    $("btnAutoSyncNow")?.click();
+  });
+}
+
 async function boot() {
 
   wireUpload();
@@ -14329,6 +14758,8 @@ async function boot() {
   wireNewProjectTypeModal();
 
   wireMilestoneConfigModal();
+
+  wireAutomation();
 
   wireCharts();
 

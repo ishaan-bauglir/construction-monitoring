@@ -1790,6 +1790,102 @@ def _finalise_query(ctx, stems: list, query: str, qdir) -> None:
         pass
 
 
+def _trigger_auto_analysis(ctx, wanted_stems=None):
+    """Trigger background analysis for auto-imported photos if engine is idle."""
+    if not ctx:
+        return False
+    with _LOCK:
+        if _JOB["state"] == "running":
+            _log(f"[automation] Detection engine busy, skipping auto-analysis for project {ctx['id']}")
+            return False
+        h = health()
+        if not h.get("ok"):
+            _log(f"[automation] Detection engine unavailable, skipping auto-analysis")
+            return False
+        items = {i["stem"]: i for i in pending_list(ctx)}
+        if wanted_stems:
+            wanted = [str(s) for s in wanted_stems if str(s) in items]
+        else:
+            wanted = [i["stem"] for i in pending_list(ctx) if i["status"] in ("staged", "failed")]
+        if not wanted:
+            return False
+        files = {}
+        for s in wanted:
+            it = items[s]
+            base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
+            files[s] = str(base / f"{s}{it['ext']}")
+        mode = "thorough"
+        _JOB.update(state="running", kind="analysis", query="", mode=mode,
+                    project_id=ctx.get("id"),
+                    total=len(wanted), done=0, current=None, stage="queued",
+                    started=time.time(), finished=0.0,
+                    items={s: "queued" for s in wanted}, log=[], error="",
+                    pct=0.0, eta_s=None, beats=[], img_times=[],
+                    **{"pass": ""}, pass_idx=0, pass_total=0,
+                    pass_tile=0, pass_tiles=0,
+                    probe=[], device="", timing=None,
+                    trace=[], gpu=None)
+    with _ROI_PRECOMPUTE_LOCK:
+        _ROI_PRECOMPUTE_QUEUE.clear()
+    with _ACTIVE_ROI_LOCK:
+        for rp in list(_ACTIVE_ROI_PROCS.values()):
+            try:
+                rp.kill()
+            except Exception:
+                pass
+        _ACTIVE_ROI_PROCS.clear()
+    _tee_open(ctx["outputs"] / "_pipeline.log")
+    t = threading.Thread(target=_run_pipeline, args=(ctx, wanted, mode, files), daemon=True)
+    t.start()
+    _log(f"[automation] Started auto-analysis on {len(wanted)} capture(s) for project {ctx['id']}")
+    return True
+
+
+_AUTOMATION_LAST_CHECKED = {}
+
+
+def _automation_poller_worker():
+    """Background thread that periodically checks projects configured for auto-sync."""
+    _log("[automation] Background auto-sync poller active.")
+    while True:
+        try:
+            time.sleep(5)
+            projects = PS.list_projects()
+            now = time.time()
+            for p in projects:
+                pid = p.get("id")
+                if not pid or pid == "root":
+                    continue
+                auto_cfg = p.get("automation") or {}
+                if not auto_cfg.get("enabled"):
+                    continue
+                interval = int(auto_cfg.get("poll_interval_seconds") or 60)
+                if interval <= 0:
+                    continue  # manual sync only
+                last_t = _AUTOMATION_LAST_CHECKED.get(pid, 0.0)
+                if now - last_t >= interval:
+                    _AUTOMATION_LAST_CHECKED[pid] = now
+                    try:
+                        import automation_sync
+                        res = automation_sync.sync_project_automation(pid, log_fn=_log)
+                        if res.get("ok") and res.get("added_count", 0) > 0:
+                            ctx = _ctx(pid)
+                            if ctx:
+                                _refresh_data(ctx)
+                                if res.get("auto_analyze"):
+                                    _trigger_auto_analysis(ctx, res.get("added_stems", []))
+                    except Exception as exc:
+                        _log(f"[automation] Poller error for {pid}: {exc}")
+        except Exception as exc:
+            _log(f"[automation] Poller loop error: {exc}")
+            time.sleep(5)
+
+
+def _start_automation_poller():
+    t = threading.Thread(target=_automation_poller_worker, daemon=True)
+    t.start()
+
+
 
 
 
@@ -2058,6 +2154,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     except (OSError, json.JSONDecodeError):
                         continue
             return self._json({"queries": out[:20]})
+        if u.path == "/api/automation/detect-drone":
+            import automation_sync
+            drives = automation_sync.detect_dji_drives()
+            return self._json({"drives": drives})
+        m_auto_get = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/automation", u.path)
+        if m_auto_get:
+            pid = m_auto_get.group(1)
+            ctx = _ctx(pid)
+            if not ctx:
+                return self._json({"error": "no such project"}, 404)
+            p_file = ctx["dir"] / "project.json"
+            p_meta = PS.load_json(p_file, {}) if p_file.is_file() else {}
+            return self._json({"project_id": pid, "automation": p_meta.get("automation") or {"enabled": False}})
         if u.path == "/api/projects":
             return self._json({"projects": PS.list_projects()})
         m = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})", u.path)
@@ -2601,6 +2710,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     _refresh_data(ctx)
                 return self._json(res)
             return self._json({"error": "project not found"}, 404)
+        m_auto_put = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/automation", u.path)
+        if m_auto_put:
+            pid = m_auto_put.group(1)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            res = PS.update_project(pid, automation=body)
+            if res:
+                ctx = _ctx(pid)
+                if ctx:
+                    _refresh_data(ctx)
+                return self._json(res)
+            return self._json({"error": "project not found"}, 404)
         return self._json({"error": "not found"}, 404)
 
     def do_DELETE(self):  # noqa: N802
@@ -2668,6 +2792,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             import site_profiles as SP
             saved = SP.save_custom_profile(body)
             return self._json(saved)
+        if u.path == "/api/automation/test":
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            import automation_sync
+            source = body.get("source") or ("google_drive" if "google_drive" in body else "dji_drone")
+            if source == "google_drive":
+                cfg = body.get("google_drive") or body
+                res = automation_sync.test_google_drive_connection(cfg)
+            else:
+                cfg = body.get("dji_drone") or body
+                res = automation_sync.test_dji_connection(cfg)
+            return self._json(res, 200 if res.get("ok") else 400)
         if u.path == "/api/project":
             raw = self._body(limit_mb=1) or b"{}"
             try:
@@ -2682,9 +2821,54 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             macro_milestones = body.get("macro_milestones") if isinstance(body.get("macro_milestones"), list) else None
             taxonomy = body.get("taxonomy") if isinstance(body.get("taxonomy"), list) else None
             stages_input = body.get("stages_input") if isinstance(body.get("stages_input"), list) else None
+            automation = body.get("automation") if isinstance(body.get("automation"), dict) else None
             meta = PS.create_project(name, desc, site_type=site_type, geo_clustering=geo_clustering,
-                                     stages=stages, macro_milestones=macro_milestones, taxonomy=taxonomy, stages_input=stages_input)
+                                     stages=stages, macro_milestones=macro_milestones, taxonomy=taxonomy, stages_input=stages_input,
+                                     automation=automation)
+            if automation and automation.get("enabled"):
+                try:
+                    import automation_sync
+                    def _init_sync_worker(pid):
+                        time.sleep(1.0)
+                        res = automation_sync.sync_project_automation(pid, log_fn=_log)
+                        if res.get("ok") and res.get("added_count", 0) > 0:
+                            ctx = _ctx(pid)
+                            if ctx:
+                                _refresh_data(ctx)
+                                if res.get("auto_analyze"):
+                                    _trigger_auto_analysis(ctx, res.get("added_stems", []))
+                    threading.Thread(target=_init_sync_worker, args=(meta["id"],), daemon=True).start()
+                except Exception as exc:
+                    _log(f"[automation] Initial sync trigger error: {exc}")
             return self._json(meta)
+        m_sync = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/sync", u.path)
+        if m_sync:
+            pid = m_sync.group(1)
+            ctx = _ctx(pid)
+            if not ctx:
+                return self._json({"error": "no such project"}, 404)
+            import automation_sync
+            res = automation_sync.sync_project_automation(pid, log_fn=_log)
+            if res.get("ok"):
+                _refresh_data(ctx)
+                if res.get("added_count", 0) > 0 and res.get("auto_analyze"):
+                    _trigger_auto_analysis(ctx, res.get("added_stems", []))
+            return self._json(res, 200 if res.get("ok") else 400)
+        m_auto_cfg_post = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/automation", u.path)
+        if m_auto_cfg_post:
+            pid = m_auto_cfg_post.group(1)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            res = PS.update_project(pid, automation=body)
+            if res:
+                ctx = _ctx(pid)
+                if ctx:
+                    _refresh_data(ctx)
+                return self._json(res)
+            return self._json({"error": "project not found"}, 404)
         m_cfg = re.fullmatch(r"/api/projects/([a-z0-9][a-z0-9-]{0,63})/(?:config|milestones)", u.path)
         if m_cfg:
             pid = m_cfg.group(1)
@@ -4029,6 +4213,7 @@ def main() -> int:
     atexit.register(lambda: _stop_worker("server exiting"))
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
+    _start_automation_poller()
     handler = functools.partial(Handler, directory=str(ROOT))
     scheme = "https" if ssl_ctx else "http"
     print(f"[startup] Binding {scheme.upper()} server to {host}:{port}...", flush=True)

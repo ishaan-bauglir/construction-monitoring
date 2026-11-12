@@ -1,0 +1,109 @@
+{
+  "_comment": "Three structural elements: column / wall (concrete + masonry merged) / slab (floors + roofs merged). Prompt variants must be validated with tools/probe_prompts.py (--chunk 1 avoids cross-phrase score cannibalization). Groups are one per class so --groups still works; pass_mode 'single' runs one GDINO pass for all 3 classes. Thresholds are deliberately low (probe evidence: column phrase ceiling ~0.25 on site photos); geometry filters + containment dedupe + optional SigLIP2 verification control false positives.",
+  "default_profile": "car",
+  "detection": {
+    "model_id": "IDEA-Research/grounding-dino-tiny",
+    "box_threshold": 0.15,
+    "text_threshold": 0.1,
+    "max_side": 1024,
+    "iou_dedupe": 0.45,
+    "containment_dedupe": 0.7,
+    "cross_class_iou": 0.45,
+    "max_per_class": 200,
+    "tiering": true,
+    "pass_mode": "per_class",
+    "tile": {
+      "enabled": false,
+      "size": 1024,
+      "overlap": 0.25
+    }
+  },
+  "segmentation": {
+    "model_id": "facebook/sam2.1-hiera-tiny",
+    "max_side": 1024,
+    "multimask_output": true,
+    "mask_alpha": 0.45,
+    "min_mask_area_frac": 5e-05
+  },
+  "verification": {
+    "enabled": false,
+    "model_id": "google/siglip2-base-patch16-224",
+    "batch_size": 16,
+    "min_class_score": 0.08,
+    "min_confirmed_score": 0.2,
+    "rival_margin": 0.15,
+    "action": "flag"
+  },
+  "output": {
+    "save_masks": true,
+    "save_json": true,
+    "draw_legend": true
+  },
+  "profiles": {
+    "car": [
+      "cassis",
+      "engine",
+      "completed"
+    ]
+  },
+  "classes": [
+    {
+      "name": "cassis",
+      "group": "cassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff3b30",
+      "prompts": [
+        "car chassis",
+        "exposed car body",
+        "metal car frame"
+      ],
+      "box_threshold": 0.16,
+      "text_threshold": 0.12,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car chassis",
+        "a photo of cassis"
+      ]
+    },
+    {
+      "name": "engine",
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#00ff04",
+      "prompts": [
+        "car engine",
+        "exposed engine",
+        "petrol engine"
+      ],
+      "box_threshold": 0.16,
+      "text_threshold": 0.12,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car engine",
+        "a photo of engine"
+      ]
+    },
+    {
+      "name": "completed",
+      "group": "completed",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#5900ff",
+      "prompts": [
+        "car"
+      ],
+      "box_threshold": 0.16,
+      "text_threshold": 0.12,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car",
+        "a photo of completed"
+      ]
+    }
+  ]
+}

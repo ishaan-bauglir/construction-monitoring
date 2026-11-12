@@ -1,0 +1,95 @@
+1793961829.646 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\building-2\outputs
+1793961829.647 | [time] first-marker 0.03s after submit
+1793961829.648 | profile: building (3 classes)
+1793961829.648 | [[tstep]] t=+0.009 dt=0.003 step=job.prepare id=961829621
+1793961829.649 | [[stage]] file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg step=loading
+1793961829.675 | [[tstep]] t=+0.036 dt=0.026 step=image.decode file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg
+1793961829.676 |      site roi: loaded confirmed perimeter (57.4% frame coverage)
+1793961829.812 | [[stage]] file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg step=detecting
+1793961829.816 | [[pass]] class=column index=1/3 tiles=1 on cpu
+1793961829.816 | [[pass]] class=column index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1793961843.964 | [[pass_done]] class=column found=41 on cpu elapsed_s=14.1
+1793961844.292 | [[pass]] class=wall index=2/3 tiles=1 on cpu
+1793961844.297 | [[pass]] class=wall index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1793961857.859 | [[pass_done]] class=wall found=26 on cpu elapsed_s=13.6
+1793961857.974 | [[pass]] class=slab index=3/3 tiles=1 on cpu
+1793961857.975 | [[pass]] class=slab index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1793961871.765 | [[pass_done]] class=slab found=37 on cpu elapsed_s=13.8
+1793961871.871 |      gates: 120 discarded, 23 kept as unconfirmed (15 confirmed)
+1793961871.872 | [[tstep]] t=+42.233 dt=0.006 step=collect file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg raw=104
+1793961871.872 | [[tstep]] t=+42.234 dt=0.001 step=site.gate file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg
+1793961882.462 | [[tstep]] t=+52.823 dt=10.589 step=verify.forward file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg crops=15 dev=cpu
+1793961882.462 | [[tstep]] t=+52.824 dt=0.000 step=verify.tiers file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg crops=15
+1793961882.464 |      verify: 1 distractor crop(s) rejected
+1793961882.474 | [[tstep]] t=+52.836 dt=0.011 step=seg.resize file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg n_boxes=37
+1793961882.476 | [[stage]] file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg step=segmenting
+1793961882.476 | [[tstep]] t=+52.838 dt=0.000 step=sam.pre n_boxes=37
+1793961889.312 | [[tstep]] t=+59.673 dt=6.835 step=sam.forward dev=cpu
+1793961889.456 | [[tstep]] t=+59.819 dt=0.145 step=seg.masks file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg in_dets=37
+1793961889.459 |      tiers: 14 confirmed, 23 unconfirmed
+1793961889.459 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793961889.462 | [[tstep]] t=+59.823 dt=0.002 step=render.json file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961889.462 | [ok] stock-photo-construction-site-in-a-sunny-day-2584314953.jpg  (1500x1600)
+1793961889.464 |      detect 42.19s | segment 7.0s | render 0.0s | 37 element(s)
+1793961889.464 |        - column: 6 (+21 to review)
+1793961889.464 |        - slab: 4 (+2 to review)
+1793961889.464 |        - wall: 4
+1793961889.577 | [[done]] file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg elapsed=59.93
+1793961891.648 | [time] pg-sync 2.050s
+1793961891.650 | [time] dashboard-rebuild 2.070s
+1793961891.651 | [[tstep]] t=+60.560 dt=0.739 step=render.annotated file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961891.653 | [[tstep]] t=+60.841 dt=0.281 step=render.boxes file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961891.654 | [[tstep]] t=+61.083 dt=0.241 step=render.masks file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961891.655 | [[stage]] step=storey
+1793961915.772 | [[tstep]] t=+86.136 dt=25.049 step=storey.subprocess n=1
+1793961915.776 | {"stem": "stock-photo-construction-site-in-a-sunny-day-2584314953", "status": "ok", "storey_index": null, "storey_symbol": "top", "storey_label": "Top floor", "provider": "ollama"}
+1793961915.778 | {"ok": true, "summary": {"ok": 1, "cached": 0, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\building-2\\outputs"}
+1793961915.778 | [[tstep]] t=+86.140 dt=0.004 step=storey.rc rc=0 n=1
+1793961915.778 | [[job_done]] id=961829621 failures=0 elements=37
+1793961915.778 | [time] warm-job 86.2s (stdin submit -> job_done)
+1793961915.778 | === TIMING ===
+1793961915.778 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793961915.778 | [time] job-wall 86.2s (server-side, submit to settle)
+1793961915.784 |       42.19s  detect         file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg raw=104
+1793961915.785 |       25.05s  storey         images=1
+1793961915.788 |       10.59s  verify         file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg crops=15
+1793961915.788 |        7.00s  segment        file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.788 |        0.03s  decode         file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg
+1793961915.794 |        0.01s  collect        file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=38
+1793961915.794 |        0.00s  render         file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.797 |       84.87s  TOTAL
+1793961915.798 | === TRACE (per step) ===
+1793961915.798 |        t(s)    dt(s)  step
+1793961915.799 |   +   0.009    0.003  job.prepare                id=961829621
+1793961915.799 |   +   0.036    0.026  image.decode               file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg
+1793961915.799 |   +  42.233    0.006  collect                    file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg raw=104
+1793961915.802 |   +  42.234    0.001  site.gate                  file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg
+1793961915.802 |   +  52.823   10.589  verify.forward             file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg crops=15 dev=cpu
+1793961915.802 |   +  52.824    0.000  verify.tiers               file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg crops=15
+1793961915.803 |   +  52.836    0.011  seg.resize                 file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg n_boxes=37
+1793961915.803 |   +  52.838    0.000  sam.pre                    n_boxes=37
+1793961915.803 |   +  59.673    6.835  sam.forward                dev=cpu
+1793961915.803 |   +  59.819    0.145  seg.masks                  file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg in_dets=37
+1793961915.803 |   +  59.823    0.002  render.json                file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.803 |   +  60.560    0.739  render.annotated           file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.803 |   +  60.841    0.281  render.boxes               file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.803 |   +  61.083    0.241  render.masks               file=stock-photo-construction-site-in-a-sunny-day-2584314953.jpg dets=37
+1793961915.803 |   +  86.136   25.049  storey.subprocess          n=1
+1793961915.803 |   +  86.140    0.004  storey.rc                  rc=0 n=1
+1793961915.803 | === ACCOUNT (where the wall clock went) ===
+1793961915.803 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793961915.803 |       42.19s  detect
+1793961915.803 |       25.05s  storey
+1793961915.803 |       10.59s  verify
+1793961915.812 |        7.00s  segment
+1793961915.812 |        0.03s  decode
+1793961915.812 |        0.01s  collect
+1793961915.812 |        0.00s  render
+1793961915.815 |       84.87s  accounted stages
+1793961915.815 |       86.14s  job wall
+1793961915.815 |        1.27s  UNACCOUNTED (1%)  queue/spawn/IPC/IO/untimed work
+1793961915.815 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1793961915.818 |   job: 961829621
+1793961917.850 | [time] pg-sync 2.053s
+1793961917.851 | [time] dashboard-rebuild 2.065s
+1793961917.852 | [job] finished, dashboard rebuilt

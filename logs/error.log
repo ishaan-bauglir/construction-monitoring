@@ -35986,3 +35986,217 @@ KeyboardInterrupt
 2026-11-04 10:48:41.011 | [STDERR] No distinctive construction site boundary detected for /data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-test-on-server-1/uploads/CMRL_Image_20_.jpg
 2026-11-04 10:48:44.748 | [STDERR] No distinctive construction site boundary detected for /data1/aimlDevTeam/Construction_Monitoring/repo/projects/metro-test-on-server-1/uploads/CMRL_Image_21_.jpg
 >>>>>>> 9c26a08 (server side errors and kinks)
+2026-11-06 11:35:07.835 | [STDERR] Traceback (most recent call last):
+2026-11-06 11:35:07.838 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 3220, in _do_post
+2026-11-06 11:35:07.839 | [STDERR]     return self._json({"ok": False, "error": clean_err, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 422)
+2026-11-06 11:35:07.839 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.839 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1846, in _json
+2026-11-06 11:35:07.839 | [STDERR]     self.wfile.write(body)
+2026-11-06 11:35:07.841 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-06 11:35:07.841 | [STDERR]     self._sock.sendall(b)
+2026-11-06 11:35:07.842 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1210, in sendall
+2026-11-06 11:35:07.842 | [STDERR]     v = self.send(byte_view[count:])
+2026-11-06 11:35:07.842 | [STDERR]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.843 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1179, in send
+2026-11-06 11:35:07.843 | [STDERR]     return self._sslobj.write(data)
+2026-11-06 11:35:07.843 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.844 | [STDERR] ssl.SSLEOFError: EOF occurred in violation of protocol (_ssl.c:2427)
+2026-11-06 11:35:07.845 | [STDERR] 
+2026-11-06 11:35:07.845 | [STDERR] During handling of the above exception, another exception occurred:
+2026-11-06 11:35:07.845 | [STDERR] 
+2026-11-06 11:35:07.845 | [STDERR] Traceback (most recent call last):
+2026-11-06 11:35:07.849 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 2654, in do_POST
+2026-11-06 11:35:07.849 | [STDERR]     self._do_post()
+2026-11-06 11:35:07.849 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 3223, in _do_post
+2026-11-06 11:35:07.849 | [STDERR]     return self._json({"ok": False, "error": str(exc), "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 500)
+2026-11-06 11:35:07.851 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.851 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1845, in _json
+2026-11-06 11:35:07.851 | [STDERR]     self.end_headers()
+2026-11-06 11:35:07.852 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1873, in end_headers
+2026-11-06 11:35:07.853 | [STDERR]     super().end_headers()
+2026-11-06 11:35:07.854 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\http\server.py", line 538, in end_headers
+2026-11-06 11:35:07.854 | [STDERR]     self.flush_headers()
+2026-11-06 11:35:07.854 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\http\server.py", line 542, in flush_headers
+2026-11-06 11:35:07.855 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-11-06 11:35:07.855 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-06 11:35:07.856 | [STDERR]     self._sock.sendall(b)
+2026-11-06 11:35:07.856 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1210, in sendall
+2026-11-06 11:35:07.856 | [STDERR]     v = self.send(byte_view[count:])
+2026-11-06 11:35:07.856 | [STDERR]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.857 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1179, in send
+2026-11-06 11:35:07.858 | [STDERR]     return self._sslobj.write(data)
+2026-11-06 11:35:07.858 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 11:35:07.858 | [STDERR] ssl.SSLEOFError: EOF occurred in violation of protocol (_ssl.c:2427)
+2026-11-06 11:35:13.668 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 11:35:13.794 | [STDERR] Loading weights:  23%|##2       | 224/978 [00:00<00:00, 2170.54it/s]
+2026-11-06 11:35:13.898 | [STDERR] Loading weights:  69%|######8   | 670/978 [00:00<00:00, 3412.46it/s]
+2026-11-06 11:35:14.364 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1452.97it/s]
+2026-11-06 11:35:14.372 | [STDERR] 
+2026-11-06 11:35:14.449 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 11:35:14.616 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 11:35:14.747 | [STDERR] Loading weights:  93%|#########2| 287/309 [00:00<00:00, 2525.90it/s]
+2026-11-06 11:35:14.752 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 2606.04it/s]
+2026-11-06 11:35:14.754 | [STDERR] 
+2026-11-06 11:35:14.822 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 11:35:14.822 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 11:35:18.204 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 11:35:18.413 | [STDERR] Loading weights:   6%|5         | 23/408 [00:00<00:01, 225.49it/s]
+2026-11-06 11:35:18.619 | [STDERR] Loading weights:  11%|#1        | 46/408 [00:00<00:02, 141.48it/s]
+2026-11-06 11:35:18.782 | [STDERR] Loading weights:  15%|#5        | 62/408 [00:00<00:02, 118.57it/s]
+2026-11-06 11:35:18.972 | [STDERR] Loading weights:  18%|#8        | 75/408 [00:00<00:03, 97.06it/s] 
+2026-11-06 11:35:19.032 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 559.19it/s]
+2026-11-06 11:35:19.034 | [STDERR] 
+2026-11-06 12:10:08.360 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 12:10:08.499 | [STDERR] Loading weights:   5%|5         | 50/978 [00:00<00:01, 492.12it/s]
+2026-11-06 12:10:08.603 | [STDERR] Loading weights:  25%|##4       | 244/978 [00:00<00:00, 1300.31it/s]
+2026-11-06 12:10:08.719 | [STDERR] Loading weights:  45%|####4     | 440/978 [00:00<00:00, 1494.48it/s]
+2026-11-06 12:10:09.585 | [STDERR] Loading weights:  60%|######    | 588/978 [00:01<00:01, 385.00it/s] 
+2026-11-06 12:10:09.616 | [STDERR] Loading weights: 100%|##########| 978/978 [00:01<00:00, 801.79it/s]
+2026-11-06 12:10:09.620 | [STDERR] 
+2026-11-06 12:10:09.755 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 12:10:10.030 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 12:10:10.167 | [STDERR] Loading weights:  81%|########  | 250/309 [00:00<00:00, 1940.19it/s]
+2026-11-06 12:10:10.226 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 1642.45it/s]
+2026-11-06 12:10:10.228 | [STDERR] 
+2026-11-06 12:10:10.333 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 12:10:10.337 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 12:10:16.058 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 12:10:16.359 | [STDERR] Loading weights:   4%|4         | 17/408 [00:00<00:02, 158.06it/s]
+2026-11-06 12:10:16.531 | [STDERR] Loading weights:   8%|8         | 33/408 [00:00<00:03, 113.50it/s]
+2026-11-06 12:10:16.853 | [STDERR] Loading weights:  11%|#1        | 46/408 [00:00<00:05, 65.67it/s] 
+2026-11-06 12:10:17.130 | [STDERR] Loading weights:  13%|#3        | 55/408 [00:00<00:06, 52.68it/s]
+2026-11-06 12:10:17.185 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 437.11it/s]
+2026-11-06 12:10:17.187 | [STDERR] 
+2026-11-06 12:42:38.659 | [STDERR] Traceback (most recent call last):
+2026-11-06 12:42:38.665 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 3220, in _do_post
+2026-11-06 12:42:38.665 | [STDERR]     return self._json({"ok": False, "error": clean_err, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 422)
+2026-11-06 12:42:38.665 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.665 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1846, in _json
+2026-11-06 12:42:38.667 | [STDERR]     self.wfile.write(body)
+2026-11-06 12:42:38.667 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-06 12:42:38.667 | [STDERR]     self._sock.sendall(b)
+2026-11-06 12:42:38.669 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1210, in sendall
+2026-11-06 12:42:38.669 | [STDERR]     v = self.send(byte_view[count:])
+2026-11-06 12:42:38.669 | [STDERR]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.669 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1179, in send
+2026-11-06 12:42:38.671 | [STDERR]     return self._sslobj.write(data)
+2026-11-06 12:42:38.671 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.671 | [STDERR] ssl.SSLEOFError: EOF occurred in violation of protocol (_ssl.c:2427)
+2026-11-06 12:42:38.671 | [STDERR] 
+2026-11-06 12:42:38.673 | [STDERR] During handling of the above exception, another exception occurred:
+2026-11-06 12:42:38.673 | [STDERR] 
+2026-11-06 12:42:38.673 | [STDERR] Traceback (most recent call last):
+2026-11-06 12:42:38.675 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 2654, in do_POST
+2026-11-06 12:42:38.675 | [STDERR]     self._do_post()
+2026-11-06 12:42:38.675 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 3223, in _do_post
+2026-11-06 12:42:38.675 | [STDERR]     return self._json({"ok": False, "error": str(exc), "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 500)
+2026-11-06 12:42:38.675 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.677 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1845, in _json
+2026-11-06 12:42:38.677 | [STDERR]     self.end_headers()
+2026-11-06 12:42:38.677 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1873, in end_headers
+2026-11-06 12:42:38.677 | [STDERR]     super().end_headers()
+2026-11-06 12:42:38.679 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\http\server.py", line 538, in end_headers
+2026-11-06 12:42:38.679 | [STDERR]     self.flush_headers()
+2026-11-06 12:42:38.681 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\http\server.py", line 542, in flush_headers
+2026-11-06 12:42:38.681 | [STDERR]     self.wfile.write(b"".join(self._headers_buffer))
+2026-11-06 12:42:38.681 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-06 12:42:38.681 | [STDERR]     self._sock.sendall(b)
+2026-11-06 12:42:38.683 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1210, in sendall
+2026-11-06 12:42:38.683 | [STDERR]     v = self.send(byte_view[count:])
+2026-11-06 12:42:38.683 | [STDERR]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.683 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\ssl.py", line 1179, in send
+2026-11-06 12:42:38.685 | [STDERR]     return self._sslobj.write(data)
+2026-11-06 12:42:38.685 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-06 12:42:38.685 | [STDERR] ssl.SSLEOFError: EOF occurred in violation of protocol (_ssl.c:2427)
+2026-11-06 16:07:02.044 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 16:07:02.156 | [STDERR] Loading weights:  23%|##3       | 225/978 [00:00<00:00, 2238.44it/s]
+2026-11-06 16:07:02.463 | [STDERR] Loading weights:  46%|####5     | 449/978 [00:00<00:00, 1011.56it/s]
+2026-11-06 16:07:02.480 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 2305.74it/s]
+2026-11-06 16:07:02.484 | [STDERR] 
+2026-11-06 16:07:02.529 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 16:07:02.653 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 16:07:02.744 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 3794.45it/s]
+2026-11-06 16:07:02.745 | [STDERR] 
+2026-11-06 16:07:02.773 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 16:07:02.773 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 16:07:04.812 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 16:07:04.990 | [STDERR] Loading weights:  15%|#5        | 63/408 [00:00<00:00, 612.87it/s]
+2026-11-06 16:07:05.207 | [STDERR] Loading weights:  31%|###       | 125/408 [00:00<00:00, 373.43it/s]
+2026-11-06 16:07:05.254 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 1112.39it/s]
+2026-11-06 16:07:05.255 | [STDERR] 
+2026-11-06 20:20:58.548 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 20:20:58.698 | [STDERR] Loading weights:  65%|######5   | 640/978 [00:00<00:00, 6166.49it/s]
+2026-11-06 20:20:59.204 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1602.19it/s]
+2026-11-06 20:20:59.204 | [STDERR] 
+2026-11-06 20:20:59.280 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 20:20:59.489 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 20:20:59.601 | [STDERR] Loading weights:  89%|########8 | 274/309 [00:00<00:00, 2691.22it/s]
+2026-11-06 20:20:59.619 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 2376.27it/s]
+2026-11-06 20:20:59.621 | [STDERR] 
+2026-11-06 20:20:59.697 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 20:20:59.697 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 20:21:03.360 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 20:21:03.596 | [STDERR] Loading weights:   7%|7         | 29/408 [00:00<00:01, 266.45it/s]
+2026-11-06 20:21:03.848 | [STDERR] Loading weights:  14%|#3        | 56/408 [00:00<00:02, 144.06it/s]
+2026-11-06 20:21:04.017 | [STDERR] Loading weights:  18%|#8        | 74/408 [00:00<00:02, 128.32it/s]
+2026-11-06 20:21:04.199 | [STDERR] Loading weights:  22%|##1       | 89/408 [00:00<00:02, 111.95it/s]
+2026-11-06 20:21:04.252 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 533.31it/s]
+2026-11-06 20:21:04.254 | [STDERR] 
+2026-11-06 21:09:29.214 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 21:09:29.366 | [STDERR] Loading weights:  64%|######4   | 628/978 [00:00<00:00, 5504.98it/s]
+2026-11-06 21:09:29.851 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1633.05it/s]
+2026-11-06 21:09:29.851 | [STDERR] 
+2026-11-06 21:09:29.932 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 21:09:30.138 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 21:09:30.267 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 3136.83it/s]
+2026-11-06 21:09:30.269 | [STDERR] 
+2026-11-06 21:09:30.327 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 21:09:30.327 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 21:09:33.718 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 21:09:33.922 | [STDERR] Loading weights:  15%|#5        | 63/408 [00:00<00:00, 601.78it/s]
+2026-11-06 21:09:34.189 | [STDERR] Loading weights:  30%|###       | 124/408 [00:00<00:00, 321.14it/s]
+2026-11-06 21:09:34.301 | [STDERR] Loading weights:  40%|###9      | 163/408 [00:00<00:00, 322.43it/s]
+2026-11-06 21:09:34.464 | [STDERR] Loading weights:  49%|####8     | 199/408 [00:00<00:00, 278.11it/s]
+2026-11-06 21:09:34.472 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 624.57it/s]
+2026-11-06 21:09:34.472 | [STDERR] 
+2026-11-06 22:15:55.176 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-06 22:15:55.316 | [STDERR] Loading weights:  41%|####      | 400/978 [00:00<00:00, 3901.26it/s]
+2026-11-06 22:15:55.584 | [STDERR] Loading weights:  81%|########  | 791/978 [00:00<00:00, 1999.89it/s]
+2026-11-06 22:15:55.856 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1520.64it/s]
+2026-11-06 22:15:55.856 | [STDERR] 
+2026-11-06 22:15:55.904 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-06 22:15:56.103 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-06 22:15:56.217 | [STDERR] Loading weights:  54%|#####3    | 166/309 [00:00<00:00, 1635.62it/s]
+2026-11-06 22:15:56.221 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 2928.98it/s]
+2026-11-06 22:15:56.223 | [STDERR] 
+2026-11-06 22:15:56.283 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-06 22:15:56.286 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-06 22:15:59.637 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-06 22:15:59.865 | [STDERR] Loading weights:   7%|7         | 30/408 [00:00<00:01, 298.64it/s]
+2026-11-06 22:16:00.044 | [STDERR] Loading weights:  15%|#4        | 60/408 [00:00<00:01, 203.78it/s]
+2026-11-06 22:16:00.326 | [STDERR] Loading weights:  20%|##        | 83/408 [00:00<00:02, 128.32it/s]
+2026-11-06 22:16:00.426 | [STDERR] Loading weights:  25%|##4       | 101/408 [00:00<00:02, 140.46it/s]
+2026-11-06 22:16:00.444 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 599.00it/s]
+2026-11-06 22:16:00.444 | [STDERR] 
+2026-11-12 10:38:24.244 | [STDERR] Traceback (most recent call last):
+2026-11-12 10:38:24.246 | [STDERR] Traceback (most recent call last):
+2026-11-12 10:38:24.247 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1982, in do_GET
+2026-11-12 10:38:24.247 | [STDERR]     self._do_get()
+2026-11-12 10:38:24.247 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1982, in do_GET
+2026-11-12 10:38:24.247 | [STDERR]     self._do_get()
+2026-11-12 10:38:24.248 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1996, in _do_get
+2026-11-12 10:38:24.249 | [STDERR]     return self._json(health(refresh="refresh" in (u.query or "")))
+2026-11-12 10:38:24.249 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-12 10:38:24.250 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1942, in _json
+2026-11-12 10:38:24.250 | [STDERR]     self.wfile.write(body)
+2026-11-12 10:38:24.250 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-12 10:38:24.251 | [STDERR]     self._sock.sendall(b)
+2026-11-12 10:38:24.252 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1996, in _do_get
+2026-11-12 10:38:24.252 | [STDERR]     return self._json(health(refresh="refresh" in (u.query or "")))
+2026-11-12 10:38:24.252 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-12 10:38:24.253 | [STDERR] ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+2026-11-12 10:38:24.254 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\tools\app_server.py", line 1942, in _json
+2026-11-12 10:38:24.254 | [STDERR]     self.wfile.write(body)
+2026-11-12 10:38:24.254 | [STDERR]   File "C:\Users\ASUS\AppData\Local\Programs\Python\Python312-arm64\Lib\socketserver.py", line 845, in write
+2026-11-12 10:38:24.254 | [STDERR]     self._sock.sendall(b)
+2026-11-12 10:38:24.256 | [STDERR] ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine

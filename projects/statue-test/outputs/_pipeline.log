@@ -1,0 +1,54 @@
+1793963001.240 | [roi-precompute] Precompute finished for statue (rc=1)
+1793963001.243 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\statue-test\outputs
+1793963001.244 | [time] first-marker 0.01s after submit
+1793963001.245 | profile: statue (3 classes)
+1793963001.246 | [[tstep]] t=+0.003 dt=0.002 step=job.prepare id=963001238
+1793963001.246 | [[stage]] file=statue.jpg step=loading
+1793963001.275 | [[tstep]] t=+0.033 dt=0.029 step=image.decode file=statue.jpg
+1793963001.275 |      site roi: loaded confirmed perimeter (14.3% frame coverage)
+1793963001.512 | [[stage]] file=statue.jpg step=detecting
+1793963001.515 | [[pass]] class=all index=1/1 tiles=2 on cpu
+1793963001.515 | [[pass]] class=all index=1/1 tiles=2/2 (batch_size=2 on cpu)
+1793963021.455 | [[pass_done]] class=all found=40 on cpu elapsed_s=19.9
+1793963021.581 |      gates: 33 discarded, 0 kept as unconfirmed (7 confirmed)
+1793963021.581 | [[tstep]] t=+20.341 dt=0.001 step=collect file=statue.jpg raw=40
+1793963021.583 | [[tstep]] t=+20.341 dt=0.000 step=site.gate file=statue.jpg
+1793963027.089 | [[tstep]] t=+25.848 dt=5.507 step=verify.forward file=statue.jpg crops=7 dev=cpu
+1793963027.091 | [[tstep]] t=+25.849 dt=0.000 step=verify.tiers file=statue.jpg crops=7
+1793963027.109 | [[tstep]] t=+25.868 dt=0.018 step=seg.resize file=statue.jpg n_boxes=7
+1793963027.110 | [[stage]] file=statue.jpg step=segmenting
+1793963027.110 | [[tstep]] t=+25.869 dt=0.000 step=sam.pre n_boxes=7
+1793963031.658 | [[tstep]] t=+30.418 dt=4.549 step=sam.forward dev=cpu
+1793963031.679 | [[tstep]] t=+30.438 dt=0.019 step=seg.masks file=statue.jpg in_dets=7
+1793963031.679 |      tiers: 7 confirmed, 0 unconfirmed
+1793963031.681 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793963031.684 | [[tstep]] t=+30.442 dt=0.001 step=render.json file=statue.jpg dets=7
+1793963031.684 | [ok] statue.jpg  (2592x1726)
+1793963031.686 |      detect 20.31s | segment 4.59s | render 0.0s | 7 element(s)
+1793963031.686 |        - stage_1: 4
+1793963031.688 |        - stage_3: 2
+1793963031.689 |        - stage_2: 1
+1793963031.809 | [[done]] file=statue.jpg elapsed=30.57
+1793963033.869 | [time] pg-sync 2.044s
+1793963033.870 | [time] dashboard-rebuild 2.058s
+1793963033.871 | [[tstep]] t=+31.036 dt=0.596 step=render.annotated file=statue.jpg dets=7
+1793963033.871 | [[tstep]] t=+31.392 dt=0.355 step=render.boxes file=statue.jpg dets=7
+1793963033.874 | [[tstep]] t=+31.477 dt=0.084 step=render.masks file=statue.jpg dets=7
+1793963033.874 | [[job_done]] id=963001238 failures=0 elements=7
+1793963033.875 | === TIMING ===
+1793963033.875 | [time] warm-job 32.6s (stdin submit -> job_done)
+1793963033.876 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793963033.876 | [time] job-wall 32.6s (server-side, submit to settle)
+1793963033.876 |       20.30s  detect         file=statue.jpg raw=40
+1793963033.880 |        5.51s  verify         file=statue.jpg crops=7
+1793963033.882 |        4.59s  segment        file=statue.jpg dets=7
+1793963033.882 |        0.03s  decode         file=statue.jpg
+1793963033.885 |        0.00s  collect        file=statue.jpg dets=7
+1793963033.892 |        0.00s  render         file=statue.jpg dets=7
+1793963033.896 |        0.00s  storey         images=1
+1793963033.900 |       30.44s  TOTAL
+1793963033.900 | [time] pg-sync 0.000s
+1793963033.901 | === TRACE (per step) ===
+1793963033.902 | [time] dashboard-rebuild 0.021s
+1793963033.902 |        t(s)    dt(s)  step
+1793963033.903 | [job] finished, dashboard rebuilt

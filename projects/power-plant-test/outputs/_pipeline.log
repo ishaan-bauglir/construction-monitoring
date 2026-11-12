@@ -1,0 +1,238 @@
+1793979563.477 | [worker] starting (gen 2): loading models, one time only
+1793979563.534 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1793979564.482 | [[serve]] waiting
+1793979564.483 | [[stage]] step=models
+1793979568.366 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1793979568.373 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1793979568.495 | [[tstep]] t=+4.022 dt=0.130 step=load.gd_proc
+1793979568.495 | [models] loading Grounding DINO weights onto cpu...
+1793979569.367 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1793979569.851 | Loading weights:  64%|######4   | 628/978 [00:00<00:00, 5504.98it/s]
+1793979569.851 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1633.05it/s]
+1793979569.906 | [[tstep]] t=+5.425 dt=1.402 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1793979569.924 | [[tstep]] t=+5.444 dt=0.017 step=load.gd_to dev=cpu
+1793979569.924 | [models] Grounding DINO loaded successfully on cpu
+1793979569.927 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1793979569.933 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1793979570.267 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1793979570.269 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 3136.83it/s]
+1793979570.279 | [[tstep]] t=+5.799 dt=0.354 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1793979570.281 | [[tstep]] t=+5.802 dt=0.002 step=load.sam_to dev=cpu
+1793979570.283 | [models] loading SAM2 processor...
+1793979570.292 | [[tstep]] t=+5.812 dt=0.009 step=load.sam_proc
+1793979570.292 | [models] SAM2 loaded successfully on cpu
+1793979570.294 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1793979570.294 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1793979570.327 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1793979570.327 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1793979573.922 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1793979574.176 | Loading weights:  15%|#5        | 63/408 [00:00<00:00, 601.78it/s]
+1793979574.296 | Loading weights:  30%|###       | 124/408 [00:00<00:00, 321.14it/s]
+1793979574.465 | Loading weights:  40%|###9      | 163/408 [00:00<00:00, 322.43it/s]
+1793979574.472 | Loading weights:  49%|####8     | 199/408 [00:00<00:00, 278.11it/s]
+1793979574.472 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 624.57it/s]
+1793979574.494 | [[tstep]] t=+10.014 dt=4.200 step=load.verifier model=google/siglip2-base-patch16-224
+1793979574.496 | [models] SigLIP2 verifier loaded successfully on cpu
+1793979574.496 | [[tstep]] t=+10.015 dt=0.001 step=models.devices gd=cpu sam=cpu verifier=cpu
+1793979574.497 | [[ready]]
+1793979574.497 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793979574.498 | [time] worker-boot 11.0s (spawn -> models resident, one time only)
+1793979574.499 | [worker] models resident
+1793979574.506 | [[tstep]] t=+0.004 dt=0.004 step=gpu.unavailable why=nvidia-smi_not_found
+1793979574.507 | [time] first-marker 0.01s after submit
+1793979574.508 | images: 4 -> C:\Users\ASUS\Desktop\construction monitoring\projects\power-plant-test\outputs
+1793979574.508 | profile: power_plant (4 classes)
+1793979574.510 | [[tstep]] t=+0.006 dt=0.001 step=job.prepare id=979574499
+1793979574.511 | [[stage]] file=OQ4A1352.jpg step=loading
+1793979574.517 | [[tstep]] t=+0.019 dt=0.011 step=image.decode file=OQ4A1352.jpg
+1793979574.517 |      site roi: loaded confirmed perimeter (46.4% frame coverage)
+1793979574.545 | [[stage]] file=OQ4A1352.jpg step=detecting
+1793979574.549 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1 on cpu
+1793979574.550 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1/1 (batch_size=1 on cpu)
+1793979604.960 | [[pass_done]] class=power_house_turbine_halll found=9 on cpu elapsed_s=30.4
+1793979605.137 | [[pass]] class=cooling_towers index=2/4 tiles=1 on cpu
+1793979605.139 | [[pass]] class=cooling_towers index=2/4 tiles=1/1 (batch_size=1 on cpu)
+1793979635.713 | [[pass_done]] class=cooling_towers found=9 on cpu elapsed_s=30.6
+1793979635.850 | [[pass]] class=chimney index=3/4 tiles=1 on cpu
+1793979635.850 | [[pass]] class=chimney index=3/4 tiles=1/1 (batch_size=1 on cpu)
+1793979666.122 | [[pass_done]] class=chimney found=11 on cpu elapsed_s=30.3
+1793979666.292 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1 on cpu
+1793979666.294 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1/1 (batch_size=1 on cpu)
+1793979696.729 | [[pass_done]] class=balance_of_plant_piping found=26 on cpu elapsed_s=30.4
+1793979696.865 |      gates: 40 discarded, 0 kept as unconfirmed (15 confirmed)
+1793979696.868 | [[tstep]] t=+122.366 dt=0.004 step=collect file=OQ4A1352.jpg raw=55
+1793979696.869 | [[tstep]] t=+122.367 dt=0.000 step=site.gate file=OQ4A1352.jpg
+1793979719.014 | [[tstep]] t=+144.513 dt=22.146 step=verify.forward file=OQ4A1352.jpg crops=15 dev=cpu
+1793979719.016 | [[tstep]] t=+144.515 dt=0.000 step=verify.tiers file=OQ4A1352.jpg crops=15
+1793979719.017 |      verify: 3 distractor crop(s) rejected
+1793979719.018 | [[tstep]] t=+144.515 dt=0.000 step=seg.resize file=OQ4A1352.jpg n_boxes=12
+1793979719.019 | [[stage]] file=OQ4A1352.jpg step=segmenting
+1793979719.019 | [[tstep]] t=+144.516 dt=0.000 step=sam.pre n_boxes=12
+1793979730.710 | [[tstep]] t=+156.209 dt=11.693 step=sam.forward dev=cpu
+1793979730.731 | [[tstep]] t=+156.229 dt=0.019 step=seg.masks file=OQ4A1352.jpg in_dets=12
+1793979730.731 |      tiers: 12 confirmed, 0 unconfirmed
+1793979730.733 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793979730.734 | [[tstep]] t=+156.233 dt=0.001 step=render.json file=OQ4A1352.jpg dets=12
+1793979730.735 | [ok] OQ4A1352.jpg  (650x433)
+1793979730.736 |      detect 122.34s | segment 11.72s | render 0.0s | 12 element(s)
+1793979730.736 |        - power_house_turbine_halll: 5
+1793979730.737 |        - cooling_towers: 4
+1793979730.737 |        - balance_of_plant_piping: 3
+1793979730.918 | [[done]] file=OQ4A1352.jpg elapsed=156.42
+1793979732.979 | [time] pg-sync 2.036s
+1793979732.982 | [time] dashboard-rebuild 2.057s
+1793979732.982 | [[stage]] file=OQ4A1371.jpg step=loading
+1793979732.984 | [[tstep]] t=+156.437 dt=0.013 step=image.decode file=OQ4A1371.jpg
+1793979732.984 |      site roi: loaded confirmed perimeter (35.4% frame coverage)
+1793979732.985 | [[stage]] file=OQ4A1371.jpg step=detecting
+1793979732.986 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1 on cpu
+1793979732.986 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1/1 (batch_size=1 on cpu)
+1793979732.987 | [[tstep]] t=+156.569 dt=0.338 step=render.annotated file=OQ4A1352.jpg dets=12
+1793979732.989 | [[tstep]] t=+156.648 dt=0.078 step=render.boxes file=OQ4A1352.jpg dets=12
+1793979732.991 | [[tstep]] t=+156.701 dt=0.053 step=render.masks file=OQ4A1352.jpg dets=12
+1793979761.599 | [[pass_done]] class=power_house_turbine_halll found=8 on cpu elapsed_s=30.6
+1793979761.735 | [[pass]] class=cooling_towers index=2/4 tiles=1 on cpu
+1793979761.737 | [[pass]] class=cooling_towers index=2/4 tiles=1/1 (batch_size=1 on cpu)
+1793979793.811 | [[pass_done]] class=cooling_towers found=10 on cpu elapsed_s=32.1
+1793979793.949 | [[pass]] class=chimney index=3/4 tiles=1 on cpu
+1793979793.951 | [[pass]] class=chimney index=3/4 tiles=1/1 (batch_size=1 on cpu)
+1793979826.003 | [[pass_done]] class=chimney found=13 on cpu elapsed_s=32.1
+1793979826.176 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1 on cpu
+1793979826.176 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1/1 (batch_size=1 on cpu)
+1793979857.869 | [[pass_done]] class=balance_of_plant_piping found=14 on cpu elapsed_s=31.7
+1793979858.001 |      gates: 29 discarded, 1 kept as unconfirmed (15 confirmed)
+1793979858.001 | [[tstep]] t=+283.500 dt=0.004 step=collect file=OQ4A1371.jpg raw=45
+1793979858.001 | [[tstep]] t=+283.501 dt=0.000 step=site.gate file=OQ4A1371.jpg
+1793979880.218 | [[tstep]] t=+305.717 dt=22.215 step=verify.forward file=OQ4A1371.jpg crops=15 dev=cpu
+1793979880.220 | [[tstep]] t=+305.718 dt=0.000 step=verify.tiers file=OQ4A1371.jpg crops=15
+1793979880.220 |      verify: 6 distractor crop(s) rejected
+1793979880.221 | [[tstep]] t=+305.719 dt=0.000 step=seg.resize file=OQ4A1371.jpg n_boxes=10
+1793979880.222 | [[stage]] file=OQ4A1371.jpg step=segmenting
+1793979880.222 | [[tstep]] t=+305.719 dt=0.000 step=sam.pre n_boxes=10
+1793979891.593 | [[tstep]] t=+317.092 dt=11.373 step=sam.forward dev=cpu
+1793979891.614 | [[tstep]] t=+317.112 dt=0.019 step=seg.masks file=OQ4A1371.jpg in_dets=10
+1793979891.616 |      tiers: 9 confirmed, 1 unconfirmed
+1793979891.617 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793979891.617 | [[tstep]] t=+317.115 dt=0.001 step=render.json file=OQ4A1371.jpg dets=10
+1793979891.618 | [ok] OQ4A1371.jpg  (650x433)
+1793979891.619 |      detect 127.06s | segment 11.4s | render 0.0s | 10 element(s)
+1793979891.619 |        - cooling_towers: 4
+1793979891.619 |        - power_house_turbine_halll: 3
+1793979891.619 |        - balance_of_plant_piping: 2
+1793979891.744 | [[done]] file=OQ4A1371.jpg elapsed=160.83
+1793979893.820 | [time] pg-sync 2.037s
+1793979893.829 | [time] dashboard-rebuild 2.079s
+1793979893.833 | [[stage]] file=WCK_8540.jpg step=loading
+1793979893.836 | [[tstep]] t=+317.267 dt=0.017 step=image.decode file=WCK_8540.jpg
+1793979893.836 |      site roi: loaded confirmed perimeter (40.9% frame coverage)
+1793979893.846 | [[stage]] file=WCK_8540.jpg step=detecting
+1793979893.849 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1 on cpu
+1793979893.849 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1/1 (batch_size=1 on cpu)
+1793979893.851 | [[tstep]] t=+317.370 dt=0.257 step=render.annotated file=OQ4A1371.jpg dets=10
+1793979893.852 | [[tstep]] t=+317.450 dt=0.079 step=render.boxes file=OQ4A1371.jpg dets=10
+1793979893.855 | [[tstep]] t=+317.494 dt=0.043 step=render.masks file=OQ4A1371.jpg dets=10
+1793979931.566 | [[pass_done]] class=power_house_turbine_halll found=13 on cpu elapsed_s=39.8
+1793979931.690 | [[pass]] class=cooling_towers index=2/4 tiles=1 on cpu
+1793979931.692 | [[pass]] class=cooling_towers index=2/4 tiles=1/1 (batch_size=1 on cpu)
+1793979972.428 | [[pass_done]] class=cooling_towers found=10 on cpu elapsed_s=40.7
+1793979972.606 | [[pass]] class=chimney index=3/4 tiles=1 on cpu
+1793979972.606 | [[pass]] class=chimney index=3/4 tiles=1/1 (batch_size=1 on cpu)
+1793980013.331 | [[pass_done]] class=chimney found=21 on cpu elapsed_s=40.7
+1793980013.462 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1 on cpu
+1793980013.462 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1/1 (batch_size=1 on cpu)
+1793980054.538 | [[pass_done]] class=balance_of_plant_piping found=16 on cpu elapsed_s=41.1
+1793980054.669 |      gates: 41 discarded, 0 kept as unconfirmed (19 confirmed)
+1793980054.682 | [[tstep]] t=+480.179 dt=0.005 step=collect file=WCK_8540.jpg raw=60
+1793980054.682 | [[tstep]] t=+480.180 dt=0.000 step=site.gate file=WCK_8540.jpg
+1793980085.550 | [[tstep]] t=+511.048 dt=30.868 step=verify.forward file=WCK_8540.jpg crops=19 dev=cpu
+1793980085.550 | [[tstep]] t=+511.049 dt=0.000 step=verify.tiers file=WCK_8540.jpg crops=19
+1793980085.552 |      verify: 6 distractor crop(s) rejected
+1793980085.553 | [[tstep]] t=+511.050 dt=0.000 step=seg.resize file=WCK_8540.jpg n_boxes=13
+1793980085.553 | [[stage]] file=WCK_8540.jpg step=segmenting
+1793980085.554 | [[tstep]] t=+511.050 dt=0.000 step=sam.pre n_boxes=13
+1793980097.305 | [[tstep]] t=+522.803 dt=11.752 step=sam.forward dev=cpu
+1793980097.327 | [[tstep]] t=+522.825 dt=0.021 step=seg.masks file=WCK_8540.jpg in_dets=13
+1793980097.327 |      tiers: 13 confirmed, 0 unconfirmed
+1793980097.329 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793980097.330 | [[tstep]] t=+522.828 dt=0.001 step=render.json file=WCK_8540.jpg dets=13
+1793980097.331 | [ok] WCK_8540.jpg  (650x433)
+1793980097.331 |      detect 162.91s | segment 11.78s | render 0.0s | 13 element(s)
+1793980097.332 |        - power_house_turbine_halll: 5
+1793980097.332 |        - chimney: 4
+1793980097.333 |        - balance_of_plant_piping: 3
+1793980097.333 |        - cooling_towers: 1
+1793980097.479 | [[done]] file=WCK_8540.jpg elapsed=205.73
+1793980099.558 | [time] pg-sync 2.038s
+1793980099.558 | [time] dashboard-rebuild 2.078s
+1793980099.560 | [[stage]] file=WCK_9062.jpg step=loading
+1793980099.562 | [[tstep]] t=+522.988 dt=0.009 step=image.decode file=WCK_9062.jpg
+1793980099.562 |      site roi: loaded confirmed perimeter (67.9% frame coverage)
+1793980099.564 | [[stage]] file=WCK_9062.jpg step=detecting
+1793980099.564 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1 on cpu
+1793980099.564 | [[pass]] class=power_house_turbine_halll index=1/4 tiles=1/1 (batch_size=1 on cpu)
+1793980099.564 | [[tstep]] t=+523.117 dt=0.291 step=render.annotated file=WCK_8540.jpg dets=13
+1793980099.566 | [[tstep]] t=+523.194 dt=0.076 step=render.boxes file=WCK_8540.jpg dets=13
+1793980099.569 | [[tstep]] t=+523.240 dt=0.045 step=render.masks file=WCK_8540.jpg dets=13
+1793980131.410 | [[pass_done]] class=power_house_turbine_halll found=8 on cpu elapsed_s=33.9
+1793980131.562 | [[pass]] class=cooling_towers index=2/4 tiles=1 on cpu
+1793980131.562 | [[pass]] class=cooling_towers index=2/4 tiles=1/1 (batch_size=1 on cpu)
+1793980165.858 | [[pass_done]] class=cooling_towers found=8 on cpu elapsed_s=34.3
+1793980166.033 | [[pass]] class=chimney index=3/4 tiles=1 on cpu
+1793980166.033 | [[pass]] class=chimney index=3/4 tiles=1/1 (batch_size=1 on cpu)
+1793980201.774 | [[pass_done]] class=chimney found=15 on cpu elapsed_s=35.7
+1793980201.901 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1 on cpu
+1793980201.901 | [[pass]] class=balance_of_plant_piping index=4/4 tiles=1/1 (batch_size=1 on cpu)
+1793980237.747 | [[pass_done]] class=balance_of_plant_piping found=26 on cpu elapsed_s=35.8
+1793980237.891 |      gates: 42 discarded, 0 kept as unconfirmed (15 confirmed)
+1793980237.893 | [[tstep]] t=+663.391 dt=0.004 step=collect file=WCK_9062.jpg raw=57
+1793980237.893 | [[tstep]] t=+663.392 dt=0.000 step=site.gate file=WCK_9062.jpg
+1793980259.839 | [[tstep]] t=+685.337 dt=21.945 step=verify.forward file=WCK_9062.jpg crops=15 dev=cpu
+1793980259.839 | [[tstep]] t=+685.338 dt=0.000 step=verify.tiers file=WCK_9062.jpg crops=15
+1793980259.841 |      verify: 4 distractor crop(s) rejected
+1793980259.841 | [[tstep]] t=+685.339 dt=0.000 step=seg.resize file=WCK_9062.jpg n_boxes=11
+1793980259.842 | [[stage]] file=WCK_9062.jpg step=segmenting
+1793980259.842 | [[tstep]] t=+685.339 dt=0.000 step=sam.pre n_boxes=11
+1793980271.073 | [[tstep]] t=+696.572 dt=11.232 step=sam.forward dev=cpu
+1793980271.090 | [[tstep]] t=+696.590 dt=0.017 step=seg.masks file=WCK_9062.jpg in_dets=11
+1793980271.090 |      tiers: 11 confirmed, 0 unconfirmed
+1793980271.093 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793980271.095 | [[tstep]] t=+696.593 dt=0.001 step=render.json file=WCK_9062.jpg dets=11
+1793980271.096 | [ok] WCK_9062.jpg  (650x433)
+1793980271.096 |      detect 140.4s | segment 11.26s | render 0.0s | 11 element(s)
+1793980271.097 |        - power_house_turbine_halll: 4
+1793980271.098 |        - chimney: 3
+1793980271.098 |        - balance_of_plant_piping: 2
+1793980271.098 |        - cooling_towers: 2
+1793980271.270 | [[done]] file=WCK_9062.jpg elapsed=173.79
+1793980273.356 | [time] pg-sync 2.039s
+1793980273.359 | [time] dashboard-rebuild 2.088s
+1793980273.363 | [[tstep]] t=+696.865 dt=0.274 step=render.annotated file=WCK_9062.jpg dets=11
+1793980273.370 | [[tstep]] t=+696.931 dt=0.065 step=render.boxes file=WCK_9062.jpg dets=11
+1793980273.373 | [[tstep]] t=+696.986 dt=0.054 step=render.masks file=WCK_9062.jpg dets=11
+1793980273.376 | [[job_done]] id=979574499 failures=0 elements=46
+1793980273.397 | === TIMING ===
+1793980273.408 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793980273.397 | [time] warm-job 698.9s (stdin submit -> job_done)
+1793980273.411 |      162.91s  detect         file=WCK_8540.jpg raw=60
+1793980273.413 |      140.40s  detect         file=WCK_9062.jpg raw=57
+1793980273.413 | [time] job-wall 710.0s (server-side, submit to settle)
+1793980273.414 |      127.06s  detect         file=OQ4A1371.jpg raw=45
+1793980273.418 |      122.34s  detect         file=OQ4A1352.jpg raw=55
+1793980273.431 |       30.87s  verify         file=WCK_8540.jpg crops=19
+1793980273.443 |       22.22s  verify         file=OQ4A1371.jpg crops=15
+1793980273.445 |       22.15s  verify         file=OQ4A1352.jpg crops=15
+1793980273.446 |       21.95s  verify         file=WCK_9062.jpg crops=15
+1793980273.450 |       11.78s  segment        file=WCK_8540.jpg dets=13
+1793980273.452 |       11.72s  segment        file=OQ4A1352.jpg dets=12
+1793980273.458 |       11.40s  segment        file=OQ4A1371.jpg dets=10
+1793980273.460 |       11.26s  segment        file=WCK_9062.jpg dets=11
+1793980273.463 |       10.01s  models-load    device=cpu
+1793980273.463 |        0.02s  decode         file=WCK_8540.jpg
+1793980273.465 |        0.01s  decode         file=OQ4A1371.jpg
+1793980273.465 |        0.01s  decode         file=OQ4A1352.jpg
+1793980273.465 |        0.01s  decode         file=WCK_9062.jpg
+1793980273.467 | [time] pg-sync 0.000s
+1793980273.468 | [time] dashboard-rebuild 0.048s
+1793980273.467 |        0.01s  collect        file=WCK_8540.jpg dets=19
+1793980273.468 | [job] finished, dashboard rebuilt
+1793980273.468 |        0.01s  collect        file=OQ4A1352.jpg dets=15

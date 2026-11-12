@@ -1,0 +1,349 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-2\\uploads\\car_image_4.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "chassis": {
+      "group": "chassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "finished": {
+      "group": "finished",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.0,
+    "detection": 14.83,
+    "verify": 5.91,
+    "verify_crops": 9,
+    "segmentation": 4.21,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "engine",
+      "score": 0.3639,
+      "iou": 0.9797,
+      "box_xywh": [
+        337.4,
+        271.9,
+        367.7,
+        232.7
+      ],
+      "area_px": 59454,
+      "centroid": [
+        523.2,
+        384.7
+      ],
+      "prompt": "car chassis car body metal car body car motor car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_chassis_to_engine"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.58,
+        "area_frac": 0.20106
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.3415,
+        "class_score": 0.3415
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.311,
+      "iou": 0.9177,
+      "box_xywh": [
+        288.7,
+        281.9,
+        87.7,
+        128.7
+      ],
+      "area_px": 7537,
+      "centroid": [
+        318.8,
+        337.7
+      ],
+      "prompt": "car chassis car body metal car body car motor car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_chassis_to_engine"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.467,
+        "area_frac": 0.02652
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.7936,
+        "class_score": 0.7936
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.2051,
+      "iou": 0.7412,
+      "box_xywh": [
+        288.9,
+        282.6,
+        194.1,
+        128.8
+      ],
+      "area_px": 8887,
+      "centroid": [
+        329.0,
+        338.1
+      ],
+      "prompt": "car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_finished_to_engine"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.506,
+        "area_frac": 0.05876
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.4462,
+        "class_score": 0.4462
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.1756,
+      "iou": 0.9207,
+      "box_xywh": [
+        498.5,
+        361.7,
+        202.9,
+        121.3
+      ],
+      "area_px": 16845,
+      "centroid": [
+        606.2,
+        429.6
+      ],
+      "prompt": "car engine motor engine car chassis motor",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.673,
+        "area_frac": 0.05784
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.5461,
+        "class_score": 0.5461
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.2437,
+      "iou": 0.8913,
+      "box_xywh": [
+        525.9,
+        365.6,
+        137.0,
+        28.6
+      ],
+      "area_px": 2004,
+      "centroid": [
+        598.2,
+        380.0
+      ],
+      "prompt": "car engine motor engine chassis",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.787,
+        "area_frac": 0.00921
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.6889,
+        "class_score": 0.6889
+      },
+      "mask_file": null
+    },
+    {
+      "class": "finished",
+      "score": 0.1717,
+      "iou": 0.9145,
+      "box_xywh": [
+        749.7,
+        376.4,
+        39.4,
+        149.4
+      ],
+      "area_px": 4780,
+      "centroid": [
+        778.3,
+        461.0
+      ],
+      "prompt": "car",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.79,
+        "area_frac": 0.01383
+      },
+      "verify": {
+        "top": "a photo of car",
+        "top_owner": "finished",
+        "top_score": 0.6673,
+        "class_score": 0.6673
+      },
+      "mask_file": null
+    },
+    {
+      "class": "finished",
+      "score": 0.1911,
+      "iou": 0.887,
+      "box_xywh": [
+        608.8,
+        387.7,
+        39.9,
+        28.3
+      ],
+      "area_px": 506,
+      "centroid": [
+        630.9,
+        398.4
+      ],
+      "prompt": "car engine motor engine",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_engine_to_finished"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.411,
+        "area_frac": 0.00265
+      },
+      "verify": {
+        "top": "a photo of car",
+        "top_owner": "finished",
+        "top_score": 0.5543,
+        "class_score": 0.5543
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.2125,
+      "iou": 0.9187,
+      "box_xywh": [
+        615.7,
+        391.8,
+        26.2,
+        18.2
+      ],
+      "area_px": 310,
+      "centroid": [
+        628.9,
+        400.9
+      ],
+      "prompt": "car engine motor engine",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.44,
+        "area_frac": 0.00112
+      },
+      "verify": {
+        "top": "a photo of engine",
+        "top_owner": "engine",
+        "top_score": 0.5925,
+        "class_score": 0.5925
+      },
+      "mask_file": null
+    },
+    {
+      "class": "finished",
+      "score": 0.2541,
+      "iou": 0.9413,
+      "box_xywh": [
+        564.9,
+        403.2,
+        135.5,
+        81.2
+      ],
+      "area_px": 6882,
+      "centroid": [
+        640.6,
+        442.0
+      ],
+      "prompt": "car engine motor engine car chassis motor",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_engine_to_finished"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.669,
+        "area_frac": 0.02585
+      },
+      "verify": {
+        "top": "a photo of car",
+        "top_owner": "finished",
+        "top_score": 0.6018,
+        "class_score": 0.6018
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "engine": 3,
+    "finished": 1
+  },
+  "counts_unconfirmed": {
+    "engine": 3,
+    "finished": 2
+  },
+  "review": {
+    "n_confirmed": 4,
+    "n_unconfirmed": 5,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\statue-test\\uploads\\statue.jpg",
+  "width": 2592,
+  "height": 1726,
+  "profile": "statue",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "stage_1": {
+      "group": "stage_1",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "stage_2": {
+      "group": "stage_2",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "stage_3": {
+      "group": "stage_3",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.03,
+    "detection": 20.31,
+    "verify": 5.51,
+    "verify_crops": 7,
+    "segmentation": 4.59,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "stage_1",
+      "score": 0.1953,
+      "iou": 0.936,
+      "box_xywh": [
+        1564.7,
+        67.6,
+        400.8,
+        1196.0
+      ],
+      "area_px": 173642,
+      "centroid": [
+        1733.9,
+        748.8
+      ],
+      "prompt": "scaffolding",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.984,
+        "area_frac": 0.10714
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.8269,
+        "class_score": 0.8269
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_1",
+      "score": 0.4754,
+      "iou": 0.8926,
+      "box_xywh": [
+        1593.2,
+        448.5,
+        292.2,
+        640.2
+      ],
+      "area_px": 115368,
+      "centroid": [
+        1729.7,
+        732.4
+      ],
+      "prompt": "scaffolding",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.191,
+        "area_frac": 0.04181
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.539,
+        "class_score": 0.539
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_2",
+      "score": 0.2054,
+      "iou": 0.8727,
+      "box_xywh": [
+        1293.5,
+        448.8,
+        736.1,
+        941.8
+      ],
+      "area_px": 183964,
+      "centroid": [
+        1708.4,
+        904.9
+      ],
+      "prompt": "bronze statue",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.279,
+        "area_frac": 0.15497
+      },
+      "verify": {
+        "top": "a photo of bronze statue",
+        "top_owner": "stage_2",
+        "top_score": 0.4223,
+        "class_score": 0.4223
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_3",
+      "score": 0.1515,
+      "iou": 0.8195,
+      "box_xywh": [
+        1286.1,
+        1081.7,
+        748.4,
+        194.9
+      ],
+      "area_px": 67077,
+      "centroid": [
+        1713.7,
+        1182.7
+      ],
+      "prompt": "foundation",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.841,
+        "area_frac": 0.03259
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.2979,
+        "class_score": 0.246
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_3",
+      "score": 0.3919,
+      "iou": 0.8344,
+      "box_xywh": [
+        1285.3,
+        1192.0,
+        749.6,
+        202.8
+      ],
+      "area_px": 50200,
+      "centroid": [
+        1684.6,
+        1261.1
+      ],
+      "prompt": "foundation",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.696,
+        "area_frac": 0.03398
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.3271,
+        "class_score": 0.2517
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_1",
+      "score": 0.4298,
+      "iou": 0.8459,
+      "box_xywh": [
+        1284.6,
+        1194.6,
+        751.0,
+        83.1
+      ],
+      "area_px": 32753,
+      "centroid": [
+        1738.5,
+        1239.5
+      ],
+      "prompt": "scaffolding",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 9.036,
+        "area_frac": 0.01395
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.8476,
+        "class_score": 0.8476
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_1",
+      "score": 0.1218,
+      "iou": 0.9289,
+      "box_xywh": [
+        1649.4,
+        1196.4,
+        384.8,
+        173.6
+      ],
+      "area_px": 32253,
+      "centroid": [
+        1806.0,
+        1253.1
+      ],
+      "prompt": "grid",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.216,
+        "area_frac": 0.01494
+      },
+      "verify": {
+        "top": "a photo of scaffolding",
+        "top_owner": "stage_1",
+        "top_score": 0.3351,
+        "class_score": 0.3351
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "stage_1": 4,
+    "stage_2": 1,
+    "stage_3": 2
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 7,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

@@ -139,6 +139,126 @@
                 </div>
               </div>
             </div>
+            <!-- Automated Photo Ingestion (Google Drive / DJI Drone) -->
+            <div class="form-row form-row-full">
+              <div class="automation-config-group">
+                <div class="automation-header-toggle">
+                  <label class="geo-check-label">
+                    <input id="homeAutoEnable" type="checkbox">
+                    <span style="font-weight: 700;">Automated Photo Ingestion (Google Drive / DJI Drone)</span>
+                  </label>
+                  <span class="auto-header-tag">Auto-pull captures</span>
+                </div>
+
+                <div id="homeAutoDetails" class="auto-details-panel hidden">
+                  <!-- Source Selection -->
+                  <div class="auto-source-row">
+                    <label class="auto-source-opt">
+                      <input type="radio" name="homeAutoSource" value="google_drive" checked>
+                      <span>
+                        <strong>Google Drive</strong>
+                        <small>Cloud folder sync via Auth/API key</small>
+                      </span>
+                    </label>
+                    <label class="auto-source-opt">
+                      <input type="radio" name="homeAutoSource" value="dji_drone">
+                      <span>
+                        <strong>DJI Drone</strong>
+                        <small>Auto-detect USB/SD card or Wi-Fi/FTP</small>
+                      </span>
+                    </label>
+                  </div>
+
+                  <!-- Google Drive Options -->
+                  <div id="homeGdriveSettings" class="auto-subpanel">
+                    <div class="auto-field-grid">
+                      <div class="form-row" style="grid-column: 1 / -1;">
+                        <label for="homeGdriveFolder">Google Drive Folder URL or Folder ID</label>
+                        <input id="homeGdriveFolder" type="text" placeholder="https://drive.google.com/drive/folders/1BxiMVs... or Folder ID" autocomplete="off" spellcheck="false">
+                        <small class="auto-help-text">Paste the full Google Drive folder link or the unique folder ID.</small>
+                      </div>
+                      <div class="form-row" style="grid-column: 1 / -1;">
+                        <label for="homeGdriveKey">Google Drive Auth Key / API Key / Bearer Token</label>
+                        <input id="homeGdriveKey" type="password" placeholder="AIzaSy... (API Key) or ya29... (OAuth Token)" autocomplete="off" spellcheck="false">
+                        <small class="auto-help-text">Google Cloud API key (with Drive API enabled) or an OAuth access token.</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- DJI Drone Options -->
+                  <div id="homeDjiSettings" class="auto-subpanel hidden">
+                    <div class="auto-mode-row">
+                      <label style="font-size:11px; margin-bottom:4px; display:block;">Connection Type:</label>
+                      <div style="display:flex; gap:16px;">
+                        <label class="radio-label">
+                          <input type="radio" name="homeDjiMode" value="local_dcim" checked>
+                          <span>Connected Drone / SD Card (DCIM)</span>
+                        </label>
+                        <label class="radio-label">
+                          <input type="radio" name="homeDjiMode" value="network_ftp">
+                          <span>Drone Wi-Fi / FTP Server</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <!-- Local DCIM / USB / SD card -->
+                    <div id="homeDjiLocalBox" class="auto-field-grid">
+                      <div class="form-row" style="grid-column: 1 / -1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                          <label for="homeDjiPath" style="margin-bottom:0;">DCIM Folder / Mount Path</label>
+                          <button type="button" id="btnDetectDji" class="btn-detect-dji">Auto-Detect Connected DJI Drone</button>
+                        </div>
+                        <input id="homeDjiPath" type="text" placeholder="e.g. E:\DCIM\100MEDIA or click Auto-Detect" autocomplete="off" spellcheck="false">
+                        <small class="auto-help-text">Point to the DCIM/100MEDIA folder on the drone's SD card or USB storage.</small>
+                      </div>
+                    </div>
+
+                    <!-- Network FTP -->
+                    <div id="homeDjiFtpBox" class="auto-field-grid hidden">
+                      <div class="form-row">
+                        <label for="homeDjiHost">Drone IP Address</label>
+                        <input id="homeDjiHost" type="text" placeholder="192.168.1.1" autocomplete="off" spellcheck="false">
+                      </div>
+                      <div class="form-row">
+                        <label for="homeDjiPort">FTP Port</label>
+                        <input id="homeDjiPort" type="number" value="21" autocomplete="off">
+                      </div>
+                      <div class="form-row">
+                        <label for="homeDjiUser">Username (Optional)</label>
+                        <input id="homeDjiUser" type="text" placeholder="anonymous" autocomplete="off">
+                      </div>
+                      <div class="form-row">
+                        <label for="homeDjiPass">Password (Optional)</label>
+                        <input id="homeDjiPass" type="password" placeholder="••••••••" autocomplete="off">
+                      </div>
+                      <div class="form-row" style="grid-column: 1 / -1;">
+                        <label for="homeDjiFtpPath">Remote Folder Path</label>
+                        <input id="homeDjiFtpPath" type="text" value="/DCIM/100MEDIA" placeholder="/DCIM/100MEDIA" autocomplete="off">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Polling & Auto-run Options -->
+                  <div class="auto-options-row">
+                    <div class="auto-interval-group">
+                      <label for="homeAutoInterval" class="geo-radius-label">Auto-Poll Frequency:</label>
+                      <select id="homeAutoInterval" class="auto-interval-select">
+                        <option value="30">Every 30 seconds</option>
+                        <option value="60" selected>Every 1 minute</option>
+                        <option value="300">Every 5 minutes</option>
+                        <option value="0">Manual Sync Only</option>
+                      </select>
+                    </div>
+                    <label class="geo-check-label" style="font-size:12px !important;">
+                      <input id="homeAutoAnalyze" type="checkbox">
+                      <span>Auto-run AI detection when new photos arrive</span>
+                    </label>
+                    <button type="button" id="btnTestAutoConnection" class="btn-test-conn">Test Connection</button>
+                  </div>
+                  <div id="homeAutoTestResult" class="auto-test-result hidden"></div>
+                </div>
+              </div>
+            </div>
             <!-- Optional Expandable Milestone Customizer for this specific workspace -->
             <div class="form-row form-row-full" style="margin-top:-2px;">
               <button type="button" id="homeToggleCustomMilestonesBtn" class="milestone-toggle-link" title="Click to view or edit milestone detection prompts for this workspace">
@@ -187,6 +307,33 @@
 <div class=layout>
   <aside class=rail>
     <div class=rail-section>
+      <!-- Automation Ingestion Bar (DJI Drone / Google Drive) -->
+      <div id="automationWidget" class="automation-widget hidden">
+        <div class="automation-widget-top">
+          <div class="automation-widget-title">
+            <span class="auto-status-dot"></span>
+            <span id="autoWidgetBadge" class="auto-type-badge">Google Drive</span>
+            <span id="autoWidgetStatusText" class="auto-status-text">Connected</span>
+          </div>
+          <button type="button" id="btnAutoConfigModal" class="btn-auto-gear" title="Automation Settings">Settings</button>
+        </div>
+        <div class="automation-widget-details">
+          <div id="autoWidgetLastSync" class="auto-meta-line">Last sync: Never</div>
+          <div id="autoWidgetTarget" class="auto-meta-sub">Folder: Active</div>
+        </div>
+        <button type="button" id="btnAutoSyncNow" class="btn-sync-now" title="Trigger instant sync">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          <span id="btnAutoSyncLabel">Sync Now</span>
+        </button>
+      </div>
+
+      <!-- Quick Setup Pill when automation is not configured -->
+      <div id="automationSetupPill" class="automation-setup-pill hidden">
+        <button type="button" id="btnQuickSetupAuto" class="btn-quick-auto">
+          <span>Connect Drone / Google Drive Auto-Sync</span>
+        </button>
+      </div>
+
       <div id=dropZone class=drop>
         <div class=drop-icon>
           <svg width=28 height=28 viewBox=0 0 24 24 fill=none stroke=currentColor stroke-width=1.75>
@@ -1289,6 +1436,141 @@
     <div class="modal-footer">
       <button type="button" id="cancelNewTypeBtn" class="ghost-sm">Cancel</button>
       <button type="button" id="saveNewTypeBtn" class="hero-btn-primary">Save Project Type</button>
+    </div>
+  </div>
+</div>
+
+<!-- Automation Settings Modal for Active Workspace -->
+<div id="automationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-dialog milestone-modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <div>
+          <h3>Automated Photo Ingestion Setup</h3>
+          <p class="modal-sub">Automatically pull and ingest captures from a connected DJI Drone or Google Drive folder.</p>
+        </div>
+      </div>
+      <button id="closeAutoModal" class="close-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="auto-modal-toggle-row">
+        <label class="geo-check-label" style="font-size: 14px !important; font-weight: 700 !important;">
+          <input id="modalAutoEnable" type="checkbox">
+          <span>Enable Automated Ingestion for this Workspace</span>
+        </label>
+      </div>
+
+      <div id="modalAutoSettingsBody" class="auto-modal-body-content">
+        <!-- Source Selector -->
+        <div class="auto-source-row" style="margin-top: 14px;">
+          <label class="auto-source-opt">
+            <input type="radio" name="modalAutoSource" value="google_drive" checked>
+            <span>
+              <strong>Google Drive Folder</strong>
+              <small>Sync cloud folder via API Key / Bearer Token</small>
+            </span>
+          </label>
+          <label class="auto-source-opt">
+            <input type="radio" name="modalAutoSource" value="dji_drone">
+            <span>
+              <strong>DJI Drone Storage</strong>
+              <small>Auto-detect USB/SD card or Wi-Fi FTP</small>
+            </span>
+          </label>
+        </div>
+
+        <!-- Google Drive Section -->
+        <div id="modalGdriveBox" class="auto-subpanel" style="margin-top: 14px;">
+          <div class="form-row" style="margin-bottom: 12px;">
+            <label for="modalGdriveFolder">Google Drive Folder URL or Folder ID</label>
+            <input id="modalGdriveFolder" type="text" placeholder="https://drive.google.com/drive/folders/1aBcDeFg... or Folder ID" autocomplete="off" spellcheck="false">
+            <small class="auto-help-text">Open Google Drive in browser, open your folder, and paste the URL from the address bar.</small>
+          </div>
+          <div class="form-row" style="margin-bottom: 12px;">
+            <label for="modalGdriveKey">Google Drive Auth Key / API Key / Bearer Token</label>
+            <input id="modalGdriveKey" type="password" placeholder="AIzaSy... (API Key) or ya29... (OAuth Token)" autocomplete="off" spellcheck="false">
+            <small class="auto-help-text">Google Cloud API key (with Google Drive API enabled) or an OAuth 2.0 access token.</small>
+          </div>
+        </div>
+
+        <!-- DJI Drone Section -->
+        <div id="modalDjiBox" class="auto-subpanel hidden" style="margin-top: 14px;">
+          <div class="auto-mode-row" style="margin-bottom: 12px;">
+            <label style="font-size:11px; margin-bottom:6px; display:block;">Connection Type:</label>
+            <div style="display:flex; gap:16px;">
+              <label class="radio-label">
+                <input type="radio" name="modalDjiMode" value="local_dcim" checked>
+                <span>Mounted Drone / SD Card (DCIM)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="modalDjiMode" value="network_ftp">
+                <span>Drone Wi-Fi / FTP Server</span>
+              </label>
+            </div>
+          </div>
+          <div id="modalDjiLocalBox" class="form-row" style="margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label for="modalDjiPath" style="margin-bottom:0;">DCIM Folder Path</label>
+              <button type="button" id="btnModalDetectDji" class="btn-detect-dji">Auto-Detect DJI Drone</button>
+            </div>
+            <input id="modalDjiPath" type="text" placeholder="e.g. E:\DCIM\100MEDIA" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="modalDjiFtpBox" class="auto-field-grid hidden" style="margin-bottom: 12px;">
+            <div class="form-row">
+              <label for="modalDjiHost">Drone IP Address</label>
+              <input id="modalDjiHost" type="text" placeholder="192.168.1.1" autocomplete="off">
+            </div>
+            <div class="form-row">
+              <label for="modalDjiPort">FTP Port</label>
+              <input id="modalDjiPort" type="number" value="21" autocomplete="off">
+            </div>
+            <div class="form-row">
+              <label for="modalDjiUser">Username</label>
+              <input id="modalDjiUser" type="text" placeholder="anonymous" autocomplete="off">
+            </div>
+            <div class="form-row">
+              <label for="modalDjiPass">Password</label>
+              <input id="modalDjiPass" type="password" placeholder="••••••••" autocomplete="off">
+            </div>
+            <div class="form-row" style="grid-column: 1 / -1;">
+              <label for="modalDjiFtpPath">Remote Path</label>
+              <input id="modalDjiFtpPath" type="text" value="/DCIM/100MEDIA" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <!-- Sync Options -->
+        <div class="auto-options-row" style="margin-top: 16px;">
+          <div class="auto-interval-group">
+            <label for="modalAutoInterval" class="geo-radius-label">Auto-Poll Interval:</label>
+            <select id="modalAutoInterval" class="auto-interval-select">
+              <option value="30">Every 30 seconds</option>
+              <option value="60" selected>Every 1 minute</option>
+              <option value="300">Every 5 minutes</option>
+              <option value="0">Manual Sync Only</option>
+            </select>
+          </div>
+          <label class="geo-check-label" style="font-size:12px !important;">
+            <input id="modalAutoAnalyze" type="checkbox">
+            <span>Auto-run AI detection when new photos arrive</span>
+          </label>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+          <button type="button" id="btnModalTestConn" class="btn-test-conn">Test Connection</button>
+          <span id="modalTestResult" class="auto-test-msg"></span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="modalAutoSyncNowBtn" class="go-sm" style="margin-right:auto; background:#0284c7;">Sync Now</button>
+      <button type="button" id="closeAutoModalBtn" class="ghost-sm">Cancel</button>
+      <button type="button" id="modalSaveAutoBtn" class="hero-btn-primary">Save Settings</button>
     </div>
   </div>
 </div>
