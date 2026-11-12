@@ -1,0 +1,171 @@
+{
+  "id": "ship",
+  "name": "ship",
+  "description": "",
+  "site_type": "ship",
+  "site_type_name": "ship",
+  "tracking_mode": "stage",
+  "geo_clustering": {
+    "enabled": true,
+    "radius_meters": 100,
+    "naming_prefix": "Sector"
+  },
+  "taxonomy": [
+    {
+      "name": "stage_1",
+      "group": "stage_1",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff3b30",
+      "prompts": [
+        "ship hull"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of ship hull",
+        "a photo of stage 1"
+      ]
+    },
+    {
+      "name": "stage_2",
+      "group": "stage_2",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff9500",
+      "prompts": [
+        "ship deck"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of ship deck",
+        "a photo of stage 2"
+      ]
+    },
+    {
+      "name": "stage_3",
+      "group": "stage_3",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ffcc00",
+      "prompts": [
+        "ship bow"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of ship bow",
+        "a photo of stage 3"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "id": "stage_1",
+      "name": "stage 1",
+      "classes": [
+        "stage_1"
+      ],
+      "required_for_complete": [
+        "stage_1"
+      ]
+    },
+    {
+      "stage": 2,
+      "id": "stage_2",
+      "name": "stage 2",
+      "classes": [
+        "stage_2"
+      ],
+      "required_for_complete": [
+        "stage_2"
+      ]
+    },
+    {
+      "stage": 3,
+      "id": "stage_3",
+      "name": "Stage 3",
+      "classes": [
+        "stage_3"
+      ],
+      "required_for_complete": [
+        "stage_3"
+      ]
+    }
+  ],
+  "macro_milestones": [
+    {
+      "order": 1,
+      "id": "stage_1",
+      "name": "stage 1",
+      "subtitle": "stage 1 Assembly & Construction",
+      "closing_label": "stage 1 Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "stage_1_start",
+          "name": "stage 1 Active",
+          "type": "inception"
+        },
+        {
+          "id": "stage_1_done",
+          "name": "stage 1 Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "stage_2",
+      "name": "stage 2",
+      "subtitle": "stage 2 Assembly & Construction",
+      "closing_label": "stage 2 Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "stage_2_start",
+          "name": "stage 2 Active",
+          "type": "inception"
+        },
+        {
+          "id": "stage_2_done",
+          "name": "stage 2 Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "stage_3",
+      "name": "Stage 3",
+      "subtitle": "Stage 3 Assembly & Construction",
+      "closing_label": "Stage 3 Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "stage_3_start",
+          "name": "Stage 3 Active",
+          "type": "inception"
+        },
+        {
+          "id": "stage_3_done",
+          "name": "Stage 3 Finished",
+          "type": "macro_gate"
+        }
+      ]
+    }
+  ],
+  "created": "2026-11-06 16:24",
+  "engine": {
+    "mode": "thorough"
+  },
+  "opened": "2026-11-06 21:30:21"
+}

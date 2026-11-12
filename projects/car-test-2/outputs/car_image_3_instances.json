@@ -1,0 +1,122 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-2\\uploads\\car_image_3.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "chassis": {
+      "group": "chassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "finished": {
+      "group": "finished",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.0,
+    "detection": 10.13,
+    "verify": 3.39,
+    "verify_crops": 3,
+    "segmentation": 3.79,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "engine",
+      "score": 0.2855,
+      "iou": 0.8725,
+      "box_xywh": [
+        211.0,
+        92.1,
+        440.5,
+        434.2
+      ],
+      "area_px": 84131,
+      "centroid": [
+        411.6,
+        304.6
+      ],
+      "prompt": "car engine motor engine car chassis car body metal car body car motor car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_chassis_to_engine"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.014,
+        "area_frac": 0.44941
+      },
+      "verify": {
+        "top": "a photo of engine",
+        "top_owner": "engine",
+        "top_score": 0.5308,
+        "class_score": 0.5308
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.3387,
+      "iou": 0.9154,
+      "box_xywh": [
+        295.8,
+        95.0,
+        265.5,
+        274.0
+      ],
+      "area_px": 48575,
+      "centroid": [
+        434.4,
+        230.6
+      ],
+      "prompt": "car engine motor engine body body motor car",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.032,
+        "area_frac": 0.17095
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.573,
+        "class_score": 0.573
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "engine": 1
+  },
+  "counts_unconfirmed": {
+    "engine": 1
+  },
+  "review": {
+    "n_confirmed": 1,
+    "n_unconfirmed": 1,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

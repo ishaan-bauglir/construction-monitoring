@@ -1,0 +1,119 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-6\\uploads\\car_image_4.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "cassis": {
+      "group": "cassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "completed": {
+      "group": "completed",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 94.39,
+    "verify": 7.85,
+    "verify_crops": 4,
+    "segmentation": 8.7,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "completed",
+      "score": 0.7577,
+      "iou": 0.9796,
+      "box_xywh": [
+        337.5,
+        272.6,
+        366.0,
+        232.6
+      ],
+      "area_px": 59423,
+      "centroid": [
+        523.2,
+        384.7
+      ],
+      "prompt": "car",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.574,
+        "area_frac": 0.20005
+      },
+      "verify": {
+        "top": "a photo of car",
+        "top_owner": "completed",
+        "top_score": 0.3712,
+        "class_score": 0.3712
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.3143,
+      "iou": 0.8912,
+      "box_xywh": [
+        311.2,
+        282.9,
+        65.2,
+        122.6
+      ],
+      "area_px": 4750,
+      "centroid": [
+        331.9,
+        329.9
+      ],
+      "prompt": "car engine",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.88,
+        "area_frac": 0.01879
+      },
+      "verify": {
+        "top": "a photo of car engine",
+        "top_owner": "engine",
+        "top_score": 0.7516,
+        "class_score": 0.7516
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "completed": 1,
+    "engine": 1
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 2,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

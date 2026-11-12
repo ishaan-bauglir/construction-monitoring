@@ -1,0 +1,180 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-6\\uploads\\car_image_1.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "cassis": {
+      "group": "cassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "completed": {
+      "group": "completed",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 114.4,
+    "verify": 10.07,
+    "verify_crops": 5,
+    "segmentation": 10.36,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "cassis",
+      "score": 0.1917,
+      "iou": 0.6045,
+      "box_xywh": [
+        160.0,
+        102.5,
+        476.5,
+        265.7
+      ],
+      "area_px": 33992,
+      "centroid": [
+        398.5,
+        236.8
+      ],
+      "prompt": "car chassis exposed car body metal",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.794,
+        "area_frac": 0.29745
+      },
+      "verify": {
+        "top": "a photo of car chassis",
+        "top_owner": "cassis",
+        "top_score": 0.947,
+        "class_score": 0.947
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cassis",
+      "score": 0.1811,
+      "iou": 0.8919,
+      "box_xywh": [
+        466.3,
+        166.2,
+        331.1,
+        239.7
+      ],
+      "area_px": 36916,
+      "centroid": [
+        689.8,
+        279.1
+      ],
+      "prompt": "car chassis exposed car body",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.381,
+        "area_frac": 0.18642
+      },
+      "verify": {
+        "top": "a photo of car chassis",
+        "top_owner": "cassis",
+        "top_score": 0.9327,
+        "class_score": 0.9327
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cassis",
+      "score": 0.3046,
+      "iou": 0.9383,
+      "box_xywh": [
+        181.3,
+        172.0,
+        120.7,
+        134.4
+      ],
+      "area_px": 9980,
+      "centroid": [
+        234.9,
+        235.8
+      ],
+      "prompt": "car chassis exposed car body",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.113,
+        "area_frac": 0.03814
+      },
+      "verify": {
+        "top": "a photo of car chassis",
+        "top_owner": "cassis",
+        "top_score": 0.8166,
+        "class_score": 0.8166
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cassis",
+      "score": 0.3188,
+      "iou": 0.778,
+      "box_xywh": [
+        1.5,
+        172.8,
+        302.7,
+        156.2
+      ],
+      "area_px": 14644,
+      "centroid": [
+        192.9,
+        250.7
+      ],
+      "prompt": "car chassis",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.938,
+        "area_frac": 0.11108
+      },
+      "verify": {
+        "top": "a photo of car chassis",
+        "top_owner": "cassis",
+        "top_score": 0.9537,
+        "class_score": 0.9537
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "cassis": 4
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 4,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

@@ -1,0 +1,467 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\power-plant-test\\uploads\\WCK_8540.jpg",
+  "width": 650,
+  "height": 433,
+  "profile": "power_plant",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "power_house_turbine_halll": {
+      "group": "power_house_turbine_halll",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "cooling_towers": {
+      "group": "cooling_towers",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "chimney": {
+      "group": "chimney",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "balance_of_plant_piping": {
+      "group": "balance_of_plant_piping",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.02,
+    "detection": 162.91,
+    "verify": 30.87,
+    "verify_crops": 19,
+    "segmentation": 11.78,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "cooling_towers",
+      "score": 0.3506,
+      "iou": 0.9602,
+      "box_xywh": [
+        214.7,
+        93.2,
+        225.3,
+        224.6
+      ],
+      "area_px": 36522,
+      "centroid": [
+        321.0,
+        206.5
+      ],
+      "prompt": "cooling tower",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.003,
+        "area_frac": 0.1798
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.4015,
+        "class_score": 0.4015
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chimney",
+      "score": 0.2313,
+      "iou": 0.8608,
+      "box_xywh": [
+        157.9,
+        96.0,
+        35.7,
+        96.7
+      ],
+      "area_px": 1549,
+      "centroid": [
+        172.9,
+        133.6
+      ],
+      "prompt": "tall chimney exhaust smoke industrial chimney flue",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.709,
+        "area_frac": 0.01226
+      },
+      "verify": {
+        "top": "a photo of balance of plant & piping",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.2516,
+        "class_score": 0.2182
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chimney",
+      "score": 0.2076,
+      "iou": 0.7744,
+      "box_xywh": [
+        366.8,
+        99.4,
+        11.4,
+        17.7
+      ],
+      "area_px": 166,
+      "centroid": [
+        372.1,
+        107.9
+      ],
+      "prompt": "tall chimney chimney",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.557,
+        "area_frac": 0.00071
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.2498,
+        "class_score": 0.1842
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chimney",
+      "score": 0.2109,
+      "iou": 0.9271,
+      "box_xywh": [
+        125.5,
+        131.9,
+        13.8,
+        97.9
+      ],
+      "area_px": 589,
+      "centroid": [
+        132.5,
+        186.2
+      ],
+      "prompt": "tall chimney industrial chimney flue",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 7.089,
+        "area_frac": 0.00481
+      },
+      "verify": {
+        "top": "a photo of tall chimney",
+        "top_owner": "chimney",
+        "top_score": 0.7444,
+        "class_score": 0.7444
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.3236,
+      "iou": 0.9308,
+      "box_xywh": [
+        430.4,
+        156.4,
+        119.7,
+        136.0
+      ],
+      "area_px": 13106,
+      "centroid": [
+        490.4,
+        226.4
+      ],
+      "prompt": "powerhouse building industrial plant building blue industrial building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.136,
+        "area_frac": 0.05782
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.6492,
+        "class_score": 0.6492
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.246,
+      "iou": 0.886,
+      "box_xywh": [
+        136.9,
+        162.4,
+        90.4,
+        136.6
+      ],
+      "area_px": 3703,
+      "centroid": [
+        184.5,
+        214.4
+      ],
+      "prompt": "powerhouse building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.511,
+        "area_frac": 0.04389
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.4564,
+        "class_score": 0.4564
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.1784,
+      "iou": 0.6155,
+      "box_xywh": [
+        479.2,
+        215.1,
+        48.9,
+        47.4
+      ],
+      "area_px": 973,
+      "centroid": [
+        500.1,
+        241.1
+      ],
+      "prompt": "powerhouse building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.031,
+        "area_frac": 0.00823
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.2988,
+        "class_score": 0.2988
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.3366,
+      "iou": 0.916,
+      "box_xywh": [
+        11.3,
+        215.3,
+        211.4,
+        100.1
+      ],
+      "area_px": 12852,
+      "centroid": [
+        109.1,
+        261.8
+      ],
+      "prompt": "powerhouse building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.112,
+        "area_frac": 0.07521
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.7686,
+        "class_score": 0.7686
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.2345,
+      "iou": 0.7509,
+      "box_xywh": [
+        491.4,
+        224.5,
+        29.8,
+        98.7
+      ],
+      "area_px": 563,
+      "centroid": [
+        507.3,
+        266.3
+      ],
+      "prompt": "powerhouse building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.307,
+        "area_frac": 0.01046
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.3534,
+        "class_score": 0.3534
+      },
+      "mask_file": null
+    },
+    {
+      "class": "balance_of_plant_piping",
+      "score": 0.3252,
+      "iou": 0.7924,
+      "box_xywh": [
+        400.2,
+        302.7,
+        118.5,
+        49.5
+      ],
+      "area_px": 3689,
+      "centroid": [
+        464.0,
+        327.6
+      ],
+      "prompt": "cylindrical storage tanks industrial tanks",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.391,
+        "area_frac": 0.02085
+      },
+      "verify": {
+        "top": "a photo of cylindrical storage tanks",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.9627,
+        "class_score": 0.9627
+      },
+      "mask_file": null
+    },
+    {
+      "class": "balance_of_plant_piping",
+      "score": 0.4095,
+      "iou": 0.947,
+      "box_xywh": [
+        403.9,
+        309.0,
+        62.5,
+        31.4
+      ],
+      "area_px": 1296,
+      "centroid": [
+        433.2,
+        324.2
+      ],
+      "prompt": "cylindrical storage tanks industrial tanks",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.989,
+        "area_frac": 0.00698
+      },
+      "verify": {
+        "top": "a photo of cylindrical storage tanks",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.9783,
+        "class_score": 0.9783
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chimney",
+      "score": 0.2373,
+      "iou": 0.8263,
+      "box_xywh": [
+        106.6,
+        320.1,
+        17.8,
+        38.7
+      ],
+      "area_px": 231,
+      "centroid": [
+        115.1,
+        344.7
+      ],
+      "prompt": "red chimney",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.172,
+        "area_frac": 0.00245
+      },
+      "verify": {
+        "top": "a photo of tall chimney",
+        "top_owner": "chimney",
+        "top_score": 0.3008,
+        "class_score": 0.3008
+      },
+      "mask_file": null
+    },
+    {
+      "class": "balance_of_plant_piping",
+      "score": 0.3363,
+      "iou": 0.9187,
+      "box_xywh": [
+        53.9,
+        323.8,
+        16.8,
+        26.3
+      ],
+      "area_px": 263,
+      "centroid": [
+        62.1,
+        335.9
+      ],
+      "prompt": "cylindrical storage tanks",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.567,
+        "area_frac": 0.00157
+      },
+      "verify": {
+        "top": "a photo of cylindrical storage tanks",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.3444,
+        "class_score": 0.3444
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "cooling_towers": 1,
+    "chimney": 4,
+    "power_house_turbine_halll": 5,
+    "balance_of_plant_piping": 3
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 13,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

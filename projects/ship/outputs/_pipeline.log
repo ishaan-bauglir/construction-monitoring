@@ -1,0 +1,56 @@
+1793962548.026 | [roi-precompute] Precompute finished for CMRL_Image_66_ (rc=1)
+1793962548.046 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\ship\outputs
+1793962548.049 | [time] first-marker 0.02s after submit
+1793962548.050 | profile: ship (3 classes)
+1793962548.051 | [[tstep]] t=+0.007 dt=0.004 step=job.prepare id=962548025
+1793962548.052 | [[stage]] file=ship.jpg step=loading
+1793962548.059 | [[tstep]] t=+0.017 dt=0.008 step=image.decode file=ship.jpg
+1793962548.061 |      site roi: loaded confirmed perimeter (45.4% frame coverage)
+1793962548.075 | [[stage]] file=ship.jpg step=detecting
+1793962548.080 | [[pass]] class=all index=1/1 tiles=1 on cpu
+1793962548.080 | [[pass]] class=all index=1/1 tiles=1/1 (batch_size=1 on cpu)
+1793962560.618 | [[pass_done]] class=all found=21 on cpu elapsed_s=12.5
+1793962560.963 |      gates: 19 discarded, 0 kept as unconfirmed (2 confirmed)
+1793962560.963 | [[tstep]] t=+12.921 dt=0.001 step=collect file=ship.jpg raw=21
+1793962560.965 | [[tstep]] t=+12.922 dt=0.000 step=site.gate file=ship.jpg
+1793962565.191 | [[tstep]] t=+17.150 dt=4.228 step=verify.forward file=ship.jpg crops=2 dev=cpu
+1793962565.193 | [[tstep]] t=+17.151 dt=0.000 step=verify.tiers file=ship.jpg crops=2
+1793962565.193 | [[tstep]] t=+17.151 dt=0.000 step=seg.resize file=ship.jpg n_boxes=2
+1793962565.195 | [[stage]] file=ship.jpg step=segmenting
+1793962565.195 | [[tstep]] t=+17.152 dt=0.000 step=sam.pre n_boxes=2
+1793962569.335 | [[tstep]] t=+21.293 dt=4.140 step=sam.forward dev=cpu
+1793962569.340 | [[tstep]] t=+21.298 dt=0.005 step=seg.masks file=ship.jpg in_dets=2
+1793962569.340 |      tiers: 2 confirmed, 0 unconfirmed
+1793962569.342 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793962569.342 | [[tstep]] t=+21.301 dt=0.001 step=render.json file=ship.jpg dets=2
+1793962569.344 | [ok] ship.jpg  (561x356)
+1793962569.344 |      detect 12.9s | segment 4.15s | render 0.0s | 2 element(s)
+1793962569.346 |        - stage_1: 2
+1793962569.443 | [[done]] file=ship.jpg elapsed=21.39
+1793962571.492 | [time] pg-sync 2.032s
+1793962571.492 | [time] dashboard-rebuild 2.052s
+1793962571.492 | [[tstep]] t=+21.434 dt=0.135 step=render.annotated file=ship.jpg dets=2
+1793962571.492 | [[tstep]] t=+21.457 dt=0.022 step=render.boxes file=ship.jpg dets=2
+1793962571.492 | [[tstep]] t=+21.467 dt=0.010 step=render.masks file=ship.jpg dets=2
+1793962571.492 | [[job_done]] id=962548025 failures=0 elements=2
+1793962571.492 | === TIMING ===
+1793962571.492 | [time] warm-job 23.5s (stdin submit -> job_done)
+1793962571.492 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793962571.492 |       12.90s  detect         file=ship.jpg raw=21
+1793962571.492 | [time] job-wall 23.5s (server-side, submit to settle)
+1793962571.505 |        4.23s  verify         file=ship.jpg crops=2
+1793962571.505 |        4.15s  segment        file=ship.jpg dets=2
+1793962571.508 |        0.01s  decode         file=ship.jpg
+1793962571.508 |        0.00s  collect        file=ship.jpg dets=2
+1793962571.508 |        0.00s  render         file=ship.jpg dets=2
+1793962571.508 |        0.00s  storey         images=1
+1793962571.517 |       21.29s  TOTAL
+1793962571.517 | === TRACE (per step) ===
+1793962571.517 |        t(s)    dt(s)  step
+1793962571.517 | [time] pg-sync 0.000s
+1793962571.520 |   +   0.007    0.004  job.prepare                id=962548025
+1793962571.520 |   +   0.017    0.008  image.decode               file=ship.jpg
+1793962571.520 | [time] dashboard-rebuild 0.015s
+1793962571.520 |   +  12.921    0.001  collect                    file=ship.jpg raw=21
+1793962571.523 | [job] finished, dashboard rebuilt
+1793962571.523 |   +  12.922    0.000  site.gate                  file=ship.jpg

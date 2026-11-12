@@ -1,0 +1,183 @@
+1793976652.701 | [roi-precompute] Precompute finished for car_image_4 (rc=1)
+1793976652.706 | [worker] starting (gen 1): loading models, one time only
+1793976652.769 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1793976653.885 | [[serve]] waiting
+1793976653.885 | [[stage]] step=models
+1793976657.778 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1793976657.781 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1793976657.895 | [[tstep]] t=+4.008 dt=0.115 step=load.gd_proc
+1793976657.897 | [models] loading Grounding DINO weights onto cpu...
+1793976658.698 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1793976659.205 | Loading weights:  65%|######5   | 640/978 [00:00<00:00, 6166.49it/s]
+1793976659.205 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1602.19it/s]
+1793976659.258 | [[tstep]] t=+5.370 dt=1.360 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1793976659.274 | [[tstep]] t=+5.387 dt=0.016 step=load.gd_to dev=cpu
+1793976659.276 | [models] Grounding DINO loaded successfully on cpu
+1793976659.278 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1793976659.280 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1793976659.592 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1793976659.620 | Loading weights:  89%|########8 | 274/309 [00:00<00:00, 2691.22it/s]
+1793976659.622 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 2376.27it/s]
+1793976659.632 | [[tstep]] t=+5.745 dt=0.356 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1793976659.639 | [[tstep]] t=+5.751 dt=0.005 step=load.sam_to dev=cpu
+1793976659.639 | [models] loading SAM2 processor...
+1793976659.660 | [[tstep]] t=+5.772 dt=0.019 step=load.sam_proc
+1793976659.660 | [models] SAM2 loaded successfully on cpu
+1793976659.660 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1793976659.663 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1793976659.697 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1793976659.697 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1793976663.597 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1793976663.849 | Loading weights:   7%|7         | 29/408 [00:00<00:01, 266.45it/s]
+1793976664.017 | Loading weights:  14%|#3        | 56/408 [00:00<00:02, 144.06it/s]
+1793976664.192 | Loading weights:  18%|#8        | 74/408 [00:00<00:02, 128.32it/s]
+1793976664.253 | Loading weights:  22%|##1       | 89/408 [00:00<00:02, 111.95it/s]
+1793976664.255 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 533.31it/s]
+1793976664.289 | [[tstep]] t=+10.401 dt=4.626 step=load.verifier model=google/siglip2-base-patch16-224
+1793976664.289 | [models] SigLIP2 verifier loaded successfully on cpu
+1793976664.292 | [[tstep]] t=+10.403 dt=0.002 step=models.devices gd=cpu sam=cpu verifier=cpu
+1793976664.292 | [[ready]]
+1793976664.292 | [time] worker-boot 11.6s (spawn -> models resident, one time only)
+1793976664.292 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793976664.293 | [worker] models resident
+1793976664.299 | [[tstep]] t=+0.003 dt=0.003 step=gpu.unavailable why=nvidia-smi_not_found
+1793976664.309 | [time] first-marker 0.02s after submit
+1793976664.311 | images: 3 -> C:\Users\ASUS\Desktop\construction monitoring\projects\car-test-6\outputs
+1793976664.311 | profile: car (3 classes)
+1793976664.313 | [[tstep]] t=+0.005 dt=0.001 step=job.prepare id=976664295
+1793976664.313 | [[stage]] file=car_image_1.jpg step=loading
+1793976664.319 | [[tstep]] t=+0.027 dt=0.012 step=image.decode file=car_image_1.jpg
+1793976664.325 |      site roi: loaded confirmed perimeter (67.1% frame coverage)
+1793976664.365 | [[stage]] file=car_image_1.jpg step=detecting
+1793976664.373 | [[pass]] class=cassis index=1/3 tiles=1 on cpu
+1793976664.374 | [[pass]] class=cassis index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1793976702.841 | [[pass_done]] class=cassis found=13 on cpu elapsed_s=38.5
+1793976703.013 | [[pass]] class=engine index=2/3 tiles=1 on cpu
+1793976703.014 | [[pass]] class=engine index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1793976741.112 | [[pass_done]] class=engine found=9 on cpu elapsed_s=38.1
+1793976741.252 | [[pass]] class=completed index=3/3 tiles=1 on cpu
+1793976741.252 | [[pass]] class=completed index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1793976778.584 | [[pass_done]] class=completed found=3 on cpu elapsed_s=37.3
+1793976778.722 |      gates: 20 discarded, 0 kept as unconfirmed (5 confirmed)
+1793976778.722 | [[tstep]] t=+114.427 dt=0.001 step=collect file=car_image_1.jpg raw=25
+1793976778.725 | [[tstep]] t=+114.427 dt=0.000 step=site.gate file=car_image_1.jpg
+1793976788.797 | [[tstep]] t=+124.500 dt=10.072 step=verify.forward file=car_image_1.jpg crops=5 dev=cpu
+1793976788.799 | [[tstep]] t=+124.501 dt=0.000 step=verify.tiers file=car_image_1.jpg crops=5
+1793976788.799 |      verify: 1 distractor crop(s) rejected
+1793976788.800 | [[tstep]] t=+124.502 dt=0.000 step=seg.resize file=car_image_1.jpg n_boxes=4
+1793976788.800 | [[stage]] file=car_image_1.jpg step=segmenting
+1793976788.801 | [[tstep]] t=+124.502 dt=0.000 step=sam.pre n_boxes=4
+1793976799.129 | [[tstep]] t=+134.832 dt=10.329 step=sam.forward dev=cpu
+1793976799.155 | [[tstep]] t=+134.858 dt=0.025 step=seg.masks file=car_image_1.jpg in_dets=4
+1793976799.157 |      tiers: 4 confirmed, 0 unconfirmed
+1793976799.157 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793976799.157 | [[tstep]] t=+134.861 dt=0.001 step=render.json file=car_image_1.jpg dets=4
+1793976799.158 | [ok] car_image_1.jpg  (800x532)
+1793976799.159 |      detect 114.4s | segment 10.36s | render 0.0s | 4 element(s)
+1793976799.159 |        - cassis: 4
+1793976799.295 | [[done]] file=car_image_1.jpg elapsed=134.99
+1793976801.362 | [time] pg-sync 2.031s
+1793976801.364 | [time] dashboard-rebuild 2.067s
+1793976801.364 | [[stage]] file=car_image_2.jpg step=loading
+1793976801.366 | [[tstep]] t=+135.018 dt=0.019 step=image.decode file=car_image_2.jpg
+1793976801.366 |      site roi: loaded confirmed perimeter (32.2% frame coverage)
+1793976801.368 | [[stage]] file=car_image_2.jpg step=detecting
+1793976801.368 | [[pass]] class=cassis index=1/3 tiles=1 on cpu
+1793976801.369 | [[pass]] class=cassis index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1793976801.370 | [[tstep]] t=+135.172 dt=0.312 step=render.annotated file=car_image_1.jpg dets=4
+1793976801.371 | [[tstep]] t=+135.281 dt=0.109 step=render.boxes file=car_image_1.jpg dets=4
+1793976801.373 | [[tstep]] t=+135.342 dt=0.060 step=render.masks file=car_image_1.jpg dets=4
+1793976824.374 | [[pass_done]] class=cassis found=13 on cpu elapsed_s=25.0
+1793976824.497 | [[pass]] class=engine index=2/3 tiles=1 on cpu
+1793976824.497 | [[pass]] class=engine index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1793976849.526 | [[pass_done]] class=engine found=9 on cpu elapsed_s=25.0
+1793976849.652 | [[pass]] class=completed index=3/3 tiles=1 on cpu
+1793976849.654 | [[pass]] class=completed index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1793976875.904 | [[pass_done]] class=completed found=5 on cpu elapsed_s=26.3
+1793976876.039 |      gates: 24 discarded, 0 kept as unconfirmed (3 confirmed)
+1793976876.039 | [[tstep]] t=+211.747 dt=0.002 step=collect file=car_image_2.jpg raw=27
+1793976876.045 | [[tstep]] t=+211.748 dt=0.000 step=site.gate file=car_image_2.jpg
+1793976883.805 | [[tstep]] t=+219.509 dt=7.761 step=verify.forward file=car_image_2.jpg crops=3 dev=cpu
+1793976883.807 | [[tstep]] t=+219.511 dt=0.000 step=verify.tiers file=car_image_2.jpg crops=3
+1793976883.809 |      verify: 1 distractor crop(s) rejected
+1793976883.810 | [[tstep]] t=+219.512 dt=0.000 step=seg.resize file=car_image_2.jpg n_boxes=2
+1793976883.811 | [[stage]] file=car_image_2.jpg step=segmenting
+1793976883.811 | [[tstep]] t=+219.512 dt=0.000 step=sam.pre n_boxes=2
+1793976893.419 | [[tstep]] t=+229.123 dt=9.611 step=sam.forward dev=cpu
+1793976893.429 | [[tstep]] t=+229.133 dt=0.009 step=seg.masks file=car_image_2.jpg in_dets=2
+1793976893.432 |      tiers: 2 confirmed, 0 unconfirmed
+1793976893.432 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793976893.433 | [[tstep]] t=+229.136 dt=0.001 step=render.json file=car_image_2.jpg dets=2
+1793976893.433 | [ok] car_image_2.jpg  (800x532)
+1793976893.434 |      detect 76.72s | segment 9.63s | render 0.0s | 2 element(s)
+1793976893.434 |        - cassis: 1
+1793976893.435 |        - engine: 1
+1793976893.566 | [[done]] file=car_image_2.jpg elapsed=94.27
+1793976895.627 | [time] pg-sync 2.042s
+1793976895.632 | [time] dashboard-rebuild 2.063s
+1793976895.636 | [[stage]] file=car_image_4.jpg step=loading
+1793976895.648 | [[tstep]] t=+229.277 dt=0.006 step=image.decode file=car_image_4.jpg
+1793976895.659 |      site roi: loaded confirmed perimeter (25.3% frame coverage)
+1793976895.667 | [[stage]] file=car_image_4.jpg step=detecting
+1793976895.673 | [[pass]] class=cassis index=1/3 tiles=1 on cpu
+1793976895.674 | [[pass]] class=cassis index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1793976895.675 | [[tstep]] t=+229.388 dt=0.254 step=render.annotated file=car_image_2.jpg dets=2
+1793976895.676 | [[tstep]] t=+229.483 dt=0.095 step=render.boxes file=car_image_2.jpg dets=2
+1793976895.676 | [[tstep]] t=+229.514 dt=0.030 step=render.masks file=car_image_2.jpg dets=2
+1793976924.961 | [[pass_done]] class=cassis found=10 on cpu elapsed_s=31.3
+1793976925.095 | [[pass]] class=engine index=2/3 tiles=1 on cpu
+1793976925.095 | [[pass]] class=engine index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1793976956.723 | [[pass_done]] class=engine found=8 on cpu elapsed_s=31.6
+1793976956.845 | [[pass]] class=completed index=3/3 tiles=1 on cpu
+1793976956.845 | [[pass]] class=completed index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1793976987.831 | [[pass_done]] class=completed found=6 on cpu elapsed_s=31.0
+1793976987.961 |      gates: 20 discarded, 0 kept as unconfirmed (4 confirmed)
+1793976987.961 | [[tstep]] t=+323.667 dt=0.002 step=collect file=car_image_4.jpg raw=24
+1793976987.965 | [[tstep]] t=+323.668 dt=0.000 step=site.gate file=car_image_4.jpg
+1793976995.807 | [[tstep]] t=+331.511 dt=7.843 step=verify.forward file=car_image_4.jpg crops=4 dev=cpu
+1793976995.810 | [[tstep]] t=+331.513 dt=0.000 step=verify.tiers file=car_image_4.jpg crops=4
+1793976995.811 |      verify: 2 distractor crop(s) rejected
+1793976995.811 | [[tstep]] t=+331.514 dt=0.000 step=seg.resize file=car_image_4.jpg n_boxes=2
+1793976995.811 | [[stage]] file=car_image_4.jpg step=segmenting
+1793976995.812 | [[tstep]] t=+331.514 dt=0.000 step=sam.pre n_boxes=2
+1793977004.494 | [[tstep]] t=+340.198 dt=8.684 step=sam.forward dev=cpu
+1793977004.503 | [[tstep]] t=+340.205 dt=0.006 step=seg.masks file=car_image_4.jpg in_dets=2
+1793977004.504 |      tiers: 2 confirmed, 0 unconfirmed
+1793977004.505 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1793977004.505 | [[tstep]] t=+340.208 dt=0.001 step=render.json file=car_image_4.jpg dets=2
+1793977004.506 | [ok] car_image_4.jpg  (800x532)
+1793977004.506 |      detect 94.39s | segment 8.7s | render 0.0s | 2 element(s)
+1793977004.507 |        - completed: 1
+1793977004.508 |        - engine: 1
+1793977004.636 | [[done]] file=car_image_4.jpg elapsed=111.07
+1793977006.706 | [time] pg-sync 2.043s
+1793977006.711 | [time] dashboard-rebuild 2.072s
+1793977006.711 | [[tstep]] t=+340.450 dt=0.244 step=render.annotated file=car_image_4.jpg dets=2
+1793977006.719 | [[tstep]] t=+340.544 dt=0.093 step=render.boxes file=car_image_4.jpg dets=2
+1793977006.722 | [[tstep]] t=+340.568 dt=0.023 step=render.masks file=car_image_4.jpg dets=2
+1793977006.733 | [[job_done]] id=976664295 failures=0 elements=8
+1793977006.751 | === TIMING ===
+1793977006.751 | [time] warm-job 342.5s (stdin submit -> job_done)
+1793977006.758 | [time] job-wall 354.1s (server-side, submit to settle)
+1793977006.756 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1793977006.776 |      114.40s  detect         file=car_image_1.jpg raw=25
+1793977006.789 |       94.39s  detect         file=car_image_4.jpg raw=24
+1793977006.794 |       76.72s  detect         file=car_image_2.jpg raw=27
+1793977006.795 |       10.40s  models-load    device=cpu
+1793977006.795 |       10.36s  segment        file=car_image_1.jpg dets=4
+1793977006.797 |       10.07s  verify         file=car_image_1.jpg crops=5
+1793977006.799 |        9.63s  segment        file=car_image_2.jpg dets=2
+1793977006.800 |        8.70s  segment        file=car_image_4.jpg dets=2
+1793977006.800 |        7.85s  verify         file=car_image_4.jpg crops=4
+1793977006.800 |        7.76s  verify         file=car_image_2.jpg crops=3
+1793977006.812 |        0.02s  decode         file=car_image_2.jpg
+1793977006.812 |        0.01s  decode         file=car_image_1.jpg
+1793977006.812 |        0.01s  decode         file=car_image_4.jpg
+1793977006.812 |        0.00s  collect        file=car_image_2.jpg dets=3
+1793977006.812 |        0.00s  collect        file=car_image_4.jpg dets=4
+1793977006.812 | [time] pg-sync 0.000s
+1793977006.812 |        0.00s  collect        file=car_image_1.jpg dets=5
+1793977006.812 |        0.00s  render         file=car_image_1.jpg dets=4
+1793977006.812 | [time] dashboard-rebuild 0.025s
+1793977006.812 |        0.00s  render         file=car_image_2.jpg dets=2
+1793977006.812 | [job] finished, dashboard rebuilt

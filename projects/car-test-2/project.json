@@ -1,0 +1,175 @@
+{
+  "id": "car-test-2",
+  "name": "car test 2",
+  "description": "",
+  "site_type": "car",
+  "site_type_name": "car",
+  "tracking_mode": "stage",
+  "geo_clustering": {
+    "enabled": true,
+    "radius_meters": 100,
+    "naming_prefix": "Sector"
+  },
+  "taxonomy": [
+    {
+      "name": "engine",
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff3b30",
+      "prompts": [
+        "car engine",
+        "motor engine"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car engine",
+        "a photo of engine"
+      ]
+    },
+    {
+      "name": "chassis",
+      "group": "chassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ff9500",
+      "prompts": [
+        "car chassis",
+        "car body",
+        "metal car body"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car chassis",
+        "a photo of chassis"
+      ]
+    },
+    {
+      "name": "finished",
+      "group": "finished",
+      "ifc": "IfcBuildingElement",
+      "metric": "count",
+      "color": "#ffcc00",
+      "prompts": [
+        "car",
+        "motor car"
+      ],
+      "box_threshold": 0.12,
+      "text_threshold": 0.1,
+      "min_area_frac": 0.0005,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of car",
+        "a photo of finished"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "id": "engine",
+      "name": "engine",
+      "classes": [
+        "engine"
+      ],
+      "required_for_complete": [
+        "engine"
+      ]
+    },
+    {
+      "stage": 2,
+      "id": "chassis",
+      "name": "chassis",
+      "classes": [
+        "chassis"
+      ],
+      "required_for_complete": [
+        "chassis"
+      ]
+    },
+    {
+      "stage": 3,
+      "id": "finished",
+      "name": "finished",
+      "classes": [
+        "finished"
+      ],
+      "required_for_complete": [
+        "finished"
+      ]
+    }
+  ],
+  "macro_milestones": [
+    {
+      "order": 1,
+      "id": "engine",
+      "name": "engine",
+      "subtitle": "engine Assembly & Construction",
+      "closing_label": "engine Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "engine_start",
+          "name": "engine Active",
+          "type": "inception"
+        },
+        {
+          "id": "engine_done",
+          "name": "engine Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "chassis",
+      "name": "chassis",
+      "subtitle": "chassis Assembly & Construction",
+      "closing_label": "chassis Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "chassis_start",
+          "name": "chassis Active",
+          "type": "inception"
+        },
+        {
+          "id": "chassis_done",
+          "name": "chassis Finished",
+          "type": "finish_gate"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "finished",
+      "name": "finished",
+      "subtitle": "finished Assembly & Construction",
+      "closing_label": "finished Completed",
+      "weight": 33.3,
+      "micro_milestones": [
+        {
+          "id": "finished_start",
+          "name": "finished Active",
+          "type": "inception"
+        },
+        {
+          "id": "finished_done",
+          "name": "finished Finished",
+          "type": "macro_gate"
+        }
+      ]
+    }
+  ],
+  "created": "2026-11-06 12:39",
+  "engine": {
+    "mode": "thorough"
+  },
+  "opened": "2026-11-06 21:30:35"
+}

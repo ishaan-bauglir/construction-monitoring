@@ -1,1 +1,1063 @@
-{}
+{
+  "car_assembly": {
+    "id": "car_assembly",
+    "name": "car assembly",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "chassis",
+        "name": "chassis",
+        "classes": [
+          "chassis"
+        ],
+        "required_for_complete": [
+          "chassis"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "engine",
+        "name": "engine",
+        "classes": [
+          "engine"
+        ],
+        "required_for_complete": [
+          "engine"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "finishing",
+        "name": "finishing",
+        "classes": [
+          "finishing"
+        ],
+        "required_for_complete": [
+          "finishing"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "chassis",
+        "name": "chassis",
+        "subtitle": "chassis Assembly & Construction",
+        "closing_label": "chassis Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "chassis_start",
+            "name": "chassis Active",
+            "type": "inception"
+          },
+          {
+            "id": "chassis_done",
+            "name": "chassis Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "engine",
+        "name": "engine",
+        "subtitle": "engine Assembly & Construction",
+        "closing_label": "engine Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "engine_start",
+            "name": "engine Active",
+            "type": "inception"
+          },
+          {
+            "id": "engine_done",
+            "name": "engine Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "finishing",
+        "name": "finishing",
+        "subtitle": "finishing Assembly & Construction",
+        "closing_label": "finishing Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "finishing_start",
+            "name": "finishing Active",
+            "type": "inception"
+          },
+          {
+            "id": "finishing_done",
+            "name": "finishing Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "chassis",
+        "group": "chassis",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "car chassis",
+          "metal car body",
+          "car metal frame"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car chassis",
+          "a photo of metal car body",
+          "a photo of car metal frame"
+        ]
+      },
+      {
+        "name": "engine",
+        "group": "engine",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#00ff40",
+        "prompts": [
+          "car engine",
+          "motor engine"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car engine",
+          "a photo of motor engine",
+          "a photo of automotive engine block"
+        ]
+      },
+      {
+        "name": "finishing",
+        "group": "finishing",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ffcc00",
+        "prompts": [
+          "car",
+          "road car"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of road car",
+          "a photo of completed car"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for car assembly"
+  },
+  "car": {
+    "id": "car",
+    "name": "car",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "cassis",
+        "name": "cassis",
+        "classes": [
+          "cassis"
+        ],
+        "required_for_complete": [
+          "cassis"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "engine",
+        "name": "engine",
+        "classes": [
+          "engine"
+        ],
+        "required_for_complete": [
+          "engine"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "completed",
+        "name": "completed",
+        "classes": [
+          "completed"
+        ],
+        "required_for_complete": [
+          "completed"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "cassis",
+        "name": "cassis",
+        "subtitle": "cassis Assembly & Construction",
+        "closing_label": "cassis Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "cassis_start",
+            "name": "cassis Active",
+            "type": "inception"
+          },
+          {
+            "id": "cassis_done",
+            "name": "cassis Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "engine",
+        "name": "engine",
+        "subtitle": "engine Assembly & Construction",
+        "closing_label": "engine Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "engine_start",
+            "name": "engine Active",
+            "type": "inception"
+          },
+          {
+            "id": "engine_done",
+            "name": "engine Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "completed",
+        "name": "completed",
+        "subtitle": "completed Assembly & Construction",
+        "closing_label": "completed Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "completed_start",
+            "name": "completed Active",
+            "type": "inception"
+          },
+          {
+            "id": "completed_done",
+            "name": "completed Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "cassis",
+        "group": "cassis",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "car chassis",
+          "exposed car body",
+          "metal car frame"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car chassis",
+          "a photo of cassis"
+        ]
+      },
+      {
+        "name": "engine",
+        "group": "engine",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#00ff04",
+        "prompts": [
+          "car engine",
+          "exposed engine",
+          "petrol engine"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car engine",
+          "a photo of engine"
+        ]
+      },
+      {
+        "name": "completed",
+        "group": "completed",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#5900ff",
+        "prompts": [
+          "car"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of car",
+          "a photo of completed"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for car"
+  },
+  "ship": {
+    "id": "ship",
+    "name": "ship",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "stage_1",
+        "name": "stage 1",
+        "classes": [
+          "stage_1"
+        ],
+        "required_for_complete": [
+          "stage_1"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "stage_2",
+        "name": "stage 2",
+        "classes": [
+          "stage_2"
+        ],
+        "required_for_complete": [
+          "stage_2"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "classes": [
+          "stage_3"
+        ],
+        "required_for_complete": [
+          "stage_3"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "stage_1",
+        "name": "stage 1",
+        "subtitle": "stage 1 Assembly & Construction",
+        "closing_label": "stage 1 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_1_start",
+            "name": "stage 1 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_1_done",
+            "name": "stage 1 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "stage_2",
+        "name": "stage 2",
+        "subtitle": "stage 2 Assembly & Construction",
+        "closing_label": "stage 2 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_2_start",
+            "name": "stage 2 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_2_done",
+            "name": "stage 2 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "subtitle": "Stage 3 Assembly & Construction",
+        "closing_label": "Stage 3 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_3_start",
+            "name": "Stage 3 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_3_done",
+            "name": "Stage 3 Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "stage_1",
+        "group": "stage_1",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "ship hull"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of ship hull",
+          "a photo of stage 1"
+        ]
+      },
+      {
+        "name": "stage_2",
+        "group": "stage_2",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff9500",
+        "prompts": [
+          "ship deck"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of ship deck",
+          "a photo of stage 2"
+        ]
+      },
+      {
+        "name": "stage_3",
+        "group": "stage_3",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ffcc00",
+        "prompts": [
+          "ship bow"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of ship bow",
+          "a photo of stage 3"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for ship"
+  },
+  "statue": {
+    "id": "statue",
+    "name": "statue",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "stage_1",
+        "name": "Stage 1",
+        "classes": [
+          "stage_1"
+        ],
+        "required_for_complete": [
+          "stage_1"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "stage_2",
+        "name": "Stage 2",
+        "classes": [
+          "stage_2"
+        ],
+        "required_for_complete": [
+          "stage_2"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "classes": [
+          "stage_3"
+        ],
+        "required_for_complete": [
+          "stage_3"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "stage_1",
+        "name": "Stage 1",
+        "subtitle": "Stage 1 Assembly & Construction",
+        "closing_label": "Stage 1 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_1_start",
+            "name": "Stage 1 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_1_done",
+            "name": "Stage 1 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "stage_2",
+        "name": "Stage 2",
+        "subtitle": "Stage 2 Assembly & Construction",
+        "closing_label": "Stage 2 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_2_start",
+            "name": "Stage 2 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_2_done",
+            "name": "Stage 2 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "subtitle": "Stage 3 Assembly & Construction",
+        "closing_label": "Stage 3 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_3_start",
+            "name": "Stage 3 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_3_done",
+            "name": "Stage 3 Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "stage_1",
+        "group": "stage_1",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "scaffolding",
+          "grid"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of scaffolding",
+          "a photo of stage 1"
+        ]
+      },
+      {
+        "name": "stage_2",
+        "group": "stage_2",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#37ff00",
+        "prompts": [
+          "bronze statue"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of bronze statue",
+          "a photo of stage 2"
+        ]
+      },
+      {
+        "name": "stage_3",
+        "group": "stage_3",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#006eff",
+        "prompts": [
+          "piers",
+          "foundation"
+        ],
+        "box_threshold": 0.12,
+        "text_threshold": 0.1,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of piers",
+          "a photo of stage 3"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for statue"
+  },
+  "power_plant": {
+    "id": "power_plant",
+    "name": "power plant",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "power_house_turbine_halll",
+        "name": "power house & turbine halll",
+        "classes": [
+          "power_house_turbine_halll"
+        ],
+        "required_for_complete": [
+          "power_house_turbine_halll"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "cooling_towers",
+        "name": "cooling towers",
+        "classes": [
+          "cooling_towers"
+        ],
+        "required_for_complete": [
+          "cooling_towers"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "chimney",
+        "name": "chimney",
+        "classes": [
+          "chimney"
+        ],
+        "required_for_complete": [
+          "chimney"
+        ]
+      },
+      {
+        "stage": 4,
+        "id": "balance_of_plant_piping",
+        "name": "Balance of Plant & Piping",
+        "classes": [
+          "balance_of_plant_piping"
+        ],
+        "required_for_complete": [
+          "balance_of_plant_piping"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "power_house_turbine_halll",
+        "name": "power house & turbine halll",
+        "subtitle": "power house & turbine halll Assembly & Construction",
+        "closing_label": "power house & turbine halll Completed",
+        "weight": 25.0,
+        "micro_milestones": [
+          {
+            "id": "power_house_turbine_halll_start",
+            "name": "power house & turbine halll Active",
+            "type": "inception"
+          },
+          {
+            "id": "power_house_turbine_halll_done",
+            "name": "power house & turbine halll Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "cooling_towers",
+        "name": "cooling towers",
+        "subtitle": "cooling towers Assembly & Construction",
+        "closing_label": "cooling towers Completed",
+        "weight": 25.0,
+        "micro_milestones": [
+          {
+            "id": "cooling_towers_start",
+            "name": "cooling towers Active",
+            "type": "inception"
+          },
+          {
+            "id": "cooling_towers_done",
+            "name": "cooling towers Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "chimney",
+        "name": "chimney",
+        "subtitle": "chimney Assembly & Construction",
+        "closing_label": "chimney Completed",
+        "weight": 25.0,
+        "micro_milestones": [
+          {
+            "id": "chimney_start",
+            "name": "chimney Active",
+            "type": "inception"
+          },
+          {
+            "id": "chimney_done",
+            "name": "chimney Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 4,
+        "id": "balance_of_plant_piping",
+        "name": "Balance of Plant & Piping",
+        "subtitle": "Balance of Plant & Piping Assembly & Construction",
+        "closing_label": "Balance of Plant & Piping Completed",
+        "weight": 25.0,
+        "micro_milestones": [
+          {
+            "id": "balance_of_plant_piping_start",
+            "name": "Balance of Plant & Piping Active",
+            "type": "inception"
+          },
+          {
+            "id": "balance_of_plant_piping_done",
+            "name": "Balance of Plant & Piping Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "power_house_turbine_halll",
+        "group": "power_house_turbine_halll",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "powerhouse building",
+          "turbine hall",
+          "industrial plant building",
+          "blue industrial building"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of powerhouse building",
+          "a photo of power house & turbine halll"
+        ]
+      },
+      {
+        "name": "cooling_towers",
+        "group": "cooling_towers",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#04ff00",
+        "prompts": [
+          "cooling tower",
+          "concrete cooling tower",
+          "hyperbolic cooling tower",
+          "concrete tower"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of cooling tower",
+          "a photo of cooling towers"
+        ]
+      },
+      {
+        "name": "chimney",
+        "group": "chimney",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#0084ff",
+        "prompts": [
+          "tall chimney",
+          "exhaust smoke stack",
+          "red and white chimney",
+          "industrial chimney flue"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of tall chimney",
+          "a photo of chimney"
+        ]
+      },
+      {
+        "name": "balance_of_plant_piping",
+        "group": "balance_of_plant_piping",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff00f7",
+        "prompts": [
+          "cylindrical storage tanks",
+          "industrial tanks",
+          "pipe rack",
+          "electrical transformers",
+          "substation"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of cylindrical storage tanks",
+          "a photo of balance of plant & piping"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for power plant"
+  },
+  "bridge": {
+    "id": "bridge",
+    "name": "bridge",
+    "tracking_mode": "stage",
+    "stages": [
+      {
+        "stage": 1,
+        "id": "stage_1",
+        "name": "Stage 1",
+        "classes": [
+          "stage_1"
+        ],
+        "required_for_complete": [
+          "stage_1"
+        ]
+      },
+      {
+        "stage": 2,
+        "id": "stage_2",
+        "name": "Stage 2",
+        "classes": [
+          "stage_2"
+        ],
+        "required_for_complete": [
+          "stage_2"
+        ]
+      },
+      {
+        "stage": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "classes": [
+          "stage_3"
+        ],
+        "required_for_complete": [
+          "stage_3"
+        ]
+      }
+    ],
+    "macro_milestones": [
+      {
+        "order": 1,
+        "id": "stage_1",
+        "name": "Stage 1",
+        "subtitle": "Stage 1 Assembly & Construction",
+        "closing_label": "Stage 1 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_1_start",
+            "name": "Stage 1 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_1_done",
+            "name": "Stage 1 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "id": "stage_2",
+        "name": "Stage 2",
+        "subtitle": "Stage 2 Assembly & Construction",
+        "closing_label": "Stage 2 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_2_start",
+            "name": "Stage 2 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_2_done",
+            "name": "Stage 2 Finished",
+            "type": "finish_gate"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "id": "stage_3",
+        "name": "Stage 3",
+        "subtitle": "Stage 3 Assembly & Construction",
+        "closing_label": "Stage 3 Completed",
+        "weight": 33.3,
+        "micro_milestones": [
+          {
+            "id": "stage_3_start",
+            "name": "Stage 3 Active",
+            "type": "inception"
+          },
+          {
+            "id": "stage_3_done",
+            "name": "Stage 3 Finished",
+            "type": "macro_gate"
+          }
+        ]
+      }
+    ],
+    "taxonomy": [
+      {
+        "name": "stage_1",
+        "group": "stage_1",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff3b30",
+        "prompts": [
+          "piers",
+          "beams",
+          "suspension cable"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of piers",
+          "a photo of stage 1"
+        ]
+      },
+      {
+        "name": "stage_2",
+        "group": "stage_2",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ff9500",
+        "prompts": [
+          "steel cables",
+          "roads"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of steel cables",
+          "a photo of stage 2"
+        ]
+      },
+      {
+        "name": "stage_3",
+        "group": "stage_3",
+        "ifc": "IfcBuildingElement",
+        "metric": "count",
+        "color": "#ffcc00",
+        "prompts": [
+          "foundations"
+        ],
+        "box_threshold": 0.16,
+        "text_threshold": 0.12,
+        "min_area_frac": 0.0005,
+        "max_area_frac": 0.9,
+        "verify": [
+          "a photo of foundations",
+          "a photo of stage 3"
+        ]
+      }
+    ],
+    "geo_clustering": {
+      "enabled": true,
+      "radius_meters": 100,
+      "naming_prefix": "Sector"
+    },
+    "description": "Custom profile for bridge"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-6\\uploads\\car_image_2.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "cassis": {
+      "group": "cassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "completed": {
+      "group": "completed",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.02,
+    "detection": 76.72,
+    "verify": 7.76,
+    "verify_crops": 3,
+    "segmentation": 9.63,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "cassis",
+      "score": 0.4294,
+      "iou": 0.8327,
+      "box_xywh": [
+        177.4,
+        10.5,
+        435.3,
+        208.6
+      ],
+      "area_px": 46949,
+      "centroid": [
+        415.4,
+        116.3
+      ],
+      "prompt": "car chassis exposed car body metal car frame",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.086,
+        "area_frac": 0.21341
+      },
+      "verify": {
+        "top": "a photo of car chassis",
+        "top_owner": "cassis",
+        "top_score": 0.9516,
+        "class_score": 0.9516
+      },
+      "mask_file": null
+    },
+    {
+      "class": "engine",
+      "score": 0.3033,
+      "iou": 0.8215,
+      "box_xywh": [
+        439.3,
+        282.6,
+        192.2,
+        209.9
+      ],
+      "area_px": 18877,
+      "centroid": [
+        549.1,
+        387.5
+      ],
+      "prompt": "car engine exposed engine petrol engine",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.093,
+        "area_frac": 0.09479
+      },
+      "verify": {
+        "top": "a photo of engine",
+        "top_owner": "engine",
+        "top_score": 0.6589,
+        "class_score": 0.6589
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "cassis": 1,
+    "engine": 1
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 2,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

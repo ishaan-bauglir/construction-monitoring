@@ -1,0 +1,118 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\ship\\uploads\\ship.jpg",
+  "width": 561,
+  "height": 356,
+  "profile": "ship",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "stage_1": {
+      "group": "stage_1",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "stage_2": {
+      "group": "stage_2",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "stage_3": {
+      "group": "stage_3",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 12.9,
+    "verify": 4.23,
+    "verify_crops": 2,
+    "segmentation": 4.15,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "stage_1",
+      "score": 0.4778,
+      "iou": 0.9505,
+      "box_xywh": [
+        138.7,
+        20.4,
+        281.8,
+        315.8
+      ],
+      "area_px": 50989,
+      "centroid": [
+        281.0,
+        188.9
+      ],
+      "prompt": "ship hull ship deck ship",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.12,
+        "area_frac": 0.4456
+      },
+      "verify": {
+        "top": "a photo of ship hull",
+        "top_owner": "stage_1",
+        "top_score": 0.8055,
+        "class_score": 0.8055
+      },
+      "mask_file": null
+    },
+    {
+      "class": "stage_1",
+      "score": 0.1843,
+      "iou": 0.7113,
+      "box_xywh": [
+        362.5,
+        122.2,
+        115.5,
+        223.7
+      ],
+      "area_px": 7090,
+      "centroid": [
+        431.7,
+        215.3
+      ],
+      "prompt": "ship hull",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.937,
+        "area_frac": 0.12935
+      },
+      "verify": {
+        "top": "a photo of ship hull",
+        "top_owner": "stage_1",
+        "top_score": 0.6146,
+        "class_score": 0.6146
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "stage_1": 2
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 2,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

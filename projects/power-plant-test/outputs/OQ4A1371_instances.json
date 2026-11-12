@@ -1,0 +1,372 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\power-plant-test\\uploads\\OQ4A1371.jpg",
+  "width": 650,
+  "height": 433,
+  "profile": "power_plant",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "power_house_turbine_halll": {
+      "group": "power_house_turbine_halll",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "cooling_towers": {
+      "group": "cooling_towers",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "chimney": {
+      "group": "chimney",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "balance_of_plant_piping": {
+      "group": "balance_of_plant_piping",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 127.06,
+    "verify": 22.22,
+    "verify_crops": 15,
+    "segmentation": 11.4,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.2467,
+      "iou": 0.905,
+      "box_xywh": [
+        278.9,
+        79.3,
+        121.1,
+        112.6
+      ],
+      "area_px": 6382,
+      "centroid": [
+        341.2,
+        132.3
+      ],
+      "prompt": "powerhouse building industrial plant building blue industrial building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.075,
+        "area_frac": 0.04845
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.6756,
+        "class_score": 0.6756
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cooling_towers",
+      "score": 0.41,
+      "iou": 0.9686,
+      "box_xywh": [
+        107.7,
+        86.0,
+        170.5,
+        169.7
+      ],
+      "area_px": 18750,
+      "centroid": [
+        194.3,
+        165.2
+      ],
+      "prompt": "cooling tower",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.005,
+        "area_frac": 0.10279
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.5255,
+        "class_score": 0.5255
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.2245,
+      "iou": 0.8444,
+      "box_xywh": [
+        272.8,
+        117.3,
+        114.7,
+        218.1
+      ],
+      "area_px": 3925,
+      "centroid": [
+        331.7,
+        212.1
+      ],
+      "prompt": "powerhouse building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.902,
+        "area_frac": 0.08888
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.6534,
+        "class_score": 0.6534
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cooling_towers",
+      "score": 0.2034,
+      "iou": 0.8617,
+      "box_xywh": [
+        387.9,
+        123.3,
+        36.9,
+        62.7
+      ],
+      "area_px": 1800,
+      "centroid": [
+        410.3,
+        149.0
+      ],
+      "prompt": "cooling tower",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.699,
+        "area_frac": 0.00823
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.5605,
+        "class_score": 0.5605
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cooling_towers",
+      "score": 0.1848,
+      "iou": 0.8678,
+      "box_xywh": [
+        374.2,
+        123.5,
+        25.6,
+        67.4
+      ],
+      "area_px": 1212,
+      "centroid": [
+        384.9,
+        154.7
+      ],
+      "prompt": "cooling tower",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.635,
+        "area_frac": 0.00612
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.3263,
+        "class_score": 0.3263
+      },
+      "mask_file": null
+    },
+    {
+      "class": "cooling_towers",
+      "score": 0.2266,
+      "iou": 0.9111,
+      "box_xywh": [
+        91.6,
+        145.1,
+        38.6,
+        76.5
+      ],
+      "area_px": 871,
+      "centroid": [
+        111.5,
+        184.6
+      ],
+      "prompt": "cooling tower",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.982,
+        "area_frac": 0.01049
+      },
+      "verify": {
+        "top": "a photo of cooling tower",
+        "top_owner": "cooling_towers",
+        "top_score": 0.3222,
+        "class_score": 0.3222
+      },
+      "mask_file": null
+    },
+    {
+      "class": "balance_of_plant_piping",
+      "score": 0.2165,
+      "iou": 0.8863,
+      "box_xywh": [
+        196.8,
+        215.2,
+        33.2,
+        80.4
+      ],
+      "area_px": 996,
+      "centroid": [
+        213.1,
+        255.7
+      ],
+      "prompt": "balance of plant & piping",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.42,
+        "area_frac": 0.00948
+      },
+      "verify": {
+        "top": "a photo of balance of plant & piping",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.2888,
+        "class_score": 0.2888
+      },
+      "mask_file": null
+    },
+    {
+      "class": "power_house_turbine_halll",
+      "score": 0.1715,
+      "iou": 0.9131,
+      "box_xywh": [
+        359.9,
+        237.6,
+        64.8,
+        52.3
+      ],
+      "area_px": 1586,
+      "centroid": [
+        393.1,
+        265.7
+      ],
+      "prompt": "building industrial plant building blue industrial building",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.239,
+        "area_frac": 0.01204
+      },
+      "verify": {
+        "top": "a photo of powerhouse building",
+        "top_owner": "power_house_turbine_halll",
+        "top_score": 0.6435,
+        "class_score": 0.6435
+      },
+      "mask_file": null
+    },
+    {
+      "class": "balance_of_plant_piping",
+      "score": 0.5236,
+      "iou": 0.9296,
+      "box_xywh": [
+        8.6,
+        243.5,
+        127.3,
+        145.6
+      ],
+      "area_px": 10117,
+      "centroid": [
+        68.0,
+        318.9
+      ],
+      "prompt": "pipe rack",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.144,
+        "area_frac": 0.06588
+      },
+      "verify": {
+        "top": "a photo of balance of plant & piping",
+        "top_owner": "balance_of_plant_piping",
+        "top_score": 0.3043,
+        "class_score": 0.3043
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chimney",
+      "score": 0.1943,
+      "iou": 0.8179,
+      "box_xywh": [
+        348.4,
+        333.4,
+        11.5,
+        11.9
+      ],
+      "area_px": 64,
+      "centroid": [
+        354.5,
+        340.0
+      ],
+      "prompt": "red chimney",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.03,
+        "area_frac": 0.00049
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "power_house_turbine_halll": 3,
+    "cooling_towers": 4,
+    "balance_of_plant_piping": 2
+  },
+  "counts_unconfirmed": {
+    "chimney": 1
+  },
+  "review": {
+    "n_confirmed": 9,
+    "n_unconfirmed": 1,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

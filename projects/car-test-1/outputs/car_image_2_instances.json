@@ -1,0 +1,252 @@
+{
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\car-test-1\\uploads\\car_image_2.jpg",
+  "width": 800,
+  "height": 532,
+  "profile": "car_assembly",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "single",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "chassis": {
+      "group": "chassis",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "engine": {
+      "group": "engine",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    },
+    "finishing": {
+      "group": "finishing",
+      "ifc": "IfcBuildingElement",
+      "metric": "count"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 10.68,
+    "verify": 5.15,
+    "verify_crops": 6,
+    "segmentation": 4.23,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "chassis",
+      "score": 0.3418,
+      "iou": 0.8337,
+      "box_xywh": [
+        234.8,
+        10.0,
+        375.8,
+        206.9
+      ],
+      "area_px": 39320,
+      "centroid": [
+        446.4,
+        111.8
+      ],
+      "prompt": "car chassis metal car body car metal frame car engine engine road car",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.816,
+        "area_frac": 0.1827
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.553,
+        "class_score": 0.553
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chassis",
+      "score": 0.2582,
+      "iou": 0.8922,
+      "box_xywh": [
+        429.5,
+        55.3,
+        182.5,
+        159.8
+      ],
+      "area_px": 20575,
+      "centroid": [
+        518.1,
+        135.7
+      ],
+      "prompt": "car engine motor engine",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_engine_to_chassis"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.142,
+        "area_frac": 0.06851
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.4982,
+        "class_score": 0.4982
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chassis",
+      "score": 0.2661,
+      "iou": 0.7561,
+      "box_xywh": [
+        173.2,
+        63.2,
+        267.6,
+        140.2
+      ],
+      "area_px": 12637,
+      "centroid": [
+        272.2,
+        139.3
+      ],
+      "prompt": "car road car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_finishing_to_chassis"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.91,
+        "area_frac": 0.08814
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.8126,
+        "class_score": 0.8126
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chassis",
+      "score": 0.3432,
+      "iou": 0.828,
+      "box_xywh": [
+        174.3,
+        72.7,
+        152.4,
+        101.4
+      ],
+      "area_px": 8603,
+      "centroid": [
+        246.3,
+        129.0
+      ],
+      "prompt": "car car car road car",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_finishing_to_chassis"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.502,
+        "area_frac": 0.03631
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.5709,
+        "class_score": 0.5709
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chassis",
+      "score": 0.3569,
+      "iou": 0.8227,
+      "box_xywh": [
+        155.5,
+        162.2,
+        288.4,
+        325.5
+      ],
+      "area_px": 20127,
+      "centroid": [
+        285.5,
+        310.2
+      ],
+      "prompt": "car chassis metal car body car metal frame",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.129,
+        "area_frac": 0.22057
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.9454,
+        "class_score": 0.9454
+      },
+      "mask_file": null
+    },
+    {
+      "class": "chassis",
+      "score": 0.3133,
+      "iou": 0.8258,
+      "box_xywh": [
+        445.7,
+        281.1,
+        204.3,
+        205.6
+      ],
+      "area_px": 19043,
+      "centroid": [
+        549.9,
+        384.2
+      ],
+      "prompt": "car chassis car engine motor engine",
+      "tier": "unconfirmed",
+      "flags": [
+        "verifier_reclassified_engine_to_chassis"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.006,
+        "area_frac": 0.0987
+      },
+      "verify": {
+        "top": "a photo of car body frame on assembly line",
+        "top_owner": "chassis",
+        "top_score": 0.4465,
+        "class_score": 0.4465
+      },
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "chassis": 2
+  },
+  "counts_unconfirmed": {
+    "chassis": 4
+  },
+  "review": {
+    "n_confirmed": 2,
+    "n_unconfirmed": 4,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

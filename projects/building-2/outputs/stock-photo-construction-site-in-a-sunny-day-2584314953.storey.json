@@ -1,0 +1,46 @@
+{
+  "provider": "ollama",
+  "model": "moondream:latest",
+  "storey_index": null,
+  "storey_symbol": "top",
+  "storey_label": "Top floor",
+  "confidence": "medium",
+  "answer": "The construction workers are working on the top floor of the building, as evidenced by the crane in the image.",
+  "attempts": [
+    {
+      "rung": "floor-under-construction",
+      "prompt": "Which floor of the building is under construction in this photo?",
+      "answer": "In the photo, the upper levels of the building under construction are visible, but the lower levels are not clearly seen.",
+      "index": null,
+      "symbol": null,
+      "confidence": "low",
+      "error": null
+    },
+    {
+      "rung": "floor-of-photo",
+      "prompt": "What floor of the building does this photo show?",
+      "answer": "",
+      "index": null,
+      "symbol": null,
+      "confidence": "low",
+      "error": "empty answer"
+    },
+    {
+      "rung": "top-or-lower",
+      "prompt": "Are the construction workers working on the top floor or on a lower floor?",
+      "answer": "The construction workers are working on the top floor of the building, as evidenced by the crane in the image.",
+      "index": null,
+      "symbol": "top",
+      "confidence": "medium",
+      "error": null
+    }
+  ],
+  "errors": {
+    "hf": "ImportError: This modeling file requires the following packages that were not found in your environment: pyvips. Run `pip install pyvips`"
+  },
+  "stem": "stock-photo-construction-site-in-a-sunny-day-2584314953",
+  "image": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\building-2\\uploads\\stock-photo-construction-site-in-a-sunny-day-2584314953.jpg",
+  "source": "ollama",
+  "generated_at": "2026-11-06T16:15:15",
+  "elapsed_s": 24.4
+}
