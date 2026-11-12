@@ -700,10 +700,6 @@ function renderAll() {
 
     $("legend").innerHTML = "";
 
-    const dt = $("deltaTable");
-
-    if (dt) { const tb = dt.querySelector("tbody"); if (tb) tb.innerHTML = ""; }
-
     if ($("chartCounts")) $("chartCounts").innerHTML = "";
 
     if ($("chartPct")) $("chartPct").innerHTML = "";
@@ -774,13 +770,11 @@ function renderAll() {
 
   document.querySelector(".charts")?.remove();
 
-  document.querySelector(".table-wrap")?.classList.toggle("hidden", isMetro);
-
   renderCards(cap); renderMetroMilestoneHero(cap); renderStageTracker(cap); renderSummary(cap); renderFinalSummary();
 
   renderChronologicalProgress(cap);
 
-  drawViewer(); drawLegend(cap); drawTable(cap);
+  drawViewer(); drawLegend(cap);
 
   drawTimeline();
 
@@ -1575,21 +1569,6 @@ function renderMetroChainageChart(cap) {
   const chainSec = $("metroChainageSection");
 
   if (!chainSec) return;
-
-  const hasMilestones = (DATA?.site_type === "metro" || cap?.site_type === "metro" ||
-                         DATA?.tracking_mode === "stage" || (DATA?.stages && DATA.stages.length > 0) ||
-                         (DATA?.macro_milestones && DATA.macro_milestones.length > 0) ||
-                         cap?.metro_milestones != null || DATA?.metro_milestones != null);
-
-  if (!hasMilestones) {
-
-    chainSec.classList.add("hidden");
-
-    $("metroSectorDetailSection")?.classList.add("hidden");
-
-    return;
-
-  }
 
   // Filter out any ghost sectors with zero progress or no elements.
 
@@ -4356,112 +4335,6 @@ function drawLegend(cap) {
   html += `</div>`;
 
   legendEl.innerHTML = html;
-
-}
-
-function drawTable(cap) {
-
-  const prev = sel > 0 ? DATA.captures[sel - 1] : null;
-
-  const cum = cap.cumulative || {};
-
-  const isStageMode = (DATA?.tracking_mode === "stage" || cap?.tracking_mode === "stage");
-
-  const tb = $("deltaTable").querySelector("tbody");
-
-  tb.innerHTML = "";
-
-  if (isStageMode) {
-
-    const activeStg = cap.active_stage || cum.active_stage || 1;
-
-    const activeStgName = cap.active_stage_name || cum.active_stage_name || `Stage ${activeStg}`;
-
-    const prevStg = prev?.active_stage || prev?.cumulative?.active_stage || 1;
-
-    const thPrev = $("thPrev");
-
-    const thCur = $("thCur");
-
-    if (thPrev) thPrev.textContent = prev ? `Prev Stage ${prevStg}` : "Prev";
-
-    if (thCur) thCur.textContent = `Current Stage ${activeStg}`;
-
-    DATA.groups.forEach(g => {
-
-      const n = cap.by_group?.[g] || 0;
-
-      const p = prev ? (prev.by_group?.[g] || 0) : null;
-
-      const change = cap.progress_vs_previous || {};
-
-      const deltas = change.additions_by_group || change.delta_by_group || {};
-
-      const d = deltas[g] ?? (p === null ? null : n - p);
-
-      const pct = pctOf(cap, g);
-
-      const tr = document.createElement("tr");
-
-      tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
-
-        `${esc(DATA.group_meta[g]?.label || g)}</td>` +
-
-        `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
-
-        `<td>${fmtDelta(d)}</td><td><span style="color:var(--muted)">${pct.tag || "Visual observation"}</span></td>`;
-
-      tb.appendChild(tr);
-
-    });
-
-  } else {
-
-    const activeFloor = cum.active_floor ?? cum.rising_floor ?? 0;
-
-    const prevCum = prev?.cumulative || {};
-
-    const currentRow = (cum.floors || []).find(f => f.floor === activeFloor) || cum.rising || {};
-
-    const prevRow = (prevCum.floors || []).find(f => f.floor === activeFloor) || null;
-
-    const metricMap = { columns: "columns", walls: "walls", floors: "slabs" };
-
-    const thPrev = $("thPrev");
-
-    const thCur = $("thCur");
-
-    if (thPrev) thPrev.textContent = prev ? `Prev F${activeFloor}` : "Prev";
-
-    if (thCur) thCur.textContent = `Current F${activeFloor}`;
-
-    DATA.groups.forEach(g => {
-
-      const key = metricMap[g] || g;
-
-      const n = currentRow[key] || 0;
-
-      const p = prevRow ? (prevRow[key] || 0) : null;
-
-      const d = cum.active_floor_delta?.[key] ?? (p === null ? null : n - p);
-
-      const pct = pctOf(cap, g);
-
-      const tr = document.createElement("tr");
-
-      tr.innerHTML = `<td><span class="sw" style="background:${DATA.group_meta[g]?.color || '#38bdf8'}"></span> ` +
-
-        `${esc(DATA.group_meta[g]?.label || g)} · F${activeFloor}</td>` +
-
-        `<td>${p === null ? "—" : p}</td><td><b>${n}</b></td>` +
-
-        `<td>${fmtDelta(d)}</td><td><span style="color:var(--muted)">${pct.tag || "Visual observation"}</span></td>`;
-
-      tb.appendChild(tr);
-
-    });
-
-  }
 
 }
 
