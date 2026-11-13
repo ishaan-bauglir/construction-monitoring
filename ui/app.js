@@ -5918,22 +5918,29 @@ async function loadRoiStep(index) {
 
     const H = ROI_MODAL_STATE.imgHeight;
 
-    const isLegacy81Bug = res.roi && (
+    const isLegacyOrSlop = !res.roi || (
       (Array.isArray(res.roi.polygon) && res.roi.polygon.length === 4 && res.roi.coverage_pct === 81.0) ||
-      (res.roi.coverage_pct === 81.0 && !res.roi.is_manual)
+      (res.roi.coverage_pct === 81.0 && !res.roi.is_manual) ||
+      (res.roi.coverage_pct < 12.0 && !res.roi.is_manual)
     );
 
-    if (!isLegacy81Bug && res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
+    if (!isLegacyOrSlop && res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
       ROI_MODAL_STATE.polygon = res.roi.polygon.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
     } else if (res.roi && Array.isArray(res.roi.box) && res.roi.box.length >= 4 && (res.roi.box[2] > res.roi.box[0]) && (res.roi.box[3] > res.roi.box[1])) {
       const [bx1, by1, bx2, by2] = res.roi.box;
-      ROI_MODAL_STATE.polygon = [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]];
+      const padX = Math.max(20, W * 0.04);
+      const padY = Math.max(20, H * 0.04);
+      const px1 = Math.max(0, Math.round(bx1 - padX));
+      const py1 = Math.max(0, Math.round(by1 - padY));
+      const px2 = Math.min(W, Math.round(bx2 + padX));
+      const py2 = Math.min(H, Math.round(by2 + padY));
+      ROI_MODAL_STATE.polygon = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]];
     } else {
       ROI_MODAL_STATE.polygon = [
-        [Math.round(0.15 * W), Math.round(0.05 * H)],
-        [Math.round(0.85 * W), Math.round(0.05 * H)],
-        [Math.round(0.85 * W), Math.round(0.95 * H)],
-        [Math.round(0.15 * W), Math.round(0.95 * H)]
+        [Math.round(0.15 * W), Math.round(0.08 * H)],
+        [Math.round(0.85 * W), Math.round(0.08 * H)],
+        [Math.round(0.85 * W), Math.round(0.92 * H)],
+        [Math.round(0.15 * W), Math.round(0.92 * H)]
       ];
     }
 

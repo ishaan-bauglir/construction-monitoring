@@ -640,10 +640,13 @@ def detect_construction_site_roi(
                 best_idx = int(scs.argmax())
                 best_own = owner[best_idx]
                 
-                # Only drop if clearly classified as distractor with higher negative score
-                if best_own == "DISTRACTOR" and neg_sc > (pos_sc + 0.10):
+                # Check relative classification:
+                # If distractor is clearly stronger than positive signal, drop it
+                if best_own == "DISTRACTOR" and neg_sc > (pos_sc * 1.15):
                     continue
-                if pos_sc < 0.20:
+                if pos_sc < neg_sc and neg_sc > 0.08:
+                    continue
+                if pos_sc < 0.04:
                     continue
                 c["best_own"] = best_own
                 c["pos_sc"] = float(pos_sc)
@@ -659,7 +662,7 @@ def detect_construction_site_roi(
 
     # Fallback to raw candidates if SigLIP filtered everything out
     if not verified_cands and raw_cands:
-        print(f"[site_roi] Fallback to {len(raw_cands)} raw candidates after strict verification", file=sys.stderr)
+        print(f"[site_roi] Fallback to {len(raw_cands)} raw candidates", file=sys.stderr)
         verified_cands = raw_cands
 
     # Fallback to unfiltered raw detections if even raw_cands is empty
@@ -669,19 +672,19 @@ def detect_construction_site_roi(
             bx1, by1, bx2, by2 = [v * scale_inv for v in box]
             verified_cands.append({"box": [bx1, by1, bx2, by2], "score": float(score), "label": label})
 
-    # If completely empty, propose a default centered 70% corridor rather than failing
+    # If completely empty, propose a default centered corridor boundary
     if not verified_cands:
         print(f"[site_roi] No construction objects detected. Proposing centered corridor boundary.", file=sys.stderr)
         corridor_poly = [
-            [round(0.15 * w, 1), round(0.05 * h, 1)],
-            [round(0.85 * w, 1), round(0.05 * h, 1)],
-            [round(0.85 * w, 1), round(0.95 * h, 1)],
-            [round(0.15 * w, 1), round(0.95 * h, 1)],
+            [round(0.15 * w, 1), round(0.08 * h, 1)],
+            [round(0.85 * w, 1), round(0.08 * h, 1)],
+            [round(0.85 * w, 1), round(0.92 * h, 1)],
+            [round(0.15 * w, 1), round(0.92 * h, 1)],
         ]
         return {
-            "box": [round(0.15 * w, 1), round(0.05 * h, 1), round(0.85 * w, 1), round(0.95 * h, 1)],
+            "box": [round(0.15 * w, 1), round(0.08 * h, 1), round(0.85 * w, 1), round(0.92 * h, 1)],
             "polygon": corridor_poly,
-            "coverage_pct": 63.0,
+            "coverage_pct": 58.8,
             "confidence": 0.3,
             "is_manual": False,
             "is_full_frame": False,
@@ -689,27 +692,30 @@ def detect_construction_site_roi(
             "seg_scale": scale,
         }
 
-    # Spatial corridor consensus: Drop isolated horizontal outliers (shopping malls, side streets)
-    cxs = [(b["box"][0] + b["box"][2]) * 0.5 for b in verified_cands]
-    med_x = float(np.median(cxs))
-    mad_x = float(np.median([abs(x - med_x) for x in cxs]))
-    max_dev = max(w * 0.16, mad_x * 2.5)
-    
-    corridor_cands = [b for b in verified_cands if abs((b["box"][0] + b["box"][2]) * 0.5 - med_x) <= max_dev]
-    if not corridor_cands:
-        corridor_cands = verified_cands
-
-    corridor_cands.sort(key=lambda b: -b.get("pos_sc", b["score"]))
-    top_cands = corridor_cands[:12]
+    # Sort verified construction structures by confidence score
+    verified_cands.sort(key=lambda b: -b.get("pos_sc", b.get("score", 0.0)))
+    # Keep the top verified construction structures (up to 25)
+    top_cands = verified_cands[:25]
     all_x1 = float(min(b["box"][0] for b in top_cands))
     all_y1 = float(min(b["box"][1] for b in top_cands))
     all_x2 = float(max(b["box"][2] for b in top_cands))
     all_y2 = float(max(b["box"][3] for b in top_cands))
     site_box = [round(all_x1, 1), round(all_y1, 1), round(all_x2, 1), round(all_y2, 1)]
-    top_score = float(max(b.get("pos_sc", b["score"]) for b in top_cands))
+    top_score = float(max(b.get("pos_sc", b.get("score", 0.5)) for b in top_cands))
 
-    # 5. Generate pixel segmentation mask covering the construction components using SAM 2
-    poly = []
+    # 5. Robust Geometric Corridor Envelope Construction
+    # Collect boundary points from all detected construction elements with a work safety buffer margin
+    pts = []
+    pad_x = max(20.0, w * 0.045)
+    pad_y = max(20.0, h * 0.045)
+    for b in top_cands:
+        bx1, by1, bx2, by2 = b["box"]
+        px1 = max(0.0, bx1 - pad_x)
+        py1 = max(0.0, by1 - pad_y)
+        px2 = min(float(w), bx2 + pad_x)
+        py2 = min(float(h), by2 + pad_y)
+        pts.extend([[px1, py1], [px2, py1], [px2, py2], [px1, py2]])
+
     roi_mask = None
     if sam is not None and sam_proc is not None and top_cands:
         try:
@@ -717,56 +723,67 @@ def detect_construction_site_roi(
                 from pipeline import segment
             except ImportError:
                 from scripts.pipeline import segment
-            sam_boxes = [[b["box"][0] * scale, b["box"][1] * scale, b["box"][2] * scale, b["box"][3] * scale] for b in top_cands]
+            sam_boxes = [[b["box"][0] * scale, b["box"][1] * scale, b["box"][2] * scale, b["box"][3] * scale] for b in top_cands[:12]]
             sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
             if sam_res:
                 masks = [r[0] for r in sam_res]
                 combined = np.any(masks, axis=0)
                 roi_mask = combined
-                
-                # Morphological dilation via PyTorch max_pool2d to join contiguous work components
-                import torch
-                import torch.nn.functional as F
-                t_mask = torch.from_numpy(combined.astype(np.float32)).unsqueeze(0).unsqueeze(0)
-                dilated_t = F.max_pool2d(t_mask, kernel_size=(75, 21), stride=1, padding=(37, 10))
-                dilated = (dilated_t.squeeze().numpy() > 0.5)
-                
-                # Extract external contour polygon directly from the dilated mask
-                raw_poly = _extract_contour_polygon(dilated, max_points=32)
-                if raw_poly and len(raw_poly) >= 3:
-                    poly = [[round(float(p[0] * scale_inv), 1), round(float(p[1] * scale_inv), 1)] for p in raw_poly]
-        except Exception:
+                # Sample positive mask pixels across all components to capture structural curves
+                m_ys, m_xs = np.nonzero(combined)
+                if len(m_ys) > 0:
+                    step = max(1, len(m_ys) // 160)
+                    for k in range(0, len(m_ys), step):
+                        mx = float(m_xs[k] * scale_inv)
+                        my = float(m_ys[k] * scale_inv)
+                        pts.extend([
+                            [max(0.0, mx - pad_x * 0.5), max(0.0, my - pad_y * 0.5)],
+                            [min(float(w), mx + pad_x * 0.5), min(float(h), my + pad_y * 0.5)]
+                        ])
+        except Exception as exc:
+            print(f"[site_roi] SAM mask collection notice: {exc}", file=sys.stderr)
             roi_mask = None
 
-    if not poly or len(poly) < 3:
-        # Build envelope from verified corridor candidate boxes only (convex hull)
-        box_pts = []
-        for b in top_cands:
-            bx1, by1, bx2, by2 = b["box"]
-            box_pts.extend([[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]])
-        if box_pts:
-            poly = convex_hull_2d(box_pts)
-            if len(poly) > 32:
-                simp = _rdp_simplify(np.array(poly), max(w, h) * 0.008)
-                poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
+    # Compute 2D convex hull of all active construction components and work perimeter
+    poly = convex_hull_2d(pts)
 
-    if not poly or len(poly) < 3:
-        if site_box and len(site_box) == 4 and (site_box[2] > site_box[0]) and (site_box[3] > site_box[1]):
-            bx1, by1, bx2, by2 = site_box
-            poly = [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]]
-        else:
-            poly = [
-                [round(0.15 * w, 1), round(0.05 * h, 1)],
-                [round(0.85 * w, 1), round(0.05 * h, 1)],
-                [round(0.85 * w, 1), round(0.95 * h, 1)],
-                [round(0.15 * w, 1), round(0.95 * h, 1)],
-            ]
+    # Simplify with Ramer-Douglas-Peucker to produce a clean, smooth, human-friendly 6-to-12 vertex polygon
+    if len(poly) > 4:
+        simp = _rdp_simplify(np.array(poly), max(w, h) * 0.012)
+        poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
 
     # Compute actual polygon coverage percentage
     cov_pct = 0.0
     if poly and len(poly) >= 3:
         poly_area = 0.0
         n_p = len(poly)
+        for i in range(n_p):
+            j = (i + 1) % n_p
+            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
+        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
+
+    # Minimum coverage safeguard: a construction site boundary is never a tiny 1-3% postage stamp!
+    if cov_pct < 15.0 and poly:
+        xs = [p[0] for p in poly]
+        ys = [p[1] for p in poly]
+        cx, cy = (min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5
+        min_hw = max(w * 0.22, (max(xs) - min(xs)) * 1.5)
+        min_hh = max(h * 0.25, (max(ys) - min(ys)) * 1.5)
+        ex1 = max(0.0, cx - min_hw)
+        ey1 = max(0.0, cy - min_hh)
+        ex2 = min(float(w), cx + min_hw)
+        ey2 = min(float(h), cy + min_hh)
+        exp_pts = [[ex1, ey1], [ex2, ey1], [ex2, ey2], [ex1, ey2]]
+        poly = convex_hull_2d(poly + exp_pts)
+        if len(poly) > 4:
+            simp = _rdp_simplify(np.array(poly), max(w, h) * 0.012)
+            poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
+        poly_area = 0.0
+        n_p = len(poly)
+        for i in range(n_p):
+            j = (i + 1) % n_p
+            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
+        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
         for i in range(n_p):
             j = (i + 1) % n_p
             poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
