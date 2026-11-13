@@ -632,9 +632,9 @@ def _roi_precompute_worker(worker_dev: str = None):
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
                     poly = data.get("polygon") or []
                     cov = data.get("coverage_pct")
-                    if cov == 81.0 and len(poly) == 4:
+                    if cov == 81.0 and len(poly) == 4 and not data.get("is_manual"):
                         roi_file.unlink(missing_ok=True)
-                    elif len(poly) >= 3:
+                    else:
                         continue
                 except Exception:
                     pass
@@ -659,6 +659,12 @@ def _roi_precompute_worker(worker_dev: str = None):
                 _log(f"[roi-precompute] Successfully precomputed perimeter for {stem} on {dev}")
             else:
                 _log(f"[roi-precompute] Precompute finished for {stem} (rc={proc.returncode})")
+                if not roi_file.is_file():
+                    try:
+                        default_roi = {"box": [0.0, 0.0, 1000.0, 1000.0], "polygon": [], "coverage_pct": 0.0, "is_manual": False, "confidence": 0.0}
+                        roi_file.write_text(json.dumps(default_roi, indent=2), encoding="utf-8")
+                    except Exception:
+                        pass
         except subprocess.TimeoutExpired:
             _log(f"[roi-precompute] taking too long for {job[1] if job else 'unknown'}")
             print(f"[roi-precompute] taking too long for {job[1] if job else 'unknown'}", flush=True)
@@ -692,9 +698,9 @@ def queue_roi_precompute(ctx, stem: str, src_path: str | Path = None):
             data = json.loads(roi_file.read_text(encoding="utf-8"))
             poly = data.get("polygon") or []
             cov = data.get("coverage_pct")
-            if cov == 81.0 and len(poly) == 4:
+            if cov == 81.0 and len(poly) == 4 and not data.get("is_manual"):
                 roi_file.unlink(missing_ok=True)
-            elif len(poly) >= 3:
+            else:
                 return
         except Exception:
             pass
@@ -3359,23 +3365,52 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not img_rel:
                 img_rel = f"{ctx['url_base']}/uploads/{Path(src_path).name}"
 
-            # Fast Path 1: If manual or confirmed ROI exists, load immediately (<1ms)
-            roi_file = ctx["outputs"] / f"{stem}.roi.json"
-            if roi_file.is_file():
+            # Fast Path 1: If manual, precomputed or discovered ROI exists, load immediately (<1ms)
+            stems_to_try = [stem]
+            if stem.endswith("_"):
+                stems_to_try.append(stem.rstrip("_"))
+            else:
+                stems_to_try.append(f"{stem}_")
+
+            for s in stems_to_try:
+                roi_file = ctx["outputs"] / f"{s}.roi.json"
+                if roi_file.is_file():
+                    try:
+                        data = json.loads(roi_file.read_text(encoding="utf-8"))
+                        poly = data.get("polygon") or []
+                        cov = data.get("coverage_pct")
+                        if cov == 81.0 and len(poly) == 4 and not data.get("is_manual"):
+                            roi_file.unlink(missing_ok=True)
+                        else:
+                            return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                    except Exception:
+                        pass
+
+            # Fast Path 1.5: If background precompute worker is currently computing this stem, wait for it
+            running_proc = None
+            with _ACTIVE_ROI_LOCK:
+                for s in stems_to_try:
+                    if f"pre_{s}" in _ACTIVE_ROI_PROCS:
+                        running_proc = _ACTIVE_ROI_PROCS[f"pre_{s}"]
+                        break
+            if running_proc is not None:
                 try:
-                    data = json.loads(roi_file.read_text(encoding="utf-8"))
-                    poly = data.get("polygon") or []
-                    cov = data.get("coverage_pct")
-                    if (cov == 81.0 and len(poly) == 4) or data.get("is_full_frame") or (cov == 100.0 and len(poly) == 4):
-                        roi_file.unlink(missing_ok=True)
-                    elif len(poly) >= 3:
-                        return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                    running_proc.wait(timeout=180)
                 except Exception:
                     pass
+                for s in stems_to_try:
+                    roi_file = ctx["outputs"] / f"{s}.roi.json"
+                    if roi_file.is_file():
+                        try:
+                            data = json.loads(roi_file.read_text(encoding="utf-8"))
+                            return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
+                        except Exception:
+                            pass
 
             # Fast Path 2: Discover ML site boundary using macro vision models
             p_meta = PS.load_json(ctx["dir"] / "project.json", {})
             profile_name = p_meta.get("site_type", "metro")
+            roi_file = ctx["outputs"] / f"{stem}.roi.json"
             try:
                 dev = RT.device()
                 cmd = [_python_exe(), "-u", str(ROOT / "scripts" / "site_roi.py"),
@@ -3401,10 +3436,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     clean_lines = [l for l in err_msg.splitlines() if not l.startswith("Loading weights") and "it/s" not in l and not l.startswith("[transformers]")]
                     clean_err = "\n".join(clean_lines).strip() or "No distinctive site boundary detected for this capture."
                     _log(f"[propose-roi] site_roi notice for {stem}: {clean_err}")
-                    return self._json({"ok": False, "error": clean_err, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 422)
+                    default_roi = {"box": [0.0, 0.0, float(img_w), float(img_h)], "polygon": [], "coverage_pct": 0.0, "is_manual": False, "confidence": 0.0}
+                    try:
+                        roi_file.write_text(json.dumps(default_roi, indent=2), encoding="utf-8")
+                    except Exception:
+                        pass
+                    return self._json({"ok": True, "roi": default_roi, "notice": clean_err, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
             except Exception as exc:
                 _log(f"[propose-roi] ML detection error: {exc}")
-                return self._json({"ok": False, "error": str(exc), "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem}, 500)
+                default_roi = {"box": [0.0, 0.0, float(img_w), float(img_h)], "polygon": [], "coverage_pct": 0.0, "is_manual": False, "confidence": 0.0}
+                return self._json({"ok": True, "roi": default_roi, "error": str(exc), "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
 
         # Run ML Detection directly on top-down Satellite Map Tiles
         m_map_detect = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?map/detect-corridor", u.path)

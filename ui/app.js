@@ -388,7 +388,7 @@ function pollJob() {
       if (jAbort) {
         jAbort.hidden = false;
         jAbort.classList.remove("hidden");
-        jAbort.textContent = isSearch ? "🛑 Abort Search" : "🛑 Abort Analysis";
+        jAbort.textContent = isSearch ? "Abort Search" : "Abort Analysis";
         jAbort.onclick = async () => {
           jAbort.disabled = true;
           jAbort.textContent = "Aborting…";
@@ -5636,6 +5636,14 @@ async function saveCurrentRoi() {
 
   if (!stem) return;
 
+  const cached = ROI_PROPOSAL_CACHE.get(stem);
+  if (cached && cached.roi) {
+    cached.roi.polygon = poly;
+    cached.roi.box = box;
+    cached.roi.coverage_pct = cov;
+    cached.roi.is_manual = true;
+  }
+
   try {
 
     await api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`), {
@@ -5821,99 +5829,49 @@ async function loadRoiStep(index) {
   }
 
   let res = ROI_PROPOSAL_CACHE.get(stem);
-
   if (!res) {
-
     const badge = $("roiLoadingBadge");
-
     const loadingText = $("roiLoadingText");
-
     if (badge) {
-
-      if (loadingText) loadingText.textContent = `Detecting active work zone boundary for ${stem}…`;
-
+      if (loadingText) loadingText.textContent = `Loading work zone boundary for ${stem}…`;
       badge.classList.remove("hidden");
-
     }
-
     try {
-
       const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
-
         method: "POST"
-
       });
-
       if (badge) badge.classList.add("hidden");
-
-      if (r.status !== 200 || !r.body || !r.body.ok || !r.body.roi) {
-
-        const errMsg = (r.body && r.body.error) || "No distinctive site boundary detected for this capture";
-
-        const fallbackUrl = (r.body && r.body.image_url) || ((ACTIVE_PROJECT_ID)
-
-          ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
-
-          : `/uploads/${stem}.jpg`);
-
-        res = {
-
-          ok: false,
-
-          error: errMsg,
-
-          image_url: fallbackUrl,
-
-          width: (r.body && r.body.width) || 1200,
-
-          height: (r.body && r.body.height) || 800,
-
-          roi: null
-
-        };
-
-        toast(errMsg, "error");
-
-      } else {
-
+      if (r.status === 200 && r.body && r.body.roi) {
         res = r.body;
-
+      } else {
+        const fallbackUrl = (r.body && r.body.image_url) || ((ACTIVE_PROJECT_ID)
+          ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
+          : `/uploads/${stem}.jpg`);
+        res = {
+          ok: true,
+          error: (r.body && (r.body.error || r.body.notice)) || "",
+          image_url: fallbackUrl,
+          width: (r.body && r.body.width) || 1200,
+          height: (r.body && r.body.height) || 800,
+          roi: (r.body && r.body.roi) || { box: [0, 0, (r.body && r.body.width) || 1200, (r.body && r.body.height) || 800], polygon: [], coverage_pct: 0, is_manual: false }
+        };
       }
-
       ROI_PROPOSAL_CACHE.set(stem, res);
-
     } catch (err) {
-
       if (badge) badge.classList.add("hidden");
-
-      toast(`Site boundary proposal for ${stem}: ${err.message}`, "error");
-
       const fallbackUrl = (ACTIVE_PROJECT_ID)
-
         ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
-
         : `/uploads/${stem}.jpg`;
-
       res = {
-
-        ok: false,
-
+        ok: true,
         error: err.message,
-
         image_url: fallbackUrl,
-
         width: 1200,
-
         height: 800,
-
-        roi: null
-
+        roi: { box: [0, 0, 1200, 800], polygon: [], coverage_pct: 0, is_manual: false }
       };
-
       ROI_PROPOSAL_CACHE.set(stem, res);
-
     }
-
   }
 
   // Pre-fetch next captures in batch in parallel in background
@@ -6310,7 +6268,7 @@ async function triggerAnalysisRun(mode, stems) {
     jAbortBtn.hidden = false;
     jAbortBtn.classList.remove("hidden");
     jAbortBtn.disabled = false;
-    jAbortBtn.textContent = "🛑 Abort Analysis";
+    jAbortBtn.textContent = "Abort Analysis";
     jAbortBtn.onclick = async () => {
       jAbortBtn.disabled = true;
       jAbortBtn.textContent = "Aborting…";
@@ -6611,165 +6569,99 @@ async function startAnalyze() {
 
   }
 
+  const modalEl = $("roiModal");
+  if (modalEl) modalEl.classList.add("hidden");
+
   if (jViewRoiBtn) {
-
     jViewRoiBtn.hidden = true;
-
-    jViewRoiBtn.onclick = () => {
-
-      if (window.__completedRoiStems.length) {
-
-        openRoiConfirmationModal([...window.__completedRoiStems], {
-
-          mode,
-
-          onConfirm: () => triggerAnalysisRun(mode, window.__completedRoiStems)
-
-        });
-
-      }
-
-    };
-
   }
 
+  if (jFill) jFill.style.width = "0%";
+  if (jText) jText.textContent = `0 out of ${total} boundaries detected`;
+  if (btn) btn.textContent = `Boundaries (0/${total})…`;
+
   for (let i = 0; i < total; i++) {
-
     if (window.__cancelBoundaryDetection) {
-
       break;
-
     }
-
     const stem = targetStems[i];
-
-    const pct = Math.round((i / total) * 100);
-
-    const msg = `detecting boundary of ${stem} (${i + 1} of ${total})…`;
-
-    console.log(`detecting boundary of ${stem}`);
-
-    if (jFill) jFill.style.width = Math.max(5, pct) + "%";
-
-    if (jText) jText.textContent = msg;
-
-    if (btn) btn.textContent = `Boundaries (${i + 1}/${total})…`;
-
     if (!ROI_PROPOSAL_CACHE.has(stem)) {
-
+      let proposal = null;
       try {
-
         const r = await api(apiUrl(`/captures/${encodeURIComponent(stem)}/propose-roi`), {
-
           method: "POST",
-
           signal: window.__roiAbortController.signal
-
         });
-
         if (r.status === 200 && r.body && r.body.roi) {
-
-          ROI_PROPOSAL_CACHE.set(stem, r.body);
-
+          proposal = r.body;
+        } else {
+          proposal = {
+            ok: true,
+            roi: (r.body && r.body.roi) || { box: [0, 0, (r.body && r.body.width) || 1200, (r.body && r.body.height) || 800], polygon: [], coverage_pct: 0, is_manual: false },
+            image_url: (r.body && r.body.image_url) || (ACTIVE_PROJECT_ID ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg` : `/uploads/${stem}.jpg`),
+            width: (r.body && r.body.width) || 1200,
+            height: (r.body && r.body.height) || 800,
+            stem: stem
+          };
         }
-
       } catch (err) {
-
         if (window.__cancelBoundaryDetection) break;
-
         console.warn(`Boundary detection warning for ${stem}:`, err);
-
+        proposal = {
+          ok: true,
+          roi: { box: [0, 0, 1200, 800], polygon: [], coverage_pct: 0, is_manual: false },
+          image_url: (ACTIVE_PROJECT_ID ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg` : `/uploads/${stem}.jpg`),
+          width: 1200,
+          height: 800,
+          stem: stem
+        };
       }
-
+      ROI_PROPOSAL_CACHE.set(stem, proposal);
     }
 
     if (!window.__completedRoiStems.includes(stem)) {
-
       window.__completedRoiStems.push(stem);
-
     }
 
-    if (jViewRoiBtn && window.__completedRoiStems.length > 0) {
-
-      jViewRoiBtn.hidden = false;
-
-      jViewRoiBtn.textContent = `👁️ View Boundaries (${window.__completedRoiStems.length} ready)`;
-
-    }
-
-    updateLiveRoiModalStatus();
-
+    const completed = i + 1;
+    const pct = Math.round((completed / total) * 100);
+    if (jFill) jFill.style.width = Math.max(5, pct) + "%";
+    if (jText) jText.textContent = `${completed} out of ${total} boundaries detected`;
+    if (btn) btn.textContent = `Boundaries (${completed}/${total})…`;
   }
 
   window.__boundaryDetectionRunning = false;
 
   if (window.__cancelBoundaryDetection) {
-
     if (jFill) jFill.style.width = "100%";
-
     if (jText) jText.textContent = `Detection stopped. ${window.__completedRoiStems.length} photo boundaries ready.`;
-
     if (jAbortBtn) jAbortBtn.hidden = true;
-
     if (cancelBtn) cancelBtn.classList.add("hidden");
-
     if (btn) {
-
       btn.disabled = false;
-
       btn.textContent = "Run Detection";
-
     }
-
-    updateLiveRoiModalStatus();
-
     return;
-
   }
 
   if (jFill) jFill.style.width = "100%";
-
-  if (jText) jText.textContent = `Boundaries completed for all ${total} photos. Opening review wizard…`;
-
+  if (jText) jText.textContent = `All ${total} out of ${total} boundaries detected. Opening review wizard…`;
   await new Promise(r => setTimeout(r, 300));
-
   if (jb) {
-
     jb.classList.add("hidden");
-
     jb.hidden = true;
-
   }
-
   if (btn) {
-
     btn.disabled = false;
-
     btn.textContent = "Run Detection";
-
   }
-
   if (cancelBtn) cancelBtn.classList.add("hidden");
-
   if (jAbortBtn) jAbortBtn.hidden = true;
 
-  const modal = $("roiModal");
-
-  if (!modal || modal.classList.contains("hidden")) {
-
-    openRoiConfirmationModal(targetStems, {
-
-      mode,
-
-      onConfirm: () => triggerAnalysisRun(mode, targetStems)
-
-    });
-
-  } else {
-
-    updateLiveRoiModalStatus();
-
-  }
+  openRoiConfirmationModal(targetStems, {
+    mode,
+    onConfirm: () => triggerAnalysisRun(mode, targetStems)
+  });
 
 }
 
@@ -7454,7 +7346,7 @@ function renderStageEditor(container, stages) {
       <input type="text" class="stage-name-input" placeholder="Stage Name" value="${esc(stg.name || '')}">
       <input type="text" class="stage-prompts-input" placeholder="Visual prompts (e.g. chassis frame, bare vehicle chassis)" value="${esc(prompts)}">
       <input type="color" class="stage-color-input" value="${esc(color)}" title="Milestone box color">
-      <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+      <button type="button" class="stage-del-btn" title="Remove stage">&times;</button>
     `;
     row.querySelector(".stage-del-btn").onclick = () => {
       row.remove();
@@ -7714,7 +7606,7 @@ function wireHomePage() {
 
         <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
 
-        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+        <button type="button" class="stage-del-btn" title="Remove stage">&times;</button>
 
       `;
 
@@ -8058,7 +7950,7 @@ function wireNewProjectTypeModal() {
 
         <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
 
-        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+        <button type="button" class="stage-del-btn" title="Remove stage">&times;</button>
 
       `;
 
@@ -8294,7 +8186,7 @@ function wireMilestoneConfigModal() {
 
         <input type="color" class="stage-color-input" value="${color}" title="Milestone box color">
 
-        <button type="button" class="stage-del-btn" title="Remove stage">✕</button>
+        <button type="button" class="stage-del-btn" title="Remove stage">&times;</button>
 
       `;
 
