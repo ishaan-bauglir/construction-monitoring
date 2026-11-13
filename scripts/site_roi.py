@@ -36,6 +36,10 @@ SITE_MACRO_PROMPTS = {
     "metro": [
         "metro viaduct corridor",
         "metro viaduct",
+        "elevated metro viaduct rail track",
+        "elevated railway viaduct bridge deck",
+        "continuous elevated concrete viaduct trackbed",
+        "concrete viaduct girder beam span",
         "concrete metro pier column",
         "viaduct pier cap beam",
         "precast concrete viaduct girder",
@@ -129,6 +133,14 @@ SITE_VERIFY_TAXONOMY = {
             "girder": [
                 "a photo of a horizontal concrete viaduct girder span",
                 "precast concrete segmental bridge girder",
+                "concrete viaduct bridge girder beam",
+            ],
+            "deck": [
+                "a photo of an elevated railway viaduct deck",
+                "elevated metro viaduct rail track and plinth",
+                "concrete viaduct deck bridge slab",
+                "continuous elevated railway trackbed",
+                "rail transit trackbed corridor",
             ],
             "barricade": [
                 "a photo of blue tin construction site barricade sheets",
@@ -437,61 +449,190 @@ def convex_hull_2d(pts: List[List[float]]) -> List[List[float]]:
     return [list(p) for p in hull]
 
 
-def _extract_contour_polygon(mask: np.ndarray, max_points: int = 48) -> List[List[float]]:
-    """Extract a tight, pixel-accurate boundary contour polygon from a binary mask.
+def _rdp_simplify_pts(pts: List[List[float]], epsilon: float) -> List[List[float]]:
+    """Ramer-Douglas-Peucker polygon simplification for 2D points (pure Python + robust)."""
+    if len(pts) <= 2:
+        return pts
+    dmax = 0.0
+    idx = 0
+    p1, p2 = pts[0], pts[-1]
+    dx = p2[0] - p1[0]
+    dy = p2[1] - p1[1]
+    denom = math.hypot(dx, dy)
+    if denom > 1e-6:
+        for i in range(1, len(pts) - 1):
+            p = pts[i]
+            d = abs(dx * (p1[1] - p[1]) - dy * (p1[0] - p[0])) / denom
+            if d > dmax:
+                idx = i
+                dmax = d
+    if dmax > epsilon:
+        rec1 = _rdp_simplify_pts(pts[:idx + 1], epsilon)
+        rec2 = _rdp_simplify_pts(pts[idx:], epsilon)
+        return rec1[:-1] + rec2
+    else:
+        return [p1, p2]
 
-    Uses Moore-Neighbor outer perimeter tracing and simplifies with 2D RDP to
-    hug the physical construction contours, curves, and angles down to the pixel level.
+
+def fit_corridor_ribbon(
+    dets: List[Dict[str, Any]],
+    w: int,
+    h: int,
+    margin: float = 45.0,
+    num_slices: int = 10,
+) -> List[List[float]]:
+    """Fit a tight linear or perspective corridor ribbon polygon around active construction elements.
+
+    Uses RANSAC 2D line fitting on candidate centroids with spatial outlier rejection to
+    isolate the dominant construction chain (e.g. metro viaduct corridor) and reject
+    off-site residential/city distractor detections. Slices longitudinally and smooths
+    transverse boundary extents with a safety buffer margin to tightly hug the site.
     """
-    if mask is None or not mask.any():
+    if not dets:
         return []
-    try:
-        h, w = mask.shape[:2]
-        padded = np.pad(mask.astype(bool), 1, mode="constant", constant_values=False)
-        ys, xs = np.nonzero(padded)
-        if len(ys) == 0:
-            return []
+    if len(dets) == 1:
+        b = dets[0]["box"]
+        return [
+            [max(0.0, b[0] - margin), max(0.0, b[1] - margin)],
+            [min(float(w), b[2] + margin), max(0.0, b[1] - margin)],
+            [min(float(w), b[2] + margin), min(float(h), b[3] + margin)],
+            [max(0.0, b[0] - margin), min(float(h), b[3] + margin)],
+        ]
 
-        # Start at topmost, leftmost True pixel
-        start_y, start_x = int(ys[0]), int(xs[0])
-        dirs = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]
+    cands = []
+    for b in dets:
+        box = b["box"]
+        cx = (box[0] + box[2]) * 0.5
+        cy = (box[1] + box[3]) * 0.5
+        sc = float(b.get("pos_sc", b.get("score", 0.5)))
+        cands.append({"box": box, "cx": cx, "cy": cy, "sc": sc})
 
-        curr_y, curr_x = start_y, start_x
-        back_dir = 6  # entered from West
-        contour = []
-        max_steps = (h + w) * 6
-        steps = 0
+    n = len(cands)
+    d_thresh = max(110.0, max(w, h) * 0.075)
 
-        while steps < max_steps:
-            contour.append((curr_x - 1, curr_y - 1))
-            found = False
-            for i in range(8):
-                d_idx = (back_dir + 1 + i) % 8
-                ny = curr_y + dirs[d_idx][0]
-                nx = curr_x + dirs[d_idx][1]
-                if 0 <= ny < padded.shape[0] and 0 <= nx < padded.shape[1] and padded[ny, nx]:
-                    curr_y, curr_x = ny, nx
-                    back_dir = (d_idx + 4) % 8
-                    found = True
-                    break
-            if not found or (curr_y == start_y and curr_x == start_x and len(contour) > 2):
-                break
-            steps += 1
+    best_inliers = cands
+    best_u = (1.0, 0.0)
+    best_v = (0.0, 1.0)
+    best_score = -1.0
 
-        if len(contour) < 3:
-            return []
+    pairs = []
+    for i in range(n):
+        for j in range(i + 1, n):
+            pairs.append((i, j))
+    if len(pairs) > 80:
+        import random
+        rng = random.Random(42)
+        pairs = rng.sample(pairs, 80)
 
-        pts = np.array(contour, dtype=float)
-        eps = max(1.5, max(w, h) * 0.007)
-        simp = _rdp_simplify(pts, eps)
+    for i, j in pairs:
+        c1, c2 = cands[i], cands[j]
+        dx, dy = c2["cx"] - c1["cx"], c2["cy"] - c1["cy"]
+        dist = math.hypot(dx, dy)
+        if dist < 25.0:
+            continue
+        ux, uy = dx / dist, dy / dist
+        vx, vy = -uy, ux
 
-        if len(simp) > max_points:
-            idx = np.round(np.linspace(0, len(simp) - 1, max_points)).astype(int)
-            simp = simp[idx]
+        inliers = []
+        tot_sc = 0.0
+        for c in cands:
+            d = abs((c["cx"] - c1["cx"]) * vx + (c["cy"] - c1["cy"]) * vy)
+            if d <= d_thresh:
+                inliers.append(c)
+                tot_sc += c["sc"]
+        if tot_sc > best_score and len(inliers) >= 2:
+            best_score = tot_sc
+            best_inliers = inliers
+            best_u = (ux, uy)
+            best_v = (vx, vy)
 
-        return [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
-    except Exception:
-        return []
+    in_cx = sum(c["cx"] for c in best_inliers) / len(best_inliers)
+    in_cy = sum(c["cy"] for c in best_inliers) / len(best_inliers)
+    ux, uy = best_u
+    vx, vy = best_v
+
+    # Project inlier box corners
+    proj_pts = []
+    for c in best_inliers:
+        bx1, by1, bx2, by2 = c["box"]
+        for px, py in [(bx1, by1), (bx2, by1), (bx2, by2), (bx1, by2)]:
+            s = (px - in_cx) * ux + (py - in_cy) * uy
+            t = (px - in_cx) * vx + (py - in_cy) * vy
+            proj_pts.append((s, t))
+
+    s_vals = [p[0] for p in proj_pts]
+    s_min = min(s_vals) - margin
+    s_max = max(s_vals) + margin
+    span = s_max - s_min
+    if span < 40.0:
+        xs = [c["box"][0] for c in best_inliers] + [c["box"][2] for c in best_inliers]
+        ys = [c["box"][1] for c in best_inliers] + [c["box"][3] for c in best_inliers]
+        return [
+            [max(0.0, min(xs) - margin), max(0.0, min(ys) - margin)],
+            [min(float(w), max(xs) + margin), max(0.0, min(ys) - margin)],
+            [min(float(w), max(xs) + margin), min(float(h), max(ys) + margin)],
+            [max(0.0, min(xs) - margin), min(float(h), max(ys) + margin)],
+        ]
+
+    step_s = span / float(num_slices)
+    s_stations = [s_min + k * step_s for k in range(num_slices + 1)]
+
+    t_lefts = []
+    t_rights = []
+    min_thick = max(60.0, max(w, h) * 0.025)
+
+    for s_st in s_stations:
+        window_pts = [p[1] for p in proj_pts if abs(p[0] - s_st) <= max(step_s * 0.75, margin * 1.5)]
+        if window_pts:
+            tl = min(window_pts) - margin
+            tr = max(window_pts) + margin
+        else:
+            weights = [1.0 / (abs(p[0] - s_st) + 1.0) for p in proj_pts]
+            tot_w = sum(weights)
+            t_mid = sum(p[1] * w for p, w in zip(proj_pts, weights)) / tot_w
+            tl = t_mid - margin * 1.5
+            tr = t_mid + margin * 1.5
+        if (tr - tl) < min_thick:
+            mid = (tr + tl) * 0.5
+            tl = mid - min_thick * 0.5
+            tr = mid + min_thick * 0.5
+        t_lefts.append(tl)
+        t_rights.append(tr)
+
+    def smooth(vals):
+        res = []
+        m = len(vals)
+        for i in range(m):
+            v_prev = vals[max(0, i - 1)]
+            v_curr = vals[i]
+            v_next = vals[min(m - 1, i + 1)]
+            res.append(v_prev * 0.2 + v_curr * 0.6 + v_next * 0.2)
+        return res
+
+    sm_tl = smooth(t_lefts)
+    sm_tr = smooth(t_rights)
+
+    left_edge = []
+    for k in range(len(s_stations)):
+        sk = s_stations[k]
+        tk = sm_tl[k]
+        px = in_cx + sk * ux + tk * vx
+        py = in_cy + sk * uy + tk * vy
+        left_edge.append([max(0.0, min(float(w), px)), max(0.0, min(float(h), py))])
+
+    right_edge = []
+    for k in range(len(s_stations) - 1, -1, -1):
+        sk = s_stations[k]
+        tk = sm_tr[k]
+        px = in_cx + sk * ux + tk * vx
+        py = in_cy + sk * uy + tk * vy
+        right_edge.append([max(0.0, min(float(w), px)), max(0.0, min(float(h), py))])
+
+    eps = max(1.5, max(w, h) * 0.007)
+    simp_l = _rdp_simplify_pts(left_edge, eps)
+    simp_r = _rdp_simplify_pts(right_edge, eps)
+    poly = simp_l + simp_r
+    return [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in poly]
 
 
 def detect_construction_site_roi(
@@ -703,87 +844,37 @@ def detect_construction_site_roi(
     site_box = [round(all_x1, 1), round(all_y1, 1), round(all_x2, 1), round(all_y2, 1)]
     top_score = float(max(b.get("pos_sc", b.get("score", 0.5)) for b in top_cands))
 
-    # 5. Robust Geometric Corridor Envelope Construction
-    # Collect boundary points from all detected construction elements with a work safety buffer margin
-    pts = []
-    pad_x = max(20.0, w * 0.045)
-    pad_y = max(20.0, h * 0.045)
-    for b in top_cands:
-        bx1, by1, bx2, by2 = b["box"]
-        px1 = max(0.0, bx1 - pad_x)
-        py1 = max(0.0, by1 - pad_y)
-        px2 = min(float(w), bx2 + pad_x)
-        py2 = min(float(h), by2 + pad_y)
-        pts.extend([[px1, py1], [px2, py1], [px2, py2], [px1, py2]])
+    # 5. Robust Geometric Corridor Ribbon Envelope Construction
+    # Metro viaducts are linear/perspective corridors. fit_corridor_ribbon applies RANSAC
+    # line fitting to candidate centroids to reject distant city/residential false positives,
+    # then slices longitudinally to fit a tight ribbon polygon hugging the structure.
+    span_x = all_x2 - all_x1
+    span_y = all_y2 - all_y1
+    is_corridor_geometry = (profile == "metro" or span_x > span_y * 1.4 or span_y > span_x * 1.4)
 
-    roi_mask = None
-    if sam is not None and sam_proc is not None and top_cands:
-        try:
-            try:
-                from pipeline import segment
-            except ImportError:
-                from scripts.pipeline import segment
-            sam_boxes = [[b["box"][0] * scale, b["box"][1] * scale, b["box"][2] * scale, b["box"][3] * scale] for b in top_cands[:12]]
-            sam_res = segment(sam, sam_proc, small_img, sam_boxes, multimask=False)
-            if sam_res:
-                masks = [r[0] for r in sam_res]
-                combined = np.any(masks, axis=0)
-                roi_mask = combined
-                # Sample positive mask pixels across all components to capture structural curves
-                m_ys, m_xs = np.nonzero(combined)
-                if len(m_ys) > 0:
-                    step = max(1, len(m_ys) // 160)
-                    for k in range(0, len(m_ys), step):
-                        mx = float(m_xs[k] * scale_inv)
-                        my = float(m_ys[k] * scale_inv)
-                        pts.extend([
-                            [max(0.0, mx - pad_x * 0.5), max(0.0, my - pad_y * 0.5)],
-                            [min(float(w), mx + pad_x * 0.5), min(float(h), my + pad_y * 0.5)]
-                        ])
-        except Exception as exc:
-            print(f"[site_roi] SAM mask collection notice: {exc}", file=sys.stderr)
-            roi_mask = None
-
-    # Compute 2D convex hull of all active construction components and work perimeter
-    poly = convex_hull_2d(pts)
-
-    # Simplify with Ramer-Douglas-Peucker to produce a clean, smooth, human-friendly 6-to-12 vertex polygon
-    if len(poly) > 4:
-        simp = _rdp_simplify(np.array(poly), max(w, h) * 0.012)
-        poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
+    if is_corridor_geometry and len(top_cands) >= 2:
+        poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+    else:
+        # Compact or building sites: compute tight convex hull with a tight safety margin
+        pts = []
+        pad = max(25.0, min(w, h) * 0.02)
+        for b in top_cands:
+            bx1, by1, bx2, by2 = b["box"]
+            pts.extend([
+                [max(0.0, bx1 - pad), max(0.0, by1 - pad)],
+                [min(float(w), bx2 + pad), max(0.0, by1 - pad)],
+                [min(float(w), bx2 + pad), min(float(h), by2 + pad)],
+                [max(0.0, bx1 - pad), min(float(h), by2 + pad)],
+            ])
+        hull = convex_hull_2d(pts)
+        eps = max(1.5, max(w, h) * 0.007)
+        poly = _rdp_simplify_pts(hull, eps)
 
     # Compute actual polygon coverage percentage
     cov_pct = 0.0
     if poly and len(poly) >= 3:
         poly_area = 0.0
         n_p = len(poly)
-        for i in range(n_p):
-            j = (i + 1) % n_p
-            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
-        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
-
-    # Minimum coverage safeguard: a construction site boundary is never a tiny 1-3% postage stamp!
-    if cov_pct < 15.0 and poly:
-        xs = [p[0] for p in poly]
-        ys = [p[1] for p in poly]
-        cx, cy = (min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5
-        min_hw = max(w * 0.22, (max(xs) - min(xs)) * 1.5)
-        min_hh = max(h * 0.25, (max(ys) - min(ys)) * 1.5)
-        ex1 = max(0.0, cx - min_hw)
-        ey1 = max(0.0, cy - min_hh)
-        ex2 = min(float(w), cx + min_hw)
-        ey2 = min(float(h), cy + min_hh)
-        exp_pts = [[ex1, ey1], [ex2, ey1], [ex2, ey2], [ex1, ey2]]
-        poly = convex_hull_2d(poly + exp_pts)
-        if len(poly) > 4:
-            simp = _rdp_simplify(np.array(poly), max(w, h) * 0.012)
-            poly = [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in simp]
-        poly_area = 0.0
-        n_p = len(poly)
-        for i in range(n_p):
-            j = (i + 1) % n_p
-            poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
-        cov_pct = (abs(poly_area) * 0.5 / float(w * h)) * 100.0
         for i in range(n_p):
             j = (i + 1) % n_p
             poly_area += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1]
@@ -798,8 +889,10 @@ def detect_construction_site_roi(
         "confidence": round(float(top_score), 3),
         "is_manual": False,
         "is_full_frame": bool(is_full),
-        "mask": roi_mask,
+        "mask": None,
         "seg_scale": float(scale),
+        "method": "corridor_ribbon",
+        "version": 2,
     }
 
 

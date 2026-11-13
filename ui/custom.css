@@ -5845,20 +5845,38 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 
 /* Chainage Table / Matrix */
 .metro-chainage-table-wrap {
-  overflow-x: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   width: 100%;
   border-radius: 10px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.metro-chainage-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+.metro-chainage-table-wrap::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 4px;
+}
+.metro-chainage-table-wrap::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.metro-chainage-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 .chainage-matrix-table {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: separate;
   border-spacing: 0;
-  min-width: 0 !important;
+  min-width: max-content;
   font-size: 11.5px;
 }
 
@@ -5884,17 +5902,22 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chainage-corner-th {
-  width: 160px;
-  min-width: 130px;
-  max-width: 160px;
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 240px !important;
   text-align: left !important;
-  background: #f8fafc;
+  background: #f8fafc !important;
   color: #475569;
   font-weight: 700;
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 8px 10px !important;
+  padding: 8px 12px !important;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  border-right: 2px solid #cbd5e1 !important;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
 }
 
 /* Sector Column Headers (X-Axis) */
@@ -5989,48 +6012,71 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chainage-corner-bottom {
+  position: sticky;
+  left: 0;
+  z-index: 6;
   border-top: 2px solid #cbd5e1 !important;
   border-bottom: none !important;
   background: #f1f5f9 !important;
   padding: 10px 14px !important;
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 240px !important;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
 }
 
 .chainage-axis-corner {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  white-space: normal !important;
+  overflow: visible !important;
 }
 
 .axis-y-label {
   font-size: 10px;
   font-weight: 800;
   color: #059669;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .axis-x-label {
   font-size: 10px;
   font-weight: 800;
   color: #0284c7;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 /* Milestone Row Headers (Y-Axis) */
 .chainage-milestone-td {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 240px !important;
   text-align: left !important;
-  background: #f8fafc;
+  background: #f8fafc !important;
   color: #1e293b;
   font-weight: 700;
-  border-right: 1.5px solid #e2e8f0 !important;
+  border-right: 2px solid #cbd5e1 !important;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  white-space: normal !important;
+  overflow: visible !important;
+  padding: 8px 12px !important;
 }
 
 .milestone-row-title {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: normal !important;
 }
 
 .milestone-idx {
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -6047,6 +6093,10 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   font-size: 13px;
   font-weight: 700;
   color: #0f172a;
+  white-space: normal !important;
+  word-break: normal;
+  overflow: visible !important;
+  text-overflow: clip !important;
 }
 
 .milestone-sub {
@@ -6055,6 +6105,10 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   font-weight: normal;
   display: block;
   margin-left: 28px;
+  white-space: normal !important;
+  word-break: normal;
+  overflow: visible !important;
+  text-overflow: clip !important;
 }
 
 /* Cell Visual State Rules:
@@ -7034,11 +7088,19 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   border-bottom: 1px solid #f8fafc !important;
 }
 
-.chainage-matrix-table.minimalist-blocks .chainage-corner-th {
-  width: 120px !important;
-  min-width: 110px !important;
-  max-width: 120px !important;
-  padding: 2px 4px !important;
+.chainage-matrix-table.minimalist-blocks .chainage-corner-th,
+.chainage-matrix-table.minimalist-blocks .chainage-milestone-td,
+.chainage-matrix-table.minimalist-blocks .chainage-corner-bottom {
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 240px !important;
+  padding: 6px 12px !important;
+  white-space: normal !important;
+}
+
+.chainage-matrix-table.minimalist-blocks th.chainage-sector-th,
+.chainage-matrix-table.minimalist-blocks td[data-sector-id] {
+  min-width: 48px !important;
 }
 
 .chainage-matrix-table.minimalist-blocks .sector-th-chainage,

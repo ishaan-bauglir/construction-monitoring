@@ -632,7 +632,9 @@ def _roi_precompute_worker(worker_dev: str = None):
                     data = json.loads(roi_file.read_text(encoding="utf-8"))
                     poly = data.get("polygon") or []
                     cov = data.get("coverage_pct")
-                    if (cov == 81.0 and len(poly) == 4 and not data.get("is_manual")) or (len(poly) < 3 and not data.get("is_manual")) or (cov is not None and cov < 12.0 and not data.get("is_manual")):
+                    is_man = data.get("is_manual", False)
+                    has_v2 = (data.get("method") == "corridor_ribbon" or data.get("version") == 2)
+                    if not is_man and (len(poly) < 3 or not has_v2 or cov is None or cov < 0.2):
                         roi_file.unlink(missing_ok=True)
                     else:
                         continue
@@ -702,7 +704,9 @@ def queue_roi_precompute(ctx, stem: str, src_path: str | Path = None):
             data = json.loads(roi_file.read_text(encoding="utf-8"))
             poly = data.get("polygon") or []
             cov = data.get("coverage_pct")
-            if (cov == 81.0 and len(poly) == 4 and not data.get("is_manual")) or (len(poly) < 3 and not data.get("is_manual")):
+            is_man = data.get("is_manual", False)
+            has_v2 = (data.get("method") == "corridor_ribbon" or data.get("version") == 2)
+            if not is_man and (len(poly) < 3 or not has_v2 or cov is None or cov < 0.2):
                 roi_file.unlink(missing_ok=True)
             else:
                 return
@@ -731,7 +735,9 @@ def scan_and_precompute_all_rois(ctx):
                 data = json.loads(roi_file.read_text(encoding="utf-8"))
                 poly = data.get("polygon") or []
                 cov = data.get("coverage_pct")
-                if (len(poly) >= 3 and (cov is None or cov >= 12.0)) or data.get("is_manual"):
+                is_man = data.get("is_manual", False)
+                has_v2 = (data.get("method") == "corridor_ribbon" or data.get("version") == 2)
+                if is_man or (len(poly) >= 3 and has_v2 and cov is not None and cov >= 0.2):
                     is_missing = False
                 else:
                     roi_file.unlink(missing_ok=True)
@@ -3395,7 +3401,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         data = json.loads(roi_file.read_text(encoding="utf-8"))
                         poly = data.get("polygon") or []
                         cov = data.get("coverage_pct")
-                        if (cov == 81.0 and len(poly) == 4 and not data.get("is_manual")) or (len(poly) < 3 and not data.get("is_manual")) or (cov is not None and cov < 12.0 and not data.get("is_manual")):
+                        is_man = data.get("is_manual", False)
+                        has_v2 = (data.get("method") == "corridor_ribbon" or data.get("version") == 2)
+                        if not is_man and (len(poly) < 3 or not has_v2 or cov is None or cov < 0.2):
                             roi_file.unlink(missing_ok=True)
                         else:
                             return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
@@ -3421,7 +3429,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             data = json.loads(roi_file.read_text(encoding="utf-8"))
                             poly = data.get("polygon") or []
                             cov = data.get("coverage_pct")
-                            if (len(poly) < 3 or (cov is not None and cov < 12.0)) and not data.get("is_manual"):
+                            is_man = data.get("is_manual", False)
+                            has_v2 = (data.get("method") == "corridor_ribbon" or data.get("version") == 2)
+                            if not is_man and (len(poly) < 3 or not has_v2 or cov is None or cov < 0.2):
                                 roi_file.unlink(missing_ok=True)
                             else:
                                 return self._json({"ok": True, "cached": True, "roi": data, "image_url": img_rel, "width": img_w, "height": img_h, "stem": stem})
