@@ -5918,26 +5918,23 @@ async function loadRoiStep(index) {
 
     const H = ROI_MODAL_STATE.imgHeight;
 
-    const isStaleFallback = !res.roi || (
-
+    const isLegacy81Bug = res.roi && (
       (Array.isArray(res.roi.polygon) && res.roi.polygon.length === 4 && res.roi.coverage_pct === 81.0) ||
-
-      (res.roi.coverage_pct === 81.0) ||
-
-      (res.roi.is_full_frame) ||
-
-      (res.roi.coverage_pct >= 99.0 && Array.isArray(res.roi.polygon) && res.roi.polygon.length === 4)
-
+      (res.roi.coverage_pct === 81.0 && !res.roi.is_manual)
     );
 
-    if (!isStaleFallback && res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
-
+    if (!isLegacy81Bug && res.roi && Array.isArray(res.roi.polygon) && res.roi.polygon.length >= 3) {
       ROI_MODAL_STATE.polygon = res.roi.polygon.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
-
+    } else if (res.roi && Array.isArray(res.roi.box) && res.roi.box.length >= 4 && (res.roi.box[2] > res.roi.box[0]) && (res.roi.box[3] > res.roi.box[1])) {
+      const [bx1, by1, bx2, by2] = res.roi.box;
+      ROI_MODAL_STATE.polygon = [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]];
     } else {
-
-      ROI_MODAL_STATE.polygon = [];
-
+      ROI_MODAL_STATE.polygon = [
+        [Math.round(0.15 * W), Math.round(0.05 * H)],
+        [Math.round(0.85 * W), Math.round(0.05 * H)],
+        [Math.round(0.85 * W), Math.round(0.95 * H)],
+        [Math.round(0.15 * W), Math.round(0.95 * H)]
+      ];
     }
 
     ROI_MODAL_STATE.box = polygonToBox(ROI_MODAL_STATE.polygon);
