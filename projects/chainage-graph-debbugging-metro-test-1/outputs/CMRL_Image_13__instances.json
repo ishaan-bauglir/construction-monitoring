@@ -1,0 +1,1452 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/chainage-graph-debbugging-metro-test-1/uploads/CMRL_Image_13_.jpg",
+  "width": 4032,
+  "height": 3024,
+  "profile": "metro",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "pile_cap": {
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "pier": {
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "pier_cap": {
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "girder": {
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "deck_track": {
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.09,
+    "detection": 8.06,
+    "verify": 0.18,
+    "verify_crops": 49,
+    "segmentation": 0.53,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "pier_cap",
+      "score": 0.1717,
+      "iou": 0.8215,
+      "box_xywh": [
+        3131.1,
+        1148.4,
+        313.7,
+        34.4
+      ],
+      "area_px": 8310,
+      "centroid": [
+        3289.3,
+        1161.0
+      ],
+      "prompt": "cap cantilevered pier cap beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 9.129,
+        "area_frac": 0.00088
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1683,
+      "iou": 0.8309,
+      "box_xywh": [
+        3374.4,
+        1159.4,
+        222.6,
+        86.4
+      ],
+      "area_px": 11860,
+      "centroid": [
+        3480.5,
+        1197.6
+      ],
+      "prompt": "ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.576,
+        "area_frac": 0.00158
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1417,
+      "iou": 0.8574,
+      "box_xywh": [
+        643.2,
+        1190.1,
+        106.8,
+        68.3
+      ],
+      "area_px": 2604,
+      "centroid": [
+        688.4,
+        1228.6
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.563,
+        "area_frac": 0.0006
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1412,
+      "iou": 0.8514,
+      "box_xywh": [
+        2667.7,
+        1205.4,
+        145.5,
+        74.1
+      ],
+      "area_px": 6325,
+      "centroid": [
+        2735.3,
+        1245.3
+      ],
+      "prompt": "##head pier cap cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.964,
+        "area_frac": 0.00088
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2008,
+      "iou": 0.9008,
+      "box_xywh": [
+        663.5,
+        1206.0,
+        64.5,
+        32.1
+      ],
+      "area_px": 1689,
+      "centroid": [
+        691.8,
+        1222.3
+      ],
+      "prompt": "hammerhead pier cap cap cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.011,
+        "area_frac": 0.00017
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2149,
+      "iou": 0.9349,
+      "box_xywh": [
+        3638.4,
+        1216.8,
+        387.7,
+        137.0
+      ],
+      "area_px": 44186,
+      "centroid": [
+        3837.7,
+        1288.3
+      ],
+      "prompt": "concrete pile cap foundation footing pile cap bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.831,
+        "area_frac": 0.00435
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2455,
+      "iou": 0.908,
+      "box_xywh": [
+        2139.3,
+        1276.7,
+        97.1,
+        49.0
+      ],
+      "area_px": 3379,
+      "centroid": [
+        2188.2,
+        1300.2
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.983,
+        "area_frac": 0.00039
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1868,
+      "iou": 0.85,
+      "box_xywh": [
+        1784.3,
+        1331.8,
+        34.5,
+        472.9
+      ],
+      "area_px": 12155,
+      "centroid": [
+        1803.3,
+        1566.2
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 13.697,
+        "area_frac": 0.00134
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1411,
+      "iou": 0.8684,
+      "box_xywh": [
+        863.0,
+        1349.3,
+        85.6,
+        51.0
+      ],
+      "area_px": 1984,
+      "centroid": [
+        902.2,
+        1373.8
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead beam pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.679,
+        "area_frac": 0.00036
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.2067,
+      "iou": 0.9029,
+      "box_xywh": [
+        3410.9,
+        1353.5,
+        198.5,
+        423.0
+      ],
+      "area_px": 51240,
+      "centroid": [
+        3499.8,
+        1567.5
+      ],
+      "prompt": "horizontal u -rder beam horizontal viaductrder precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.131,
+        "area_frac": 0.00689
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1652,
+      "iou": 0.9495,
+      "box_xywh": [
+        2751.6,
+        1361.5,
+        84.6,
+        412.9
+      ],
+      "area_px": 28744,
+      "centroid": [
+        2797.7,
+        1567.8
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.882,
+        "area_frac": 0.00286
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1282,
+      "iou": 0.8764,
+      "box_xywh": [
+        3544.3,
+        1389.9,
+        47.4,
+        35.4
+      ],
+      "area_px": 1317,
+      "centroid": [
+        3566.8,
+        1407.5
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.339,
+        "area_frac": 0.00014
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1669,
+      "iou": 0.8998,
+      "box_xywh": [
+        1188.0,
+        1421.7,
+        72.9,
+        42.5
+      ],
+      "area_px": 2635,
+      "centroid": [
+        1223.4,
+        1443.2
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead beam pier cap crosshead can",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.716,
+        "area_frac": 0.00025
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1405,
+      "iou": 0.9184,
+      "box_xywh": [
+        975.4,
+        1424.8,
+        96.4,
+        44.9
+      ],
+      "area_px": 3922,
+      "centroid": [
+        1022.7,
+        1447.8
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead viaduct pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.146,
+        "area_frac": 0.00035
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.221,
+      "iou": 0.8786,
+      "box_xywh": [
+        2594.9,
+        1434.5,
+        155.4,
+        58.3
+      ],
+      "area_px": 5317,
+      "centroid": [
+        2677.4,
+        1464.8
+      ],
+      "prompt": "hammerhead pier cap viaduct pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.664,
+        "area_frac": 0.00074
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2102,
+      "iou": 0.891,
+      "box_xywh": [
+        1996.2,
+        1438.4,
+        95.7,
+        45.1
+      ],
+      "area_px": 3333,
+      "centroid": [
+        2044.8,
+        1461.8
+      ],
+      "prompt": "hammerhead pier cap pier caphead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.12,
+        "area_frac": 0.00035
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1362,
+      "iou": 0.888,
+      "box_xywh": [
+        2359.3,
+        1448.6,
+        91.5,
+        45.1
+      ],
+      "area_px": 2837,
+      "centroid": [
+        2403.9,
+        1472.2
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.031,
+        "area_frac": 0.00034
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2437,
+      "iou": 0.9103,
+      "box_xywh": [
+        799.3,
+        1554.2,
+        85.1,
+        50.2
+      ],
+      "area_px": 3565,
+      "centroid": [
+        838.3,
+        1579.7
+      ],
+      "prompt": "circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.694,
+        "area_frac": 0.00035
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pile_cap",
+      "score": 0.1412,
+      "iou": 0.9013,
+      "box_xywh": [
+        1198.5,
+        1585.4,
+        124.3,
+        70.1
+      ],
+      "area_px": 6744,
+      "centroid": [
+        1251.3,
+        1623.8
+      ],
+      "prompt": "bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.772,
+        "area_frac": 0.00072
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.171,
+      "iou": 0.8721,
+      "box_xywh": [
+        3099.1,
+        1609.4,
+        81.0,
+        47.1
+      ],
+      "area_px": 3069,
+      "centroid": [
+        3135.8,
+        1633.2
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.721,
+        "area_frac": 0.00031
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1624,
+      "iou": 0.8826,
+      "box_xywh": [
+        3748.1,
+        1674.4,
+        145.9,
+        86.2
+      ],
+      "area_px": 5147,
+      "centroid": [
+        3823.9,
+        1713.4
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.693,
+        "area_frac": 0.00103
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1654,
+      "iou": 0.9034,
+      "box_xywh": [
+        3945.8,
+        1685.9,
+        79.6,
+        47.7
+      ],
+      "area_px": 3503,
+      "centroid": [
+        3991.0,
+        1707.8
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.669,
+        "area_frac": 0.00031
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2571,
+      "iou": 0.914,
+      "box_xywh": [
+        3768.5,
+        1691.6,
+        105.1,
+        48.4
+      ],
+      "area_px": 4093,
+      "centroid": [
+        3821.3,
+        1714.0
+      ],
+      "prompt": "hammerhead pier cap cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.17,
+        "area_frac": 0.00042
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1548,
+      "iou": 0.86,
+      "box_xywh": [
+        3554.5,
+        1703.8,
+        46.2,
+        40.7
+      ],
+      "area_px": 1534,
+      "centroid": [
+        3577.8,
+        1724.5
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.134,
+        "area_frac": 0.00015
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2492,
+      "iou": 0.9062,
+      "box_xywh": [
+        2989.9,
+        1715.0,
+        105.4,
+        47.5
+      ],
+      "area_px": 4062,
+      "centroid": [
+        3043.0,
+        1740.0
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.219,
+        "area_frac": 0.00041
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1509,
+      "iou": 0.8843,
+      "box_xywh": [
+        3427.7,
+        1729.8,
+        88.3,
+        42.7
+      ],
+      "area_px": 2651,
+      "centroid": [
+        3471.1,
+        1750.2
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.066,
+        "area_frac": 0.00031
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2031,
+      "iou": 0.9187,
+      "box_xywh": [
+        2742.6,
+        1751.7,
+        90.5,
+        45.2
+      ],
+      "area_px": 3054,
+      "centroid": [
+        2787.7,
+        1774.9
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.002,
+        "area_frac": 0.00034
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.121,
+      "iou": 0.8868,
+      "box_xywh": [
+        1534.9,
+        1833.1,
+        59.7,
+        34.0
+      ],
+      "area_px": 1751,
+      "centroid": [
+        1564.8,
+        1850.5
+      ],
+      "prompt": "##head pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.754,
+        "area_frac": 0.00017
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1743,
+      "iou": 0.8637,
+      "box_xywh": [
+        234.4,
+        1840.5,
+        67.7,
+        39.7
+      ],
+      "area_px": 976,
+      "centroid": [
+        269.5,
+        1860.1
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.708,
+        "area_frac": 0.00022
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1744,
+      "iou": 0.8767,
+      "box_xywh": [
+        2293.6,
+        1850.4,
+        59.0,
+        35.2
+      ],
+      "area_px": 1767,
+      "centroid": [
+        2325.6,
+        1870.1
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.677,
+        "area_frac": 0.00017
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1808,
+      "iou": 0.8111,
+      "box_xywh": [
+        2646.9,
+        1856.8,
+        74.1,
+        52.9
+      ],
+      "area_px": 2201,
+      "centroid": [
+        2685.6,
+        1884.4
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.4,
+        "area_frac": 0.00032
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1941,
+      "iou": 0.9319,
+      "box_xywh": [
+        2108.6,
+        1858.0,
+        91.5,
+        47.4
+      ],
+      "area_px": 3317,
+      "centroid": [
+        2152.3,
+        1881.1
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.93,
+        "area_frac": 0.00036
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1258,
+      "iou": 0.8009,
+      "box_xywh": [
+        373.9,
+        1858.7,
+        149.7,
+        102.6
+      ],
+      "area_px": 4651,
+      "centroid": [
+        447.4,
+        1911.8
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.459,
+        "area_frac": 0.00126
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1393,
+      "iou": 0.9056,
+      "box_xywh": [
+        2754.4,
+        1859.9,
+        258.1,
+        71.3
+      ],
+      "area_px": 7689,
+      "centroid": [
+        2837.5,
+        1900.0
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.619,
+        "area_frac": 0.00151
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.166,
+      "iou": 0.9137,
+      "box_xywh": [
+        1977.4,
+        1868.3,
+        95.3,
+        45.5
+      ],
+      "area_px": 3581,
+      "centroid": [
+        2026.6,
+        1891.9
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.096,
+        "area_frac": 0.00036
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1633,
+      "iou": 0.9054,
+      "box_xywh": [
+        2546.3,
+        1869.0,
+        81.4,
+        44.4
+      ],
+      "area_px": 3147,
+      "centroid": [
+        2584.6,
+        1893.1
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.833,
+        "area_frac": 0.0003
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1505,
+      "iou": 0.8387,
+      "box_xywh": [
+        1364.5,
+        1874.0,
+        87.5,
+        47.1
+      ],
+      "area_px": 2821,
+      "centroid": [
+        1410.3,
+        1898.8
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.859,
+        "area_frac": 0.00034
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1512,
+      "iou": 0.9174,
+      "box_xywh": [
+        2753.3,
+        1875.3,
+        86.0,
+        47.0
+      ],
+      "area_px": 3658,
+      "centroid": [
+        2790.2,
+        1898.9
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.828,
+        "area_frac": 0.00033
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1416,
+      "iou": 0.9054,
+      "box_xywh": [
+        2445.2,
+        1875.9,
+        91.5,
+        45.6
+      ],
+      "area_px": 3488,
+      "centroid": [
+        2493.9,
+        1899.4
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.008,
+        "area_frac": 0.00034
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1588,
+      "iou": 0.9175,
+      "box_xywh": [
+        2857.4,
+        1878.9,
+        85.3,
+        40.6
+      ],
+      "area_px": 2713,
+      "centroid": [
+        2899.2,
+        1900.2
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.101,
+        "area_frac": 0.00028
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1291,
+      "iou": 0.8421,
+      "box_xywh": [
+        264.0,
+        1881.4,
+        232.5,
+        51.5
+      ],
+      "area_px": 5023,
+      "centroid": [
+        400.4,
+        1908.2
+      ],
+      "prompt": "hammerhead pier cap caphead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.512,
+        "area_frac": 0.00098
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2269,
+      "iou": 0.9197,
+      "box_xywh": [
+        400.4,
+        1881.9,
+        92.7,
+        47.4
+      ],
+      "area_px": 3317,
+      "centroid": [
+        447.2,
+        1905.7
+      ],
+      "prompt": "hammerhead pier cap cap pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.956,
+        "area_frac": 0.00036
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1906,
+      "iou": 0.9265,
+      "box_xywh": [
+        64.9,
+        1884.9,
+        109.3,
+        51.8
+      ],
+      "area_px": 4558,
+      "centroid": [
+        117.0,
+        1911.6
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.11,
+        "area_frac": 0.00046
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1414,
+      "iou": 0.8809,
+      "box_xywh": [
+        2695.9,
+        1930.4,
+        83.2,
+        42.1
+      ],
+      "area_px": 2961,
+      "centroid": [
+        2737.3,
+        1951.2
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.979,
+        "area_frac": 0.00029
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pile_cap",
+      "score": 0.2263,
+      "iou": 0.8091,
+      "box_xywh": [
+        1060.6,
+        1935.6,
+        88.3,
+        43.6
+      ],
+      "area_px": 2046,
+      "centroid": [
+        1106.2,
+        1959.9
+      ],
+      "prompt": "concrete pile cap foundation footing ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.024,
+        "area_frac": 0.00032
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1445,
+      "iou": 0.8245,
+      "box_xywh": [
+        1304.8,
+        1947.2,
+        135.2,
+        62.1
+      ],
+      "area_px": 4744,
+      "centroid": [
+        1380.6,
+        1980.7
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.177,
+        "area_frac": 0.00069
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.2501,
+      "iou": 0.8782,
+      "box_xywh": [
+        1684.8,
+        1970.3,
+        328.7,
+        65.1
+      ],
+      "area_px": 21782,
+      "centroid": [
+        1840.9,
+        2015.9
+      ],
+      "prompt": "circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder",
+        "geometry",
+        "unsupported_floating_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.051,
+        "area_frac": 0.00175
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1314,
+      "iou": 0.9174,
+      "box_xywh": [
+        1146.2,
+        1976.1,
+        51.3,
+        79.0
+      ],
+      "area_px": 3767,
+      "centroid": [
+        1169.7,
+        2023.7
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.539,
+        "area_frac": 0.00033
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "pier_cap": 42,
+    "pier": 3,
+    "pile_cap": 2,
+    "girder": 1
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 48,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

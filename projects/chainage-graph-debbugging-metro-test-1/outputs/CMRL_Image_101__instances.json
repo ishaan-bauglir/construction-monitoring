@@ -1,0 +1,178 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/chainage-graph-debbugging-metro-test-1/uploads/CMRL_Image_101_.jpg",
+  "width": 4032,
+  "height": 3024,
+  "profile": "metro",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "pile_cap": {
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "pier": {
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "pier_cap": {
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "girder": {
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "deck_track": {
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.19,
+    "detection": 5.61,
+    "verify": 0.1,
+    "verify_crops": 4,
+    "segmentation": 0.1,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "girder",
+      "score": 0.1773,
+      "iou": 0.7608,
+      "box_xywh": [
+        1054.0,
+        620.6,
+        165.3,
+        57.4
+      ],
+      "area_px": 5720,
+      "centroid": [
+        1148.4,
+        643.7
+      ],
+      "prompt": "horizontal u - girder beam precast segmental girder span horizontal viaduct girder beam span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.879,
+        "area_frac": 0.00078
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1876,
+      "iou": 0.75,
+      "box_xywh": [
+        1055.9,
+        620.9,
+        152.7,
+        25.2
+      ],
+      "area_px": 3333,
+      "centroid": [
+        1140.8,
+        635.0
+      ],
+      "prompt": "horizontal u - girder beam horizontal viaduct girder beam span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 6.049,
+        "area_frac": 0.00032
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1934,
+      "iou": 0.8461,
+      "box_xywh": [
+        1134.1,
+        621.2,
+        83.3,
+        43.3
+      ],
+      "area_px": 3038,
+      "centroid": [
+        1180.3,
+        641.6
+      ],
+      "prompt": "horizontal u - girder beam viaductrder precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.921,
+        "area_frac": 0.0003
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1647,
+      "iou": 0.8697,
+      "box_xywh": [
+        1083.1,
+        1045.9,
+        156.9,
+        50.5
+      ],
+      "area_px": 6310,
+      "centroid": [
+        1166.1,
+        1071.9
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.11,
+        "area_frac": 0.00065
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "girder": 4
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 4,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

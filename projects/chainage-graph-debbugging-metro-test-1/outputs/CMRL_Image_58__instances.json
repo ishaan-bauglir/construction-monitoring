@@ -1,0 +1,747 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/chainage-graph-debbugging-metro-test-1/uploads/CMRL_Image_58_.jpg",
+  "width": 4032,
+  "height": 3024,
+  "profile": "metro",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "pile_cap": {
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "pier": {
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "pier_cap": {
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "girder": {
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "deck_track": {
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.24,
+    "detection": 10.4,
+    "verify": 0.08,
+    "verify_crops": 20,
+    "segmentation": 0.31,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "girder",
+      "score": 0.2177,
+      "iou": 0.7893,
+      "box_xywh": [
+        2428.1,
+        292.7,
+        388.9,
+        36.0
+      ],
+      "area_px": 8728,
+      "centroid": [
+        2611.7,
+        310.3
+      ],
+      "prompt": "horizontal u - girder beam horizontal viaduct girder beam precast bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 10.816,
+        "area_frac": 0.00115
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1312,
+      "iou": 0.8399,
+      "box_xywh": [
+        1844.0,
+        546.5,
+        102.2,
+        45.0
+      ],
+      "area_px": 4341,
+      "centroid": [
+        1881.4,
+        572.0
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.273,
+        "area_frac": 0.00038
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1872,
+      "iou": 0.9307,
+      "box_xywh": [
+        3388.2,
+        747.8,
+        283.6,
+        225.1
+      ],
+      "area_px": 31814,
+      "centroid": [
+        3519.8,
+        844.1
+      ],
+      "prompt": "ground pile cap footing pile",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.259,
+        "area_frac": 0.00524
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1422,
+      "iou": 0.8624,
+      "box_xywh": [
+        3658.1,
+        799.4,
+        137.5,
+        149.1
+      ],
+      "area_px": 13240,
+      "centroid": [
+        3737.5,
+        840.3
+      ],
+      "prompt": "horizontal u - girder beam viaduct girder beam precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.084,
+        "area_frac": 0.00168
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1271,
+      "iou": 0.7899,
+      "box_xywh": [
+        3683.6,
+        808.9,
+        49.9,
+        63.5
+      ],
+      "area_px": 3441,
+      "centroid": [
+        3709.3,
+        831.0
+      ],
+      "prompt": "hammer pier cap cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.273,
+        "area_frac": 0.00026
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.165,
+      "iou": 0.7312,
+      "box_xywh": [
+        3741.4,
+        816.7,
+        53.7,
+        128.2
+      ],
+      "area_px": 5658,
+      "centroid": [
+        3767.9,
+        865.7
+      ],
+      "prompt": "cap canvered pier cap beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.39,
+        "area_frac": 0.00056
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.3021,
+      "iou": 0.8574,
+      "box_xywh": [
+        3247.3,
+        911.2,
+        229.9,
+        141.1
+      ],
+      "area_px": 22263,
+      "centroid": [
+        3352.5,
+        985.9
+      ],
+      "prompt": "concrete pile cap foundation footing pile cap bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.629,
+        "area_frac": 0.00266
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1405,
+      "iou": 0.6921,
+      "box_xywh": [
+        1882.1,
+        912.6,
+        31.2,
+        104.9
+      ],
+      "area_px": 2806,
+      "centroid": [
+        1898.4,
+        969.8
+      ],
+      "prompt": "cap crosshead beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.358,
+        "area_frac": 0.00027
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1778,
+      "iou": 0.8927,
+      "box_xywh": [
+        3753.3,
+        932.5,
+        275.3,
+        101.4
+      ],
+      "area_px": 10914,
+      "centroid": [
+        3897.4,
+        987.1
+      ],
+      "prompt": "horizontal u - girder beam horizontal precast segmental box girder span horizontal viaduct girder span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "unsupported_floating_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.714,
+        "area_frac": 0.00229
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2134,
+      "iou": 0.8554,
+      "box_xywh": [
+        2428.9,
+        984.7,
+        268.0,
+        171.3
+      ],
+      "area_px": 26372,
+      "centroid": [
+        2529.8,
+        1066.1
+      ],
+      "prompt": "concrete pile cap foundation footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.564,
+        "area_frac": 0.00377
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.4437,
+      "iou": 0.8458,
+      "box_xywh": [
+        1835.5,
+        1007.8,
+        670.2,
+        350.1
+      ],
+      "area_px": 46961,
+      "centroid": [
+        2320.1,
+        1193.2
+      ],
+      "prompt": "vertical concrete metro pier shaft circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.914,
+        "area_frac": 0.01924
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1279,
+      "iou": 0.8043,
+      "box_xywh": [
+        3077.0,
+        1014.9,
+        44.0,
+        87.0
+      ],
+      "area_px": 3302,
+      "centroid": [
+        3103.0,
+        1065.5
+      ],
+      "prompt": "bridge pier column vertical viaduct pier pillar circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.976,
+        "area_frac": 0.00031
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.122,
+      "iou": 0.8681,
+      "box_xywh": [
+        3882.7,
+        1015.4,
+        81.9,
+        68.0
+      ],
+      "area_px": 5085,
+      "centroid": [
+        3920.1,
+        1052.7
+      ],
+      "prompt": "circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.205,
+        "area_frac": 0.00046
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1727,
+      "iou": 0.8176,
+      "box_xywh": [
+        3437.5,
+        1122.4,
+        71.4,
+        76.3
+      ],
+      "area_px": 3255,
+      "centroid": [
+        3477.6,
+        1157.0
+      ],
+      "prompt": "circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.067,
+        "area_frac": 0.00045
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1461,
+      "iou": 0.8137,
+      "box_xywh": [
+        2518.4,
+        1212.2,
+        96.5,
+        65.4
+      ],
+      "area_px": 4031,
+      "centroid": [
+        2570.9,
+        1251.1
+      ],
+      "prompt": "##head pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.476,
+        "area_frac": 0.00052
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.304,
+      "iou": 0.8518,
+      "box_xywh": [
+        3174.6,
+        1365.0,
+        408.3,
+        181.5
+      ],
+      "area_px": 37302,
+      "centroid": [
+        3399.0,
+        1451.5
+      ],
+      "prompt": "vertical concrete metro pier shaft circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.25,
+        "area_frac": 0.00608
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.2135,
+      "iou": 0.6065,
+      "box_xywh": [
+        2881.0,
+        1365.2,
+        104.3,
+        91.4
+      ],
+      "area_px": 3565,
+      "centroid": [
+        2926.0,
+        1410.7
+      ],
+      "prompt": "pier shaft vertical cylindrical bridge pier column vertical viaduct pier pillar",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.141,
+        "area_frac": 0.00078
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.2241,
+      "iou": 0.6785,
+      "box_xywh": [
+        3474.8,
+        1365.2,
+        186.4,
+        36.2
+      ],
+      "area_px": 5348,
+      "centroid": [
+        3573.1,
+        1388.1
+      ],
+      "prompt": "horizontal u - girder beam horizontalrder span horizontal viaduct girder beam span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.147,
+        "area_frac": 0.00055
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.3603,
+      "iou": 0.7827,
+      "box_xywh": [
+        2897.3,
+        1365.4,
+        31.6,
+        88.4
+      ],
+      "area_px": 2031,
+      "centroid": [
+        2914.9,
+        1409.6
+      ],
+      "prompt": "vertical concrete metro pier shaft vertical cylindrical bridge pier column vertical viaduct pier pillar circular shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.798,
+        "area_frac": 0.00023
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.2826,
+      "iou": 0.6641,
+      "box_xywh": [
+        3824.4,
+        1366.3,
+        99.6,
+        146.1
+      ],
+      "area_px": 7813,
+      "centroid": [
+        3888.1,
+        1454.7
+      ],
+      "prompt": "horizontal u - girder beam horizontal viaduct girder beam span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.467,
+        "area_frac": 0.00119
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1609,
+      "iou": 0.8503,
+      "box_xywh": [
+        3902.8,
+        1404.2,
+        68.4,
+        69.5
+      ],
+      "area_px": 3860,
+      "centroid": [
+        3938.4,
+        1444.6
+      ],
+      "prompt": "##head pier cap cap beam cap beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.016,
+        "area_frac": 0.00039
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2588,
+      "iou": 0.847,
+      "box_xywh": [
+        3541.1,
+        1437.9,
+        89.9,
+        65.4
+      ],
+      "area_px": 3829,
+      "centroid": [
+        3589.6,
+        1470.9
+      ],
+      "prompt": "concrete pile cap foundation footing pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.376,
+        "area_frac": 0.00048
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.2071,
+      "iou": 0.5778,
+      "box_xywh": [
+        3329.3,
+        1577.9,
+        49.4,
+        118.1
+      ],
+      "area_px": 2201,
+      "centroid": [
+        3350.8,
+        1638.4
+      ],
+      "prompt": "horizontal u - girder beam girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier",
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.392,
+        "area_frac": 0.00048
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1844,
+      "iou": 0.7127,
+      "box_xywh": [
+        3276.1,
+        1578.8,
+        96.1,
+        123.7
+      ],
+      "area_px": 4837,
+      "centroid": [
+        3326.2,
+        1646.2
+      ],
+      "prompt": "shaft vertical cylindrical bridge pier column vertical viaduct pier pillar",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.287,
+        "area_frac": 0.00097
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "girder": 6,
+    "pier_cap": 7,
+    "pier": 11
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 24,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

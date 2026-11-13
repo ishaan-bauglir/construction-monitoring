@@ -1,0 +1,525 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/chainage-graph-debbugging-metro-test-1/uploads/CMRL_Image_130_.jpg",
+  "width": 4032,
+  "height": 3024,
+  "profile": "metro",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "pile_cap": {
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "pier": {
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "pier_cap": {
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "girder": {
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "deck_track": {
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.16,
+    "detection": 8.71,
+    "verify": 0.05,
+    "verify_crops": 13,
+    "segmentation": 0.27,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "girder",
+      "score": 0.1397,
+      "iou": 0.8983,
+      "box_xywh": [
+        1685.6,
+        330.4,
+        194.0,
+        51.8
+      ],
+      "area_px": 6604,
+      "centroid": [
+        1773.0,
+        358.1
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.746,
+        "area_frac": 0.00082
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.2695,
+      "iou": 0.8693,
+      "box_xywh": [
+        1090.4,
+        389.9,
+        491.5,
+        209.8
+      ],
+      "area_px": 89442,
+      "centroid": [
+        1337.9,
+        500.7
+      ],
+      "prompt": "vertical concrete metro pier shaft cylindrical bridge column viaduct pillar circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.342,
+        "area_frac": 0.00846
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2126,
+      "iou": 0.8957,
+      "box_xywh": [
+        1560.9,
+        518.6,
+        61.5,
+        69.8
+      ],
+      "area_px": 4093,
+      "centroid": [
+        1595.1,
+        555.0
+      ],
+      "prompt": "hammerhead pier cap pier cap crosshead beam cantilevered pier cap beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.134,
+        "area_frac": 0.00035
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.3819,
+      "iou": 0.8118,
+      "box_xywh": [
+        357.9,
+        579.6,
+        919.1,
+        142.5
+      ],
+      "area_px": 74930,
+      "centroid": [
+        805.6,
+        649.0
+      ],
+      "prompt": "vertical concrete metro pier shaft circular concrete pier shaft",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_horizontal_pier_to_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 6.449,
+        "area_frac": 0.01074
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1642,
+      "iou": 0.9336,
+      "box_xywh": [
+        479.9,
+        677.3,
+        65.1,
+        93.1
+      ],
+      "area_px": 4480,
+      "centroid": [
+        509.5,
+        725.6
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.43,
+        "area_frac": 0.0005
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2299,
+      "iou": 0.7997,
+      "box_xywh": [
+        295.9,
+        700.2,
+        68.4,
+        53.1
+      ],
+      "area_px": 2232,
+      "centroid": [
+        325.8,
+        727.9
+      ],
+      "prompt": "ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.288,
+        "area_frac": 0.0003
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1555,
+      "iou": 0.8208,
+      "box_xywh": [
+        1563.1,
+        732.1,
+        365.1,
+        50.0
+      ],
+      "area_px": 13643,
+      "centroid": [
+        1752.7,
+        750.1
+      ],
+      "prompt": "horizontal u - girder beam horizontal viaduct girder beam span",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 7.304,
+        "area_frac": 0.0015
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1737,
+      "iou": 0.8861,
+      "box_xywh": [
+        1800.6,
+        737.5,
+        124.4,
+        42.7
+      ],
+      "area_px": 3984,
+      "centroid": [
+        1866.4,
+        757.8
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.912,
+        "area_frac": 0.00044
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2124,
+      "iou": 0.9093,
+      "box_xywh": [
+        780.1,
+        745.1,
+        64.2,
+        125.5
+      ],
+      "area_px": 6449,
+      "centroid": [
+        810.2,
+        809.7
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.955,
+        "area_frac": 0.00066
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2103,
+      "iou": 0.5852,
+      "box_xywh": [
+        1102.3,
+        746.8,
+        878.9,
+        216.8
+      ],
+      "area_px": 95178,
+      "centroid": [
+        1393.5,
+        858.4
+      ],
+      "prompt": "concrete pile cap foundation footing ground pile cap footing bored pile foundation footing ground",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 4.055,
+        "area_frac": 0.01562
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.244,
+      "iou": 0.9521,
+      "box_xywh": [
+        975.4,
+        746.9,
+        299.5,
+        205.7
+      ],
+      "area_px": 42852,
+      "centroid": [
+        1138.3,
+        851.5
+      ],
+      "prompt": "ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.456,
+        "area_frac": 0.00505
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1407,
+      "iou": 0.8998,
+      "box_xywh": [
+        595.2,
+        751.4,
+        56.8,
+        96.4
+      ],
+      "area_px": 4263,
+      "centroid": [
+        624.1,
+        797.4
+      ],
+      "prompt": "##head pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.698,
+        "area_frac": 0.00045
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2539,
+      "iou": 0.8606,
+      "box_xywh": [
+        1661.9,
+        769.5,
+        283.4,
+        115.0
+      ],
+      "area_px": 28961,
+      "centroid": [
+        1805.0,
+        827.0
+      ],
+      "prompt": "concrete pile cap foundation footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.464,
+        "area_frac": 0.00267
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2519,
+      "iou": 0.8831,
+      "box_xywh": [
+        1532.9,
+        769.7,
+        96.2,
+        51.0
+      ],
+      "area_px": 3984,
+      "centroid": [
+        1579.2,
+        793.9
+      ],
+      "prompt": "hammerhead pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.887,
+        "area_frac": 0.0004
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pile_cap",
+      "score": 0.1774,
+      "iou": 0.911,
+      "box_xywh": [
+        1937.7,
+        772.2,
+        49.2,
+        94.6
+      ],
+      "area_px": 3860,
+      "centroid": [
+        1963.2,
+        819.0
+      ],
+      "prompt": "ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.922,
+        "area_frac": 0.00038
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.3736,
+      "iou": 0.9521,
+      "box_xywh": [
+        1402.2,
+        797.6,
+        214.8,
+        154.5
+      ],
+      "area_px": 23472,
+      "centroid": [
+        1511.9,
+        873.6
+      ],
+      "prompt": "ground pile cap footing bored pile footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.39,
+        "area_frac": 0.00272
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "girder": 5,
+    "pier_cap": 9,
+    "pier": 1,
+    "pile_cap": 1
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 16,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

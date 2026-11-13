@@ -1,0 +1,549 @@
+{
+  "image": "/data1/aimlDevTeam/Construction_Monitoring/repo/projects/chainage-graph-debbugging-metro-test-1/uploads/CMRL_Image_46_.jpg",
+  "width": 4032,
+  "height": 3024,
+  "profile": "metro",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 1280,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 16,
+    "verified": true,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "pile_cap": {
+      "group": "foundation",
+      "ifc": "IfcFooting",
+      "metric": "count"
+    },
+    "pier": {
+      "group": "piers",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "pier_cap": {
+      "group": "pier_caps",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "girder": {
+      "group": "girders",
+      "ifc": "IfcBeam",
+      "metric": "count"
+    },
+    "deck_track": {
+      "group": "deck",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.16,
+    "detection": 8.79,
+    "verify": 0.12,
+    "verify_crops": 16,
+    "segmentation": 0.31,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "pier",
+      "score": 0.1678,
+      "iou": 0.8899,
+      "box_xywh": [
+        2556.6,
+        3.4,
+        360.5,
+        540.4
+      ],
+      "area_px": 122077,
+      "centroid": [
+        2722.3,
+        232.5
+      ],
+      "prompt": "precast horizontal viaduct girder beam span",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_vertical_girder_to_pier"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.499,
+        "area_frac": 0.01598
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1391,
+      "iou": 0.9337,
+      "box_xywh": [
+        3294.9,
+        13.7,
+        105.5,
+        114.5
+      ],
+      "area_px": 9844,
+      "centroid": [
+        3345.2,
+        64.7
+      ],
+      "prompt": "horizontal u - girder beam precast segmentrder horizontal viaduct girder beam span precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.085,
+        "area_frac": 0.00099
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1602,
+      "iou": 0.9008,
+      "box_xywh": [
+        3308.2,
+        22.7,
+        88.0,
+        37.3
+      ],
+      "area_px": 4496,
+      "centroid": [
+        3350.0,
+        36.2
+      ],
+      "prompt": "horizontal u - girder beam",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.362,
+        "area_frac": 0.00027
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1798,
+      "iou": 0.822,
+      "box_xywh": [
+        1855.0,
+        42.0,
+        80.9,
+        66.1
+      ],
+      "area_px": 4542,
+      "centroid": [
+        1888.0,
+        73.4
+      ],
+      "prompt": "horizontal u - girder beam horizontal precastalrder span horizontal viaduct girder beam precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.225,
+        "area_frac": 0.00044
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1259,
+      "iou": 0.8866,
+      "box_xywh": [
+        3371.7,
+        48.9,
+        97.3,
+        196.0
+      ],
+      "area_px": 14248,
+      "centroid": [
+        3422.9,
+        142.2
+      ],
+      "prompt": "viaduct pier cap crosshead",
+      "tier": "unconfirmed",
+      "flags": [
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.013,
+        "area_frac": 0.00156
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.2701,
+      "iou": 0.7631,
+      "box_xywh": [
+        2753.7,
+        62.3,
+        169.0,
+        33.3
+      ],
+      "area_px": 4744,
+      "centroid": [
+        2815.5,
+        72.7
+      ],
+      "prompt": "horizontal u - girder beam horizontal viaduct girder beam span precast bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 5.075,
+        "area_frac": 0.00046
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1674,
+      "iou": 0.7505,
+      "box_xywh": [
+        3244.9,
+        265.8,
+        190.1,
+        112.3
+      ],
+      "area_px": 13069,
+      "centroid": [
+        3327.5,
+        315.6
+      ],
+      "prompt": "horizontal viaduct precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.693,
+        "area_frac": 0.00175
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1788,
+      "iou": 0.73,
+      "box_xywh": [
+        3255.0,
+        268.9,
+        136.2,
+        50.2
+      ],
+      "area_px": 7054,
+      "centroid": [
+        3322.6,
+        299.6
+      ],
+      "prompt": "horizontal u - girder beam viaduct precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.712,
+        "area_frac": 0.00056
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.2868,
+      "iou": 0.8901,
+      "box_xywh": [
+        1857.2,
+        272.4,
+        505.2,
+        358.1
+      ],
+      "area_px": 77829,
+      "centroid": [
+        2121.2,
+        446.3
+      ],
+      "prompt": "concrete pile cap foundation footing ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.411,
+        "area_frac": 0.01484
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1439,
+      "iou": 0.5938,
+      "box_xywh": [
+        2218.6,
+        349.1,
+        1144.5,
+        376.3
+      ],
+      "area_px": 156806,
+      "centroid": [
+        2664.8,
+        603.4
+      ],
+      "prompt": "ground pile cap footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.042,
+        "area_frac": 0.03532
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1974,
+      "iou": 0.8762,
+      "box_xywh": [
+        2420.2,
+        402.8,
+        250.5,
+        212.4
+      ],
+      "area_px": 35783,
+      "centroid": [
+        2537.5,
+        505.1
+      ],
+      "prompt": "ground pile cap footing bored pile foundation footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.179,
+        "area_frac": 0.00436
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "girder",
+      "score": 0.1318,
+      "iou": 0.8271,
+      "box_xywh": [
+        2003.7,
+        433.5,
+        94.8,
+        71.4
+      ],
+      "area_px": 4403,
+      "centroid": [
+        2049.5,
+        475.9
+      ],
+      "prompt": "precast concrete bridge girder",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry",
+        "unsupported_floating_girder"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.329,
+        "area_frac": 0.00056
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1712,
+      "iou": 0.9139,
+      "box_xywh": [
+        2784.7,
+        448.4,
+        575.6,
+        186.2
+      ],
+      "area_px": 58310,
+      "centroid": [
+        3100.7,
+        543.3
+      ],
+      "prompt": "ground pile cap footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 3.092,
+        "area_frac": 0.00879
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier_cap",
+      "score": 0.1981,
+      "iou": 0.9265,
+      "box_xywh": [
+        3082.4,
+        477.9,
+        270.5,
+        157.6
+      ],
+      "area_px": 29627,
+      "centroid": [
+        3220.6,
+        566.4
+      ],
+      "prompt": "ground pile cap footing",
+      "tier": "unconfirmed",
+      "flags": [
+        "reclassified_elevated_pile_cap_to_pier_cap",
+        "unsupported_floating_cap"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.716,
+        "area_frac": 0.0035
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "deck_track",
+      "score": 0.1672,
+      "iou": 0.8656,
+      "box_xywh": [
+        2691.4,
+        540.1,
+        165.8,
+        73.6
+      ],
+      "area_px": 7813,
+      "centroid": [
+        2776.6,
+        576.6
+      ],
+      "prompt": "deck slab surface plinth slab concrete viaduct deck surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.254,
+        "area_frac": 0.001
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "deck_track",
+      "score": 0.1913,
+      "iou": 0.8631,
+      "box_xywh": [
+        2620.5,
+        564.9,
+        190.0,
+        74.3
+      ],
+      "area_px": 8186,
+      "centroid": [
+        2722.9,
+        606.7
+      ],
+      "prompt": "viaduct deck slab surface track plinth slab concrete viaduct deck surface",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 2.559,
+        "area_frac": 0.00116
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "pier",
+      "score": 0.1259,
+      "iou": 0.834,
+      "box_xywh": [
+        2665.3,
+        585.8,
+        59.8,
+        65.5
+      ],
+      "area_px": 3782,
+      "centroid": [
+        2701.4,
+        611.1
+      ],
+      "prompt": "##head pier cap",
+      "tier": "unconfirmed",
+      "flags": [
+        "geometry"
+      ],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.094,
+        "area_frac": 0.00032
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {},
+  "counts_unconfirmed": {
+    "pier": 2,
+    "girder": 7,
+    "pier_cap": 6,
+    "deck_track": 2
+  },
+  "review": {
+    "n_confirmed": 0,
+    "n_unconfirmed": 17,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}
