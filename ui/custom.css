@@ -5845,51 +5845,34 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 
 /* Chainage Table / Matrix */
 .metro-chainage-table-wrap {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
   width: 100%;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f8fafc;
-}
-
-.metro-chainage-table-wrap::-webkit-scrollbar {
-  height: 8px;
-}
-.metro-chainage-table-wrap::-webkit-scrollbar-track {
-  background: #f8fafc;
-  border-radius: 4px;
-}
-.metro-chainage-table-wrap::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-.metro-chainage-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .chainage-matrix-table {
   width: 100%;
-  table-layout: auto;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  min-width: max-content;
-  font-size: 11.5px;
+  min-width: 0 !important;
+  font-size: 11px;
 }
 
 .chainage-matrix-table th,
 .chainage-matrix-table td {
-  padding: 8px 6px;
+  padding: 5px 3px;
   text-align: center;
   vertical-align: middle;
   border-bottom: 1px solid #f1f5f9;
   border-right: 1px solid #f1f5f9;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .chainage-matrix-table th:last-child,
@@ -5902,22 +5885,21 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chainage-corner-th {
-  width: 220px !important;
-  min-width: 220px !important;
-  max-width: 240px !important;
+  width: 195px !important;
+  min-width: 195px !important;
+  max-width: 195px !important;
   text-align: left !important;
   background: #f8fafc !important;
   color: #475569;
   font-weight: 700;
   font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   padding: 8px 12px !important;
-  position: sticky;
-  left: 0;
-  z-index: 5;
-  border-right: 2px solid #cbd5e1 !important;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  border-right: 2px solid #e2e8f0 !important;
+  box-sizing: border-box;
+  white-space: normal !important;
+  overflow: visible !important;
 }
 
 /* Sector Column Headers (X-Axis) */
@@ -5927,6 +5909,8 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   transition: all 0.18s ease;
   user-select: none;
   overflow: hidden;
+  padding: 6px 3px;
+  width: auto;
 }
 
 .chainage-sector-th:hover {
@@ -5945,11 +5929,12 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   align-items: center;
   gap: 2px;
   overflow: hidden;
+  width: 100%;
 }
 
 .sector-th-title {
   font-weight: 800;
-  font-size: 12px;
+  font-size: 10.5px;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -5962,7 +5947,7 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .sector-th-chainage {
-  font-size: 10.5px;
+  font-size: 9px;
   color: #64748b;
   font-weight: 500;
   white-space: nowrap;
@@ -5973,10 +5958,10 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 
 .sector-th-badge {
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 8px;
+  padding: 1px 5px;
+  border-radius: 6px;
   background: #e2e8f0;
   color: #475569;
   white-space: nowrap;
@@ -5998,7 +5983,7 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   user-select: none;
   border-top: 2px solid #cbd5e1 !important;
   border-bottom: none !important;
-  padding: 12px 14px;
+  padding: 8px 3px;
 }
 
 .chainage-matrix-table tfoot .chainage-sector-th:hover {
@@ -6012,17 +5997,15 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chainage-corner-bottom {
-  position: sticky;
-  left: 0;
-  z-index: 6;
   border-top: 2px solid #cbd5e1 !important;
   border-bottom: none !important;
   background: #f1f5f9 !important;
-  padding: 10px 14px !important;
-  width: 220px !important;
-  min-width: 220px !important;
-  max-width: 240px !important;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  padding: 8px 12px !important;
+  width: 195px !important;
+  min-width: 195px !important;
+  max-width: 195px !important;
+  box-sizing: border-box;
+  white-space: normal !important;
 }
 
 .chainage-axis-corner {
@@ -6030,14 +6013,13 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   flex-direction: column;
   gap: 3px;
   white-space: normal !important;
-  overflow: visible !important;
 }
 
 .axis-y-label {
   font-size: 10px;
   font-weight: 800;
   color: #059669;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
@@ -6045,34 +6027,33 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   font-size: 10px;
   font-weight: 800;
   color: #0284c7;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 /* Milestone Row Headers (Y-Axis) */
 .chainage-milestone-td {
-  position: sticky;
-  left: 0;
-  z-index: 5;
-  width: 220px !important;
-  min-width: 220px !important;
-  max-width: 240px !important;
+  width: 195px !important;
+  min-width: 195px !important;
+  max-width: 195px !important;
   text-align: left !important;
   background: #f8fafc !important;
   color: #1e293b;
   font-weight: 700;
-  border-right: 2px solid #cbd5e1 !important;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  border-right: 2px solid #e2e8f0 !important;
   white-space: normal !important;
   overflow: visible !important;
   padding: 8px 12px !important;
+  box-sizing: border-box;
 }
 
 .milestone-row-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  white-space: normal !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  line-height: 1.25;
 }
 
 .milestone-idx {
@@ -6090,48 +6071,51 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .milestone-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #0f172a;
-  white-space: normal !important;
-  word-break: normal;
+  white-space: nowrap !important;
   overflow: visible !important;
-  text-overflow: clip !important;
+  letter-spacing: -0.1px;
 }
 
 .milestone-sub {
-  font-size: 11px;
+  font-size: 10px;
   color: #64748b;
-  font-weight: normal;
+  font-weight: 500;
   display: block;
   margin-left: 28px;
   white-space: normal !important;
-  word-break: normal;
   overflow: visible !important;
-  text-overflow: clip !important;
+  line-height: 1.25;
+  word-break: normal;
 }
 
 /* Cell Visual State Rules:
-   Completed -> Green
-   In-Progress -> Yellow
-   Not Completed -> Plain white with just grey text and line outline */
+   Completed -> Rich Vibrant Green Pill
+   In-Progress -> Amber Glowing Pill with Breathing Animation
+   Pending -> Crisp White Pill with Inset Subtle Shadow */
 .chainage-cell-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  padding: 6px 4px;
-  min-height: 38px;
+  padding: 4px 2px;
+  min-height: 36px;
+  height: 38px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .chainage-cell-wrapper:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.03);
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .chainage-cell-wrapper.completed {
@@ -6150,8 +6134,14 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 @keyframes cell-pulse-soft {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.08); }
+  0%, 100% {
+    filter: brightness(1);
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+  }
+  50% {
+    filter: brightness(1.12);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.42);
+  }
 }
 
 .chainage-cell-wrapper.pending {
@@ -6166,15 +6156,17 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
   font-size: 11px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  line-height: 1;
 }
 
 .chainage-cell-pct {
-  font-size: 10px;
+  font-size: 9.5px;
   opacity: 0.92;
   margin-top: 1px;
 }
@@ -7080,38 +7072,39 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 
 
 
-/* Squeezed / Minimalist Pure Color Block Grid Mode (> 9 sectors) */
+/* Dense / Multi-Sector Clean Adaptive Grid Mode (> 9 sectors) */
 .chainage-matrix-table.minimalist-blocks th,
 .chainage-matrix-table.minimalist-blocks td {
-  padding: 1px 1px !important;
-  border-right: 1px solid #f8fafc !important;
-  border-bottom: 1px solid #f8fafc !important;
+  padding: 4px 2px !important;
+  border-right: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
 }
 
 .chainage-matrix-table.minimalist-blocks .chainage-corner-th,
 .chainage-matrix-table.minimalist-blocks .chainage-milestone-td,
 .chainage-matrix-table.minimalist-blocks .chainage-corner-bottom {
-  width: 220px !important;
-  min-width: 220px !important;
-  max-width: 240px !important;
-  padding: 6px 12px !important;
+  width: 195px !important;
+  min-width: 195px !important;
+  max-width: 195px !important;
+  padding: 8px 12px !important;
   white-space: normal !important;
 }
 
 .chainage-matrix-table.minimalist-blocks th.chainage-sector-th,
 .chainage-matrix-table.minimalist-blocks td[data-sector-id] {
-  min-width: 48px !important;
+  min-width: 0 !important;
+  width: auto !important;
 }
 
-.chainage-matrix-table.minimalist-blocks .sector-th-chainage,
-.chainage-matrix-table.minimalist-blocks .sector-th-badge {
-  display: none !important;
+.chainage-matrix-table.minimalist-blocks .sector-th-chainage {
+  font-size: 8.5px !important;
+  opacity: 0.85;
 }
 
 .chainage-matrix-table.minimalist-blocks .sector-th-title {
-  font-size: 9px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.2px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.15px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -7119,16 +7112,16 @@ button:disabled, .go:disabled, .go-sm:disabled, .ghost-sm:disabled {
 }
 
 .chainage-matrix-table.minimalist-blocks .chainage-cell-wrapper {
-  min-height: 16px !important;
-  height: 16px !important;
-  padding: 0 !important;
-  border-radius: 2px !important;
-  box-shadow: none !important;
+  min-height: 34px !important;
+  height: 36px !important;
+  padding: 2px !important;
+  border-radius: 6px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
 }
 
-.chainage-matrix-table.minimalist-blocks .chainage-cell-status,
-.chainage-matrix-table.minimalist-blocks .chainage-cell-pct {
-  display: none !important;
+.chainage-matrix-table.minimalist-blocks .chainage-cell-status {
+  font-size: 10px !important;
+  font-weight: 700 !important;
 }
 
 

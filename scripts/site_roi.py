@@ -589,7 +589,7 @@ def fit_corridor_ribbon(
         else:
             weights = [1.0 / (abs(p[0] - s_st) + 1.0) for p in proj_pts]
             tot_w = sum(weights)
-            t_mid = sum(p[1] * w for p, w in zip(proj_pts, weights)) / tot_w
+            t_mid = sum(p[1] * wt for p, wt in zip(proj_pts, weights)) / tot_w
             tl = t_mid - margin * 1.5
             tr = t_mid + margin * 1.5
         if (tr - tl) < min_thick:

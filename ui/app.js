@@ -1888,21 +1888,49 @@ function renderMetroChainageChart(cap) {
 
       const delayStyle = isNew ? `animation-delay: ${(colIdx * 0.1).toFixed(2)}s;` : "";
 
+      let rawTitle = (sec.label || sec.name || sec.id || "").trim();
+      let displayTitle = rawTitle;
+      const secMatch = rawTitle.match(/(.+?)\s*Sector\s*[-–]?\s*(\d+)/i);
+      const imgMatch = rawTitle.match(/(?:CMRL\s*)?Image\s*[-–(]?\s*(\d+)/i);
+      if (sectors.length > 14) {
+        if (secMatch) {
+          displayTitle = `S${secMatch[2]}`;
+        } else if (imgMatch) {
+          displayTitle = `I${imgMatch[1]}`;
+        }
+      } else if (sectors.length > 7) {
+        if (secMatch) {
+          const loc = secMatch[1].trim();
+          const sNum = secMatch[2];
+          const shortLoc = loc.length > 4 ? loc.substring(0, 4).toUpperCase() : loc.toUpperCase();
+          displayTitle = `${shortLoc}·S${sNum}`;
+        } else if (imgMatch) {
+          displayTitle = `IMG·${imgMatch[1]}`;
+        }
+      }
+
+      let badgeHtml = "";
+      if (sectors.length <= 14) {
+        badgeHtml = `<span class="sector-th-badge">${statusPill} · ${nCaps} ${nCaps === 1 ? 'Survey' : 'Surveys'}</span>`;
+      } else {
+        badgeHtml = `<span class="sector-th-badge">${Math.round(p)}%</span>`;
+      }
+
       return `
 
         <th class="chainage-sector-th ${isAct ? "active-sector" : ""} ${animClass}" 
 
             style="${delayStyle}"
 
-            data-sector-id="${esc(sec.id)}" title="Click to inspect ${esc(sec.label)} detail">
+            data-sector-id="${esc(sec.id)}" title="${esc(sec.label || sec.name || sec.id)} - ${esc(sec.chainage || '')} - Click to inspect detail">
 
           <div class="sector-th-wrap">
 
-            <span class="sector-th-title">${esc(sec.label || sec.name || sec.id)}</span>
+            <span class="sector-th-title">${esc(displayTitle)}</span>
 
             <span class="sector-th-chainage">${esc(sec.chainage || "Site Cluster")}</span>
 
-            <span class="sector-th-badge">${statusPill} · ${nCaps} ${nCaps === 1 ? 'Survey' : 'Surveys'}</span>
+            ${badgeHtml}
 
           </div>
 
@@ -1931,19 +1959,27 @@ function renderMetroChainageChart(cap) {
         let cellClass = "pending";
 
         let statusText = "○ Upcoming";
+        let cellText = "";
 
         if (st === "completed" || pct >= 100) {
 
           cellClass = "completed";
 
           statusText = "Completed";
+          cellText = sectors.length > 14 ? "✓" : (sectors.length > 8 ? "✓ 100%" : "Completed");
 
         } else if (st === "in-progress" || pct > 0) {
 
           cellClass = "in-progress";
 
-          statusText = "● In Progress";
+          const pctRound = Math.round(pct);
+          statusText = `● In Progress (${pctRound}%)`;
+          cellText = sectors.length > 14 ? "●" : (sectors.length > 8 ? `● ${pctRound}%` : `● ${pctRound}%`);
 
+        } else {
+          cellClass = "pending";
+          statusText = "○ Upcoming";
+          cellText = sectors.length > 14 ? "" : (sectors.length > 8 ? "○" : "○ Upcoming");
         }
 
         let animClasses = "";
@@ -1976,7 +2012,7 @@ function renderMetroChainageChart(cap) {
 
                  data-sector-id="${esc(sec.id)}" title="${esc(sec.label)} - ${esc(m.name)}: ${statusText}">
 
-              <span class="chainage-cell-status">${statusText}</span>
+              <span class="chainage-cell-status">${cellText}</span>
 
             </div>
 
@@ -2032,9 +2068,9 @@ function renderMetroChainageChart(cap) {
 
               <div class="chainage-axis-corner">
 
-                <span class="axis-y-label">▲ Y-AXIS: PROGRESS MILESTONE</span>
+                <span class="axis-y-label">▲ Y-AXIS: MILESTONES</span>
 
-                <span class="axis-x-label">X-AXIS: ACTIVE SITES / SECTORS ▶</span>
+                <span class="axis-x-label">X-AXIS: ACTIVE SECTORS ▶</span>
 
               </div>
 
@@ -8676,7 +8712,11 @@ function selectProject(p) {
 
 function openProjectsModal() {
 
-  $("projectsModal").classList.remove("hidden");
+  const m = $("projectsModal");
+  if (m) {
+    m.classList.remove("hidden");
+    m.removeAttribute("hidden");
+  }
 
   loadProjects();
 
@@ -8684,7 +8724,11 @@ function openProjectsModal() {
 
 function closeProjectsModal() {
 
-  $("projectsModal").classList.add("hidden");
+  const m = $("projectsModal");
+  if (m) {
+    m.classList.add("hidden");
+    m.setAttribute("hidden", "");
+  }
 
 }
 
