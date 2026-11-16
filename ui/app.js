@@ -470,7 +470,7 @@ function pollJob() {
 
         loadPending();
 
-  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA?.project_meta);
 
         if (!isSearch) refreshThumb(ACTIVE_PROJECT_ID || "root"); // backdrop: newly analyzed photo
 
@@ -496,7 +496,7 @@ function pollJob() {
 
           loadPending();
 
-  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA?.project_meta);
 
         } else {
 
@@ -504,7 +504,7 @@ function pollJob() {
 
           loadPending();
 
-  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA?.project_meta);
 
         }
 
@@ -8706,7 +8706,7 @@ function selectProject(p) {
 
   loadPending();
 
-  if (typeof updateAutomationWidget === "function") updateAutomationWidget(p.project_meta || p);
+  if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA?.project_meta);
 
 }
 
@@ -9922,6 +9922,8 @@ function closeElemPanel() {
 
     panel.classList.remove("squished");
 
+    panel.hidden = true;
+
   }
 
   const elemExpBtn = $("elemExpandBtn");
@@ -9978,6 +9980,8 @@ async function selectElement(i) {
 
   const d = data.detections[i];
 
+  const curCap = currentCap();
+
   const panel = $("elemPanel"), ttl = $("elemTitle"), body = $("elemBody");
 
   if (!panel || !body) return;
@@ -10007,6 +10011,8 @@ async function selectElement(i) {
   // Element viewer pops up in its place
 
   panel.classList.remove("hidden", "squished");
+
+  panel.hidden = false;
 
   const elemExpBtn = $("elemExpandBtn");
 

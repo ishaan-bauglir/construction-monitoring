@@ -1,0 +1,181 @@
+
+===========================================================================
+[LOGGER START] Session: app_server | PID: 23536 | Started: 2026-11-15 16:01:06
+===========================================================================
+2026-11-15 16:01:06.920 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-15 16:01:06.937 | 16:01:06.937 | [ssl] TLS server context initialized with cert: C:\Users\ASUS\Desktop\construction monitoring\certs\cert.pem
+2026-11-15 16:01:10.464 | no captures yet -> wrote empty payload to data.json
+2026-11-15 16:01:12.580 | 16:01:12.578 | [time] pg-sync 2.099s
+2026-11-15 16:01:12.583 | 16:01:12.582 | [time] dashboard-rebuild 2.112s
+2026-11-15 16:01:12.591 | 16:01:12.589 | [automation] Background auto-sync poller active.
+2026-11-15 16:01:12.593 | [startup] Binding HTTPS server to 0.0.0.0:8000...
+2026-11-15 16:01:12.615 | 
+2026-11-15 16:01:12.617 | serving C:\Users\ASUS\Desktop\construction monitoring
+2026-11-15 16:01:12.617 |   bound   : 0.0.0.0:8000 (IPv4, HTTPS)
+2026-11-15 16:01:12.619 |   cert    : C:\Users\ASUS\Desktop\construction monitoring\certs\cert.pem
+2026-11-15 16:01:12.619 |   security: TLS 1.2+ active (HTTP requests on this port auto-redirect to HTTPS)
+2026-11-15 16:01:12.621 |   device  : cpu
+2026-11-15 16:01:12.621 |   local   : https://localhost:8000/ui/
+2026-11-15 16:01:13.589 | 16:01:13.588 | [roi-precompute] Background detecting perimeter for CMRL_Image_12_ on cpu...
+2026-11-15 16:01:13.590 | [roi-precompute] detecting boundary of CMRL_Image_12_ on cpu...
+2026-11-15 16:02:08.760 |   [metadata] statue: JPEG 2592x1726 (4.47 MP) | EXIF: None (metadata stripped or format without EXIF)
+2026-11-15 16:02:08.764 |   2026-11-12  statue       levels=2  cum=7 floors_done=0 rising=F0  Columns 0, Walls 0, Floors & Ceilings 0
+2026-11-15 16:02:08.772 | 
+2026-11-15 16:02:08.772 | wrote projects\statue-test\data.json (1 captures) + projects\statue-test\progress_counts.csv [mode=relative]
+2026-11-15 16:02:10.813 | 16:02:10.812 | [time] pg-sync 2.038s
+2026-11-15 16:02:10.813 | 16:02:10.813 | [time] dashboard-rebuild 2.080s
+2026-11-15 16:03:19.895 | 16:03:19.894 | [roi-precompute] Precompute finished for CMRL_Image_12_ (rc=1)
+2026-11-15 16:03:19.895 | 16:03:19.895 | [roi-precompute] stderr for CMRL_Image_12_: [site_roi] Running on device: cpu for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_12_.jpg
+2026-11-15 16:03:19.896 | [site_roi] Loading Grounding DINO on cpu...
+2026-11-15 16:03:19.896 | 
+2026-11-15 16:03:19.896 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-15 16:03:19.896 | Loading weights:  28%|██▊       | 278/978 [00:00<00:00, 2769.52it/s]
+2026-11-15 16:03:19.897 | Loading weights:  65%|██████▌   | 636/978 [00:00<00:00, 3170.98it/s]
+2026-11-15 16:03:19.897 | Loading weights:  97%|█████████▋| 953/978 [00:00<00:00, 860.28it/s] 
+2026-11-15 16:03:19.897 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 1083.63it/s]
+2026-11-15 16:03:19.897 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-15 16:03:19.897 | 
+2026-11-15 16:03:19.897 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-15 16:03:19.898 | Loading weights:  66%|██████▋   | 205/309 [00:00<00:00, 1816.14it/s]
+2026-11-15 16:03:19.898 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 1860.54it/s]
+2026-11-15 16:03:19.898 | [site_roi] SAM 2.1 loaded on cpu
+2026-11-15 16:03:19.898 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-15 16:03:19.898 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-15 16:03:19.898 | 
+2026-11-15 16:03:19.898 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-15 16:03:19.898 | Loading weights:  11%|█         | 45/408 [00:00<00:00, 448.09it/s]
+2026-11-15 16:03:19.898 | Loading weights:  26%|██▌       | 105/408 [00:00<00:00, 513.97it/s]
+2026-11-15 16:03:19.898 | Loading weights:  38%|███▊      | 157/408 [00:00<00:00, 396.96it/s]
+2026-11-15 16:03:19.900 | Loading weights:  53%|█████▎    | 215/408 [00:00<00:00, 410.15it/s]
+2026-11-15 16:03:19.900 | Loading weights:  63%|██████▎   | 258/408 [00:00<00:00, 338.93it/s]
+2026-11-15 16:03:19.900 | Loading weights:  79%|███████▉  | 323/408 [00:00<00:00, 407.97it/s]
+2026-11-15 16:03:19.900 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 486.39it/s]
+2026-11-15 16:03:19.900 | [site_roi] SigLIP2 verifier loaded on cpu
+2026-11-15 16:03:19.902 | [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 78 raw candidate boxes
+2026-11-15 16:03:19.902 | [site_roi] Area-filtered candidates: 74 of 78
+2026-11-15 16:03:19.902 | [site_roi] SigLIP verified candidates: 49 of 74
+2026-11-15 16:03:19.902 | [site_roi] Execution failure: name 'math' is not defined
+2026-11-15 16:03:19.902 | Traceback (most recent call last):
+2026-11-15 16:03:19.902 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-15 16:03:19.902 |     roi_data = detect_construction_site_roi(
+2026-11-15 16:03:19.903 |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:03:19.903 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-15 16:03:19.903 |     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-15 16:03:19.904 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:03:19.904 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-15 16:03:19.904 |     dist = math.hypot(dx, dy)
+2026-11-15 16:03:19.904 |            ^^^^
+2026-11-15 16:03:19.904 | NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-15 16:03:19.905 | No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_12_.jpg
+2026-11-15 16:03:19.906 | 16:03:19.906 | [roi-precompute] Background detecting perimeter for CMRL_Image_1_ on cpu...
+2026-11-15 16:03:19.906 | [roi-precompute] detecting boundary of CMRL_Image_1_ on cpu...
+2026-11-15 16:04:51.340 | 16:04:51.340 | [roi-precompute] Precompute finished for CMRL_Image_1_ (rc=1)
+2026-11-15 16:04:51.340 | 16:04:51.340 | [roi-precompute] stderr for CMRL_Image_1_: [site_roi] Running on device: cpu for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_1_.jpg
+2026-11-15 16:04:51.340 | [site_roi] Loading Grounding DINO on cpu...
+2026-11-15 16:04:51.340 | 
+2026-11-15 16:04:51.340 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-15 16:04:51.343 | Loading weights:  54%|█████▍    | 531/978 [00:00<00:00, 5287.75it/s]
+2026-11-15 16:04:51.343 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 2049.87it/s]
+2026-11-15 16:04:51.343 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-15 16:04:51.344 | 
+2026-11-15 16:04:51.344 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-15 16:04:51.344 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 3270.69it/s]
+2026-11-15 16:04:51.344 | [site_roi] SAM 2.1 loaded on cpu
+2026-11-15 16:04:51.344 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-15 16:04:51.344 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-15 16:04:51.344 | 
+2026-11-15 16:04:51.344 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-15 16:04:51.344 | Loading weights:   8%|▊         | 33/408 [00:00<00:01, 284.16it/s]
+2026-11-15 16:04:51.344 | Loading weights:  15%|█▌        | 62/408 [00:00<00:01, 260.31it/s]
+2026-11-15 16:04:51.346 | Loading weights:  26%|██▌       | 105/408 [00:00<00:00, 330.67it/s]
+2026-11-15 16:04:51.346 | Loading weights:  34%|███▍      | 139/408 [00:00<00:01, 254.09it/s]
+2026-11-15 16:04:51.346 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 729.61it/s]
+2026-11-15 16:04:51.346 | [site_roi] SigLIP2 verifier loaded on cpu
+2026-11-15 16:04:51.346 | [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 73 raw candidate boxes
+2026-11-15 16:04:51.346 | [site_roi] Area-filtered candidates: 73 of 73
+2026-11-15 16:04:51.346 | [site_roi] SigLIP verified candidates: 49 of 73
+2026-11-15 16:04:51.346 | [site_roi] Execution failure: name 'math' is not defined
+2026-11-15 16:04:51.346 | Traceback (most recent call last):
+2026-11-15 16:04:51.346 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-15 16:04:51.346 |     roi_data = detect_construction_site_roi(
+2026-11-15 16:04:51.346 |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:04:51.346 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-15 16:04:51.348 |     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-15 16:04:51.348 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:04:51.348 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-15 16:04:51.348 |     dist = math.hypot(dx, dy)
+2026-11-15 16:04:51.349 |            ^^^^
+2026-11-15 16:04:51.349 | NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-15 16:04:51.349 | No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_1_.jpg
+2026-11-15 16:04:51.351 | 16:04:51.349 | [roi-precompute] Background detecting perimeter for CMRL_Image_1_-2 on cpu...
+2026-11-15 16:04:51.351 | [roi-precompute] detecting boundary of CMRL_Image_1_-2 on cpu...
+2026-11-15 16:09:53.994 | 16:09:53.990 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=12 y=6 from upstream
+2026-11-15 16:09:54.343 | 16:09:54.330 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=11 y=6 from upstream
+2026-11-15 16:09:54.358 | 16:09:54.352 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=10 y=7 from upstream
+2026-11-15 16:09:54.363 | 16:09:54.358 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=10 y=6 from upstream
+2026-11-15 16:09:54.366 | 16:09:54.360 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=12 y=7 from upstream
+2026-11-15 16:09:54.479 | 16:09:54.478 | [map-tile] Warning: Unable to fetch satellite tile z=4 x=11 y=7 from upstream
+2026-11-15 16:09:56.634 | 16:09:56.631 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=22 y=13 from upstream
+2026-11-15 16:09:56.635 | 16:09:56.634 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=23 y=13 from upstream
+2026-11-15 16:09:56.638 | 16:09:56.634 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=22 y=14 from upstream
+2026-11-15 16:09:56.640 | 16:09:56.634 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=22 y=15 from upstream
+2026-11-15 16:09:56.641 | 16:09:56.634 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=23 y=15 from upstream
+2026-11-15 16:09:56.642 | 16:09:56.634 | [map-tile] Warning: Unable to fetch satellite tile z=5 x=23 y=14 from upstream
+2026-11-15 16:09:56.928 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=46 y=29 from upstream
+2026-11-15 16:09:56.929 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=45 y=30 from upstream
+2026-11-15 16:09:56.931 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=45 y=29 from upstream
+2026-11-15 16:09:56.933 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=45 y=28 from upstream
+2026-11-15 16:09:56.934 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=47 y=29 from upstream
+2026-11-15 16:09:56.935 | 16:09:56.928 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=46 y=30 from upstream
+2026-11-15 16:09:56.936 | 16:09:56.931 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=47 y=28 from upstream
+2026-11-15 16:09:56.937 | 16:09:56.933 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=47 y=30 from upstream
+2026-11-15 16:09:56.937 | 16:09:56.934 | [map-tile] Warning: Unable to fetch satellite tile z=6 x=46 y=28 from upstream
+2026-11-15 16:09:57.444 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=92 y=59 from upstream
+2026-11-15 16:09:57.446 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=91 y=59 from upstream
+2026-11-15 16:09:57.450 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=93 y=58 from upstream
+2026-11-15 16:09:57.454 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=93 y=59 from upstream
+2026-11-15 16:09:57.457 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=91 y=58 from upstream
+2026-11-15 16:09:57.459 | 16:09:57.433 | [map-tile] Warning: Unable to fetch satellite tile z=7 x=92 y=58 from upstream
+2026-11-15 16:10:03.573 | 16:10:03.572 | [roi-precompute] Precompute finished for CMRL_Image_1_-2 (rc=1)
+2026-11-15 16:10:03.574 | 16:10:03.574 | [roi-precompute] stderr for CMRL_Image_1_-2: [site_roi] Running on device: cpu for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_1_-2.jpg
+2026-11-15 16:10:03.574 | [site_roi] Loading Grounding DINO on cpu...
+2026-11-15 16:10:03.575 | 
+2026-11-15 16:10:03.575 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-15 16:10:03.575 | Loading weights:  43%|████▎     | 416/978 [00:00<00:00, 4040.32it/s]
+2026-11-15 16:10:03.576 | Loading weights:  84%|████████▍ | 821/978 [00:00<00:00, 2122.01it/s]
+2026-11-15 16:10:03.576 | Loading weights: 100%|██████████| 978/978 [00:00<00:00, 2694.36it/s]
+2026-11-15 16:10:03.576 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-15 16:10:03.576 | 
+2026-11-15 16:10:03.576 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-15 16:10:03.576 | Loading weights: 100%|██████████| 309/309 [00:00<00:00, 4967.46it/s]
+2026-11-15 16:10:03.576 | [site_roi] SAM 2.1 loaded on cpu
+2026-11-15 16:10:03.576 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-15 16:10:03.576 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-15 16:10:03.578 | 
+2026-11-15 16:10:03.578 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-15 16:10:03.578 | Loading weights:   6%|▋         | 26/408 [00:00<00:01, 235.54it/s]
+2026-11-15 16:10:03.578 | Loading weights:  12%|█▏        | 50/408 [00:00<00:01, 213.34it/s]
+2026-11-15 16:10:03.578 | Loading weights:  25%|██▌       | 102/408 [00:00<00:00, 327.58it/s]
+2026-11-15 16:10:03.578 | Loading weights:  33%|███▎      | 136/408 [00:00<00:00, 312.10it/s]
+2026-11-15 16:10:03.578 | Loading weights: 100%|██████████| 408/408 [00:00<00:00, 875.35it/s]
+2026-11-15 16:10:03.579 | [site_roi] SigLIP2 verifier loaded on cpu
+2026-11-15 16:10:03.579 | [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 73 raw candidate boxes
+2026-11-15 16:10:03.579 | [site_roi] Area-filtered candidates: 73 of 73
+2026-11-15 16:10:03.579 | [site_roi] SigLIP verified candidates: 49 of 73
+2026-11-15 16:10:03.580 | [site_roi] Execution failure: name 'math' is not defined
+2026-11-15 16:10:03.580 | Traceback (most recent call last):
+2026-11-15 16:10:03.580 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-15 16:10:03.581 |     roi_data = detect_construction_site_roi(
+2026-11-15 16:10:03.581 |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:10:03.581 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-15 16:10:03.582 |     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-15 16:10:03.582 |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-15 16:10:03.582 |   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-15 16:10:03.582 |     dist = math.hypot(dx, dy)
+2026-11-15 16:10:03.583 |            ^^^^
+2026-11-15 16:10:03.583 | NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-15 16:10:03.583 | No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\omr-metro-2\uploads\CMRL_Image_1_-2.jpg
+2026-11-15 16:10:03.583 | 16:10:03.583 | [roi-precompute] Background detecting perimeter for CMRL_Image_21_ on cpu...
+2026-11-15 16:10:03.584 | [roi-precompute] detecting boundary of CMRL_Image_21_ on cpu...
+2026-11-15 16:10:31.859 | 
+2026-11-15 16:10:31.867 | stopped
