@@ -8356,17 +8356,34 @@ function wireSearch() {
 
     const fast = (mode === "fast");
 
-    // Search the photo the user is viewing. DATA.captures[sel] is the
+    // Strictly identify the photo the user is currently viewing
+    let activeStem = null;
+    let label = "this photo";
+    if (QUERY_VIEW && QUERY_VIEW.stem) {
+      activeStem = QUERY_VIEW.stem;
+    } else if (typeof currentCap === "function" && currentCap() && currentCap().stem) {
+      activeStem = currentCap().stem;
+      label = currentCap().label || currentCap().stem;
+    } else if (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures) && DATA.captures.length) {
+      const cur = DATA.captures[typeof sel !== "undefined" ? sel : 0];
+      if (cur && cur.stem) {
+        activeStem = cur.stem;
+        label = cur.label || cur.stem;
+      }
+    } else if (typeof PENDING !== "undefined" && Array.isArray(PENDING) && PENDING.length) {
+      const cur = PENDING[0];
+      if (cur && cur.stem) {
+        activeStem = cur.stem;
+        label = cur.label || cur.stem;
+      }
+    }
 
-    // current selection; the backend runs just that one image.
+    if (!activeStem) {
+      toast("Please select an image first to search within it.", "error");
+      return;
+    }
 
-    const cap = (typeof DATA !== "undefined" && DATA && Array.isArray(DATA.captures))
-
-      ? DATA.captures[typeof sel !== "undefined" ? sel : 0] : null;
-
-    const stem = cap && cap.stem;
-
-    const label = (cap && (cap.label || cap.stem)) || "this photo";
+    window.__lastSearchStem = activeStem;
 
     const btn = $("nlSearchBtn");
 
@@ -8382,7 +8399,14 @@ function wireSearch() {
 
         headers: { "Content-Type": "application/json" },
 
-        body: JSON.stringify({ query: q, mode, fast, stem: stem || undefined })
+        body: JSON.stringify({
+          query: q,
+          mode,
+          fast,
+          stem: activeStem,
+          current: activeStem,
+          all: false
+        })
 
       });
 
@@ -8415,6 +8439,8 @@ function wireSearch() {
     LAST_QUERY = "";
 
     QUERY_VIEW = null;
+
+    window.__lastSearchStem = null;
 
     const box = $("nlResults");
 
@@ -8470,27 +8496,31 @@ function renderQueryResults(p) {
 
   const scanned = p.scanned || 0;
 
-  const photos = scanned === 1 ? "photo" : "photos";
+  const photos = scanned === 1 ? "this photo" : `${scanned} photos`;
 
   setStatus(total
 
-    ? `${total} ${total === 1 ? "match" : "matches"} for “${p.query}” across ${scanned} ${photos}`
+    ? `${total} ${total === 1 ? "match" : "matches"} for “${p.query}” in ${photos}`
 
-    : `No matches for “${p.query}” (searched ${scanned} ${photos})`);
+    : `No matches for “${p.query}” (searched ${photos})`);
 
   if (!total) {
 
-    toast(`Nothing found for “${p.query}”. Try a simpler phrase, or untick Quick.`);
+    toast(`Nothing found for “${p.query}”. Try a simpler phrase, or switch to Deep Scan.`);
 
     const empty = document.createElement("div");
 
     empty.className = "nl-empty";
 
-    empty.textContent = scanned
+    empty.textContent = scanned === 1
 
-      ? `No stored matches for “${p.query}” (${scanned} ${photos} searched). Try a simpler phrase, or untick Quick for a thorough scan.`
+      ? `No matches for “${p.query}” found in this photo. Try a simpler phrase, or switch to Deep Scan.`
 
-      : `No saved search results here yet — run the search first (this message also appears if the page opened on a different job site than the one you searched).`;
+      : (scanned
+
+          ? `No stored matches for “${p.query}” (${scanned} photos searched). Try a simpler phrase, or switch to Deep Scan.`
+
+          : `No saved search results here yet — run the search first.`);
 
     box.appendChild(empty);
 
@@ -8502,9 +8532,19 @@ function renderQueryResults(p) {
 
   if (clear) clear.classList.remove("hidden");
 
+  let firstMatchingHit = null;
+
+  const targetStem = window.__lastSearchStem || (QUERY_VIEW && QUERY_VIEW.stem) || (typeof currentCap === "function" && currentCap()?.stem);
+
   (p.images || []).forEach(row => {
 
     if (!row.count) return;
+
+    if (!firstMatchingHit && targetStem && (row.stem === targetStem || row.stem.replace(/_+$/, "") === targetStem.replace(/_+$/, ""))) {
+
+      firstMatchingHit = row;
+
+    }
 
     const b = document.createElement("button");
 
@@ -8523,6 +8563,14 @@ function renderQueryResults(p) {
     box.appendChild(b);
 
   });
+
+  const rowToShow = firstMatchingHit || ((p.images || []).find(r => r.count > 0));
+
+  if (rowToShow) {
+
+    showQueryImage(p.query, rowToShow);
+
+  }
 
 }
 
@@ -8558,7 +8606,7 @@ function showQueryImage(query, row) {
 
   // Sync the capture selection if row.stem is in DATA.captures so map & rail stay coherent
 
-  const matchIdx = (DATA?.captures || []).findIndex(c => c.stem === row.stem);
+  const matchIdx = (DATA?.captures || []).findIndex(c => c.stem === row.stem || c.stem.replace(/_+$/, "") === row.stem.replace(/_+$/, ""));
 
   if (matchIdx >= 0 && matchIdx !== sel) {
 

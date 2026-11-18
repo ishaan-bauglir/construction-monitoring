@@ -2935,46 +2935,77 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             ctx = _ctx(proj_id)
             if ctx is None:
                 return self._json({"error": f"no such project: {proj_id}"}, 404)
+            # Resolve source files: check pending_list and _capture_source
             items = {i["stem"]: i for i in pending_list(ctx)}
-            wanted = [str(s) for s in (body.get("stems") or []) if str(s) in items]
-            if not wanted:
-                single = str(body.get("stem") or body.get("image") or "").strip()
-                if single and single in items:
-                    wanted = [single]
-                elif single:
-                    return self._json(
-                        {"error": f"no such photo on this site: {single}"}, 400)
-            if not wanted:
-                # Default: the photo the user is actually viewing, not the
-                # whole site. The UI posts {stem}; explicit {all:true} or a
-                # stems list still opts into a multi-photo search.
-                current = str(body.get("current") or "").strip()
-                if current and current in items:
-                    wanted = [current]
-                elif bool(body.get("all")):
-                    wanted = [i["stem"] for i in pending_list(ctx)]
-                else:
-                    full = [i["stem"] for i in pending_list(ctx)]
-                    wanted = [current] if current in full else full[:1]
-            wanted = wanted[:MAX_SEARCH_IMAGES]
-            if not wanted:
-                return self._json({"error": "this job site has no photos to search yet"}, 400)
-            # A search always runs a bounded batch: dedupe + clamp to real
-            # image files, because _consume only counts markers for stems in
-            # _JOB["items"] — overcounting leaves the job spinning at 6/6
-            # forever while the summary also disagrees with the progress bar.
+
+            def _resolve_stem_file(s_stem: str):
+                """Find the real image file for a stem using pending_list or _capture_source."""
+                if not s_stem:
+                    return None, None
+                it = items.get(s_stem)
+                if it:
+                    base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
+                    cand = Path(base) / f"{s_stem}{it['ext']}"
+                    if cand.is_file():
+                        return s_stem, str(cand)
+                src = _capture_source(ctx, s_stem)
+                if src and Path(src).is_file():
+                    return s_stem, str(src)
+                alt = s_stem.rstrip("_") if s_stem.endswith("_") else f"{s_stem}_"
+                if alt in items:
+                    it_alt = items[alt]
+                    base = ctx["uploads"] if it_alt["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
+                    cand = Path(base) / f"{alt}{it_alt['ext']}"
+                    if cand.is_file():
+                        return alt, str(cand)
+                src_alt = _capture_source(ctx, alt)
+                if src_alt and Path(src_alt).is_file():
+                    return alt, str(src_alt)
+                return None, None
+
+            # Priority 1: User explicitly specifies a single photo being viewed (stem or current or image)
+            single = str(body.get("stem") or body.get("image") or body.get("current") or "").strip()
+            wanted = []
             files = {}
-            for s in wanted:
-                it = items[s]
-                base = ctx["uploads"] if it["src"] == "uploads" else (ctx["builtins"] or ctx["uploads"])
-                cand = Path(base) / f"{s}{it['ext']}"
-                if cand.is_file():
-                    files[s] = str(cand)
-            wanted = [s for s in wanted if s in files]
-            if len(wanted) > MAX_SEARCH_IMAGES:
-                wanted = wanted[:MAX_SEARCH_IMAGES]
-                files = {s: files[s] for s in wanted}
-            if not wanted:
+
+            if single:
+                resolved_stem, resolved_file = _resolve_stem_file(single)
+                if resolved_file:
+                    wanted = [resolved_stem]
+                    files[resolved_stem] = resolved_file
+                else:
+                    return self._json({"error": f"no such photo on this site: {single}"}, 400)
+            elif body.get("all") and body.get("stems"):
+                # Multi-photo query only when explicitly requested with all=true and stems list
+                raw_stems = [str(s) for s in body.get("stems", [])]
+                for s in raw_stems[:MAX_SEARCH_IMAGES]:
+                    r_stem, r_file = _resolve_stem_file(s)
+                    if r_file and r_stem not in files:
+                        files[r_stem] = r_file
+                        wanted.append(r_stem)
+            elif body.get("all"):
+                # Explicit all=true without specific stems: scan pending list up to MAX_SEARCH_IMAGES
+                for it in pending_list(ctx)[:MAX_SEARCH_IMAGES]:
+                    r_stem, r_file = _resolve_stem_file(it["stem"])
+                    if r_file and r_stem not in files:
+                        files[r_stem] = r_file
+                        wanted.append(r_stem)
+            else:
+                # Default fallback when no stem specified: strictly pick ONLY the single current or first photo
+                first_cand = None
+                if items:
+                    first_cand = next(iter(items.keys()))
+                else:
+                    meta = _load_captures_meta(ctx)
+                    if meta:
+                        first_cand = next(iter(meta.keys()))
+                if first_cand:
+                    r_stem, r_file = _resolve_stem_file(first_cand)
+                    if r_file:
+                        wanted = [r_stem]
+                        files[r_stem] = r_file
+
+            if not wanted or not files:
                 return self._json({"error": "this job site has no photos to search yet"}, 400)
             with _LOCK:
                 if _JOB["state"] == "running":
