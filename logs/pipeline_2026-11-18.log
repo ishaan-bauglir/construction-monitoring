@@ -1,0 +1,1493 @@
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 2548 | Started: 2026-11-18 09:52:29
+===========================================================================
+2026-11-18 09:52:29.558 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 20536 | Started: 2026-11-18 09:52:41
+===========================================================================
+2026-11-18 09:52:41.154 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 09:52:42.815 | [[serve]] waiting
+2026-11-18 09:52:42.817 | [[stage]] step=models
+2026-11-18 09:52:50.038 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+2026-11-18 09:52:50.040 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+2026-11-18 09:52:50.169 | [[tstep]] t=+7.355 dt=0.128 step=load.gd_proc
+2026-11-18 09:52:50.171 | [models] loading Grounding DINO weights onto cpu...
+2026-11-18 09:52:50.750 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-18 09:52:50.872 | [STDERR] Loading weights:   8%|7         | 78/978 [00:00<00:01, 775.59it/s]
+2026-11-18 09:52:50.974 | [STDERR] Loading weights:  31%|###1      | 305/978 [00:00<00:00, 1639.03it/s]
+2026-11-18 09:52:51.406 | [STDERR] Loading weights:  48%|####7     | 469/978 [00:00<00:00, 654.56it/s] 
+2026-11-18 09:52:51.622 | [STDERR] Loading weights:  59%|#####8    | 576/978 [00:00<00:00, 597.07it/s]
+2026-11-18 09:52:51.655 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1107.25it/s]
+2026-11-18 09:52:51.657 | [STDERR] 
+2026-11-18 09:52:51.708 | [[tstep]] t=+8.893 dt=1.536 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+2026-11-18 09:52:51.724 | [[tstep]] t=+8.909 dt=0.015 step=load.gd_to dev=cpu
+2026-11-18 09:52:51.724 | [models] Grounding DINO loaded successfully on cpu
+2026-11-18 09:52:51.724 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+2026-11-18 09:52:51.730 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-18 09:52:51.937 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-18 09:52:52.050 | [STDERR] Loading weights:  47%|####7     | 146/309 [00:00<00:00, 1398.38it/s]
+2026-11-18 09:52:52.102 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 1973.04it/s]
+2026-11-18 09:52:52.104 | [STDERR] 
+2026-11-18 09:52:52.114 | [[tstep]] t=+9.299 dt=0.389 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+2026-11-18 09:52:52.120 | [[tstep]] t=+9.305 dt=0.005 step=load.sam_to dev=cpu
+2026-11-18 09:52:52.120 | [models] loading SAM2 processor...
+2026-11-18 09:52:52.141 | [[tstep]] t=+9.327 dt=0.020 step=load.sam_proc
+2026-11-18 09:52:52.142 | [models] SAM2 loaded successfully on cpu
+2026-11-18 09:52:52.143 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+2026-11-18 09:52:52.145 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+2026-11-18 09:52:52.184 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-18 09:52:52.184 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-18 09:52:58.234 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-18 09:52:58.470 | [STDERR] Loading weights:  16%|#5        | 65/408 [00:00<00:00, 616.41it/s]
+2026-11-18 09:52:58.770 | [STDERR] Loading weights:  31%|###1      | 127/408 [00:00<00:00, 287.08it/s]
+2026-11-18 09:52:58.958 | [STDERR] Loading weights:  40%|####      | 165/408 [00:00<00:00, 250.58it/s]
+2026-11-18 09:52:58.968 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 673.18it/s]
+2026-11-18 09:52:58.968 | [STDERR] 
+2026-11-18 09:52:58.990 | [[tstep]] t=+16.175 dt=6.845 step=load.verifier model=google/siglip2-base-patch16-224
+2026-11-18 09:52:58.990 | [models] SigLIP2 verifier loaded successfully on cpu
+2026-11-18 09:52:58.991 | [[tstep]] t=+16.176 dt=0.001 step=models.devices gd=cpu sam=cpu verifier=cpu
+2026-11-18 09:52:58.991 | [[ready]]
+2026-11-18 09:52:58.991 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+2026-11-18 09:52:58.997 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+2026-11-18 09:52:58.999 | search phrase: "car" (1 prompt variant(s)), verify=on
+2026-11-18 09:52:58.999 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+2026-11-18 09:52:58.999 | profile: query (1 classes)
+2026-11-18 09:52:58.999 | [[tstep]] t=+0.004 dt=0.002 step=job.prepare id=975778994
+2026-11-18 09:52:59.000 | [[stage]] file=CMRL_Image_2_.jpg step=loading
+2026-11-18 09:52:59.183 | [[tstep]] t=+0.187 dt=0.181 step=image.decode file=CMRL_Image_2_.jpg
+2026-11-18 09:53:02.422 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 69 raw candidate boxes
+2026-11-18 09:53:02.428 | [STDERR] [site_roi] Area-filtered candidates: 69 of 69
+2026-11-18 09:53:34.760 | [STDERR] [site_roi] Macro detection ('building under construction . concrete b...') -> 57 raw candidate boxes
+2026-11-18 09:53:34.763 | [STDERR] [site_roi] Area-filtered candidates: 57 of 57
+2026-11-18 09:53:34.764 | [[tstep]] t=+35.769 dt=35.578 step=site.roi file=CMRL_Image_2_.jpg
+2026-11-18 09:53:34.765 |      site roi warning: name 'math' is not defined; proceeding full-frame
+2026-11-18 09:53:34.765 | [[stage]] file=CMRL_Image_2_.jpg step=detecting
+2026-11-18 09:53:34.819 | [[pass]] class=car index=1/1 tiles=48 on cpu
+2026-11-18 09:53:34.821 | [[pass]] class=car index=1/1 tiles=1/48 (batch_size=1 on cpu)
+2026-11-18 09:54:00.028 | [[pass]] class=car index=1/1 tiles=2/48 (batch_size=1 on cpu)
+2026-11-18 09:54:26.023 | [[pass]] class=car index=1/1 tiles=3/48 (batch_size=1 on cpu)
+2026-11-18 09:54:50.861 | [[pass]] class=car index=1/1 tiles=4/48 (batch_size=1 on cpu)
+2026-11-18 09:54:52.833 | [STDERR] [site_roi] SigLIP verified candidates: 43 of 69
+2026-11-18 09:54:52.843 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 09:54:52.851 | [STDERR] Traceback (most recent call last):
+2026-11-18 09:54:52.855 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 09:54:52.855 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 09:54:52.855 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 09:54:52.858 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 09:54:52.858 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 09:54:52.860 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 09:54:52.860 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 09:54:52.862 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 09:54:52.862 | [STDERR]            ^^^^
+2026-11-18 09:54:52.862 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 09:54:52.873 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_100_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 20356 | Started: 2026-11-18 09:55:11
+===========================================================================
+2026-11-18 09:55:11.961 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 30848 | Started: 2026-11-18 09:55:13
+===========================================================================
+2026-11-18 09:55:13.073 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 09:55:14.457 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+2026-11-18 09:55:14.457 | search phrase: "car" (1 prompt variant(s)), verify=on
+2026-11-18 09:55:14.457 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+2026-11-18 09:55:14.457 | profile: query (1 classes)
+2026-11-18 09:55:14.459 | [[tstep]] t=+0.004 dt=0.002 step=job.prepare
+2026-11-18 09:55:14.459 | [[stage]] step=models
+2026-11-18 09:55:19.077 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+2026-11-18 09:55:19.079 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+2026-11-18 09:55:19.222 | [[tstep]] t=+4.767 dt=0.142 step=load.gd_proc
+2026-11-18 09:55:19.222 | [models] loading Grounding DINO weights onto cpu...
+2026-11-18 09:55:19.923 | [STDERR] Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+2026-11-18 09:55:20.106 | [STDERR] Loading weights:  59%|#####8    | 577/978 [00:00<00:00, 5613.15it/s]
+2026-11-18 09:55:20.740 | [STDERR] Loading weights: 100%|##########| 978/978 [00:00<00:00, 1316.04it/s]
+2026-11-18 09:55:20.740 | [STDERR] 
+2026-11-18 09:55:20.805 | [[tstep]] t=+6.350 dt=1.581 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+2026-11-18 09:55:20.823 | [[tstep]] t=+6.368 dt=0.017 step=load.gd_to dev=cpu
+2026-11-18 09:55:20.823 | [models] Grounding DINO loaded successfully on cpu
+2026-11-18 09:55:20.823 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+2026-11-18 09:55:20.829 | [STDERR] [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-11-18 09:55:21.061 | [STDERR] Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+2026-11-18 09:55:21.189 | [STDERR] Loading weights:  37%|###6      | 113/309 [00:00<00:00, 979.00it/s]
+2026-11-18 09:55:21.223 | [STDERR] Loading weights: 100%|##########| 309/309 [00:00<00:00, 2067.21it/s]
+2026-11-18 09:55:21.223 | [STDERR] 
+2026-11-18 09:55:21.243 | [[tstep]] t=+6.788 dt=0.418 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+2026-11-18 09:55:21.250 | [[tstep]] t=+6.795 dt=0.006 step=load.sam_to dev=cpu
+2026-11-18 09:55:21.250 | [models] loading SAM2 processor...
+2026-11-18 09:55:21.274 | [[tstep]] t=+6.820 dt=0.023 step=load.sam_proc
+2026-11-18 09:55:21.274 | [models] SAM2 loaded successfully on cpu
+2026-11-18 09:55:21.276 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+2026-11-18 09:55:21.276 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+2026-11-18 09:55:21.324 | [STDERR] [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+2026-11-18 09:55:21.324 | [STDERR] [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+2026-11-18 09:55:25.042 | [STDERR] Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+2026-11-18 09:55:25.289 | [STDERR] Loading weights:  11%|#         | 44/408 [00:00<00:00, 389.79it/s]
+2026-11-18 09:55:25.481 | [STDERR] Loading weights:  20%|##        | 83/408 [00:00<00:01, 257.51it/s]
+2026-11-18 09:55:25.761 | [STDERR] Loading weights:  27%|##7       | 111/408 [00:00<00:01, 181.78it/s]
+2026-11-18 09:55:25.902 | [STDERR] Loading weights:  32%|###2      | 132/408 [00:00<00:01, 154.60it/s]
+2026-11-18 09:55:25.918 | [STDERR] Loading weights: 100%|##########| 408/408 [00:00<00:00, 549.87it/s]
+2026-11-18 09:55:25.922 | [STDERR] 
+2026-11-18 09:55:25.947 | [[tstep]] t=+11.494 dt=4.669 step=load.verifier model=google/siglip2-base-patch16-224
+2026-11-18 09:55:25.947 | [models] SigLIP2 verifier loaded successfully on cpu
+2026-11-18 09:55:25.947 | [[tstep]] t=+11.495 dt=0.002 step=models.devices gd=cpu sam=cpu verifier=cpu
+2026-11-18 09:55:25.947 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+2026-11-18 09:55:25.951 | [[stage]] file=CMRL_Image_2_.jpg step=loading
+2026-11-18 09:55:26.137 | [[tstep]] t=+11.682 dt=0.184 step=image.decode file=CMRL_Image_2_.jpg
+2026-11-18 09:56:01.384 | [STDERR] [site_roi] Macro detection ('building under construction . concrete b...') -> 57 raw candidate boxes
+2026-11-18 09:56:01.386 | [STDERR] [site_roi] Area-filtered candidates: 57 of 57
+2026-11-18 09:56:01.388 | [[tstep]] t=+46.933 dt=35.247 step=site.roi file=CMRL_Image_2_.jpg
+2026-11-18 09:56:01.388 |      site roi warning: name 'math' is not defined; proceeding full-frame
+2026-11-18 09:56:01.389 | [[stage]] file=CMRL_Image_2_.jpg step=detecting
+2026-11-18 09:56:01.443 | [[pass]] class=car index=1/1 tiles=48 on cpu
+2026-11-18 09:56:01.445 | [[pass]] class=car index=1/1 tiles=1/48 (batch_size=1 on cpu)
+2026-11-18 09:56:24.956 | [[pass]] class=car index=1/1 tiles=2/48 (batch_size=1 on cpu)
+2026-11-18 09:56:46.844 | [[pass]] class=car index=1/1 tiles=3/48 (batch_size=1 on cpu)
+2026-11-18 09:57:08.530 | [[pass]] class=car index=1/1 tiles=4/48 (batch_size=1 on cpu)
+2026-11-18 09:57:31.551 | [[pass]] class=car index=1/1 tiles=5/48 (batch_size=1 on cpu)
+2026-11-18 09:57:55.283 | [[pass]] class=car index=1/1 tiles=6/48 (batch_size=1 on cpu)
+2026-11-18 09:58:19.025 | [[pass]] class=car index=1/1 tiles=7/48 (batch_size=1 on cpu)
+2026-11-18 09:58:42.553 | [[pass]] class=car index=1/1 tiles=8/48 (batch_size=1 on cpu)
+2026-11-18 09:59:06.188 | [[pass]] class=car index=1/1 tiles=9/48 (batch_size=1 on cpu)
+2026-11-18 09:59:29.591 | [[pass]] class=car index=1/1 tiles=10/48 (batch_size=1 on cpu)
+2026-11-18 09:59:53.138 | [[pass]] class=car index=1/1 tiles=11/48 (batch_size=1 on cpu)
+2026-11-18 10:00:16.953 | [[pass]] class=car index=1/1 tiles=12/48 (batch_size=1 on cpu)
+2026-11-18 10:00:40.428 | [[pass]] class=car index=1/1 tiles=13/48 (batch_size=1 on cpu)
+2026-11-18 10:01:03.904 | [[pass]] class=car index=1/1 tiles=14/48 (batch_size=1 on cpu)
+2026-11-18 10:01:27.190 | [[pass]] class=car index=1/1 tiles=15/48 (batch_size=1 on cpu)
+2026-11-18 10:01:50.303 | [[pass]] class=car index=1/1 tiles=16/48 (batch_size=1 on cpu)
+2026-11-18 10:02:14.138 | [[pass]] class=car index=1/1 tiles=17/48 (batch_size=1 on cpu)
+2026-11-18 10:02:38.406 | [[pass]] class=car index=1/1 tiles=18/48 (batch_size=1 on cpu)
+2026-11-18 10:03:02.533 | [[pass]] class=car index=1/1 tiles=19/48 (batch_size=1 on cpu)
+2026-11-18 10:03:26.478 | [[pass]] class=car index=1/1 tiles=20/48 (batch_size=1 on cpu)
+2026-11-18 10:03:49.766 | [[pass]] class=car index=1/1 tiles=21/48 (batch_size=1 on cpu)
+2026-11-18 10:04:13.337 | [[pass]] class=car index=1/1 tiles=22/48 (batch_size=1 on cpu)
+2026-11-18 10:04:36.961 | [[pass]] class=car index=1/1 tiles=23/48 (batch_size=1 on cpu)
+2026-11-18 10:05:01.315 | [[pass]] class=car index=1/1 tiles=24/48 (batch_size=1 on cpu)
+2026-11-18 10:05:25.278 | [[pass]] class=car index=1/1 tiles=25/48 (batch_size=1 on cpu)
+2026-11-18 10:05:49.279 | [[pass]] class=car index=1/1 tiles=26/48 (batch_size=1 on cpu)
+2026-11-18 10:06:13.359 | [[pass]] class=car index=1/1 tiles=27/48 (batch_size=1 on cpu)
+2026-11-18 10:06:37.470 | [[pass]] class=car index=1/1 tiles=28/48 (batch_size=1 on cpu)
+2026-11-18 10:07:01.965 | [[pass]] class=car index=1/1 tiles=29/48 (batch_size=1 on cpu)
+2026-11-18 10:07:26.662 | [[pass]] class=car index=1/1 tiles=30/48 (batch_size=1 on cpu)
+2026-11-18 10:07:51.315 | [[pass]] class=car index=1/1 tiles=31/48 (batch_size=1 on cpu)
+2026-11-18 10:08:15.248 | [[pass]] class=car index=1/1 tiles=32/48 (batch_size=1 on cpu)
+2026-11-18 10:08:39.616 | [[pass]] class=car index=1/1 tiles=33/48 (batch_size=1 on cpu)
+2026-11-18 10:09:04.323 | [[pass]] class=car index=1/1 tiles=34/48 (batch_size=1 on cpu)
+2026-11-18 10:09:28.868 | [[pass]] class=car index=1/1 tiles=35/48 (batch_size=1 on cpu)
+2026-11-18 10:09:53.516 | [[pass]] class=car index=1/1 tiles=36/48 (batch_size=1 on cpu)
+2026-11-18 10:10:18.324 | [[pass]] class=car index=1/1 tiles=37/48 (batch_size=1 on cpu)
+2026-11-18 10:10:43.072 | [[pass]] class=car index=1/1 tiles=38/48 (batch_size=1 on cpu)
+2026-11-18 10:11:07.795 | [[pass]] class=car index=1/1 tiles=39/48 (batch_size=1 on cpu)
+2026-11-18 10:11:32.300 | [[pass]] class=car index=1/1 tiles=40/48 (batch_size=1 on cpu)
+2026-11-18 10:11:55.806 | [[pass]] class=car index=1/1 tiles=41/48 (batch_size=1 on cpu)
+2026-11-18 10:12:19.995 | [[pass]] class=car index=1/1 tiles=42/48 (batch_size=1 on cpu)
+2026-11-18 10:12:44.335 | [[pass]] class=car index=1/1 tiles=43/48 (batch_size=1 on cpu)
+2026-11-18 10:13:08.887 | [[pass]] class=car index=1/1 tiles=44/48 (batch_size=1 on cpu)
+2026-11-18 10:13:33.193 | [[pass]] class=car index=1/1 tiles=45/48 (batch_size=1 on cpu)
+2026-11-18 10:13:57.860 | [[pass]] class=car index=1/1 tiles=46/48 (batch_size=1 on cpu)
+2026-11-18 10:14:22.503 | [[pass]] class=car index=1/1 tiles=47/48 (batch_size=1 on cpu)
+2026-11-18 10:14:46.885 | [[pass]] class=car index=1/1 tiles=48/48 (batch_size=1 on cpu)
+2026-11-18 10:15:11.540 | [[pass_done]] class=car found=739 on cpu elapsed_s=1150.1
+2026-11-18 10:15:11.958 |      gates: 471 discarded, 200 kept as unconfirmed (68 confirmed)
+2026-11-18 10:15:11.958 | [[tstep]] t=+1197.513 dt=0.231 step=collect file=CMRL_Image_2_.jpg raw=739
+2026-11-18 10:16:37.814 | [[tstep]] t=+1283.360 dt=85.846 step=verify.forward file=CMRL_Image_2_.jpg crops=68 dev=cpu
+2026-11-18 10:16:37.815 | [[tstep]] t=+1283.361 dt=0.000 step=verify.tiers file=CMRL_Image_2_.jpg crops=68
+2026-11-18 10:16:37.817 |      verify: 14 distractor crop(s) rejected
+2026-11-18 10:16:37.923 | [[tstep]] t=+1283.468 dt=0.106 step=seg.resize file=CMRL_Image_2_.jpg n_boxes=254
+2026-11-18 10:16:37.924 | [[stage]] file=CMRL_Image_2_.jpg step=segmenting
+2026-11-18 10:16:37.925 | [[tstep]] t=+1283.470 dt=0.000 step=sam.pre n_boxes=254
+2026-11-18 10:17:00.808 |      [sam2] chunk 1/4: 64 boxes on cpu (22.88s)
+2026-11-18 10:17:23.591 |      [sam2] chunk 2/4: 64 boxes on cpu (22.78s)
+2026-11-18 10:17:45.706 |      [sam2] chunk 3/4: 64 boxes on cpu (22.11s)
+2026-11-18 10:25:58.537 |      [sam2] chunk 4/4: 62 boxes on cpu (492.83s)
+2026-11-18 10:25:58.539 | [[tstep]] t=+1844.085 dt=560.614 step=sam.forward dev=cpu
+2026-11-18 10:25:59.600 | [[tstep]] t=+1845.148 dt=1.063 step=seg.masks file=CMRL_Image_2_.jpg in_dets=254
+2026-11-18 10:25:59.600 |      tiers: 54 confirmed, 194 unconfirmed
+2026-11-18 10:25:59.615 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+2026-11-18 10:25:59.637 | [[tstep]] t=+1845.183 dt=0.022 step=render.json file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:25:59.639 | 
+2026-11-18 10:25:59.639 | [ok] CMRL_Image_2_.jpg  (4032x3024)
+2026-11-18 10:25:59.639 |      detect 1185.6s | segment 562.02s | render 0.01s | 248 element(s)
+2026-11-18 10:25:59.641 |        - car: 54 (+194 to review)
+2026-11-18 10:25:59.832 | [[done]] file=CMRL_Image_2_.jpg elapsed=1833.89
+2026-11-18 10:26:04.837 | [[tstep]] t=+1850.381 dt=5.230 step=render.annotated file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.211 | [[tstep]] t=+1852.757 dt=2.375 step=render.boxes file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.247 | 
+2026-11-18 10:26:07.248 | === SUMMARY ===
+2026-11-18 10:26:07.248 | images: 1 | elements: 248 | model time: 1747.6s
+2026-11-18 10:26:07.248 | outputs in: C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+2026-11-18 10:26:07.248 | 
+2026-11-18 10:26:07.250 | === TIMING ===
+2026-11-18 10:26:07.250 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+2026-11-18 10:26:07.250 |     1185.60s  detect         file=CMRL_Image_2_.jpg raw=739
+2026-11-18 10:26:07.250 |      562.02s  segment        file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.250 |       85.85s  verify         file=CMRL_Image_2_.jpg crops=68
+2026-11-18 10:26:07.250 |       11.49s  models-load    device=cpu
+2026-11-18 10:26:07.250 |        0.23s  collect        file=CMRL_Image_2_.jpg dets=268
+2026-11-18 10:26:07.250 |        0.18s  decode         file=CMRL_Image_2_.jpg
+2026-11-18 10:26:07.250 |        0.01s  render         file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.250 |        0.00s  storey         images=1
+2026-11-18 10:26:07.250 |     1845.38s  TOTAL         
+2026-11-18 10:26:07.250 | 
+2026-11-18 10:26:07.250 | === TRACE (per step) ===
+2026-11-18 10:26:07.250 |        t(s)    dt(s)  step
+2026-11-18 10:26:07.259 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+2026-11-18 10:26:07.260 |   +   0.004    0.002  job.prepare                
+2026-11-18 10:26:07.260 |   +   4.767    0.142  load.gd_proc               
+2026-11-18 10:26:07.260 |   +   6.350    1.581  load.gd_weights            model=IDEA-Research/grounding-dino-tiny
+2026-11-18 10:26:07.260 |   +   6.368    0.017  load.gd_to                 dev=cpu
+2026-11-18 10:26:07.260 |   +   6.788    0.418  load.sam_weights           model=facebook/sam2.1-hiera-tiny
+2026-11-18 10:26:07.260 |   +   6.795    0.006  load.sam_to                dev=cpu
+2026-11-18 10:26:07.264 |   +   6.820    0.023  load.sam_proc              
+2026-11-18 10:26:07.265 |   +  11.494    4.669  load.verifier              model=google/siglip2-base-patch16-224
+2026-11-18 10:26:07.265 |   +  11.495    0.002  models.devices             gd=cpu sam=cpu verifier=cpu
+2026-11-18 10:26:07.266 |   +  11.682    0.184  image.decode               file=CMRL_Image_2_.jpg
+2026-11-18 10:26:07.266 |   +  46.933   35.247  site.roi                   file=CMRL_Image_2_.jpg
+2026-11-18 10:26:07.267 |   +1197.513    0.231  collect                    file=CMRL_Image_2_.jpg raw=739
+2026-11-18 10:26:07.267 |   +1283.360   85.846  verify.forward             file=CMRL_Image_2_.jpg crops=68 dev=cpu
+2026-11-18 10:26:07.267 |   +1283.361    0.000  verify.tiers               file=CMRL_Image_2_.jpg crops=68
+2026-11-18 10:26:07.268 |   +1283.468    0.106  seg.resize                 file=CMRL_Image_2_.jpg n_boxes=254
+2026-11-18 10:26:07.268 |   +1283.470    0.000  sam.pre                    n_boxes=254
+2026-11-18 10:26:07.268 |   +1844.085  560.614  sam.forward                dev=cpu
+2026-11-18 10:26:07.268 |   +1845.148    1.063  seg.masks                  file=CMRL_Image_2_.jpg in_dets=254
+2026-11-18 10:26:07.268 |   +1845.183    0.022  render.json                file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.268 |   +1850.381    5.230  render.annotated           file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.268 |   +1852.757    2.375  render.boxes               file=CMRL_Image_2_.jpg dets=248
+2026-11-18 10:26:07.268 | 
+2026-11-18 10:26:07.268 | === ACCOUNT (where the wall clock went) ===
+2026-11-18 10:26:07.268 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+2026-11-18 10:26:07.268 |     1185.60s  detect
+2026-11-18 10:26:07.268 |      562.02s  segment
+2026-11-18 10:26:07.268 |       85.85s  verify
+2026-11-18 10:26:07.268 |       11.49s  models-load
+2026-11-18 10:26:07.268 |        0.23s  collect
+2026-11-18 10:26:07.277 |        0.18s  decode
+2026-11-18 10:26:07.277 |        0.01s  render
+2026-11-18 10:26:07.277 |        0.00s  storey
+2026-11-18 10:26:07.277 |     1845.38s  accounted stages  
+2026-11-18 10:26:07.277 |     1852.79s  job wall          
+2026-11-18 10:26:07.277 |        7.41s  UNACCOUNTED (0%)  queue/spawn/IPC/IO/untimed work
+2026-11-18 10:26:07.282 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 2424 | Started: 2026-11-18 12:07:40
+===========================================================================
+2026-11-18 12:07:40.349 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:08:52.992 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 56 raw candidate boxes
+2026-11-18 12:08:52.998 | [STDERR] [site_roi] Area-filtered candidates: 50 of 56
+2026-11-18 12:11:02.245 | [STDERR] [site_roi] SigLIP verified candidates: 45 of 50
+2026-11-18 12:11:02.249 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:11:02.254 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:11:02.256 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:11:02.258 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:11:02.259 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:11:02.261 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:11:02.261 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:11:02.263 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:11:02.263 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:11:02.265 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:11:02.267 | [STDERR]            ^^^^
+2026-11-18 12:11:02.267 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:11:02.269 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\sample_images\site-image1.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 18872 | Started: 2026-11-18 12:11:32
+===========================================================================
+2026-11-18 12:11:32.408 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:12:33.608 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 67 raw candidate boxes
+2026-11-18 12:12:33.611 | [STDERR] [site_roi] Area-filtered candidates: 63 of 67
+2026-11-18 12:15:00.966 | [STDERR] [site_roi] SigLIP verified candidates: 62 of 63
+2026-11-18 12:15:00.968 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:15:00.972 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:15:00.974 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:15:00.975 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:15:00.975 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:15:00.977 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:15:00.978 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:15:00.978 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:15:00.978 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:15:00.980 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:15:00.980 | [STDERR]            ^^^^
+2026-11-18 12:15:00.980 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:15:00.983 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\sample_images\site-image2-1200x562.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 25844 | Started: 2026-11-18 12:15:18
+===========================================================================
+2026-11-18 12:15:18.040 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:16:17.418 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 100 raw candidate boxes
+2026-11-18 12:16:17.422 | [STDERR] [site_roi] Area-filtered candidates: 96 of 100
+2026-11-18 12:19:28.650 | [STDERR] [site_roi] SigLIP verified candidates: 96 of 96
+2026-11-18 12:19:28.654 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:19:28.658 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:19:28.660 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:19:28.662 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:19:28.663 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:19:28.663 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:19:28.666 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:19:28.666 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:19:28.668 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:19:28.670 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:19:28.670 | [STDERR]            ^^^^
+2026-11-18 12:19:28.672 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:19:28.674 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\sample_images\site-image2-2000x900.png
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32312 | Started: 2026-11-18 12:19:58
+===========================================================================
+2026-11-18 12:19:58.455 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:20:57.603 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 69 raw candidate boxes
+2026-11-18 12:20:57.606 | [STDERR] [site_roi] Area-filtered candidates: 69 of 69
+2026-11-18 12:23:40.030 | [STDERR] [site_roi] SigLIP verified candidates: 43 of 69
+2026-11-18 12:23:40.037 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:23:40.039 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:23:40.043 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:23:40.044 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:23:40.045 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:23:40.046 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:23:40.047 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:23:40.048 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:23:40.049 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:23:40.051 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:23:40.052 | [STDERR]            ^^^^
+2026-11-18 12:23:40.052 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:23:40.057 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_100_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 33212 | Started: 2026-11-18 12:24:08
+===========================================================================
+2026-11-18 12:24:08.743 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:24:58.777 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 79 raw candidate boxes
+2026-11-18 12:24:58.785 | [STDERR] [site_roi] Area-filtered candidates: 78 of 79
+2026-11-18 12:27:26.872 | [STDERR] [site_roi] SigLIP verified candidates: 57 of 78
+2026-11-18 12:27:26.882 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:27:26.892 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:27:26.896 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:27:26.898 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:27:26.899 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:27:26.900 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:27:26.901 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:27:26.901 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:27:26.903 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:27:26.903 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:27:26.904 | [STDERR]            ^^^^
+2026-11-18 12:27:26.904 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:27:26.921 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_101_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 30716 | Started: 2026-11-18 12:27:53
+===========================================================================
+2026-11-18 12:27:53.622 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:28:47.729 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 81 raw candidate boxes
+2026-11-18 12:28:47.732 | [STDERR] [site_roi] Area-filtered candidates: 80 of 81
+2026-11-18 12:30:57.932 | [STDERR] [site_roi] SigLIP verified candidates: 60 of 80
+2026-11-18 12:30:57.938 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:30:57.944 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:30:57.948 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:30:57.948 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:30:57.950 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:30:57.950 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:30:57.952 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:30:57.952 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:30:57.954 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:30:57.954 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:30:57.954 | [STDERR]            ^^^^
+2026-11-18 12:30:57.956 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:30:57.967 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_102_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 29412 | Started: 2026-11-18 12:31:22
+===========================================================================
+2026-11-18 12:31:22.556 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:32:08.259 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 91 raw candidate boxes
+2026-11-18 12:32:08.263 | [STDERR] [site_roi] Area-filtered candidates: 90 of 91
+2026-11-18 12:34:44.947 | [STDERR] [site_roi] SigLIP verified candidates: 72 of 90
+2026-11-18 12:34:44.954 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:34:44.960 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:34:44.963 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:34:44.963 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:34:44.963 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:34:44.965 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:34:44.966 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:34:44.966 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:34:44.966 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:34:44.968 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:34:44.968 | [STDERR]            ^^^^
+2026-11-18 12:34:44.969 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:34:44.979 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_103_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 876 | Started: 2026-11-18 12:35:08
+===========================================================================
+2026-11-18 12:35:08.082 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:35:59.526 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 83 raw candidate boxes
+2026-11-18 12:35:59.526 | [STDERR] [site_roi] Area-filtered candidates: 81 of 83
+2026-11-18 12:38:14.192 | [STDERR] [site_roi] SigLIP verified candidates: 72 of 81
+2026-11-18 12:38:14.194 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:38:14.200 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:38:14.200 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:38:14.202 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:38:14.202 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:38:14.204 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:38:14.206 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:38:14.208 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:38:14.208 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:38:14.208 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:38:14.210 | [STDERR]            ^^^^
+2026-11-18 12:38:14.210 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:38:14.213 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_104_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 18028 | Started: 2026-11-18 12:38:34
+===========================================================================
+2026-11-18 12:38:34.896 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:39:20.723 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 70 raw candidate boxes
+2026-11-18 12:39:20.725 | [STDERR] [site_roi] Area-filtered candidates: 69 of 70
+2026-11-18 12:41:13.594 | [STDERR] [site_roi] SigLIP verified candidates: 58 of 69
+2026-11-18 12:41:13.596 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:41:13.600 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:41:13.600 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:41:13.602 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:41:13.602 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:41:13.602 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:41:13.605 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:41:13.605 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:41:13.605 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:41:13.607 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:41:13.607 | [STDERR]            ^^^^
+2026-11-18 12:41:13.609 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:41:13.613 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_105_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 12420 | Started: 2026-11-18 12:41:36
+===========================================================================
+2026-11-18 12:41:36.180 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:42:37.673 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 73 raw candidate boxes
+2026-11-18 12:42:37.675 | [STDERR] [site_roi] Area-filtered candidates: 72 of 73
+2026-11-18 12:45:29.074 | [STDERR] [site_roi] SigLIP verified candidates: 61 of 72
+2026-11-18 12:45:29.078 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:45:29.084 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:45:29.086 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:45:29.088 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:45:29.088 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:45:29.090 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:45:29.090 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:45:29.092 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:45:29.094 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:45:29.094 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:45:29.096 | [STDERR]            ^^^^
+2026-11-18 12:45:29.096 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:45:29.109 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_106_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 30544 | Started: 2026-11-18 12:46:02
+===========================================================================
+2026-11-18 12:46:02.341 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:47:09.553 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 74 raw candidate boxes
+2026-11-18 12:47:09.557 | [STDERR] [site_roi] Area-filtered candidates: 74 of 74
+2026-11-18 12:50:24.191 | [STDERR] [site_roi] SigLIP verified candidates: 61 of 74
+2026-11-18 12:50:24.194 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:50:24.197 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:50:24.199 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:50:24.201 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:50:24.203 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:50:24.203 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:50:24.205 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:50:24.205 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:50:24.207 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:50:24.209 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:50:24.210 | [STDERR]            ^^^^
+2026-11-18 12:50:24.210 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:50:24.213 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_107_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 33504 | Started: 2026-11-18 12:50:53
+===========================================================================
+2026-11-18 12:50:53.498 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:51:56.779 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 71 raw candidate boxes
+2026-11-18 12:51:56.783 | [STDERR] [site_roi] Area-filtered candidates: 70 of 71
+2026-11-18 12:54:58.718 | [STDERR] [site_roi] SigLIP verified candidates: 63 of 70
+2026-11-18 12:54:58.724 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:54:58.730 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:54:58.732 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:54:58.732 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:54:58.734 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:54:58.734 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:54:58.736 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:54:58.738 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:54:58.738 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:54:58.740 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:54:58.740 | [STDERR]            ^^^^
+2026-11-18 12:54:58.742 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:54:58.748 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_108_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32452 | Started: 2026-11-18 12:55:27
+===========================================================================
+2026-11-18 12:55:27.935 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 12:56:31.607 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 63 raw candidate boxes
+2026-11-18 12:56:31.611 | [STDERR] [site_roi] Area-filtered candidates: 62 of 63
+2026-11-18 12:59:03.729 | [STDERR] [site_roi] SigLIP verified candidates: 56 of 62
+2026-11-18 12:59:03.733 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 12:59:03.738 | [STDERR] Traceback (most recent call last):
+2026-11-18 12:59:03.740 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 12:59:03.740 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 12:59:03.742 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:59:03.744 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 12:59:03.744 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 12:59:03.746 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 12:59:03.748 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 12:59:03.750 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 12:59:03.750 | [STDERR]            ^^^^
+2026-11-18 12:59:03.752 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 12:59:03.757 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_109_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 1276 | Started: 2026-11-18 12:59:32
+===========================================================================
+2026-11-18 12:59:32.803 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:00:36.989 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 67 raw candidate boxes
+2026-11-18 13:00:36.993 | [STDERR] [site_roi] Area-filtered candidates: 66 of 67
+2026-11-18 13:03:37.060 | [STDERR] [site_roi] SigLIP verified candidates: 56 of 66
+2026-11-18 13:03:37.064 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:03:37.068 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:03:37.070 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:03:37.070 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:03:37.070 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:03:37.072 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:03:37.072 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:03:37.074 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:03:37.074 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:03:37.076 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:03:37.078 | [STDERR]            ^^^^
+2026-11-18 13:03:37.078 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:03:37.084 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_110_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 28364 | Started: 2026-11-18 13:04:05
+===========================================================================
+2026-11-18 13:04:05.185 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:05:09.255 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 65 raw candidate boxes
+2026-11-18 13:05:09.259 | [STDERR] [site_roi] Area-filtered candidates: 64 of 65
+2026-11-18 13:07:44.544 | [STDERR] [site_roi] SigLIP verified candidates: 53 of 64
+2026-11-18 13:07:44.548 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:07:44.552 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:07:44.554 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:07:44.556 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:07:44.556 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:07:44.558 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:07:44.558 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:07:44.560 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:07:44.562 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:07:44.562 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:07:44.564 | [STDERR]            ^^^^
+2026-11-18 13:07:44.566 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:07:44.570 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_111_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 20116 | Started: 2026-11-18 13:08:14
+===========================================================================
+2026-11-18 13:08:14.184 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:09:15.715 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 71 raw candidate boxes
+2026-11-18 13:09:15.716 | [STDERR] [site_roi] Area-filtered candidates: 70 of 71
+2026-11-18 13:12:07.423 | [STDERR] [site_roi] SigLIP verified candidates: 58 of 70
+2026-11-18 13:12:07.425 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:12:07.430 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:12:07.432 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:12:07.434 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:12:07.434 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:12:07.436 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:12:07.436 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:12:07.438 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:12:07.440 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:12:07.441 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:12:07.442 | [STDERR]            ^^^^
+2026-11-18 13:12:07.443 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:12:07.455 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_112_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 29140 | Started: 2026-11-18 13:12:32
+===========================================================================
+2026-11-18 13:12:32.999 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:13:33.323 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 61 raw candidate boxes
+2026-11-18 13:13:33.327 | [STDERR] [site_roi] Area-filtered candidates: 60 of 61
+2026-11-18 13:15:58.229 | [STDERR] [site_roi] SigLIP verified candidates: 50 of 60
+2026-11-18 13:15:58.233 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:15:58.237 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:15:58.239 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:15:58.239 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:15:58.241 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:15:58.242 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:15:58.244 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:15:58.244 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:15:58.246 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:15:58.248 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:15:58.248 | [STDERR]            ^^^^
+2026-11-18 13:15:58.251 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:15:58.260 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_113_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 33364 | Started: 2026-11-18 13:16:25
+===========================================================================
+2026-11-18 13:16:25.263 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:17:20.921 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 77 raw candidate boxes
+2026-11-18 13:17:20.931 | [STDERR] [site_roi] Area-filtered candidates: 76 of 77
+2026-11-18 13:20:16.844 | [STDERR] [site_roi] SigLIP verified candidates: 62 of 76
+2026-11-18 13:20:16.846 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:20:16.851 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:20:16.853 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:20:16.855 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:20:16.858 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:20:16.859 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:20:16.859 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:20:16.859 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:20:16.861 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:20:16.863 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:20:16.863 | [STDERR]            ^^^^
+2026-11-18 13:20:16.865 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:20:16.872 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_114_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 1272 | Started: 2026-11-18 13:20:43
+===========================================================================
+2026-11-18 13:20:43.939 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:21:38.842 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 74 raw candidate boxes
+2026-11-18 13:21:38.846 | [STDERR] [site_roi] Area-filtered candidates: 73 of 74
+2026-11-18 13:24:20.064 | [STDERR] [site_roi] SigLIP verified candidates: 57 of 73
+2026-11-18 13:24:20.066 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:24:20.068 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:24:20.071 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:24:20.071 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:24:20.072 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:24:20.072 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:24:20.074 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:24:20.074 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:24:20.076 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:24:20.076 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:24:20.079 | [STDERR]            ^^^^
+2026-11-18 13:24:20.079 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:24:20.082 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_115_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32420 | Started: 2026-11-18 13:24:44
+===========================================================================
+2026-11-18 13:24:44.764 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:25:36.127 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 71 raw candidate boxes
+2026-11-18 13:25:36.132 | [STDERR] [site_roi] Area-filtered candidates: 70 of 71
+2026-11-18 13:34:25.395 | [STDERR] [site_roi] SigLIP verified candidates: 59 of 70
+2026-11-18 13:34:25.399 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:34:25.400 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:34:25.401 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:34:25.401 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:34:25.403 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:34:25.403 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:34:25.405 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:34:25.405 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:34:25.408 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:34:25.409 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:34:25.409 | [STDERR]            ^^^^
+2026-11-18 13:34:25.410 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:34:25.421 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_116_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 28624 | Started: 2026-11-18 13:34:52
+===========================================================================
+2026-11-18 13:34:52.135 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:35:42.831 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 56 raw candidate boxes
+2026-11-18 13:35:42.836 | [STDERR] [site_roi] Area-filtered candidates: 55 of 56
+2026-11-18 13:37:42.786 | [STDERR] [site_roi] SigLIP verified candidates: 36 of 55
+2026-11-18 13:37:42.790 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:37:42.793 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:37:42.793 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:37:42.795 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:37:42.795 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:37:42.796 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:37:42.796 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:37:42.796 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:37:42.798 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:37:42.798 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:37:42.798 | [STDERR]            ^^^^
+2026-11-18 13:37:42.798 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:37:42.800 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_117_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 16236 | Started: 2026-11-18 13:38:11
+===========================================================================
+2026-11-18 13:38:11.161 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:39:00.936 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 55 raw candidate boxes
+2026-11-18 13:39:00.940 | [STDERR] [site_roi] Area-filtered candidates: 54 of 55
+2026-11-18 13:40:53.348 | [STDERR] [site_roi] SigLIP verified candidates: 29 of 54
+2026-11-18 13:40:53.351 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:40:53.356 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:40:53.358 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:40:53.358 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:40:53.358 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:40:53.358 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:40:53.360 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:40:53.360 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:40:53.360 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:40:53.362 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:40:53.362 | [STDERR]            ^^^^
+2026-11-18 13:40:53.363 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:40:53.363 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_118_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 18264 | Started: 2026-11-18 13:41:18
+===========================================================================
+2026-11-18 13:41:18.447 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:42:14.563 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 62 raw candidate boxes
+2026-11-18 13:42:14.565 | [STDERR] [site_roi] Area-filtered candidates: 62 of 62
+2026-11-18 13:44:20.518 | [STDERR] [site_roi] SigLIP verified candidates: 50 of 62
+2026-11-18 13:44:20.520 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 13:44:20.524 | [STDERR] Traceback (most recent call last):
+2026-11-18 13:44:20.526 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 13:44:20.527 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 13:44:20.527 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:44:20.527 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 13:44:20.529 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 13:44:20.529 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 13:44:20.531 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 13:44:20.531 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 13:44:20.531 | [STDERR]            ^^^^
+2026-11-18 13:44:20.531 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 13:44:20.545 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_119_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 33192 | Started: 2026-11-18 13:44:52
+===========================================================================
+2026-11-18 13:44:52.878 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 13:45:48.617 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 55 raw candidate boxes
+2026-11-18 13:45:48.619 | [STDERR] [site_roi] Area-filtered candidates: 55 of 55
+2026-11-18 14:02:31.457 | [STDERR] [site_roi] SigLIP verified candidates: 45 of 55
+2026-11-18 14:02:31.461 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:02:31.461 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:02:31.463 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:02:31.463 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:02:31.463 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:02:31.463 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:02:31.465 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:02:31.465 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:02:31.465 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:02:31.465 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:02:31.465 | [STDERR]            ^^^^
+2026-11-18 14:02:31.465 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:02:31.476 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_120_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 35236 | Started: 2026-11-18 14:02:43
+===========================================================================
+2026-11-18 14:02:43.189 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:02:58.142 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 69 raw candidate boxes
+2026-11-18 14:02:58.142 | [STDERR] [site_roi] Area-filtered candidates: 69 of 69
+2026-11-18 14:03:40.078 | [STDERR] [site_roi] SigLIP verified candidates: 56 of 69
+2026-11-18 14:03:40.080 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:03:40.080 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:03:40.082 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:03:40.082 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:03:40.082 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:03:40.082 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:03:40.084 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:03:40.084 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:03:40.084 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:03:40.084 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:03:40.084 | [STDERR]            ^^^^
+2026-11-18 14:03:40.085 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:03:40.092 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_121_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 18420 | Started: 2026-11-18 14:03:50
+===========================================================================
+2026-11-18 14:03:50.058 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:04:05.728 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 65 raw candidate boxes
+2026-11-18 14:04:05.730 | [STDERR] [site_roi] Area-filtered candidates: 65 of 65
+2026-11-18 14:04:47.476 | [STDERR] [site_roi] SigLIP verified candidates: 49 of 65
+2026-11-18 14:04:47.478 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:04:47.478 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:04:47.479 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:04:47.479 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:04:47.479 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:04:47.479 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:04:47.479 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:04:47.479 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:04:47.479 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:04:47.479 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:04:47.482 | [STDERR]            ^^^^
+2026-11-18 14:04:47.482 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:04:47.490 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_122_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 8444 | Started: 2026-11-18 14:04:57
+===========================================================================
+2026-11-18 14:04:57.460 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:05:12.039 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 44 raw candidate boxes
+2026-11-18 14:05:12.041 | [STDERR] [site_roi] Area-filtered candidates: 44 of 44
+2026-11-18 14:05:39.159 | [STDERR] [site_roi] SigLIP verified candidates: 35 of 44
+2026-11-18 14:05:39.161 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:05:39.161 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:05:39.163 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:05:39.163 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:05:39.164 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:05:39.164 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:05:39.164 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:05:39.164 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:05:39.166 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:05:39.166 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:05:39.166 | [STDERR]            ^^^^
+2026-11-18 14:05:39.167 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:05:39.173 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_123_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 12228 | Started: 2026-11-18 14:05:49
+===========================================================================
+2026-11-18 14:05:49.286 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:06:03.696 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 46 raw candidate boxes
+2026-11-18 14:06:03.696 | [STDERR] [site_roi] Area-filtered candidates: 42 of 46
+2026-11-18 14:06:29.507 | [STDERR] [site_roi] SigLIP verified candidates: 30 of 42
+2026-11-18 14:06:29.509 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:06:29.510 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:06:29.510 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:06:29.511 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:06:29.511 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:06:29.512 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:06:29.512 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:06:29.512 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:06:29.512 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:06:29.512 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:06:29.512 | [STDERR]            ^^^^
+2026-11-18 14:06:29.512 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:06:29.515 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_124_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 33724 | Started: 2026-11-18 14:06:39
+===========================================================================
+2026-11-18 14:06:39.586 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:06:53.931 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 57 raw candidate boxes
+2026-11-18 14:06:53.933 | [STDERR] [site_roi] Area-filtered candidates: 56 of 57
+2026-11-18 14:07:26.317 | [STDERR] [site_roi] SigLIP verified candidates: 47 of 56
+2026-11-18 14:07:26.319 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:07:26.319 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:07:26.321 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:07:26.321 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:07:26.321 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:07:26.321 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:07:26.323 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:07:26.323 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:07:26.323 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:07:26.323 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:07:26.323 | [STDERR]            ^^^^
+2026-11-18 14:07:26.325 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:07:26.331 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_125_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 24828 | Started: 2026-11-18 14:07:36
+===========================================================================
+2026-11-18 14:07:36.108 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:07:50.522 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 47 raw candidate boxes
+2026-11-18 14:07:50.524 | [STDERR] [site_roi] Area-filtered candidates: 45 of 47
+2026-11-18 14:08:17.848 | [STDERR] [site_roi] SigLIP verified candidates: 39 of 45
+2026-11-18 14:08:17.850 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:08:17.852 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:08:17.853 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:08:17.853 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:08:17.853 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:08:17.853 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:08:17.855 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:08:17.855 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:08:17.855 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:08:17.855 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:08:17.855 | [STDERR]            ^^^^
+2026-11-18 14:08:17.855 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:08:17.865 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_126_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 19724 | Started: 2026-11-18 14:08:27
+===========================================================================
+2026-11-18 14:08:27.447 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:08:41.911 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 57 raw candidate boxes
+2026-11-18 14:08:41.911 | [STDERR] [site_roi] Area-filtered candidates: 46 of 57
+2026-11-18 14:09:09.613 | [STDERR] [site_roi] SigLIP verified candidates: 25 of 46
+2026-11-18 14:09:09.615 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:09:09.615 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:09:09.615 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:09:09.617 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:09:09.617 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:09:09.617 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:09:09.617 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:09:09.617 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:09:09.619 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:09:09.619 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:09:09.619 | [STDERR]            ^^^^
+2026-11-18 14:09:09.619 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:09:09.621 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_127_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32704 | Started: 2026-11-18 14:09:19
+===========================================================================
+2026-11-18 14:09:19.492 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:09:33.846 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 65 raw candidate boxes
+2026-11-18 14:09:33.848 | [STDERR] [site_roi] Area-filtered candidates: 52 of 65
+2026-11-18 14:10:04.000 | [STDERR] [site_roi] SigLIP verified candidates: 26 of 52
+2026-11-18 14:10:04.000 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:10:04.002 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:10:04.002 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:10:04.003 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:10:04.003 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:10:04.003 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:10:04.004 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:10:04.004 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:10:04.004 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:10:04.004 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:10:04.004 | [STDERR]            ^^^^
+2026-11-18 14:10:04.004 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:10:04.006 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_128_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 13980 | Started: 2026-11-18 14:10:12
+===========================================================================
+2026-11-18 14:10:12.812 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:10:26.514 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 60 raw candidate boxes
+2026-11-18 14:10:26.514 | [STDERR] [site_roi] Area-filtered candidates: 50 of 60
+2026-11-18 14:10:55.486 | [STDERR] [site_roi] SigLIP verified candidates: 26 of 50
+2026-11-18 14:10:55.488 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:10:55.488 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:10:55.488 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:10:55.488 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:10:55.488 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:10:55.491 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:10:55.491 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:10:55.492 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:10:55.492 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:10:55.492 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:10:55.492 | [STDERR]            ^^^^
+2026-11-18 14:10:55.492 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:10:55.495 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_129_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 5372 | Started: 2026-11-18 14:11:03
+===========================================================================
+2026-11-18 14:11:03.042 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:11:16.652 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 67 raw candidate boxes
+2026-11-18 14:11:16.652 | [STDERR] [site_roi] Area-filtered candidates: 58 of 67
+2026-11-18 14:11:49.558 | [STDERR] [site_roi] SigLIP verified candidates: 32 of 58
+2026-11-18 14:11:49.558 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:11:49.560 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:11:49.560 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:11:49.560 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:11:49.560 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:11:49.560 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:11:49.560 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:11:49.563 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:11:49.563 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:11:49.563 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:11:49.563 | [STDERR]            ^^^^
+2026-11-18 14:11:49.563 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:11:49.565 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_130_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 29856 | Started: 2026-11-18 14:11:57
+===========================================================================
+2026-11-18 14:11:57.108 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:12:10.514 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 63 raw candidate boxes
+2026-11-18 14:12:10.516 | [STDERR] [site_roi] Area-filtered candidates: 53 of 63
+2026-11-18 14:12:41.027 | [STDERR] [site_roi] SigLIP verified candidates: 23 of 53
+2026-11-18 14:12:41.027 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:12:41.029 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:12:41.029 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:12:41.029 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:12:41.029 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:12:41.031 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:12:41.031 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:12:41.031 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:12:41.031 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:12:41.031 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:12:41.031 | [STDERR]            ^^^^
+2026-11-18 14:12:41.033 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:12:41.033 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_131_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 24188 | Started: 2026-11-18 14:12:48
+===========================================================================
+2026-11-18 14:12:48.462 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:13:01.934 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 61 raw candidate boxes
+2026-11-18 14:13:01.934 | [STDERR] [site_roi] Area-filtered candidates: 51 of 61
+2026-11-18 14:13:32.109 | [STDERR] [site_roi] SigLIP verified candidates: 20 of 51
+2026-11-18 14:13:32.111 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:13:32.113 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:13:32.113 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:13:32.113 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:13:32.113 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:13:32.113 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:13:32.113 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:13:32.115 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:13:32.115 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:13:32.115 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:13:32.115 | [STDERR]            ^^^^
+2026-11-18 14:13:32.115 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:13:32.117 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_132_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 7876 | Started: 2026-11-18 14:13:39
+===========================================================================
+2026-11-18 14:13:39.571 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:13:53.093 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 49 raw candidate boxes
+2026-11-18 14:13:53.093 | [STDERR] [site_roi] Area-filtered candidates: 49 of 49
+2026-11-18 14:14:23.192 | [STDERR] [site_roi] SigLIP verified candidates: 36 of 49
+2026-11-18 14:14:23.194 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:14:23.196 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:14:23.196 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:14:23.196 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:14:23.196 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:14:23.196 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:14:23.198 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:14:23.198 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:14:23.198 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:14:23.198 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:14:23.198 | [STDERR]            ^^^^
+2026-11-18 14:14:23.198 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:14:23.200 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_133_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 11528 | Started: 2026-11-18 14:14:30
+===========================================================================
+2026-11-18 14:14:30.659 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:14:44.251 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 59 raw candidate boxes
+2026-11-18 14:14:44.251 | [STDERR] [site_roi] Area-filtered candidates: 59 of 59
+2026-11-18 14:15:18.321 | [STDERR] [site_roi] SigLIP verified candidates: 44 of 59
+2026-11-18 14:15:18.323 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:15:18.323 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:15:18.325 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:15:18.325 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:15:18.325 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:15:18.325 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:15:18.325 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:15:18.325 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:15:18.327 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:15:18.327 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:15:18.327 | [STDERR]            ^^^^
+2026-11-18 14:15:18.327 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:15:18.327 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_134_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 19660 | Started: 2026-11-18 14:15:25
+===========================================================================
+2026-11-18 14:15:25.831 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:15:39.415 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 49 raw candidate boxes
+2026-11-18 14:15:39.415 | [STDERR] [site_roi] Area-filtered candidates: 49 of 49
+2026-11-18 14:16:09.034 | [STDERR] [site_roi] SigLIP verified candidates: 27 of 49
+2026-11-18 14:16:09.036 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:16:09.036 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:16:09.036 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:16:09.036 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:16:09.038 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:16:09.038 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:16:09.038 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:16:09.038 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:16:09.038 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:16:09.038 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:16:09.038 | [STDERR]            ^^^^
+2026-11-18 14:16:09.040 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:16:09.044 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_135_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 35528 | Started: 2026-11-18 14:16:16
+===========================================================================
+2026-11-18 14:16:16.477 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:16:29.634 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 59 raw candidate boxes
+2026-11-18 14:16:29.636 | [STDERR] [site_roi] Area-filtered candidates: 59 of 59
+2026-11-18 14:17:02.477 | [STDERR] [site_roi] SigLIP verified candidates: 41 of 59
+2026-11-18 14:17:02.477 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:17:02.479 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:17:02.479 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:17:02.479 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:17:02.481 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:17:02.481 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:17:02.481 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:17:02.481 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:17:02.481 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:17:02.481 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:17:02.483 | [STDERR]            ^^^^
+2026-11-18 14:17:02.483 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:17:02.485 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_136_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 19676 | Started: 2026-11-18 14:17:10
+===========================================================================
+2026-11-18 14:17:10.095 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:17:25.826 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 71 raw candidate boxes
+2026-11-18 14:17:25.827 | [STDERR] [site_roi] Area-filtered candidates: 69 of 71
+2026-11-18 14:18:11.076 | [STDERR] [site_roi] SigLIP verified candidates: 50 of 69
+2026-11-18 14:18:11.076 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:18:11.078 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:18:11.078 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:18:11.078 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:18:11.080 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:18:11.080 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:18:11.080 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:18:11.080 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:18:11.080 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:18:11.080 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:18:11.080 | [STDERR]            ^^^^
+2026-11-18 14:18:11.082 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:18:11.082 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_137_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 10364 | Started: 2026-11-18 14:18:20
+===========================================================================
+2026-11-18 14:18:20.350 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:18:35.240 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 68 raw candidate boxes
+2026-11-18 14:18:35.240 | [STDERR] [site_roi] Area-filtered candidates: 67 of 68
+2026-11-18 14:19:15.669 | [STDERR] [site_roi] SigLIP verified candidates: 56 of 67
+2026-11-18 14:19:15.671 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:19:15.672 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:19:15.672 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:19:15.674 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:19:15.674 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:19:15.674 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:19:15.674 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:19:15.674 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:19:15.674 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:19:15.676 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:19:15.676 | [STDERR]            ^^^^
+2026-11-18 14:19:15.676 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:19:15.676 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_138_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 14548 | Started: 2026-11-18 14:19:24
+===========================================================================
+2026-11-18 14:19:24.530 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:19:38.495 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 73 raw candidate boxes
+2026-11-18 14:19:38.495 | [STDERR] [site_roi] Area-filtered candidates: 72 of 73
+2026-11-18 14:20:21.140 | [STDERR] [site_roi] SigLIP verified candidates: 58 of 72
+2026-11-18 14:20:21.140 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:20:21.142 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:20:21.142 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:20:21.144 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:20:21.144 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:20:21.144 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:20:21.144 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:20:21.144 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:20:21.144 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:20:21.146 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:20:21.146 | [STDERR]            ^^^^
+2026-11-18 14:20:21.146 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:20:21.148 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_139_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 8532 | Started: 2026-11-18 14:20:29
+===========================================================================
+2026-11-18 14:20:29.822 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:20:43.689 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 77 raw candidate boxes
+2026-11-18 14:20:43.691 | [STDERR] [site_roi] Area-filtered candidates: 76 of 77
+2026-11-18 14:21:28.162 | [STDERR] [site_roi] SigLIP verified candidates: 62 of 76
+2026-11-18 14:21:28.162 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:21:28.164 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:21:28.164 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:21:28.164 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:21:28.164 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:21:28.164 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:21:28.164 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:21:28.164 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:21:28.164 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:21:28.164 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:21:28.164 | [STDERR]            ^^^^
+2026-11-18 14:21:28.164 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:21:28.169 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_140_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 10744 | Started: 2026-11-18 14:21:36
+===========================================================================
+2026-11-18 14:21:36.884 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:21:50.712 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 86 raw candidate boxes
+2026-11-18 14:21:50.712 | [STDERR] [site_roi] Area-filtered candidates: 85 of 86
+2026-11-18 14:22:40.095 | [STDERR] [site_roi] SigLIP verified candidates: 69 of 85
+2026-11-18 14:22:40.097 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:22:40.097 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:22:40.099 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:22:40.099 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:22:40.099 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:22:40.101 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:22:40.101 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:22:40.102 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:22:40.102 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:22:40.102 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:22:40.102 | [STDERR]            ^^^^
+2026-11-18 14:22:40.102 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:22:40.104 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_141_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 25900 | Started: 2026-11-18 14:22:49
+===========================================================================
+2026-11-18 14:22:49.311 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:23:04.469 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 59 raw candidate boxes
+2026-11-18 14:23:04.470 | [STDERR] [site_roi] Area-filtered candidates: 55 of 59
+2026-11-18 14:23:37.672 | [STDERR] [site_roi] SigLIP verified candidates: 36 of 55
+2026-11-18 14:23:37.673 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:23:37.674 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:23:37.675 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:23:37.675 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:23:37.675 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:23:37.676 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:23:37.676 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:23:37.676 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:23:37.677 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:23:37.677 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:23:37.677 | [STDERR]            ^^^^
+2026-11-18 14:23:37.677 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:23:37.678 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_142_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32108 | Started: 2026-11-18 14:23:46
+===========================================================================
+2026-11-18 14:23:46.859 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:24:00.720 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 84 raw candidate boxes
+2026-11-18 14:24:00.720 | [STDERR] [site_roi] Area-filtered candidates: 83 of 84
+2026-11-18 14:24:48.555 | [STDERR] [site_roi] SigLIP verified candidates: 68 of 83
+2026-11-18 14:24:48.557 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:24:48.558 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:24:48.558 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:24:48.559 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:24:48.559 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:24:48.559 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:24:48.559 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:24:48.559 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:24:48.559 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:24:48.561 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:24:48.561 | [STDERR]            ^^^^
+2026-11-18 14:24:48.561 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:24:48.561 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_27_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 35604 | Started: 2026-11-18 14:24:57
+===========================================================================
+2026-11-18 14:24:57.543 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:25:11.561 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 74 raw candidate boxes
+2026-11-18 14:25:11.561 | [STDERR] [site_roi] Area-filtered candidates: 72 of 74
+2026-11-18 14:25:54.336 | [STDERR] [site_roi] SigLIP verified candidates: 58 of 72
+2026-11-18 14:25:54.338 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:25:54.339 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:25:54.339 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:25:54.339 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:25:54.342 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:25:54.342 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:25:54.344 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:25:54.344 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:25:54.344 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:25:54.346 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:25:54.346 | [STDERR]            ^^^^
+2026-11-18 14:25:54.346 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:25:54.347 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_28_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 29416 | Started: 2026-11-18 14:26:03
+===========================================================================
+2026-11-18 14:26:03.458 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:26:17.220 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 80 raw candidate boxes
+2026-11-18 14:26:17.221 | [STDERR] [site_roi] Area-filtered candidates: 78 of 80
+2026-11-18 14:27:02.849 | [STDERR] [site_roi] SigLIP verified candidates: 62 of 78
+2026-11-18 14:27:02.851 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:27:02.853 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:27:02.853 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:27:02.853 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:27:02.855 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:27:02.855 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:27:02.855 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:27:02.855 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:27:02.855 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:27:02.857 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:27:02.857 | [STDERR]            ^^^^
+2026-11-18 14:27:02.857 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:27:02.859 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_29_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 24620 | Started: 2026-11-18 14:27:11
+===========================================================================
+2026-11-18 14:27:11.416 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:27:25.136 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 85 raw candidate boxes
+2026-11-18 14:27:25.138 | [STDERR] [site_roi] Area-filtered candidates: 83 of 85
+2026-11-18 14:28:12.701 | [STDERR] [site_roi] SigLIP verified candidates: 71 of 83
+2026-11-18 14:28:12.703 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:28:12.703 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:28:12.705 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:28:12.705 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:28:12.705 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:28:12.705 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:28:12.707 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:28:12.707 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:28:12.707 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:28:12.707 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:28:12.707 | [STDERR]            ^^^^
+2026-11-18 14:28:12.707 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:28:12.709 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_30_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 5428 | Started: 2026-11-18 14:28:21
+===========================================================================
+2026-11-18 14:28:21.047 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:28:34.821 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 76 raw candidate boxes
+2026-11-18 14:28:34.823 | [STDERR] [site_roi] Area-filtered candidates: 75 of 76
+2026-11-18 14:29:30.441 | [STDERR] [site_roi] SigLIP verified candidates: 64 of 75
+2026-11-18 14:29:30.453 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:29:30.453 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:29:30.453 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:29:30.453 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:29:30.453 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:29:30.453 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:29:30.453 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:29:30.453 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:29:30.453 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:29:30.453 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:29:30.453 | [STDERR]            ^^^^
+2026-11-18 14:29:30.453 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:29:30.453 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_31_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 35788 | Started: 2026-11-18 14:29:43
+===========================================================================
+2026-11-18 14:29:43.288 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:30:16.549 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 76 raw candidate boxes
+2026-11-18 14:30:16.552 | [STDERR] [site_roi] Area-filtered candidates: 75 of 76
+2026-11-18 14:32:00.266 | [STDERR] [site_roi] SigLIP verified candidates: 63 of 75
+2026-11-18 14:32:00.266 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:32:00.270 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:32:00.270 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:32:00.270 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:32:00.272 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:32:00.272 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:32:00.273 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:32:00.273 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:32:00.274 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:32:00.274 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:32:00.275 | [STDERR]            ^^^^
+2026-11-18 14:32:00.275 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:32:00.276 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_32_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 4460 | Started: 2026-11-18 14:32:12
+===========================================================================
+2026-11-18 14:32:12.636 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:32:46.199 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 76 raw candidate boxes
+2026-11-18 14:32:46.201 | [STDERR] [site_roi] Area-filtered candidates: 75 of 76
+2026-11-18 14:34:27.726 | [STDERR] [site_roi] SigLIP verified candidates: 59 of 75
+2026-11-18 14:34:27.728 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:34:27.729 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:34:27.729 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:34:27.731 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:34:27.731 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:34:27.731 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:34:27.732 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:34:27.732 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:34:27.732 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:34:27.733 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:34:27.733 | [STDERR]            ^^^^
+2026-11-18 14:34:27.734 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:34:27.735 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_33_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 21316 | Started: 2026-11-18 14:34:38
+===========================================================================
+2026-11-18 14:34:38.830 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:35:12.080 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 88 raw candidate boxes
+2026-11-18 14:35:12.082 | [STDERR] [site_roi] Area-filtered candidates: 87 of 88
+2026-11-18 14:37:05.573 | [STDERR] [site_roi] SigLIP verified candidates: 76 of 87
+2026-11-18 14:37:05.576 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:37:05.578 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:37:05.578 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:37:05.578 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:37:05.579 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:37:05.579 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:37:05.579 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:37:05.579 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:37:05.579 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:37:05.581 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:37:05.581 | [STDERR]            ^^^^
+2026-11-18 14:37:05.582 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:37:05.583 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_34_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 28220 | Started: 2026-11-18 14:37:18
+===========================================================================
+2026-11-18 14:37:18.549 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:37:52.341 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 91 raw candidate boxes
+2026-11-18 14:37:52.342 | [STDERR] [site_roi] Area-filtered candidates: 90 of 91
+2026-11-18 14:39:50.208 | [STDERR] [site_roi] SigLIP verified candidates: 80 of 90
+2026-11-18 14:39:50.210 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:39:50.213 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:39:50.215 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:39:50.215 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:39:50.216 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:39:50.216 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:39:50.217 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:39:50.218 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:39:50.218 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:39:50.219 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:39:50.219 | [STDERR]            ^^^^
+2026-11-18 14:39:50.220 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:39:50.223 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_35_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 8284 | Started: 2026-11-18 14:40:03
+===========================================================================
+2026-11-18 14:40:03.301 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:40:36.665 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 70 raw candidate boxes
+2026-11-18 14:40:36.667 | [STDERR] [site_roi] Area-filtered candidates: 70 of 70
+2026-11-18 14:42:15.804 | [STDERR] [site_roi] SigLIP verified candidates: 43 of 70
+2026-11-18 14:42:15.805 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:42:15.807 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:42:15.809 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:42:15.809 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:42:15.810 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:42:15.810 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:42:15.811 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:42:15.811 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:42:15.811 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:42:15.813 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:42:15.814 | [STDERR]            ^^^^
+2026-11-18 14:42:15.815 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:42:15.816 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_36_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 30096 | Started: 2026-11-18 14:42:28
+===========================================================================
+2026-11-18 14:42:28.949 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:43:01.460 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 71 raw candidate boxes
+2026-11-18 14:43:01.463 | [STDERR] [site_roi] Area-filtered candidates: 71 of 71
+2026-11-18 14:43:43.996 | [STDERR] [site_roi] SigLIP verified candidates: 45 of 71
+2026-11-18 14:43:43.996 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:43:43.998 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:43:43.998 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:43:43.999 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:43:43.999 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:43:44.000 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:43:44.000 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:43:44.000 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:43:44.000 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:43:44.001 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:43:44.001 | [STDERR]            ^^^^
+2026-11-18 14:43:44.001 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:43:44.002 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_37_.jpg
+
+===========================================================================
+[LOGGER START] Session: pipeline | PID: 32544 | Started: 2026-11-18 14:43:51
+===========================================================================
+2026-11-18 14:43:51.792 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+2026-11-18 14:44:04.964 | [STDERR] [site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 62 raw candidate boxes
+2026-11-18 14:44:04.964 | [STDERR] [site_roi] Area-filtered candidates: 61 of 62
+2026-11-18 14:44:37.870 | [STDERR] [site_roi] SigLIP verified candidates: 43 of 61
+2026-11-18 14:44:37.872 | [STDERR] [site_roi] Execution failure: name 'math' is not defined
+2026-11-18 14:44:37.872 | [STDERR] Traceback (most recent call last):
+2026-11-18 14:44:37.874 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+2026-11-18 14:44:37.874 | [STDERR]     roi_data = detect_construction_site_roi(
+2026-11-18 14:44:37.874 | [STDERR]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:44:37.874 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+2026-11-18 14:44:37.874 | [STDERR]     poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+2026-11-18 14:44:37.874 | [STDERR]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18 14:44:37.876 | [STDERR]   File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+2026-11-18 14:44:37.876 | [STDERR]     dist = math.hypot(dx, dy)
+2026-11-18 14:44:37.876 | [STDERR]            ^^^^
+2026-11-18 14:44:37.876 | [STDERR] NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+2026-11-18 14:44:37.878 | [STDERR] No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_38_.jpg

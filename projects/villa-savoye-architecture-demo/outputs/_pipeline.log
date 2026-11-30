@@ -1,0 +1,140 @@
+1795546319.082 | [worker] starting (gen 2): loading models, one time only
+1795546319.141 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1795546320.166 | [[serve]] waiting
+1795546320.168 | [[stage]] step=models
+1795546322.638 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1795546322.652 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1795546322.706 | [[tstep]] t=+2.542 dt=0.057 step=load.gd_proc
+1795546322.710 | [models] loading Grounding DINO weights onto cpu...
+1795546323.104 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1795546323.372 | Loading weights:  30%|##9       | 291/978 [00:00<00:00, 2617.31it/s]
+1795546323.383 | Loading weights:  57%|#####6    | 553/978 [00:00<00:00, 1350.69it/s]
+1795546323.384 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 2502.37it/s]
+1795546323.410 | [[tstep]] t=+3.244 dt=0.701 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1795546323.419 | [[tstep]] t=+3.252 dt=0.008 step=load.gd_to dev=cpu
+1795546323.420 | [models] Grounding DINO loaded successfully on cpu
+1795546323.421 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1795546323.422 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1795546323.588 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1795546323.591 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 4174.04it/s]
+1795546323.596 | [[tstep]] t=+3.430 dt=0.177 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1795546323.599 | [[tstep]] t=+3.432 dt=0.002 step=load.sam_to dev=cpu
+1795546323.600 | [models] loading SAM2 processor...
+1795546323.608 | [[tstep]] t=+3.441 dt=0.008 step=load.sam_proc
+1795546323.608 | [models] SAM2 loaded successfully on cpu
+1795546323.609 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1795546323.609 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1795546323.621 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1795546323.625 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1795546325.722 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1795546325.837 | Loading weights:  11%|#1        | 46/408 [00:00<00:00, 459.37it/s]
+1795546325.855 | Loading weights:  23%|##2       | 92/408 [00:00<00:00, 422.56it/s]
+1795546325.856 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 1752.54it/s]
+1795546325.867 | [[tstep]] t=+5.702 dt=2.259 step=load.verifier model=google/siglip2-base-patch16-224
+1795546325.870 | [models] SigLIP2 verifier loaded successfully on cpu
+1795546325.871 | [[tstep]] t=+5.703 dt=0.001 step=models.devices gd=cpu sam=cpu verifier=cpu
+1795546325.871 | [[ready]]
+1795546325.871 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795546325.871 | [time] worker-boot 6.8s (spawn -> models resident, one time only)
+1795546325.873 | [worker] models resident
+1795546325.876 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1795546325.877 | [time] first-marker 0.00s after submit
+1795546325.878 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\villa-savoye-architecture-demo\outputs
+1795546325.878 | profile: building (3 classes)
+1795546325.879 | [[tstep]] t=+0.003 dt=0.001 step=job.prepare id=546325873
+1795546325.879 | [[stage]] file=villa_savoye_aerial.jpg step=loading
+1795546325.887 | [[tstep]] t=+0.013 dt=0.007 step=image.decode file=villa_savoye_aerial.jpg
+1795546325.888 |      site roi: loaded confirmed perimeter (87.8% frame coverage)
+1795546325.907 | [[stage]] file=villa_savoye_aerial.jpg step=detecting
+1795546325.912 | [[pass]] class=column index=1/3 tiles=1 on cpu
+1795546325.913 | [[pass]] class=column index=1/3 tiles=1/1 (batch_size=1 on cpu)
+1795546336.418 | [[pass_done]] class=column found=18 on cpu elapsed_s=10.5
+1795546336.529 | [[pass]] class=wall index=2/3 tiles=1 on cpu
+1795546336.531 | [[pass]] class=wall index=2/3 tiles=1/1 (batch_size=1 on cpu)
+1795546346.947 | [[pass_done]] class=wall found=25 on cpu elapsed_s=10.4
+1795546347.043 | [[pass]] class=slab index=3/3 tiles=1 on cpu
+1795546347.044 | [[pass]] class=slab index=3/3 tiles=1/1 (batch_size=1 on cpu)
+1795546357.825 | [[pass_done]] class=slab found=29 on cpu elapsed_s=10.8
+1795546357.926 |      gates: 63 discarded, 5 kept as unconfirmed (12 confirmed)
+1795546357.932 | [[tstep]] t=+32.058 dt=0.002 step=collect file=villa_savoye_aerial.jpg raw=72
+1795546357.933 | [[tstep]] t=+32.058 dt=0.000 step=site.gate file=villa_savoye_aerial.jpg
+1795546365.338 | [[tstep]] t=+39.465 dt=7.407 step=verify.forward file=villa_savoye_aerial.jpg crops=12 dev=cpu
+1795546365.340 | [[tstep]] t=+39.466 dt=0.000 step=verify.tiers file=villa_savoye_aerial.jpg crops=12
+1795546365.341 |      verify: 4 distractor crop(s) rejected
+1795546365.342 | [[tstep]] t=+39.467 dt=0.000 step=seg.resize file=villa_savoye_aerial.jpg n_boxes=13
+1795546365.343 | [[stage]] file=villa_savoye_aerial.jpg step=segmenting
+1795546365.343 | [[tstep]] t=+39.468 dt=0.000 step=sam.pre n_boxes=13
+1795546370.398 | [[tstep]] t=+44.525 dt=5.057 step=sam.forward dev=cpu
+1795546370.429 | [[tstep]] t=+44.556 dt=0.030 step=seg.masks file=villa_savoye_aerial.jpg in_dets=13
+1795546370.431 |      tiers: 7 confirmed, 4 unconfirmed
+1795546370.432 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1795546370.434 | [[tstep]] t=+44.559 dt=0.001 step=render.json file=villa_savoye_aerial.jpg dets=11
+1795546370.435 | [ok] villa_savoye_aerial.jpg  (700x700)
+1795546370.435 |      detect 32.04s | segment 5.09s | render 0.0s | 11 element(s)
+1795546370.436 |        - column: 5 (+4 to review)
+1795546370.436 |        - wall: 1
+1795546370.437 |        - slab: 1
+1795546370.534 | [[done]] file=villa_savoye_aerial.jpg elapsed=44.66
+1795546373.267 | [time] pg-sync 2.021s
+1795546373.334 | [bim] Analysis updated: 8.2% verified completion
+1795546373.337 | [time] dashboard-rebuild 2.802s
+1795546373.339 | [[tstep]] t=+44.774 dt=0.216 step=render.annotated file=villa_savoye_aerial.jpg dets=11
+1795546373.339 | [[tstep]] t=+44.840 dt=0.066 step=render.boxes file=villa_savoye_aerial.jpg dets=11
+1795546373.340 | [[tstep]] t=+44.885 dt=0.045 step=render.masks file=villa_savoye_aerial.jpg dets=11
+1795546373.340 | [[stage]] step=storey
+1795546397.348 | [[tstep]] t=+71.474 dt=26.587 step=storey.subprocess n=1
+1795546397.350 | {"stem": "villa_savoye_aerial", "status": "ok", "storey_index": null, "storey_symbol": "top", "storey_label": "Top floor", "provider": "ollama"}
+1795546397.350 | {"ok": true, "summary": {"ok": 1, "cached": 0, "manual": 0, "failed": 0}, "out": "C:\\Users\\ASUS\\Desktop\\construction monitoring\\projects\\villa-savoye-architecture-demo\\outputs"}
+1795546397.351 | [[tstep]] t=+71.475 dt=0.002 step=storey.rc rc=0 n=1
+1795546397.351 | [[job_done]] id=546325873 failures=0 elements=11
+1795546397.352 | === TIMING ===
+1795546397.353 | [time] warm-job 71.5s (stdin submit -> job_done)
+1795546397.356 | [time] job-wall 78.3s (server-side, submit to settle)
+1795546397.354 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795546397.359 |       32.04s  detect         file=villa_savoye_aerial.jpg raw=72
+1795546397.360 |       26.59s  storey         images=1
+1795546397.360 |        7.41s  verify         file=villa_savoye_aerial.jpg crops=12
+1795546397.362 |        5.70s  models-load    device=cpu
+1795546397.363 |        5.09s  segment        file=villa_savoye_aerial.jpg dets=11
+1795546397.365 |        0.01s  decode         file=villa_savoye_aerial.jpg
+1795546397.367 |        0.00s  collect        file=villa_savoye_aerial.jpg dets=17
+1795546397.368 |        0.00s  render         file=villa_savoye_aerial.jpg dets=11
+1795546397.369 |       76.85s  TOTAL
+1795546397.370 | === TRACE (per step) ===
+1795546397.371 |        t(s)    dt(s)  step
+1795546397.371 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+1795546397.372 |   +   0.003    0.001  job.prepare                id=546325873
+1795546397.373 |   +   0.013    0.007  image.decode               file=villa_savoye_aerial.jpg
+1795546397.373 |   +  32.058    0.002  collect                    file=villa_savoye_aerial.jpg raw=72
+1795546397.374 |   +  32.058    0.000  site.gate                  file=villa_savoye_aerial.jpg
+1795546397.374 |   +  39.465    7.407  verify.forward             file=villa_savoye_aerial.jpg crops=12 dev=cpu
+1795546397.375 |   +  39.466    0.000  verify.tiers               file=villa_savoye_aerial.jpg crops=12
+1795546397.376 |   +  39.467    0.000  seg.resize                 file=villa_savoye_aerial.jpg n_boxes=13
+1795546397.376 |   +  39.468    0.000  sam.pre                    n_boxes=13
+1795546397.376 |   +  44.525    5.057  sam.forward                dev=cpu
+1795546397.377 |   +  44.556    0.030  seg.masks                  file=villa_savoye_aerial.jpg in_dets=13
+1795546397.377 |   +  44.559    0.001  render.json                file=villa_savoye_aerial.jpg dets=11
+1795546397.378 |   +  44.774    0.216  render.annotated           file=villa_savoye_aerial.jpg dets=11
+1795546397.378 |   +  44.840    0.066  render.boxes               file=villa_savoye_aerial.jpg dets=11
+1795546397.378 |   +  44.885    0.045  render.masks               file=villa_savoye_aerial.jpg dets=11
+1795546397.379 |   +  71.474   26.587  storey.subprocess          n=1
+1795546397.379 |   +  71.475    0.002  storey.rc                  rc=0 n=1
+1795546397.379 | === ACCOUNT (where the wall clock went) ===
+1795546397.380 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795546397.380 |       32.04s  detect
+1795546397.380 |       26.59s  storey
+1795546397.381 |        7.41s  verify
+1795546397.381 |        5.70s  models-load
+1795546397.382 |        5.09s  segment
+1795546397.382 |        0.01s  decode
+1795546397.382 |        0.00s  collect
+1795546397.383 |        0.00s  render
+1795546397.383 |       76.85s  accounted stages
+1795546397.383 |       71.48s  job wall
+1795546397.384 |       -5.37s  UNACCOUNTED (-8%)  queue/spawn/IPC/IO/untimed work
+1795546397.384 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1795546397.384 |   job: 546325873
+1795546399.402 | [time] pg-sync 2.033s
+1795546399.475 | [bim] Analysis updated: 8.2% verified completion
+1795546399.478 | [time] dashboard-rebuild 2.119s
+1795546399.478 | [job] finished, dashboard rebuilt

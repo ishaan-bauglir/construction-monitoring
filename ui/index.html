@@ -351,6 +351,24 @@
         <div id="uploadProgress" class="upload-progress hidden" style="margin-top:8px; font-size:11px; color:var(--accent); font-weight:500;"></div>
       </div>
 
+      <!-- Optional BIM Model (.ifc only) Dropzone (OpenSpace Add-on) -->
+      <div id="bimDropZone" class="drop bim-drop" style="margin-top: 10px; border-style: dashed; border-color: #3b82f6; background: rgba(59, 130, 246, 0.04);">
+        <div class="drop-icon" style="color: #2563eb;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <b>Upload BIM Model (.ifc)</b>
+        <span id="bimStatusText">Optional add-on for deterministic 5D & milestone tracking</span>
+        <div class="drop-actions" style="margin-top: 6px; display: flex; gap: 6px; justify-content: center;">
+          <button type="button" id="btnBrowseBIM" class="btn btn-sm btn-ghost" style="font-size: 11px; padding: 4px 8px; font-weight: 600; color: #2563eb;">Select .ifc File</button>
+        </div>
+        <input id="bimFilePick" type="file" accept=".ifc" hidden>
+        <div id="bimUploadProgress" class="upload-progress hidden" style="margin-top:6px; font-size:11px; color:#2563eb; font-weight:500;"></div>
+      </div>
+
       <div id=analyzeBox class=analyze>
         <div class=analyze-header>Detection Pipeline</div>
         <div class=mode-row>
@@ -646,6 +664,12 @@
                 </svg>
                 <span id="geoMapToggleText">Site Map</span>
               </button>
+              <button type="button" id="viewerBimBtn" class="ghost-sm hidden" style="display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#2563eb;border:1px solid #bfdbfe;background:#eff6ff;cursor:pointer;" title="Open OpenSpace-style side-by-side Photo vs BIM inspection">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>OpenSpace BIM View</span>
+              </button>
               <button type="button" id="reanalyzeBtn" class="ghost-sm"
                       title="Re-run AI detection on the photo you are viewing (uses the selected Thorough/Fast mode)">Re-analyze</button>
             </div>
@@ -710,6 +734,116 @@
                   </div>
                   <div class="split-pane-footer">
                     <span id="splitMetaB" class="split-meta-text">Comparison survey</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- OPENSPACE-STYLE BIM SPLIT CONTAINER (REALITY PHOTO ON LEFT, 3D BIM ON RIGHT) -->
+            <div id="bimSplitCompareContainer" class="split-compare-container hidden" aria-label="OpenSpace-style Photo vs BIM Comparison">
+              <div class="split-compare-toolbar">
+                <div class="split-toolbar-left">
+                  <span class="split-toolbar-badge" style="background:#2563eb; color:#fff;">OpenSpace BIM View</span>
+                  <span id="bimToolbarTitle" class="split-toolbar-title">As-Built Drone Photo vs As-Planned BIM</span>
+                </div>
+                <div class="split-toolbar-center">
+                  <div class="bim-slicer-wrap" style="display:flex; align-items:center; gap:8px; font-size:12px;">
+                    <span style="font-weight:600; color:var(--text-muted, #64748b);">Level:</span>
+                    <select id="bimStoreyFilter" class="ghost-sm" style="padding:2px 8px; font-size:11px;">
+                      <option value="all">All Storeys</option>
+                    </select>
+                    <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
+                      <input type="checkbox" id="bimHideSlabs" style="cursor:pointer;">
+                      <span>Hide Slabs (X-Ray Foundations)</span>
+                    </label>
+                  </div>
+                  <button type="button" id="btnBimPerspective" class="split-action-btn" title="Reset to natural 3D architectural perspective">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                      <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                      <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    <span>3D Orbit</span>
+                  </button>
+                  <button type="button" id="btnBimAlignToDrone" class="split-action-btn" title="Snap 3D BIM camera to match the drone image's GPS location and heading">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                    </svg>
+                    <span>Align to Drone</span>
+                  </button>
+                </div>
+                <div class="split-toolbar-right">
+                  <button type="button" id="bimSplitExitBtn" class="ghost-sm split-exit-btn" title="Exit BIM View">Exit BIM View</button>
+                </div>
+              </div>
+
+              <div class="split-compare-panes">
+                <!-- Left Pane: Top-Down Drone Image (Reality Capture) -->
+                <div class="split-pane pane-a">
+                  <div class="split-pane-header">
+                    <div class="split-pane-tag">
+                      <span class="split-dot dot-a" style="background:#10b981;"></span>
+                      <span class="split-role-label">Drone Reality Capture</span>
+                    </div>
+                    <span id="bimDroneDateBadge" class="split-date-badge">—</span>
+                  </div>
+                  <div id="bimDroneViewport" class="split-viewport" style="position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                    <img id="bimDroneImg" style="max-width:100%; max-height:100%; object-fit:contain; display:block;" alt="Drone Reality Capture">
+                    <svg id="bimOverlaySvg" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></svg>
+                  </div>
+                  <div class="split-pane-footer">
+                    <span id="bimDroneMeta" class="split-meta-text">As-Built Survey</span>
+                  </div>
+                </div>
+
+                <!-- Right Pane: Interactive 3D BIM Model (Design Intent) -->
+                <div class="split-pane pane-b">
+                  <div class="split-pane-header">
+                    <div class="split-pane-tag">
+                      <span class="split-dot dot-b" style="background:#3b82f6;"></span>
+                      <span class="split-role-label">3D BIM Model (OpenSpace Mode)</span>
+                    </div>
+                    <span id="bimModelBadge" class="split-date-badge">IFC 3D</span>
+                  </div>
+                  <div id="bim3dViewport" class="split-viewport" style="position:relative; background:#0f172a;">
+                    <canvas id="bim3dCanvas" style="width:100%; height:100%; display:block;"></canvas>
+                    <div class="bim-floating-legend" style="position:absolute; bottom:10px; right:10px; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:6px 10px; font-size:11px; color:#e2e8f0; display:flex; flex-direction:column; gap:4px; z-index:10;">
+                      <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#22c55e;"></span> <span>🟢 Verified Built (100%)</span></div>
+                      <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#eab308;"></span> <span>🟡 In Progress (Rebar/Formwork)</span></div>
+                      <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#14b8a6;"></span> <span>🔵 Inferred (Buried by Upper Slab)</span></div>
+                      <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:rgba(148,163,184,0.3); border:1px dashed #94a3b8;"></span> <span>⚪ Ghost (Planned / Unbuilt)</span></div>
+                    </div>
+                  </div>
+                  <div class="split-pane-footer" style="display:flex; justify-content:space-between;">
+                    <span id="bimModelMeta" class="split-meta-text">As-Planned IFC Design</span>
+                    <span id="bimOrbitTip" class="split-meta-text" style="color:#94a3b8;">Left Drag: Orbit | Right Drag: Pan | Scroll: Zoom</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- OpenSpace-style 5D Cost & Material Intelligence Bar -->
+              <div id="bimCostLedgerBar" class="bim-cost-ledger-bar" style="background:var(--card-bg, #1e293b); border-top:1px solid var(--border, #334155); padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:12px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <div>
+                    <span style="color:#94a3b8; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; display:block;">Active Milestone</span>
+                    <strong id="bimActiveMilestoneText" style="color:#22c55e; font-size:13px;">Foundations (100%)</strong>
+                  </div>
+                  <div style="height:24px; width:1px; background:#334155;"></div>
+                  <div>
+                    <span style="color:#94a3b8; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; display:block;">Concrete Poured</span>
+                    <strong id="bimConcreteText" style="color:#f8fafc; font-size:13px;">0 m³ / 0 m³ (0%)</strong>
+                  </div>
+                  <div style="height:24px; width:1px; background:#334155;"></div>
+                  <div>
+                    <span style="color:#94a3b8; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; display:block;">Rebar Placed</span>
+                    <strong id="bimRebarText" style="color:#f8fafc; font-size:13px;">0 tonnes / 0 tonnes</strong>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:16px;">
+                  <div>
+                    <span style="color:#94a3b8; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; display:block;">Financial Earned Value</span>
+                    <strong id="bimEarnedValueText" style="color:#38bdf8; font-size:14px;">$0 / $0 (0%)</strong>
                   </div>
                 </div>
               </div>
@@ -1566,5 +1700,8 @@
 <script>if (typeof L === "undefined") { document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\\/script>'); }</script>
 <script src="tutorial.js"></script>
 <script src="app.js?v=20261113_batch_roi"></script>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="bim_viewer.js"></script>
 </body>
 </html>

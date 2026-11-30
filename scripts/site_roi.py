@@ -9,6 +9,7 @@ off-site buildings, utility poles, trees).
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import traceback

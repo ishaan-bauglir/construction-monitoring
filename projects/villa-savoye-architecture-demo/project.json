@@ -1,0 +1,89 @@
+{
+  "id": "villa-savoye-architecture-demo",
+  "name": "Villa Savoye Architecture Demo",
+  "description": "Real aerial capture paired with genuine Villa Savoye IFC model",
+  "site_type": "building",
+  "site_type_name": "Building Construction",
+  "tracking_mode": "floor",
+  "geo_clustering": {
+    "enabled": false,
+    "radius_meters": 100,
+    "naming_prefix": "Tower Section"
+  },
+  "taxonomy": [
+    {
+      "name": "column",
+      "group": "columns",
+      "ifc": "IfcColumn",
+      "metric": "count",
+      "color": "#FF3B30",
+      "prompts": [
+        "a structural building column",
+        "a concrete pillar",
+        "a support column"
+      ],
+      "box_threshold": 0.3,
+      "text_threshold": 0.2,
+      "min_ratio": 1.1,
+      "min_area_frac": 0.0001,
+      "max_area_frac": 0.35,
+      "verify": [
+        "a photo of a concrete column",
+        "a photo of a concrete pillar"
+      ]
+    },
+    {
+      "name": "wall",
+      "group": "walls",
+      "ifc": "IfcWall",
+      "metric": "area",
+      "color": "#FF9500",
+      "prompts": [
+        "a white concrete building wall",
+        "a building facade wall",
+        "a concrete parapet wall",
+        "a vertical concrete wall"
+      ],
+      "box_threshold": 0.2,
+      "text_threshold": 0.15,
+      "min_area_frac": 0.002,
+      "max_area_frac": 0.8,
+      "verify": [
+        "a photo of a concrete wall",
+        "a photo of a building facade"
+      ]
+    },
+    {
+      "name": "slab",
+      "group": "slabs",
+      "ifc": "IfcSlab",
+      "metric": "area",
+      "color": "#0A84FF",
+      "prompts": [
+        "a building roof slab",
+        "a concrete roof terrace",
+        "a building roof deck",
+        "a concrete floor slab",
+        "a suspended concrete slab"
+      ],
+      "box_threshold": 0.2,
+      "text_threshold": 0.15,
+      "min_area_frac": 0.01,
+      "max_area_frac": 0.9,
+      "verify": [
+        "a photo of a concrete slab",
+        "a photo of a concrete roof terrace"
+      ]
+    }
+  ],
+  "stages": [],
+  "macro_milestones": [],
+  "created": "2026-11-25 00:18",
+  "engine": {
+    "mode": "thorough"
+  },
+  "automation": {
+    "enabled": false
+  },
+  "opened": "2026-11-26 12:17:46"
+}

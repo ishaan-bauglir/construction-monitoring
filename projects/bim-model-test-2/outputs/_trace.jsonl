@@ -1,0 +1,16 @@
+{"_job": "544238621", "wall_s": 719.1622343999334, "device": "cpu only | torch 2.13.0+cpu | no CUDA device visible", "env": {"hf_offline": "1", "cpus": 8, "trace": "on", "torch": "2.13.0+cpu", "cuda_available": false, "cuda": "", "torch_threads": 8}, "rows": 15, "at": "2026-11-24T23:59:17"}
+{"kind": "note", "step": "gpu.unavailable", "t": 0.002, "dt": 0.002, "why": "nvidia-smi_not_found"}
+{"kind": "step", "step": "job.prepare", "t": 0.004, "dt": 0.002, "id": 544238621}
+{"kind": "step", "step": "image.decode", "t": 0.124, "dt": 0.119, "file": "drone_top_down_survey.jpg"}
+{"kind": "step", "step": "collect", "t": 659.676, "dt": 0.111, "file": "drone_top_down_survey.jpg", "raw": 1369}
+{"kind": "step", "step": "site.gate", "t": 659.682, "dt": 0.006, "file": "drone_top_down_survey.jpg"}
+{"kind": "step", "step": "verify.forward", "t": 698.069, "dt": 38.383, "file": "drone_top_down_survey.jpg", "crops": 59, "dev": "cpu"}
+{"kind": "step", "step": "verify.tiers", "t": 698.07, "dt": 0.0, "file": "drone_top_down_survey.jpg", "crops": 59}
+{"kind": "step", "step": "seg.resize", "t": 698.105, "dt": 0.034, "file": "drone_top_down_survey.jpg", "n_boxes": 103}
+{"kind": "step", "step": "sam.pre", "t": 698.106, "dt": 0.0, "n_boxes": 103}
+{"kind": "step", "step": "sam.forward", "t": 713.301, "dt": 15.194, "dev": "cpu"}
+{"kind": "step", "step": "seg.masks", "t": 713.523, "dt": 0.222, "file": "drone_top_down_survey.jpg", "in_dets": 103}
+{"kind": "step", "step": "render.json", "t": 713.537, "dt": 0.006, "file": "drone_top_down_survey.jpg", "dets": 103}
+{"kind": "step", "step": "render.annotated", "t": 715.74, "dt": 2.211, "file": "drone_top_down_survey.jpg", "dets": 103}
+{"kind": "step", "step": "render.boxes", "t": 717.115, "dt": 1.374, "file": "drone_top_down_survey.jpg", "dets": 103}
+{"kind": "step", "step": "render.masks", "t": 719.141, "dt": 2.025, "file": "drone_top_down_survey.jpg", "dets": 103}

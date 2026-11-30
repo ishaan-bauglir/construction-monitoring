@@ -780,6 +780,13 @@ function renderAll() {
 
   syncGeoMapAvailability();
 
+  if (cap && typeof window.onActiveCaptureGeoChanged === "function") {
+    const coords = extractGpsCoords(cap);
+    if (coords && coords.length >= 2) {
+      window.onActiveCaptureGeoChanged(coords[0], coords[1], cap);
+    }
+  }
+
   loadElements().then(() => {
 
     drawElemLayer();
@@ -4664,6 +4671,13 @@ function drawTimeline() {
 
     d.className = "tdot" + (i === sel ? " active" : "");
 
+    const coords = extractGpsCoords(c);
+    if (coords && coords.length >= 2) {
+      d.setAttribute("data-lat", coords[0]);
+      d.setAttribute("data-lon", coords[1]);
+    }
+    d.setAttribute("data-stem", c.stem || "");
+
     d.innerHTML = `<div class="d1">${esc(c.date)}</div><div class="d2">${subTxt}</div>` +
 
       `<div class="bar"><i style="width:${pctAvg(c)}%"></i></div>`;
@@ -5880,9 +5894,11 @@ async function loadRoiStep(index) {
       if (r.status === 200 && r.body && r.body.roi) {
         res = r.body;
       } else {
-        const fallbackUrl = (r.body && r.body.image_url) || ((ACTIVE_PROJECT_ID)
+        const item = (PENDING_FILES || []).find(p => p.stem === stem);
+        let fallbackUrl = (r.body && r.body.image_url) || (item && item.thumb) || ((ACTIVE_PROJECT_ID)
           ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
-          : `/uploads/${stem}.jpg`);
+          : `/sample_images/${stem}.jpg`);
+        if (fallbackUrl && fallbackUrl.startsWith("../")) fallbackUrl = "/" + fallbackUrl.slice(3);
         res = {
           ok: true,
           error: (r.body && (r.body.error || r.body.notice)) || "",
@@ -5895,9 +5911,11 @@ async function loadRoiStep(index) {
       ROI_PROPOSAL_CACHE.set(stem, res);
     } catch (err) {
       if (badge) badge.classList.add("hidden");
-      const fallbackUrl = (ACTIVE_PROJECT_ID)
+      const item = (PENDING_FILES || []).find(p => p.stem === stem);
+      let fallbackUrl = (item && item.thumb) || ((ACTIVE_PROJECT_ID)
         ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg`
-        : `/uploads/${stem}.jpg`;
+        : `/sample_images/${stem}.jpg`);
+      if (fallbackUrl && fallbackUrl.startsWith("../")) fallbackUrl = "/" + fallbackUrl.slice(3);
       res = {
         ok: true,
         error: err.message,
@@ -5927,23 +5945,36 @@ async function loadRoiStep(index) {
     const imgEl = $("roiImage");
 
     if (imgEl && res.image_url) {
+      let resolvedSrc = res.image_url;
+      if (resolvedSrc.startsWith("../")) resolvedSrc = "/" + resolvedSrc.slice(3);
 
-      imgEl.src = res.image_url;
+      const loadImgWithFallbacks = async (primarySrc) => {
+        const candidates = [
+          primarySrc,
+          (typeof ACTIVE_PROJECT_ID !== "undefined" && ACTIVE_PROJECT_ID) ? `/projects/${ACTIVE_PROJECT_ID}/uploads/${stem}.jpg` : null,
+          `/uploads/${stem}.jpg`,
+          `/sample_images/${stem}.jpg`,
+          ((PENDING_FILES || []).find(p => p.stem === stem) || {}).thumb
+        ].filter(Boolean);
 
-      await new Promise(resolve => {
-
-        if (imgEl.complete && imgEl.naturalWidth) resolve();
-
-        else {
-
-          imgEl.onload = resolve;
-
-          imgEl.onerror = resolve;
-
+        for (const candidate of candidates) {
+          let srcToTry = candidate;
+          if (srcToTry.startsWith("../")) srcToTry = "/" + srcToTry.slice(3);
+          const ok = await new Promise(resolve => {
+            const tempImg = new Image();
+            tempImg.onload = () => resolve(true);
+            tempImg.onerror = () => resolve(false);
+            tempImg.src = srcToTry;
+          });
+          if (ok) {
+            imgEl.src = srcToTry;
+            return;
+          }
         }
+        imgEl.src = primarySrc;
+      };
 
-      });
-
+      await loadImgWithFallbacks(resolvedSrc);
     }
 
     ROI_MODAL_STATE.imgWidth = res.width || imgEl.naturalWidth || 1000;
@@ -8677,6 +8708,7 @@ function initNav() {
 function selectProject(p) {
 
   ACTIVE_PROJECT_ID = p.id === "root" ? null : p.id;
+  window.ACTIVE_PROJECT_ID = ACTIVE_PROJECT_ID;
 
   if (ACTIVE_PROJECT_ID) {
 
@@ -8755,6 +8787,8 @@ function selectProject(p) {
   loadPending();
 
   if (typeof updateAutomationWidget === "function") updateAutomationWidget(DATA?.project_meta);
+
+  if (window.BIMViewer?.checkProjectBim) window.BIMViewer.checkProjectBim(p.id);
 
 }
 
@@ -10891,66 +10925,79 @@ function initGeoMap() {
 
       wireTileErrorFallback(osmMap, "/api/map/tile/{z}/{x}/{y}?src=street");
 
+      // 6. Topographic Survey Sheet (Clean white drafting canvas for pure sienna/ochre contours)
+      const BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+      const sheetCanvas = L.tileLayer(BLANK_TILE, {
+        maxZoom: 20,
+        attribution: "Topographic Survey Sheet &mdash; Pure Elevation Contours"
+      });
+
+      // 7. Verified OpenTopoMap (Official SRTM topographic contour & hillshaded raster tiles)
+      const openTopoMap = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+        maxZoom: 17,
+        subdomains: ["a", "b", "c"],
+        attribution: "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)"
+      });
+
+      // 8. Verified Esri World Topographic Map
+      const esriTopoMap = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri &mdash; Topographic"
+      });
+
       GEO_MAP_BASE_LAYERS = {
-
         esri: esriSatellite,
-
+        sheet: sheetCanvas,
+        opentopo: openTopoMap,
+        esritopo: esriTopoMap,
         google: googleHybrid,
-
         proxy: serverSatellite,
-
         street: streetMap,
-
         osm: osmMap
-
       };
 
-      // Always load in Esri Satellite mode first (robust, standard, never blocked)
-
-      GEO_MAP = L.map("geoMapContainer", {
-
+      // Load in Esri Satellite mode by default for reliable immediate map display
+      GEO_MAP = window.GEO_MAP = L.map("geoMapContainer", {
         zoomControl: true,
-
         attributionControl: false,
-
         layers: [esriSatellite]
-
       }).setView([20.5937, 78.9629], 4);
 
       // Interactive layer switcher in top right
-
       const layerCtrl = L.control.layers({
-
+        "Topographic Survey Sheet (White / Brown)": sheetCanvas,
+        "Verified Topo (OpenTopoMap)": openTopoMap,
+        "Verified Topo (Esri Topo)": esriTopoMap,
         "Satellite (Esri)": esriSatellite,
-
         "Satellite (Google)": googleHybrid,
-
-        "Satellite (Server Proxy)": serverSatellite,
-
         "Street Map": streetMap,
-
         "OpenStreetMap": osmMap
-
       }, null, { position: "topright" }).addTo(GEO_MAP);
 
       GEO_MAP.on("baselayerchange", function(e) {
-
         const selEl = $("geoTileLayerSelect");
-
         if (selEl) {
-
-          if (e.name.includes("Esri")) selEl.value = "esri";
-
+          if (e.name.includes("Survey Sheet")) selEl.value = "sheet";
+          else if (e.name.includes("OpenTopoMap")) selEl.value = "opentopo";
+          else if (e.name.includes("Esri Topo")) selEl.value = "esritopo";
+          else if (e.name.includes("Esri")) selEl.value = "esri";
           else if (e.name.includes("Google")) selEl.value = "google";
-
           else if (e.name.includes("Proxy")) selEl.value = "proxy";
-
           else if (e.name.includes("Street")) selEl.value = "street";
-
           else if (e.name.includes("OpenStreetMap")) selEl.value = "osm";
-
         }
-
+        const mc = $("geoMapContainer");
+        if (mc) {
+          if (e.name.includes("Survey Sheet")) {
+            mc.style.backgroundColor = "#ffffff";
+            mc.style.backgroundImage = "radial-gradient(#e2e8f0 1.2px, transparent 1.2px)";
+            mc.style.backgroundSize = "24px 24px";
+          } else {
+            mc.style.backgroundColor = "";
+            mc.style.backgroundImage = "";
+            mc.style.backgroundSize = "";
+          }
+        }
       });
 
       // Trigger size calculation once loaded
@@ -11259,7 +11306,8 @@ function renderAllSiteSegmentationsOnMap(validCaps, curCap, bounds) {
 
   }
 
-  GEO_MAP_SITE_LAYER = L.layerGroup().addTo(GEO_MAP);
+  // Orange highlighted site segmentation blobs removed per user request
+  return null;
 
   validCaps.forEach((item, idx) => {
 
@@ -11271,37 +11319,24 @@ function renderAllSiteSegmentationsOnMap(validCaps, curCap, bounds) {
 
     const roi = c.site_roi || ALL_CAPTURES_ROI_CACHE.get(stem) || null;
 
-    if (!roi && stem && !ALL_CAPTURES_ROI_CACHE.has(stem)) {
-
-      // Fetch in background for next render
-
+    // Only query background ROI for the active capture to prevent network saturation and UI lagging
+    if (isCur && !roi && stem && !ALL_CAPTURES_ROI_CACHE.has(stem)) {
+      ALL_CAPTURES_ROI_CACHE.set(stem, null); // mark as requested to prevent duplicate parallel fetches
       api(apiUrl(`/captures/${encodeURIComponent(stem)}/roi`)).then(r => {
-
         if (r.status === 200 && r.body) {
-
           const payload = r.body.roi || r.body;
-
           if (payload && (payload.polygon || payload.box)) {
-
             ALL_CAPTURES_ROI_CACHE.set(stem, payload);
-
             c.site_roi = payload;
-
-            if (GEO_MAP_VISIBLE) updateGeoMap();
-
           }
-
         }
-
       }).catch(() => {});
-
     }
 
     const geom = computeCapGeoPolygon(c, roi);
-
-    if (!geom || geom.geoPoints.length < 3) return;
-
-    const geoPoints = geom.geoPoints;
+    if (!geom || !geom.geoPoints) return;
+    const geoPoints = geom.geoPoints.filter(p => Array.isArray(p) && p.length >= 2 && isValidLatLng(p[0], p[1]));
+    if (geoPoints.length < 3) return;
 
     const hasDetectedRoi = geom.hasDetectedRoi;
 
@@ -11607,139 +11642,8 @@ function updateGeoMap() {
 
   const bounds = [];
 
-  // 1. Draw Engineered Construction Corridor Alignment Ribbon (Metro Viaduct / Road Centerline)
-
-  if (validCaps.length > 1) {
-
-    const corridorGroup = L.layerGroup();
-
-    const allCoords = validCaps.map(item => item.coords);
-
-    // Outer corridor casing (bed footprint)
-
-    L.polyline(allCoords, {
-
-      color: "#0f172a",
-
-      weight: 10,
-
-      opacity: 0.65,
-
-      lineCap: "round",
-
-      lineJoin: "round",
-
-      interactive: false
-
-    }).addTo(corridorGroup);
-
-    // Inner glow ribbon
-
-    L.polyline(allCoords, {
-
-      color: "#1e293b",
-
-      weight: 6,
-
-      opacity: 0.9,
-
-      lineCap: "round",
-
-      lineJoin: "round",
-
-      interactive: false
-
-    }).addTo(corridorGroup);
-
-    // Segmented corridor lines colored by progress between sequential chainage waypoints
-
-    for (let i = 0; i < validCaps.length - 1; i++) {
-
-      const p1 = validCaps[i];
-
-      const p2 = validCaps[i + 1];
-
-      const c1 = p1.cap;
-
-      const c2 = p2.cap;
-
-      const pct1 = getCaptureProgressPercent(c1);
-
-      const pct2 = getCaptureProgressPercent(c2);
-
-      const avgPct = Math.round((pct1 + pct2) / 2);
-
-      // Status color matching Google Maps style navigation corridor
-
-      let segColor = "#64748b"; // Pending / unbuilt grey
-
-      let segStatus = "Upcoming / Ground Prep";
-
-      if (avgPct >= 80 || (c1.n_detections > 5 && c2.n_detections > 5)) {
-
-        segColor = "#10b981"; // Emerald Green = Structurally complete / Deck placed
-
-        segStatus = "Structurally Advanced / Completed";
-
-      } else if (avgPct >= 30 || (c1.n_detections > 0 || c2.n_detections > 0)) {
-
-        segColor = "#f59e0b"; // Amber = Active In-Progress (Piers / Pier Caps standing)
-
-        segStatus = "Active Works In Progress";
-
-      }
-
-      const segLine = L.polyline([p1.coords, p2.coords], {
-
-        color: segColor,
-
-        weight: 4.5,
-
-        opacity: 0.95,
-
-        lineCap: "round",
-
-        lineJoin: "round"
-
-      }).addTo(corridorGroup);
-
-      segLine.bindPopup(`
-
-        <div style="font-family:system-ui,sans-serif;font-size:12px;padding:4px 6px;">
-
-          <div style="font-weight:700;color:${segColor};margin-bottom:2px;">Alignment Span ${i + 1} → ${i + 2}</div>
-
-          <div>Status: <b>${segStatus}</b></div>
-
-          <div style="color:#64748b;font-size:11px;margin-top:2px;">Span: ${esc(c1.label || c1.stem)} to ${esc(c2.label || c2.stem)}</div>
-
-        </div>
-
-      `);
-
-    }
-
-    // Flight waypoint dashed trajectory line
-
-    L.polyline(allCoords, {
-
-      color: "#38bdf8",
-
-      weight: 1.5,
-
-      opacity: 0.75,
-
-      dashArray: "4, 6",
-
-      interactive: false
-
-    }).addTo(corridorGroup);
-
-    corridorGroup.addTo(GEO_MAP);
-
-    GEO_MAP_PATH_LAYER = corridorGroup;
-
-  }
+  // 1. Corridor alignment lines removed per user request (scrapped obsolete metro connection lines)
+  GEO_MAP_PATH_LAYER = null;
 
   // 2. Draw Camera FOV Orientation Cone for active capture
 
@@ -12074,23 +11978,27 @@ function wireGeoMap() {
   if (tileSelect) {
 
     tileSelect.onchange = () => {
-
       if (!GEO_MAP || !GEO_MAP_BASE_LAYERS) return;
-
-      const choice = tileSelect.value || "esri";
-
+      const choice = tileSelect.value || "sheet";
       GEO_MAP_CURRENT_BASE = choice;
-
       Object.values(GEO_MAP_BASE_LAYERS).forEach(l => {
-
         if (GEO_MAP.hasLayer(l)) GEO_MAP.removeLayer(l);
-
       });
-
-      const selectedLayer = GEO_MAP_BASE_LAYERS[choice] || GEO_MAP_BASE_LAYERS["esri"];
-
+      const selectedLayer = GEO_MAP_BASE_LAYERS[choice] || GEO_MAP_BASE_LAYERS["sheet"] || GEO_MAP_BASE_LAYERS["esri"];
       if (selectedLayer) selectedLayer.addTo(GEO_MAP);
 
+      const mc = $("geoMapContainer");
+      if (mc) {
+        if (choice === "sheet") {
+          mc.style.backgroundColor = "#ffffff";
+          mc.style.backgroundImage = "radial-gradient(#e2e8f0 1.2px, transparent 1.2px)";
+          mc.style.backgroundSize = "24px 24px";
+        } else {
+          mc.style.backgroundColor = "";
+          mc.style.backgroundImage = "";
+          mc.style.backgroundSize = "";
+        }
+      }
     };
 
   }
@@ -12182,137 +12090,12 @@ function wireGeoMap() {
   }
 
   const satDetectBtn = $("geoDetectSatBtn");
-
   if (satDetectBtn) {
-
-    satDetectBtn.onclick = async () => {
-
-      const analyzedCaps = (DATA?.captures || []);
-
-      const caps = analyzedCaps.length ? analyzedCaps : (window.PENDING || []);
-
-      const valid = caps.map(c => ({ cap: c, coords: extractGpsCoords(c) })).filter(item => Boolean(item.coords));
-
-      if (!valid.length) {
-
-        toast("No GPS coordinates available in this project to run satellite detection.", "warning");
-
-        return;
-
-      }
-
-      satDetectBtn.disabled = true;
-
-      satDetectBtn.textContent = "Scanning Tiles…";
-
-      toast(`Downloading satellite tiles across ${valid.length} project point(s) & running ML detector...`, "info");
-
-      if (!GEO_MAP_SAT_LAYER) {
-
-        GEO_MAP_SAT_LAYER = L.layerGroup().addTo(GEO_MAP);
-
-      }
-
-      const allSatBounds = [];
-
-      let totalCorridors = 0;
-
-      for (let i = 0; i < valid.length; i++) {
-
-        const item = valid[i];
-
-        const coords = item.coords;
-
-        try {
-
-          const r = await api(apiUrl("/map/detect-corridor"), {
-
-            method: "POST",
-
-            headers: { "Content-Type": "application/json" },
-
-            body: JSON.stringify({ lat: coords[0], lon: coords[1], zoom: 18 })
-
-          });
-
-          if (r.status === 200 && r.body && r.body.corridors && r.body.corridors.length) {
-
-            r.body.corridors.forEach(c => {
-
-              totalCorridors++;
-
-              // High-visibility glowing outer contour
-
-              L.polygon(c.polygon, {
-
-                color: "#059669",
-
-                weight: 7,
-
-                opacity: 0.5,
-
-                fill: false,
-
-                interactive: false
-
-              }).addTo(GEO_MAP_SAT_LAYER);
-
-              // Vivid Emerald polygon with crisp dashed center
-
-              const poly = L.polygon(c.polygon, {
-
-                color: "#10b981",
-
-                weight: 4,
-
-                opacity: 1.0,
-
-                fillColor: "#34d399",
-
-                fillOpacity: 0.50,
-
-                dashArray: "6, 4"
-
-              }).addTo(GEO_MAP_SAT_LAYER);
-
-              poly.bindPopup(`<b>Satellite ML Corridor</b><br>${esc(c.label)} (Sector ${i + 1})<br>Confidence: ${Math.round(c.confidence * 100)}%`);
-
-              c.polygon.forEach(pt => allSatBounds.push(pt));
-
-            });
-
-          }
-
-        } catch (e) {
-
-          // Continue scanning remaining points
-
-        }
-
-      }
-
-      if (totalCorridors > 0) {
-
-        if (allSatBounds.length) {
-
-          GEO_MAP.flyToBounds(allSatBounds, { padding: [30, 30], maxZoom: 18, duration: 1.25 });
-
-        }
-
-        toast(`Successfully marked ${totalCorridors} metro corridor structure(s) across all survey points!`, "success");
-
-      } else {
-
-        toast("No distinctive metro structures identified on satellite tiles for these locations.", "warning");
-
-      }
-
-      satDetectBtn.disabled = false;
-
-      satDetectBtn.textContent = "Spot Metro on Map";
-
-    };
-
+    satDetectBtn.remove();
+  }
+  if (GEO_MAP_SAT_LAYER && GEO_MAP) {
+    GEO_MAP.removeLayer(GEO_MAP_SAT_LAYER);
+    GEO_MAP_SAT_LAYER = null;
   }
 
   if (closeBtn) {
@@ -14684,6 +14467,11 @@ async function boot() {
 
     }
 
+  }
+
+  window.ACTIVE_PROJECT_ID = ACTIVE_PROJECT_ID;
+  if (window.BIMViewer?.checkProjectBim) {
+    window.BIMViewer.checkProjectBim(ACTIVE_PROJECT_ID || 'root');
   }
 
   closeProjectsModal();   // the Job Sites chooser stays closed until asked for

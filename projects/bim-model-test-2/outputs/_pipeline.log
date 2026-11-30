@@ -1,0 +1,146 @@
+1795544230.227 | [worker] starting (gen 1): loading models, one time only
+1795544230.310 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1795544231.572 | [[serve]] waiting
+1795544231.574 | [[stage]] step=models
+1795544234.545 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1795544234.559 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1795544234.615 | [[tstep]] t=+3.049 dt=0.062 step=load.gd_proc
+1795544234.622 | [models] loading Grounding DINO weights onto cpu...
+1795544235.028 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1795544235.407 | Loading weights:  22%|##2       | 218/978 [00:00<00:00, 2144.95it/s]
+1795544235.425 | Loading weights:  44%|####4     | 433/978 [00:00<00:00, 832.16it/s]
+1795544235.426 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1957.78it/s]
+1795544235.459 | [[tstep]] t=+3.887 dt=0.837 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1795544235.469 | [[tstep]] t=+3.897 dt=0.009 step=load.gd_to dev=cpu
+1795544235.470 | [models] Grounding DINO loaded successfully on cpu
+1795544235.470 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1795544235.472 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1795544235.682 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1795544235.691 | Loading weights:  33%|###3      | 102/309 [00:00<00:00, 1019.13it/s]
+1795544235.692 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 2838.82it/s]
+1795544235.699 | [[tstep]] t=+4.127 dt=0.229 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1795544235.702 | [[tstep]] t=+4.130 dt=0.003 step=load.sam_to dev=cpu
+1795544235.703 | [models] loading SAM2 processor...
+1795544235.714 | [[tstep]] t=+4.142 dt=0.011 step=load.sam_proc
+1795544235.715 | [models] SAM2 loaded successfully on cpu
+1795544235.716 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1795544235.717 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1795544235.737 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1795544235.738 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1795544238.217 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1795544238.397 | Loading weights:   8%|8         | 33/408 [00:00<00:01, 303.86it/s]
+1795544238.534 | Loading weights:  16%|#5        | 64/408 [00:00<00:01, 210.49it/s]
+1795544238.603 | Loading weights:  21%|##1       | 87/408 [00:00<00:01, 192.35it/s]
+1795544238.604 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 823.12it/s]
+1795544238.617 | [[tstep]] t=+7.046 dt=2.901 step=load.verifier model=google/siglip2-base-patch16-224
+1795544238.619 | [models] SigLIP2 verifier loaded successfully on cpu
+1795544238.619 | [[tstep]] t=+7.047 dt=0.001 step=models.devices gd=cpu sam=cpu verifier=cpu
+1795544238.620 | [[ready]]
+1795544238.620 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795544238.620 | [time] worker-boot 8.4s (spawn -> models resident, one time only)
+1795544238.621 | [worker] models resident
+1795544238.625 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1795544238.625 | [time] first-marker 0.00s after submit
+1795544238.626 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\bim-model-test-2\outputs
+1795544238.627 | profile: metro (5 classes)
+1795544238.628 | [[tstep]] t=+0.004 dt=0.002 step=job.prepare id=544238621
+1795544238.628 | [[stage]] file=drone_top_down_survey.jpg step=loading
+1795544238.747 | [[tstep]] t=+0.124 dt=0.119 step=image.decode file=drone_top_down_survey.jpg
+1795544238.749 |      site roi: loaded confirmed perimeter (21.8% frame coverage)
+1795544239.405 | [[stage]] file=drone_top_down_survey.jpg step=detecting
+1795544239.434 | [[pass]] class=pile_cap index=1/5 tiles=12 on cpu
+1795544239.437 | [[pass]] class=pile_cap index=1/5 tiles=12/12 (batch_size=12 on cpu)
+1795544381.349 | [[pass_done]] class=pile_cap found=252 on cpu elapsed_s=141.9
+1795544381.899 | [[pass]] class=pier index=2/5 tiles=12 on cpu
+1795544381.901 | [[pass]] class=pier index=2/5 tiles=12/12 (batch_size=12 on cpu)
+1795544509.980 | [[pass_done]] class=pier found=358 on cpu elapsed_s=128.1
+1795544510.517 | [[pass]] class=pier_cap index=3/5 tiles=12 on cpu
+1795544510.519 | [[pass]] class=pier_cap index=3/5 tiles=12/12 (batch_size=12 on cpu)
+1795544639.165 | [[pass_done]] class=pier_cap found=320 on cpu elapsed_s=128.6
+1795544639.762 | [[pass]] class=girder index=4/5 tiles=12 on cpu
+1795544639.764 | [[pass]] class=girder index=4/5 tiles=12/12 (batch_size=12 on cpu)
+1795544771.904 | [[pass_done]] class=girder found=267 on cpu elapsed_s=132.1
+1795544772.462 | [[pass]] class=deck_track index=5/5 tiles=12 on cpu
+1795544772.467 | [[pass]] class=deck_track index=5/5 tiles=12/12 (batch_size=12 on cpu)
+1795544897.477 | [[pass_done]] class=deck_track found=172 on cpu elapsed_s=125.0
+1795544898.297 |      gates: 1254 discarded, 52 kept as unconfirmed (63 confirmed)
+1795544898.300 | [[tstep]] t=+659.676 dt=0.111 step=collect file=drone_top_down_survey.jpg raw=1369
+1795544898.305 |      spatial gate: dropped 4 element(s) outside construction perimeter
+1795544898.306 | [[tstep]] t=+659.682 dt=0.006 step=site.gate file=drone_top_down_survey.jpg
+1795544936.692 | [[tstep]] t=+698.069 dt=38.383 step=verify.forward file=drone_top_down_survey.jpg crops=59 dev=cpu
+1795544936.693 | [[tstep]] t=+698.070 dt=0.000 step=verify.tiers file=drone_top_down_survey.jpg crops=59
+1795544936.694 |      verify: 8 distractor crop(s) rejected
+1795544936.727 | [[tstep]] t=+698.105 dt=0.034 step=seg.resize file=drone_top_down_survey.jpg n_boxes=103
+1795544936.729 | [[stage]] file=drone_top_down_survey.jpg step=segmenting
+1795544936.730 | [[tstep]] t=+698.106 dt=0.000 step=sam.pre n_boxes=103
+1795544945.380 |      [sam2] chunk 1/2: 64 boxes on cpu (8.65s)
+1795544951.922 |      [sam2] chunk 2/2: 39 boxes on cpu (6.54s)
+1795544951.924 | [[tstep]] t=+713.301 dt=15.194 step=sam.forward dev=cpu
+1795544952.134 | [[tstep]] t=+713.523 dt=0.222 step=seg.masks file=drone_top_down_survey.jpg in_dets=103
+1795544952.148 |      tiers: 51 confirmed, 52 unconfirmed
+1795544952.153 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1795544952.159 | [[tstep]] t=+713.537 dt=0.006 step=render.json file=drone_top_down_survey.jpg dets=103
+1795544952.160 | [ok] drone_top_down_survey.jpg  (4032x3024)
+1795544952.161 |      detect 659.44s | segment 15.57s | render 0.01s | 103 element(s)
+1795544952.162 |        - deck_track: 25 (+3 to review)
+1795544952.162 |        - pier: 15 (+13 to review)
+1795544952.163 |        - pile_cap: 7 (+2 to review)
+1795544952.163 |        - pier_cap: 3 (+27 to review)
+1795544952.164 |        - girder: 1 (+7 to review)
+1795544952.275 | [[done]] file=drone_top_down_survey.jpg elapsed=713.65
+1795544954.390 | [time] pg-sync 2.032s
+1795544956.726 | [bim] Analysis updated: 0.0% verified completion
+1795544956.771 | [time] dashboard-rebuild 4.492s
+1795544956.772 | [[tstep]] t=+715.740 dt=2.211 step=render.annotated file=drone_top_down_survey.jpg dets=103
+1795544956.773 | [[tstep]] t=+717.115 dt=1.374 step=render.boxes file=drone_top_down_survey.jpg dets=103
+1795544957.763 | [[tstep]] t=+719.141 dt=2.025 step=render.masks file=drone_top_down_survey.jpg dets=103
+1795544957.782 | [[job_done]] id=544238621 failures=0 elements=103
+1795544957.786 | === TIMING ===
+1795544957.786 | [time] warm-job 719.2s (stdin submit -> job_done)
+1795544957.787 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795544957.788 | [time] job-wall 727.6s (server-side, submit to settle)
+1795544957.789 |      659.44s  detect         file=drone_top_down_survey.jpg raw=1369
+1795544957.791 |       38.39s  verify         file=drone_top_down_survey.jpg crops=59
+1795544957.793 |       15.57s  segment        file=drone_top_down_survey.jpg dets=103
+1795544957.804 |        7.05s  models-load    device=cpu
+1795544957.810 |        0.12s  decode         file=drone_top_down_survey.jpg
+1795544957.811 |        0.12s  collect        file=drone_top_down_survey.jpg dets=111
+1795544957.811 |        0.01s  render         file=drone_top_down_survey.jpg dets=103
+1795544957.812 |        0.00s  storey         images=1
+1795544957.812 |      720.69s  TOTAL
+1795544957.813 | [time] pg-sync 0.000s
+1795544957.813 | === TRACE (per step) ===
+1795544957.814 |        t(s)    dt(s)  step
+1795544957.815 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+1795544957.816 |   +   0.004    0.002  job.prepare                id=544238621
+1795544957.816 |   +   0.124    0.119  image.decode               file=drone_top_down_survey.jpg
+1795544957.816 |   + 659.676    0.111  collect                    file=drone_top_down_survey.jpg raw=1369
+1795544957.817 |   + 659.682    0.006  site.gate                  file=drone_top_down_survey.jpg
+1795544957.817 |   + 698.069   38.383  verify.forward             file=drone_top_down_survey.jpg crops=59 dev=cpu
+1795544957.818 |   + 698.070    0.000  verify.tiers               file=drone_top_down_survey.jpg crops=59
+1795544957.818 |   + 698.105    0.034  seg.resize                 file=drone_top_down_survey.jpg n_boxes=103
+1795544957.818 |   + 698.106    0.000  sam.pre                    n_boxes=103
+1795544957.819 |   + 713.301   15.194  sam.forward                dev=cpu
+1795544957.819 |   + 713.523    0.222  seg.masks                  file=drone_top_down_survey.jpg in_dets=103
+1795544957.820 |   + 713.537    0.006  render.json                file=drone_top_down_survey.jpg dets=103
+1795544957.820 |   + 715.740    2.211  render.annotated           file=drone_top_down_survey.jpg dets=103
+1795544957.821 |   + 717.115    1.374  render.boxes               file=drone_top_down_survey.jpg dets=103
+1795544957.821 |   + 719.141    2.025  render.masks               file=drone_top_down_survey.jpg dets=103
+1795544957.822 | === ACCOUNT (where the wall clock went) ===
+1795544957.822 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1795544957.822 |      659.44s  detect
+1795544957.823 |       38.39s  verify
+1795544957.823 |       15.57s  segment
+1795544957.824 |        7.05s  models-load
+1795544957.825 |        0.12s  decode
+1795544957.825 |        0.12s  collect
+1795544957.826 |        0.01s  render
+1795544957.826 |        0.00s  storey
+1795544957.826 |      720.69s  accounted stages
+1795544957.827 |      719.16s  job wall
+1795544957.827 |       -1.53s  UNACCOUNTED (-0%)  queue/spawn/IPC/IO/untimed work
+1795544957.828 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1795544957.828 |   job: 544238621
+1795544957.989 | [bim] Analysis updated: 0.0% verified completion
+1795544957.995 | [time] dashboard-rebuild 0.206s
+1795544957.996 | [job] finished, dashboard rebuilt

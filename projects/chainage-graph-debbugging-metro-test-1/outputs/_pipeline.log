@@ -6922,3 +6922,323 @@
 1794563089.800 | [time] pg-sync 0.000s
 1794563089.800 | [time] dashboard-rebuild 1.443s
 1794563089.800 | [job] finished, dashboard rebuilt
+1794975761.031 | [worker] starting (gen 1): loading models, one time only
+1794975761.155 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1794975762.815 | [[serve]] waiting
+1794975762.819 | [[stage]] step=models
+1794975770.038 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1794975770.041 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1794975770.170 | [[tstep]] t=+7.355 dt=0.128 step=load.gd_proc
+1794975770.172 | [models] loading Grounding DINO weights onto cpu...
+1794975770.873 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1794975770.974 | Loading weights:   8%|7         | 78/978 [00:00<00:01, 775.59it/s]
+1794975771.407 | Loading weights:  31%|###1      | 305/978 [00:00<00:00, 1639.03it/s]
+1794975771.624 | Loading weights:  48%|####7     | 469/978 [00:00<00:00, 654.56it/s]
+1794975771.656 | Loading weights:  59%|#####8    | 576/978 [00:00<00:00, 597.07it/s]
+1794975771.657 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1107.25it/s]
+1794975771.709 | [[tstep]] t=+8.893 dt=1.536 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1794975771.724 | [[tstep]] t=+8.909 dt=0.015 step=load.gd_to dev=cpu
+1794975771.725 | [models] Grounding DINO loaded successfully on cpu
+1794975771.727 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1794975771.731 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1794975772.051 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1794975772.105 | Loading weights:  47%|####7     | 146/309 [00:00<00:00, 1398.38it/s]
+1794975772.107 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 1973.04it/s]
+1794975772.114 | [[tstep]] t=+9.299 dt=0.389 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1794975772.121 | [[tstep]] t=+9.305 dt=0.005 step=load.sam_to dev=cpu
+1794975772.121 | [models] loading SAM2 processor...
+1794975772.142 | [[tstep]] t=+9.327 dt=0.020 step=load.sam_proc
+1794975772.142 | [models] SAM2 loaded successfully on cpu
+1794975772.143 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1794975772.145 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1794975772.185 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1794975772.187 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1794975778.468 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1794975778.768 | Loading weights:  16%|#5        | 65/408 [00:00<00:00, 616.41it/s]
+1794975778.958 | Loading weights:  31%|###1      | 127/408 [00:00<00:00, 287.08it/s]
+1794975778.968 | Loading weights:  40%|####      | 165/408 [00:00<00:00, 250.58it/s]
+1794975778.969 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 673.18it/s]
+1794975778.990 | [[tstep]] t=+16.175 dt=6.845 step=load.verifier model=google/siglip2-base-patch16-224
+1794975778.991 | [models] SigLIP2 verifier loaded successfully on cpu
+1794975778.992 | [[tstep]] t=+16.176 dt=0.001 step=models.devices gd=cpu sam=cpu verifier=cpu
+1794975778.992 | [[ready]]
+1794975778.994 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1794975778.994 | [time] worker-boot 18.0s (spawn -> models resident, one time only)
+1794975778.994 | [worker] models resident
+1794975778.997 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1794975778.999 | [time] first-marker 0.00s after submit
+1794975778.999 | search phrase: "car" (1 prompt variant(s)), verify=on
+1794975779.000 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+1794975779.001 | profile: query (1 classes)
+1794975779.001 | [[tstep]] t=+0.004 dt=0.002 step=job.prepare id=975778994
+1794975779.002 | [[stage]] file=CMRL_Image_2_.jpg step=loading
+1794975779.183 | [[tstep]] t=+0.187 dt=0.181 step=image.decode file=CMRL_Image_2_.jpg
+1794975814.760 | [site_roi] Macro detection ('building under construction . concrete b...') -> 57 raw candidate boxes
+1794975814.764 | [site_roi] Area-filtered candidates: 57 of 57
+1794975814.765 | [[tstep]] t=+35.769 dt=35.578 step=site.roi file=CMRL_Image_2_.jpg
+1794975814.766 |      site roi warning: name 'math' is not defined; proceeding full-frame
+1794975814.767 | [[stage]] file=CMRL_Image_2_.jpg step=detecting
+1794975814.820 | [[pass]] class=car index=1/1 tiles=48 on cpu
+1794975814.822 | [[pass]] class=car index=1/1 tiles=1/48 (batch_size=1 on cpu)
+1794975840.028 | [[pass]] class=car index=1/1 tiles=2/48 (batch_size=1 on cpu)
+1794975866.024 | [[pass]] class=car index=1/1 tiles=3/48 (batch_size=1 on cpu)
+1794975890.862 | [[pass]] class=car index=1/1 tiles=4/48 (batch_size=1 on cpu)
+1794975895.615 | [roi-precompute] Precompute finished for CMRL_Image_100_ (rc=1)
+1794975895.615 | [roi-precompute] stderr for CMRL_Image_100_: [site_roi] Running on device: cpu for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_100_.jpg
+[site_roi] Loading Grounding DINO on cpu...
+
+Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+Loading weights:  16%|█▌        | 158/978 [00:00<00:00, 1572.13it/s]
+Loading weights:  55%|█████▌    | 541/978 [00:00<00:00, 1658.35it/s]
+Loading weights:  72%|███████▏  | 705/978 [00:00<00:00, 967.73it/s] 
+Loading weights: 100%|██████████| 978/978 [00:00<00:00, 1495.91it/s]
+[transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+
+Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+Loading weights:  70%|██████▉   | 216/309 [00:00<00:00, 1997.97it/s]
+Loading weights: 100%|██████████| 309/309 [00:00<00:00, 2703.10it/s]
+[site_roi] SAM 2.1 loaded on cpu
+[transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+[transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+
+Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+Loading weights:   6%|▋         | 26/408 [00:00<00:01, 251.35it/s]
+Loading weights:  13%|█▎        | 52/408 [00:00<00:01, 244.20it/s]
+Loading weights:  22%|██▏       | 89/408 [00:00<00:01, 297.49it/s]
+Loading weights:  29%|██▉       | 119/408 [00:00<00:01, 258.13it/s]
+Loading weights:  41%|████      | 168/408 [00:00<00:00, 304.33it/s]
+Loading weights:  56%|█████▌    | 227/408 [00:00<00:00, 381.68it/s]
+Loading weights:  70%|██████▉   | 284/408 [00:00<00:00, 419.09it/s]
+Loading weights: 100%|██████████| 408/408 [00:00<00:00, 484.26it/s]
+[site_roi] SigLIP2 verifier loaded on cpu
+[site_roi] Macro detection ('metro viaduct corridor . metro viaduct ....') -> 69 raw candidate boxes
+[site_roi] Area-filtered candidates: 69 of 69
+[site_roi] SigLIP verified candidates: 43 of 69
+[site_roi] Execution failure: name 'math' is not defined
+Traceback (most recent call last):
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 1142, in main
+    roi_data = detect_construction_site_roi(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 856, in detect_construction_site_roi
+    poly = fit_corridor_ribbon(top_cands, w, h, margin=max(35.0, min(w, h) * 0.015))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ASUS\Desktop\construction monitoring\scripts\site_roi.py", line 530, in fit_corridor_ribbon
+    dist = math.hypot(dx, dy)
+           ^^^^
+NameError: name 'math' is not defined. Did you mean: 'Path'? Or did you forget to import 'math'
+No distinctive construction site boundary detected for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_100_.jpg
+1794975895.630 | [roi-precompute] Background detecting perimeter for CMRL_Image_101_ on cpu...
+1794975912.964 | [worker] process EOF reached (exitcode=1)
+1794975912.968 | [time] warm-job 134.0s (stdin submit -> job_done)
+1794975912.969 | [worker] died mid-job (exitcode=1); falling back to cold run
+1794975912.969 | [search] "car" over 1 image(s); cold start - models load again for this batch
+1794975913.074 | [logger] Logging active -> C:\Users\ASUS\Desktop\construction monitoring\logs\server.log & C:\Users\ASUS\Desktop\construction monitoring\logs\error.log
+1794975913.116 | [roi-precompute] Precompute finished for CMRL_Image_101_ (rc=1)
+1794975913.116 | [roi-precompute] stderr for CMRL_Image_101_: [site_roi] Running on device: cpu for C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\uploads\CMRL_Image_101_.jpg
+[site_roi] Loading Grounding DINO on cpu...
+
+Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+Loading weights:   7%|▋         | 69/978 [00:00<00:01, 659.91it/s]
+Loading weights:  14%|█▍        | 135/978 [00:00<00:01, 621.95it/s]
+Loading weights:  28%|██▊       | 278/978 [00:00<00:00, 954.43it/s]
+Loading weights:  42%|████▏     | 411/978 [00:00<00:00, 611.21it/s]
+Loading weights:  50%|████▉     | 487/978 [00:00<00:01, 437.24it/s]
+Loading weights:  56%|█████▌    | 544/978 [00:01<00:01, 416.96it/s]
+Loading weights: 100%|██████████| 978/978 [00:01<00:00, 876.44it/s]
+[transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+
+Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+Loading weights:  64%|██████▍   | 197/309 [00:00<00:00, 1765.19it/s]
+Loading weights: 100%|██████████| 309/309 [00:00<00:00, 1981.09it/s]
+[site_roi] SAM 2.1 loaded on cpu
+[transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+[transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+
+Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+Loading weights:   5%|▌         | 21/408 [00:00<00:02, 182.11it/s]
+Loading weights:  10%|▉         | 40/408 [00:00<00:02, 136.92it/s]
+Loading weights:  18%|█▊        | 72/408 [00:00<00:01, 187.62it/s]
+Loading weights:  24%|██▍       | 98/408 [00:00<00:01, 199.05it/s]
+Loading weights:  33%|███▎      | 136/408 [00:00<00:01, 248.98it/s]
+Loading weights:  40%|███▉      | 162/408 [00:00<00:01, 219.06it/s]
+Loading weights:  48%|████▊     | 194/408 [00:00<00:00, 230.07it/s]
+Loading weights: 100%|██████████| 408/408 [00:00<00:00, 422.56it/s]
+[site_roi] SigLIP2 verifier loaded on cpu
+1794975914.458 | [[tstep]] t=+0.002 dt=0.002 step=gpu.unavailable why=nvidia-smi_not_found
+1794975914.460 | search phrase: "car" (1 prompt variant(s)), verify=on
+1794975914.460 | images: 1 -> C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+1794975914.462 | profile: query (1 classes)
+1794975914.462 | [[tstep]] t=+0.004 dt=0.002 step=job.prepare
+1794975914.462 | [[stage]] step=models
+1794975919.078 | [models] multi-gpu layout: Grounding DINO on cpu | SAM2 on cpu | SigLIP2 on cpu
+1794975919.080 | [models] loading Grounding DINO processor: IDEA-Research/grounding-dino-tiny
+1794975919.222 | [[tstep]] t=+4.767 dt=0.142 step=load.gd_proc
+1794975919.222 | [models] loading Grounding DINO weights onto cpu...
+1794975920.100 | Loading weights:   0%|          | 0/978 [00:00<?, ?it/s]
+1794975920.741 | Loading weights:  59%|#####8    | 577/978 [00:00<00:00, 5613.15it/s]
+1794975920.741 | Loading weights: 100%|##########| 978/978 [00:00<00:00, 1316.04it/s]
+1794975920.806 | [[tstep]] t=+6.350 dt=1.581 step=load.gd_weights model=IDEA-Research/grounding-dino-tiny
+1794975920.824 | [[tstep]] t=+6.368 dt=0.017 step=load.gd_to dev=cpu
+1794975920.824 | [models] Grounding DINO loaded successfully on cpu
+1794975920.826 | [models] loading SAM2 weights onto cpu: facebook/sam2.1-hiera-tiny...
+1794975920.830 | [transformers] You are using a model of type `sam2_video` to instantiate a model of type `sam2`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+1794975921.190 | Loading weights:   0%|          | 0/309 [00:00<?, ?it/s]
+1794975921.224 | Loading weights:  37%|###6      | 113/309 [00:00<00:00, 979.00it/s]
+1794975921.224 | Loading weights: 100%|##########| 309/309 [00:00<00:00, 2067.21it/s]
+1794975921.243 | [[tstep]] t=+6.788 dt=0.418 step=load.sam_weights model=facebook/sam2.1-hiera-tiny
+1794975921.251 | [[tstep]] t=+6.795 dt=0.006 step=load.sam_to dev=cpu
+1794975921.251 | [models] loading SAM2 processor...
+1794975921.275 | [[tstep]] t=+6.820 dt=0.023 step=load.sam_proc
+1794975921.277 | [models] SAM2 loaded successfully on cpu
+1794975921.277 | [models] loading SigLIP2 verifier onto cpu (batch_size=16): google/siglip2-base-patch16-224...
+1794975921.277 | [models] siglip2 verifier: google/siglip2-base-patch16-224
+1794975921.324 | [transformers] Model config: bos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49406. This may result in unexpected behavior.
+1794975921.324 | [transformers] Model config: eos_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 49407. This may result in unexpected behavior.
+1794975925.289 | Loading weights:   0%|          | 0/408 [00:00<?, ?it/s]
+1794975925.481 | Loading weights:  11%|#         | 44/408 [00:00<00:00, 389.79it/s]
+1794975925.714 | Loading weights:  20%|##        | 83/408 [00:00<00:01, 257.51it/s]
+1794975925.903 | Loading weights:  27%|##7       | 111/408 [00:00<00:01, 181.78it/s]
+1794975925.918 | Loading weights:  32%|###2      | 132/408 [00:00<00:01, 154.60it/s]
+1794975925.923 | Loading weights: 100%|##########| 408/408 [00:00<00:00, 549.87it/s]
+1794975925.947 | [[tstep]] t=+11.494 dt=4.669 step=load.verifier model=google/siglip2-base-patch16-224
+1794975925.947 | [models] SigLIP2 verifier loaded successfully on cpu
+1794975925.947 | [[tstep]] t=+11.495 dt=0.002 step=models.devices gd=cpu sam=cpu verifier=cpu
+1794975925.952 | [[device]] cpu only | torch 2.13.0+cpu | no CUDA device visible
+1794975925.953 | [[stage]] file=CMRL_Image_2_.jpg step=loading
+1794975926.138 | [[tstep]] t=+11.682 dt=0.184 step=image.decode file=CMRL_Image_2_.jpg
+1794975961.385 | [site_roi] Macro detection ('building under construction . concrete b...') -> 57 raw candidate boxes
+1794975961.387 | [site_roi] Area-filtered candidates: 57 of 57
+1794975961.388 | [[tstep]] t=+46.933 dt=35.247 step=site.roi file=CMRL_Image_2_.jpg
+1794975961.389 |      site roi warning: name 'math' is not defined; proceeding full-frame
+1794975961.390 | [[stage]] file=CMRL_Image_2_.jpg step=detecting
+1794975961.444 | [[pass]] class=car index=1/1 tiles=48 on cpu
+1794975961.446 | [[pass]] class=car index=1/1 tiles=1/48 (batch_size=1 on cpu)
+1794975984.957 | [[pass]] class=car index=1/1 tiles=2/48 (batch_size=1 on cpu)
+1794976006.844 | [[pass]] class=car index=1/1 tiles=3/48 (batch_size=1 on cpu)
+1794976028.531 | [[pass]] class=car index=1/1 tiles=4/48 (batch_size=1 on cpu)
+1794976051.551 | [[pass]] class=car index=1/1 tiles=5/48 (batch_size=1 on cpu)
+1794976075.283 | [[pass]] class=car index=1/1 tiles=6/48 (batch_size=1 on cpu)
+1794976099.025 | [[pass]] class=car index=1/1 tiles=7/48 (batch_size=1 on cpu)
+1794976122.555 | [[pass]] class=car index=1/1 tiles=8/48 (batch_size=1 on cpu)
+1794976146.188 | [[pass]] class=car index=1/1 tiles=9/48 (batch_size=1 on cpu)
+1794976169.592 | [[pass]] class=car index=1/1 tiles=10/48 (batch_size=1 on cpu)
+1794976193.139 | [[pass]] class=car index=1/1 tiles=11/48 (batch_size=1 on cpu)
+1794976216.954 | [[pass]] class=car index=1/1 tiles=12/48 (batch_size=1 on cpu)
+1794976240.429 | [[pass]] class=car index=1/1 tiles=13/48 (batch_size=1 on cpu)
+1794976263.904 | [[pass]] class=car index=1/1 tiles=14/48 (batch_size=1 on cpu)
+1794976287.190 | [[pass]] class=car index=1/1 tiles=15/48 (batch_size=1 on cpu)
+1794976310.304 | [[pass]] class=car index=1/1 tiles=16/48 (batch_size=1 on cpu)
+1794976334.138 | [[pass]] class=car index=1/1 tiles=17/48 (batch_size=1 on cpu)
+1794976358.407 | [[pass]] class=car index=1/1 tiles=18/48 (batch_size=1 on cpu)
+1794976382.534 | [[pass]] class=car index=1/1 tiles=19/48 (batch_size=1 on cpu)
+1794976406.478 | [[pass]] class=car index=1/1 tiles=20/48 (batch_size=1 on cpu)
+1794976429.766 | [[pass]] class=car index=1/1 tiles=21/48 (batch_size=1 on cpu)
+1794976453.337 | [[pass]] class=car index=1/1 tiles=22/48 (batch_size=1 on cpu)
+1794976476.961 | [[pass]] class=car index=1/1 tiles=23/48 (batch_size=1 on cpu)
+1794976501.316 | [[pass]] class=car index=1/1 tiles=24/48 (batch_size=1 on cpu)
+1794976525.278 | [[pass]] class=car index=1/1 tiles=25/48 (batch_size=1 on cpu)
+1794976549.279 | [[pass]] class=car index=1/1 tiles=26/48 (batch_size=1 on cpu)
+1794976573.359 | [[pass]] class=car index=1/1 tiles=27/48 (batch_size=1 on cpu)
+1794976597.470 | [[pass]] class=car index=1/1 tiles=28/48 (batch_size=1 on cpu)
+1794976621.965 | [[pass]] class=car index=1/1 tiles=29/48 (batch_size=1 on cpu)
+1794976646.662 | [[pass]] class=car index=1/1 tiles=30/48 (batch_size=1 on cpu)
+1794976671.316 | [[pass]] class=car index=1/1 tiles=31/48 (batch_size=1 on cpu)
+1794976695.248 | [[pass]] class=car index=1/1 tiles=32/48 (batch_size=1 on cpu)
+1794976719.616 | [[pass]] class=car index=1/1 tiles=33/48 (batch_size=1 on cpu)
+1794976744.324 | [[pass]] class=car index=1/1 tiles=34/48 (batch_size=1 on cpu)
+1794976768.869 | [[pass]] class=car index=1/1 tiles=35/48 (batch_size=1 on cpu)
+1794976793.517 | [[pass]] class=car index=1/1 tiles=36/48 (batch_size=1 on cpu)
+1794976818.324 | [[pass]] class=car index=1/1 tiles=37/48 (batch_size=1 on cpu)
+1794976843.072 | [[pass]] class=car index=1/1 tiles=38/48 (batch_size=1 on cpu)
+1794976867.795 | [[pass]] class=car index=1/1 tiles=39/48 (batch_size=1 on cpu)
+1794976892.301 | [[pass]] class=car index=1/1 tiles=40/48 (batch_size=1 on cpu)
+1794976915.806 | [[pass]] class=car index=1/1 tiles=41/48 (batch_size=1 on cpu)
+1794976939.995 | [[pass]] class=car index=1/1 tiles=42/48 (batch_size=1 on cpu)
+1794976964.336 | [[pass]] class=car index=1/1 tiles=43/48 (batch_size=1 on cpu)
+1794976988.887 | [[pass]] class=car index=1/1 tiles=44/48 (batch_size=1 on cpu)
+1794977013.194 | [[pass]] class=car index=1/1 tiles=45/48 (batch_size=1 on cpu)
+1794977037.860 | [[pass]] class=car index=1/1 tiles=46/48 (batch_size=1 on cpu)
+1794977062.503 | [[pass]] class=car index=1/1 tiles=47/48 (batch_size=1 on cpu)
+1794977086.886 | [[pass]] class=car index=1/1 tiles=48/48 (batch_size=1 on cpu)
+1794977111.540 | [[pass_done]] class=car found=739 on cpu elapsed_s=1150.1
+1794977111.958 |      gates: 471 discarded, 200 kept as unconfirmed (68 confirmed)
+1794977111.958 | [[tstep]] t=+1197.513 dt=0.231 step=collect file=CMRL_Image_2_.jpg raw=739
+1794977197.815 | [[tstep]] t=+1283.360 dt=85.846 step=verify.forward file=CMRL_Image_2_.jpg crops=68 dev=cpu
+1794977197.816 | [[tstep]] t=+1283.361 dt=0.000 step=verify.tiers file=CMRL_Image_2_.jpg crops=68
+1794977197.818 |      verify: 14 distractor crop(s) rejected
+1794977197.924 | [[tstep]] t=+1283.468 dt=0.106 step=seg.resize file=CMRL_Image_2_.jpg n_boxes=254
+1794977197.925 | [[stage]] file=CMRL_Image_2_.jpg step=segmenting
+1794977197.925 | [[tstep]] t=+1283.470 dt=0.000 step=sam.pre n_boxes=254
+1794977220.808 |      [sam2] chunk 1/4: 64 boxes on cpu (22.88s)
+1794977243.591 |      [sam2] chunk 2/4: 64 boxes on cpu (22.78s)
+1794977265.707 |      [sam2] chunk 3/4: 64 boxes on cpu (22.11s)
+1794977758.538 |      [sam2] chunk 4/4: 62 boxes on cpu (492.83s)
+1794977758.540 | [[tstep]] t=+1844.085 dt=560.614 step=sam.forward dev=cpu
+1794977759.600 | [[tstep]] t=+1845.148 dt=1.063 step=seg.masks file=CMRL_Image_2_.jpg in_dets=254
+1794977759.600 |      tiers: 54 confirmed, 194 unconfirmed
+1794977759.615 |      [render] async queue: _async_save_renders scheduled (1 pending background tasks)
+1794977759.637 | [[tstep]] t=+1845.183 dt=0.022 step=render.json file=CMRL_Image_2_.jpg dets=248
+1794977759.639 | [ok] CMRL_Image_2_.jpg  (4032x3024)
+1794977759.641 |      detect 1185.6s | segment 562.02s | render 0.01s | 248 element(s)
+1794977759.644 |        - car: 54 (+194 to review)
+1794977759.833 | [[done]] file=CMRL_Image_2_.jpg elapsed=1833.89
+1794977763.824 | [time] pg-sync 2.030s
+1794977763.826 | [time] dashboard-rebuild 3.987s
+1794977764.837 | [[tstep]] t=+1850.381 dt=5.230 step=render.annotated file=CMRL_Image_2_.jpg dets=248
+1794977767.211 | [[tstep]] t=+1852.757 dt=2.375 step=render.boxes file=CMRL_Image_2_.jpg dets=248
+1794977767.248 | === SUMMARY ===
+1794977767.250 | images: 1 | elements: 248 | model time: 1747.6s
+1794977767.250 | outputs in: C:\Users\ASUS\Desktop\construction monitoring\projects\chainage-graph-debbugging-metro-test-1\queries\car
+1794977767.250 | === TIMING ===
+1794977767.250 |   device    cpu only | torch 2.13.0+cpu | no CUDA device visible
+1794977767.250 |     1185.60s  detect         file=CMRL_Image_2_.jpg raw=739
+1794977767.250 |      562.02s  segment        file=CMRL_Image_2_.jpg dets=248
+1794977767.250 |       85.85s  verify         file=CMRL_Image_2_.jpg crops=68
+1794977767.260 |       11.49s  models-load    device=cpu
+1794977767.260 |        0.23s  collect        file=CMRL_Image_2_.jpg dets=268
+1794977767.260 |        0.18s  decode         file=CMRL_Image_2_.jpg
+1794977767.260 |        0.01s  render         file=CMRL_Image_2_.jpg dets=248
+1794977767.265 |        0.00s  storey         images=1
+1794977767.266 |     1845.38s  TOTAL
+1794977767.267 | === TRACE (per step) ===
+1794977767.269 |        t(s)    dt(s)  step
+1794977767.269 |   +   0.002    0.002  gpu.unavailable            why=nvidia-smi_not_found
+1794977767.269 |   +   0.004    0.002  job.prepare
+1794977767.269 |   +   4.767    0.142  load.gd_proc
+1794977767.269 |   +   6.350    1.581  load.gd_weights            model=IDEA-Research/grounding-dino-tiny
+1794977767.269 |   +   6.368    0.017  load.gd_to                 dev=cpu
+1794977767.269 |   +   6.788    0.418  load.sam_weights           model=facebook/sam2.1-hiera-tiny
+1794977767.269 |   +   6.795    0.006  load.sam_to                dev=cpu
+1794977767.278 |   +   6.820    0.023  load.sam_proc
+1794977767.278 |   +  11.494    4.669  load.verifier              model=google/siglip2-base-patch16-224
+1794977767.278 |   +  11.495    0.002  models.devices             gd=cpu sam=cpu verifier=cpu
+1794977767.283 |   +  11.682    0.184  image.decode               file=CMRL_Image_2_.jpg
+1794977767.283 |   +  46.933   35.247  site.roi                   file=CMRL_Image_2_.jpg
+1794977767.284 |   +1197.513    0.231  collect                    file=CMRL_Image_2_.jpg raw=739
+1794977767.285 |   +1283.360   85.846  verify.forward             file=CMRL_Image_2_.jpg crops=68 dev=cpu
+1794977767.285 |   +1283.361    0.000  verify.tiers               file=CMRL_Image_2_.jpg crops=68
+1794977767.287 |   +1283.468    0.106  seg.resize                 file=CMRL_Image_2_.jpg n_boxes=254
+1794977767.287 |   +1283.470    0.000  sam.pre                    n_boxes=254
+1794977767.287 |   +1844.085  560.614  sam.forward                dev=cpu
+1794977767.289 |   +1845.148    1.063  seg.masks                  file=CMRL_Image_2_.jpg in_dets=254
+1794977767.289 |   +1845.183    0.022  render.json                file=CMRL_Image_2_.jpg dets=248
+1794977767.289 |   +1850.381    5.230  render.annotated           file=CMRL_Image_2_.jpg dets=248
+1794977767.289 |   +1852.757    2.375  render.boxes               file=CMRL_Image_2_.jpg dets=248
+1794977767.289 | === ACCOUNT (where the wall clock went) ===
+1794977767.289 |   device: cpu only | torch 2.13.0+cpu | no CUDA device visible
+1794977767.289 |     1185.60s  detect
+1794977767.289 |      562.02s  segment
+1794977767.289 |       85.85s  verify
+1794977767.296 |       11.49s  models-load
+1794977767.298 |        0.23s  collect
+1794977767.299 |        0.18s  decode
+1794977767.300 |        0.01s  render
+1794977767.300 |        0.00s  storey
+1794977767.301 |     1845.38s  accounted stages
+1794977767.301 |     1852.79s  job wall
+1794977767.301 |        7.41s  UNACCOUNTED (0%)  queue/spawn/IPC/IO/untimed work
+1794977767.301 |   env: hf_offline=1 cpus=8 trace=on torch=2.13.0+cpu cuda_available=False cuda=- torch_threads=8
+1794977768.773 | [time] job-wall 152.0s (server-side, submit to settle)
+1794977770.268 | [time] pg-sync 0.000s
+1794977770.268 | [time] dashboard-rebuild 1.494s
+1794977770.268 | [job] finished, dashboard rebuilt

@@ -73,7 +73,7 @@ def _ctx(project_id: str | None):
     both. Home-page projects are the primary path; the legacy root keeps
     working so today's data never breaks.
     """
-    if project_id:
+    if project_id and project_id != "root":
         try:
             d = PS.project_dir(project_id)
         except ValueError:
@@ -104,7 +104,7 @@ def _ctx(project_id: str | None):
         "data": ROOT / "ui" / "data.json",
         "csv": ROOT / "outputs" / "progress_counts.csv",
         "queries": ROOT / "queries",
-        "url_base": "..",
+        "url_base": "",
     }
 
 # ---------------------------------------------------------------------------
@@ -593,6 +593,32 @@ def _load_captures_meta(ctx) -> dict:
         return {}
 
 
+def _load_classes_cfg(ctx) -> dict:
+    """Loads taxonomy classes for the project with colors, falling back to global config/classes.json."""
+    if ctx and ctx.get("dir"):
+        p_file = ctx["dir"] / "project.json"
+        if p_file.is_file():
+            try:
+                p_meta = json.loads(p_file.read_text(encoding="utf-8"))
+                tax = p_meta.get("taxonomy")
+                if isinstance(tax, list) and tax:
+                    return {
+                        "classes": [
+                            {"name": t.get("name"), "color": t.get("color", "#f59e0b"), "group": t.get("group")}
+                            for t in tax if isinstance(t, dict) and t.get("name")
+                        ]
+                    }
+            except Exception:
+                pass
+    base_cfg_path = ROOT / "config" / "classes.json"
+    if base_cfg_path.is_file():
+        try:
+            return json.loads(base_cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"classes": []}
+
+
 def _save_captures_meta(ctx, meta: dict) -> None:
     keep = {k: v for k, v in meta.items() if not str(k).startswith("_")}
     if not ctx["id"]:
@@ -663,8 +689,11 @@ def _roi_precompute_worker(worker_dev: str = None):
                     if len(res_data.get("polygon") or []) >= 3:
                         _log(f"[roi-precompute] Successfully precomputed perimeter for {stem} on {dev}")
                     else:
-                        roi_file.unlink(missing_ok=True)
-                        _log(f"[roi-precompute] Precompute returned empty polygon for {stem}, cleaned up.")
+                        # Write structured marker so this capture is not re-computed repeatedly
+                        res_data["version"] = 2
+                        res_data["method"] = "none"
+                        roi_file.write_text(json.dumps(res_data, indent=2), encoding="utf-8")
+                        _log(f"[roi-precompute] Precompute found no corridor boundary for {stem}, saved non-retry marker.")
                 except Exception:
                     pass
             else:
@@ -682,11 +711,15 @@ def _ensure_roi_precompute_worker():
     global _ROI_PRECOMPUTE_THREADS
     with _ROI_PRECOMPUTE_LOCK:
         ranked = RT.cuda_devices_ranked()
-        target_threads = min(4, max(1, len(ranked))) if ranked else 1
+        # On CPU-only hardware, heavy multi-model Transformer inference (Grounding DINO + SAM 2 + SigLIP 2)
+        # saturates all CPU cores and chokes web request handling and map rendering.
+        if not ranked:
+            return
+        target_threads = min(4, max(1, len(ranked)))
         _ROI_PRECOMPUTE_THREADS = [t for t in _ROI_PRECOMPUTE_THREADS if t.is_alive()]
         while len(_ROI_PRECOMPUTE_THREADS) < target_threads:
             idx = len(_ROI_PRECOMPUTE_THREADS)
-            dev = ranked[idx % len(ranked)] if ranked else RT.device()
+            dev = ranked[idx % len(ranked)]
             t = threading.Thread(target=_roi_precompute_worker, args=(dev,), daemon=True)
             t.start()
             _ROI_PRECOMPUTE_THREADS.append(t)
@@ -1281,7 +1314,98 @@ def _refresh_data(ctx=None) -> None:
     except Exception:  # noqa: BLE001
         pass
     _app_time("pg-sync", time.perf_counter() - _pg0)
+
+    # Reconcile drone captures against BIM model if present
+    try:
+        bim_dir = ctx["dir"] / "bim"
+        if (bim_dir / "elements.json").is_file() and (bim_dir / "hierarchy.json").is_file():
+            _reconcile_bim_analysis(ctx)
+    except Exception as exc:
+        _log(f"[bim] Auto-reconciliation skipped: {exc}")
+
     _app_time("dashboard-rebuild", time.perf_counter() - _t0)
+
+
+def _reconcile_bim_analysis(ctx) -> None:
+    """Executes spatial projection and hierarchy evaluation for projects with BIM."""
+    bim_dir = ctx["dir"] / "bim"
+    elements_file = bim_dir / "elements.json"
+    hierarchy_file = bim_dir / "hierarchy.json"
+    summary_file = bim_dir / "bim_summary.json"
+    if not (elements_file.is_file() and hierarchy_file.is_file()):
+        return
+
+    import bim_mapping as BM
+    elements = json.loads(elements_file.read_text(encoding="utf-8"))
+    dag = json.loads(hierarchy_file.read_text(encoding="utf-8"))
+
+    origin_lat, origin_lon, heading = 0.0, 0.0, 0.0
+    offset_e, offset_n = 0.0, 0.0
+    if summary_file.is_file():
+        sum_data = json.loads(summary_file.read_text(encoding="utf-8"))
+        geo = sum_data.get("georeference", {})
+        origin_lat = geo.get("origin_lat") or 0.0
+        origin_lon = geo.get("origin_lon") or 0.0
+        heading = geo.get("true_north_deg") or 0.0
+        offset_e = geo.get("offset_e_m") or 0.0
+        offset_n = geo.get("offset_n_m") or 0.0
+
+    captures = _load_captures_meta(ctx)
+    if origin_lat == 0.0 and origin_lon == 0.0:
+        for cap in captures.values():
+            if cap.get("gps") and len(cap["gps"]) >= 2:
+                origin_lat, origin_lon = float(cap["gps"][0]), float(cap["gps"][1])
+                break
+
+    projector = BM.DroneBIMProjector(origin_lat, origin_lon, heading, offset_e, offset_n)
+    historical_states = {}
+
+    analysis_file = bim_dir / "analysis.json"
+    if analysis_file.is_file():
+        try:
+            prev = json.loads(analysis_file.read_text(encoding="utf-8"))
+            historical_states = prev.get("element_states", {})
+        except Exception:
+            pass
+
+    latest_result = None
+    for stem, cap in captures.items():
+        img_file = next((ctx["uploads"] / f"{stem}{e}" for e in IMG_EXTS if (ctx["uploads"] / f"{stem}{e}").is_file()), None)
+        if not img_file:
+            continue
+        drone_meta = cap.get("metadata") or {}
+        if not drone_meta.get("gps") and cap.get("gps"):
+            drone_meta["gps"] = cap.get("gps")
+        if not drone_meta.get("gps"):
+            continue
+
+        try:
+            latest_result = BM.analyze_drone_capture_with_bim(
+                img_path=img_file,
+                drone_meta=drone_meta,
+                elements=elements,
+                projector=projector,
+                dag=dag,
+                historical_states=historical_states
+            )
+            historical_states = latest_result["element_states"]
+        except Exception as exc:
+            _log(f"[bim] Evaluation failed for {stem}: {exc}")
+
+    if latest_result:
+        analysis_file.write_text(json.dumps(latest_result, indent=2), encoding="utf-8")
+        _log(f"[bim] Analysis updated: {latest_result.get('overall_progress_pct')}% verified completion")
+        try:
+            if ctx["data"].is_file():
+                d_data = json.loads(ctx["data"].read_text(encoding="utf-8"))
+                d_data["bim_verified"] = {
+                    "overall_progress_pct": latest_result.get("overall_progress_pct"),
+                    "active_milestone": latest_result.get("active_milestone"),
+                    "milestone_stages": latest_result.get("milestone_stages"),
+                }
+                ctx["data"].write_text(json.dumps(d_data, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
 
 def _python_exe() -> str:
@@ -1932,24 +2056,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def handle_one_request(self):
-        # If the server has SSL enabled but the connection was unencrypted plain HTTP,
-        # redirect the client cleanly to HTTPS instead of throwing an SSL protocol error.
-        if getattr(self.server, "ssl_context", None) is not None and not isinstance(self.connection, ssl.SSLSocket):
-            self.raw_requestline = self.rfile.readline(65537)
-            if not self.raw_requestline:
-                self.close_connection = True
-                return
-            if not self.parse_request():
-                return
-            host = self.headers.get("Host") or f"{self.server.server_address[0]}:{self.server.server_address[1]}"
-            redirect_url = f"https://{host}{self.path}"
-            self.send_response(307)
-            self.send_header("Location", redirect_url)
-            self.send_header("Connection", "close")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            self.close_connection = True
-            return
+        # Both HTTPS (TLS) and plain HTTP are natively accepted on this port.
         super().handle_one_request()
 
     def _fail(self, exc):
@@ -1968,6 +2075,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
 
     def _send_bytes(self, data: bytes, ctype: str, code: int = 200):
         self.send_response(code)
@@ -1975,6 +2086,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
 
     def _send_csv(self, text: str, filename: str):
         # utf-8-sig: the BOM makes Excel read non-ASCII notes correctly.
@@ -1985,6 +2100,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
 
     def end_headers(self):  # noqa: N802
         # Never let the browser cache UI assets or API responses; stale JS
@@ -2013,6 +2132,69 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _do_get(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path.startswith("/api/v2/"):
+            import enterprise.http_routes as V2
+            if V2.handle_v2_get(self, u.path, u.query or "", _ctx):
+                return
+        # =====================================================================
+        # GEOLOGICAL & TERRAIN SURVEY ENDPOINTS (ISOLATED & STANDALONE)
+        # =====================================================================
+        if u.path == "/api/geo/soil":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            qs = urllib.parse.parse_qs(u.query or "")
+            lat = float((qs.get("lat") or ["12.90134"])[0])
+            lon = float((qs.get("lon") or ["80.22873"])[0])
+            return self._json(geo_survey.get_soil_geology(lat, lon))
+
+        if u.path == "/api/geo/contours":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            qs = urllib.parse.parse_qs(u.query or "")
+            lat = float((qs.get("lat") or ["12.90134"])[0])
+            lon = float((qs.get("lon") or ["80.22873"])[0])
+            radius = float((qs.get("radius") or ["1200.0"])[0])
+            interval = float((qs.get("interval") or ["2.0"])[0])
+            return self._json(geo_survey.get_elevation_contours(lat, lon, radius, interval))
+
+        if u.path == "/api/geo/excavation-calc":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            qs = urllib.parse.parse_qs(u.query or "")
+            surf = float((qs.get("surface") or ["10.0"])[0])
+            target = float((qs.get("target") or ["8.0"])[0])
+            area = float((qs.get("area") or ["2500.0"])[0])
+            rate = float((qs.get("rate") or ["260.0"])[0])
+            return self._json(geo_survey.calculate_excavation_cost(surf, target, area, rate))
+
+        if u.path == "/api/geo/vegetation":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            qs = urllib.parse.parse_qs(u.query or "")
+            lat = float((qs.get("lat") or ["12.90134"])[0])
+            lon = float((qs.get("lon") or ["80.22873"])[0])
+            return self._json(geo_survey.get_vegetation_data(lat, lon))
+
+        if u.path == "/api/geo/warehouses":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            qs = urllib.parse.parse_qs(u.query or "")
+            lat = float((qs.get("lat") or ["12.90134"])[0])
+            lon = float((qs.get("lon") or ["80.22873"])[0])
+            mat = (qs.get("material") or ["cement"])[0]
+            cnt = int((qs.get("count") or ["3"])[0])
+            return self._json(geo_survey.get_nearest_warehouses(lat, lon, mat, cnt))
+
+        if u.path == "/api/geo/surveys":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            return self._json({"surveys": geo_survey.list_land_surveys()})
         if u.path == "/api/site-profiles":
             import site_profiles as SP
             qs = urllib.parse.parse_qs(u.query or "")
@@ -2563,6 +2745,91 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except (OSError, json.JSONDecodeError):
                     pass
             return self._json(cfg)
+
+        # =====================================================================
+        # OPTIONAL BIM & 5D COST ENDPOINTS (STANDALONE & DECOUPLED)
+        # =====================================================================
+        m_bim_summary = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?bim/summary", u.path)
+        if m_bim_summary:
+            pid = m_bim_summary.group(1)
+            ctx = _ctx(pid)
+            if ctx is None:
+                return self._json({"error": f"no such project: {pid}"}, 404)
+            bim_dir = ctx["dir"] / "bim"
+            summary_file = bim_dir / "bim_summary.json"
+            if summary_file.is_file():
+                try:
+                    data = json.loads(summary_file.read_text(encoding="utf-8"))
+                    analysis_file = bim_dir / "analysis.json"
+                    if analysis_file.is_file():
+                        an = json.loads(analysis_file.read_text(encoding="utf-8"))
+                        data["latest_analysis"] = an
+                    return self._json({"has_bim": True, "summary": data})
+                except Exception as exc:
+                    return self._json({"has_bim": False, "error": str(exc)}, 500)
+            return self._json({"has_bim": False})
+
+        m_bim_elements = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?bim/elements", u.path)
+        if m_bim_elements:
+            pid = m_bim_elements.group(1)
+            ctx = _ctx(pid)
+            if ctx is None:
+                return self._json({"error": f"no such project: {pid}"}, 404)
+            bim_dir = ctx["dir"] / "bim"
+            elements_file = bim_dir / "elements.json"
+            if elements_file.is_file():
+                try:
+                    elements = json.loads(elements_file.read_text(encoding="utf-8"))
+                    analysis_file = bim_dir / "analysis.json"
+                    if analysis_file.is_file():
+                        an = json.loads(analysis_file.read_text(encoding="utf-8"))
+                        states = an.get("element_states", {})
+                        for el in elements:
+                            if el["guid"] in states:
+                                el["status"] = states[el["guid"]].get("status", el.get("status", "NOT_STARTED"))
+                                el["confidence"] = states[el["guid"]].get("confidence", 0.0)
+                                el["verified_date"] = states[el["guid"]].get("verified_date")
+                    return self._json({"has_bim": True, "elements": elements})
+                except Exception as exc:
+                    return self._json({"has_bim": False, "error": str(exc)}, 500)
+            return self._json({"has_bim": False, "elements": []})
+
+        m_bim_cost = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?bim/cost", u.path)
+        if m_bim_cost:
+            pid = m_bim_cost.group(1)
+            ctx = _ctx(pid)
+            if ctx is None:
+                return self._json({"error": f"no such project: {pid}"}, 404)
+            bim_dir = ctx["dir"] / "bim"
+            elements_file = bim_dir / "elements.json"
+            if elements_file.is_file():
+                try:
+                    import bim_cost as BC
+                    elements = json.loads(elements_file.read_text(encoding="utf-8"))
+                    states = {}
+                    analysis_file = bim_dir / "analysis.json"
+                    if analysis_file.is_file():
+                        an = json.loads(analysis_file.read_text(encoding="utf-8"))
+                        states = an.get("element_states", {})
+                    summary_file = bim_dir / "bim_summary.json"
+                    site_lat, site_lon = None, None
+                    if summary_file.is_file():
+                        sum_data = json.loads(summary_file.read_text(encoding="utf-8"))
+                        geo = sum_data.get("georeference", {})
+                        site_lat = geo.get("origin_lat")
+                        site_lon = geo.get("origin_lon")
+                    if site_lat is None:
+                        captures = _load_captures_meta(ctx)
+                        for cap in captures.values():
+                            if cap.get("gps") and len(cap["gps"]) >= 2:
+                                site_lat, site_lon = float(cap["gps"][0]), float(cap["gps"][1])
+                                break
+                    cost_data = BC.calculate_bim_financials_and_materials(elements, states, site_lat, site_lon)
+                    return self._json({"has_bim": True, "cost": cost_data})
+                except Exception as exc:
+                    return self._json({"has_bim": False, "error": str(exc)}, 500)
+            return self._json({"has_bim": False})
+
         if u.path == "/":
             self.send_response(302)
             self.send_header("Location", "/ui/")
@@ -2634,8 +2901,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         except Exception:
                             pass
                         return self._send_bytes(buf.getvalue(), "image/png")
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        import traceback
+                        traceback.print_exc()
                 # If render fails or no instances, serve original upload as graceful fallback
                 if src_path and src_path.is_file():
                     try:
@@ -2672,6 +2940,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         pass
                     ctype = "image/jpeg" if src_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
                     return self._send_bytes(data, ctype)
+                except Exception:
+                    pass
+
+        # Root workspace upload resolution fallback
+        m_root_up = re.match(r"^/uploads/([A-Za-z0-9._-]+(\.[A-Za-z0-9]+)?)$", u.path)
+        if m_root_up:
+            fname = m_root_up.group(1)
+            stem = Path(fname).stem
+            cand = UPLOAD_DIR / fname
+            if cand.is_file():
+                try:
+                    ctype = "image/jpeg" if cand.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                    return self._send_bytes(cand.read_bytes(), ctype)
+                except Exception:
+                    pass
+            src_path = _capture_source(_ctx(None), stem)
+            if src_path and src_path.is_file():
+                try:
+                    ctype = "image/jpeg" if src_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+                    return self._send_bytes(src_path.read_bytes(), ctype)
                 except Exception:
                     pass
 
@@ -2809,6 +3097,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _do_post(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path.startswith("/api/v2/"):
+            import enterprise.http_routes as V2
+            if V2.handle_v2_post(self, u.path, _ctx, PS):
+                return
+        if u.path == "/api/geo/surveys":
+            import geo_survey
+            import importlib
+            importlib.reload(geo_survey)
+            raw = self._body(limit_mb=1) or b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                body = {}
+            saved = geo_survey.create_land_survey(body)
+            return self._json(saved)
         if u.path in ("/api/site-profiles", "/api/site-profile"):
             raw = self._body(limit_mb=1) or b"{}"
             try:
@@ -3411,10 +3714,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
             # Resolve image URL for browser viewer
             img_rel = ""
-            for item in pending_list(ctx):
-                if item["stem"] == stem:
-                    img_rel = f"{ctx['url_base']}/{'uploads' if item['src'] == 'uploads' else 'sample_images'}/{stem}{item['ext']}"
-                    break
+            if src_path and Path(src_path).is_file():
+                try:
+                    rel = Path(src_path).resolve().relative_to(ROOT.resolve()).as_posix()
+                    img_rel = f"/{rel}"
+                except Exception:
+                    pass
+            if not img_rel:
+                for item in pending_list(ctx):
+                    if item["stem"] == stem:
+                        img_rel = f"{ctx['url_base']}/{'uploads' if item['src'] == 'uploads' else 'sample_images'}/{stem}{item['ext']}"
+                        break
             if not img_rel:
                 img_rel = f"{ctx['url_base']}/uploads/{Path(src_path).name}"
 
@@ -3606,6 +3916,61 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json({"ok": True, "cached": False, **summary_data})
             except Exception as exc:
                 return self._json({"error": f"summary generation failed: {exc}"}, 500)
+
+        # Match /api/bim/upload or /api/projects/:id/bim/upload (STRICT .ifc ONLY)
+        m_bim_up = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?bim/upload", u.path)
+        if m_bim_up:
+            proj_id = m_bim_up.group(1)
+            qs = urllib.parse.parse_qs(u.query or "")
+            if not proj_id:
+                proj_id = (qs.get("project") or [None])[0]
+            ctx = _ctx(proj_id)
+            if ctx is None:
+                return self._json({"error": f"no such project: {proj_id}"}, 404)
+
+            name = (qs.get("name") or ["model.ifc"])[0]
+            ext = Path(name).suffix.lower()
+            if ext != ".ifc":
+                return self._json({
+                    "error": f"Only Industry Foundation Classes (.ifc) models are accepted. Received '{ext or 'unknown'}'. Please export your 3D model as .ifc from Revit, Tekla, or ArchiCAD."
+                }, 400)
+
+            raw = self._body(limit_mb=500)
+            if not raw or len(raw) < 50:
+                return self._json({"error": "Empty or corrupted IFC file"}, 400)
+
+            # Strict validation: Check for standard STEP / IFC header signature
+            if b"ISO-10303-21" not in raw[:4096] and b"IFC" not in raw[:4096]:
+                return self._json({
+                    "error": "The uploaded file does not contain a valid IFC STEP header (ISO-10303-21)."
+                }, 400)
+
+            bim_dir = ctx["dir"] / "bim"
+            bim_dir.mkdir(parents=True, exist_ok=True)
+            ifc_file = bim_dir / "model.ifc"
+            ifc_file.write_bytes(raw)
+
+            summary = {}
+            try:
+                import bim_engine as BE
+                engine = BE.BIMEngine(ifc_file)
+                summary = engine.process_and_save(bim_dir)
+                _log(f"[bim] Processed model for {ctx['id']}: {summary.get('element_count')} elements")
+            except Exception as exc:
+                _log(f"[bim] BIM parsing error for {ifc_file}: {exc}")
+                return self._json({
+                    "ok": True,
+                    "filename": name,
+                    "size_mb": round(len(raw) / (1024 * 1024), 2),
+                    "warning": f"IFC saved, but parsing encountered: {exc}"
+                })
+
+            return self._json({
+                "ok": True,
+                "filename": name,
+                "size_mb": round(len(raw) / (1024 * 1024), 2),
+                "summary": summary
+            })
 
         # Match /api/upload or /api/projects/:id/upload
         m_up = re.fullmatch(r"/api/(?:projects/([a-z0-9][a-z0-9-]{0,63})/)?upload", u.path)
@@ -4337,7 +4702,15 @@ def main() -> int:
     # the server too, sitting on several GB of VRAM as an orphan.
     import atexit
 
-    atexit.register(lambda: _stop_worker("server exiting"))
+    def _shutdown_all():
+        _stop_worker("server exiting")
+        try:
+            import enterprise.http_routes as V2
+            V2.shutdown_enterprise_runtime()
+        except Exception:
+            pass
+
+    atexit.register(_shutdown_all)
     _refresh_data(_ctx(None))
     threading.Thread(target=lambda: health(refresh=True), daemon=True).start()
     _start_automation_poller()

@@ -1,0 +1,136 @@
+{
+  "image": "projects\\villa-savoye-architecture-demo\\uploads\\villa_savoye_aerial.jpg",
+  "width": 700,
+  "height": 700,
+  "profile": "building",
+  "model_detection": "IDEA-Research/grounding-dino-tiny",
+  "model_segmentation": "facebook/sam2.1-hiera-tiny",
+  "detection_config": {
+    "pass_mode": "per_class",
+    "groups": null,
+    "tile": 0,
+    "max_side": 1024,
+    "shortest_edge": null,
+    "sam_processor_size": null,
+    "batch": 1,
+    "verified": false,
+    "tiering": true,
+    "deep_scan": false
+  },
+  "taxonomy": {
+    "column": {
+      "group": "columns",
+      "ifc": "IfcColumn",
+      "metric": "count"
+    },
+    "wall": {
+      "group": "walls",
+      "ifc": "IfcWall",
+      "metric": "area"
+    },
+    "slab": {
+      "group": "slabs",
+      "ifc": "IfcSlab",
+      "metric": "area"
+    }
+  },
+  "timings_s": {
+    "load": 0.01,
+    "detection": 35.33,
+    "verify": 0.0,
+    "verify_crops": 0,
+    "segmentation": 4.04,
+    "render": 0.0
+  },
+  "detections": [
+    {
+      "class": "slab",
+      "score": 0.3657,
+      "iou": 0.9485,
+      "box_xywh": [
+        325.3,
+        289.7,
+        149.8,
+        114.1
+      ],
+      "area_px": 4102,
+      "centroid": [
+        406.5,
+        340.9
+      ],
+      "prompt": "building roof slab a concrete roof terrace a building roof deck a suspended concrete slab",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.313,
+        "area_frac": 0.03486
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "column",
+      "score": 0.4056,
+      "iou": 0.9569,
+      "box_xywh": [
+        321.8,
+        290.5,
+        207.1,
+        278.2
+      ],
+      "area_px": 22687,
+      "centroid": [
+        415.7,
+        410.6
+      ],
+      "prompt": "structural building column a concrete pillar a support column",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.343,
+        "area_frac": 0.1176
+      },
+      "verify": null,
+      "mask_file": null
+    },
+    {
+      "class": "wall",
+      "score": 0.2832,
+      "iou": 0.8619,
+      "box_xywh": [
+        469.5,
+        407.6,
+        59.2,
+        81.8
+      ],
+      "area_px": 1102,
+      "centroid": [
+        501.1,
+        450.1
+      ],
+      "prompt": "white concrete building wall a facade a concrete parapet wall a vertical concrete wall",
+      "tier": "confirmed",
+      "flags": [],
+      "conflicts_with": null,
+      "geometry": {
+        "ratio": 1.383,
+        "area_frac": 0.00988
+      },
+      "verify": null,
+      "mask_file": null
+    }
+  ],
+  "counts_confirmed": {
+    "slab": 1,
+    "column": 1,
+    "wall": 1
+  },
+  "counts_unconfirmed": {},
+  "review": {
+    "n_confirmed": 3,
+    "n_unconfirmed": 0,
+    "note": "unconfirmed = weak/ambiguous finds kept for human review; excluded from headline counts"
+  }
+}

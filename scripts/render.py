@@ -9,7 +9,10 @@ Draws, per detected element:
 
 from __future__ import annotations
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    np = None
 from PIL import Image, ImageDraw, ImageFont
 
 _FONT_CANDIDATES = [
@@ -39,8 +42,10 @@ def load_font(size: int = 16):
     return ImageFont.load_default()
 
 
-def _mask_boundary(mask: np.ndarray) -> np.ndarray:
+def _mask_boundary(mask) -> any:
     """1-pixel boundary of a boolean mask without scipy (pure numpy)."""
+    if np is None or mask is None:
+        return mask
     m = mask.astype(bool)
     inner = (
         np.roll(m, 1, axis=0)
@@ -51,9 +56,11 @@ def _mask_boundary(mask: np.ndarray) -> np.ndarray:
     return m & ~inner
 
 
-def _paste_mask(overlay: Image.Image, mask: np.ndarray, color, alpha: float,
+def _paste_mask(overlay: Image.Image, mask, color, alpha: float,
                 boundary_alpha: float = 0.9) -> None:
     """Composite one class-colored mask (with boundary) onto overlay (in place)."""
+    if np is None or mask is None:
+        return
     h, w = mask.shape[:2]
     layer = Image.new("RGBA", (w, h), color + (0,))
 
@@ -62,7 +69,7 @@ def _paste_mask(overlay: Image.Image, mask: np.ndarray, color, alpha: float,
     overlay.alpha_composite(layer)
 
     boundary = _mask_boundary(mask)
-    if boundary.any():
+    if hasattr(boundary, "any") and boundary.any():
         b_layer = Image.new("RGBA", (w, h), color + (0,))
         b_arr = (boundary.astype(np.float32) * 255.0 * boundary_alpha).astype(np.uint8)
         b_layer.putalpha(Image.fromarray(b_arr, mode="L"))
@@ -168,7 +175,7 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
     canvas = base.convert("RGBA")
     if detections:
         first_mask = next((d.get("mask") for d in detections if d.get("mask") is not None), None)
-        if first_mask is not None and first_mask.shape[:2] != (canvas.height, canvas.width):
+        if np is not None and first_mask is not None and first_mask.shape[:2] != (canvas.height, canvas.width):
             # Fast path: composite all masks at compact resolution in milliseconds, upscale ONCE
             mh, mw = first_mask.shape[:2]
             overlay_small = Image.new("RGBA", (mw, mh), (0, 0, 0, 0))
@@ -180,7 +187,7 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
                 _paste_mask(overlay_small, det["mask"], color_map[det["class"]], cur_alpha)
             overlay = overlay_small.resize(canvas.size, Image.BILINEAR)
             canvas = Image.alpha_composite(canvas, overlay)
-        else:
+        elif np is not None and first_mask is not None:
             overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             for det in detections:
                 if det.get("mask") is None:
@@ -188,6 +195,18 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
                 unconf = (det.get("tier") == "unconfirmed") or bool(det.get("flags"))
                 cur_alpha = 0.15 if unconf else mask_alpha
                 _paste_mask(overlay, det["mask"], color_map[det["class"]], cur_alpha)
+            canvas = Image.alpha_composite(canvas, overlay)
+        elif mask_alpha > 0:
+            # Fallback when raster masks are not on disk: draw subtle translucent box fills
+            overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+            draw_over = ImageDraw.Draw(overlay)
+            for det in detections:
+                b = det.get("box_xyxy")
+                if b:
+                    unconf = (det.get("tier") == "unconfirmed") or bool(det.get("flags"))
+                    cur_alpha = 0.10 if unconf else min(0.30, mask_alpha)
+                    col = color_map.get(det.get("class"), (245, 158, 11))
+                    draw_over.rectangle(b, fill=(*col, int(255 * cur_alpha)))
             canvas = Image.alpha_composite(canvas, overlay)
 
     draw = ImageDraw.Draw(canvas)
@@ -209,7 +228,7 @@ def render_annotated(base: Image.Image, detections: list[dict], color_map: dict,
 def render_mask_index(base_size: tuple, detections: list[dict], color_map: dict) -> Image.Image:
     """Flat color-index mask image (one flat color per instance, no alpha blend)."""
     first_mask = next((d.get("mask") for d in detections if d.get("mask") is not None), None)
-    if first_mask is not None and first_mask.shape[:2] != (base_size[1], base_size[0]):
+    if np is not None and first_mask is not None and first_mask.shape[:2] != (base_size[1], base_size[0]):
         mh, mw = first_mask.shape[:2]
         canvas_small = Image.new("RGB", (mw, mh), (0, 0, 0))
         for det in detections:
@@ -223,14 +242,23 @@ def render_mask_index(base_size: tuple, detections: list[dict], color_map: dict)
         return canvas_small.resize(base_size, Image.NEAREST)
 
     canvas = Image.new("RGB", base_size, (0, 0, 0))
-    for det in detections:
-        if det.get("mask") is None:
-            continue
-        layer = Image.new("RGB", base_size, color_map[det["class"]])
-        alpha = Image.fromarray(
-            (det["mask"].astype(np.float32) * 255.0).astype(np.uint8), mode="L"
-        )
-        canvas.paste(layer, (0, 0), alpha)
+    if np is not None and first_mask is not None:
+        for det in detections:
+            if det.get("mask") is None:
+                continue
+            layer = Image.new("RGB", base_size, color_map[det["class"]])
+            alpha = Image.fromarray(
+                (det["mask"].astype(np.float32) * 255.0).astype(np.uint8), mode="L"
+            )
+            canvas.paste(layer, (0, 0), alpha)
+    else:
+        # Fallback when raster masks are not on disk: draw filled boxes with class colors
+        draw = ImageDraw.Draw(canvas)
+        for det in detections:
+            b = det.get("box_xyxy")
+            if b:
+                col = color_map.get(det.get("class"), (245, 158, 11))
+                draw.rectangle(b, fill=col)
     return canvas
 
 
